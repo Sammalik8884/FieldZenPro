@@ -321,7 +321,7 @@ export const DashboardPage: React.FC = () => {
               {wo.technicianNotes && <p className="text-xs text-cyan-600 mt-0.5 italic">Tech note: {wo.technicianNotes}</p>}
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <a href={`/work-orders/${wo.id}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors border border-primary/20">
+              <a href={"/work-orders"} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors border border-primary/20">
                 <PlusCircle size={13} /> New WO
               </a>
               <button
@@ -511,7 +511,7 @@ export const DashboardPage: React.FC = () => {
               {wo.technicianNotes && <p className="text-xs text-cyan-600 mt-0.5 italic">Tech note: {wo.technicianNotes}</p>}
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <a href={`/work-orders/${wo.id}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors border border-primary/20">
+              <a href={"/work-orders"} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors border border-primary/20">
                 <PlusCircle size={13} /> New WO
               </a>
               <button
