@@ -27,5 +27,7 @@ namespace MytechERP.Application.Interfaces
         Task<object> AddEvidenceAsync(int workOrderId, System.IO.Stream fileStream, string fileName, string contentType, double? latitude, double? longitude);
         Task<bool> AssignTechnicianAsync(int workOrderId, AssignTechnicianDto dto);
         Task<bool> UnassignTechnicianAsync(int workOrderId);
+        Task<bool> MarkNoShowAsync(int id, string notes);
+        Task<bool> MarkAdditionalWorkAsync(int id, string notes);
     }
 }

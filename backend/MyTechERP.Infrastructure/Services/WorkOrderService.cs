@@ -392,6 +392,58 @@ namespace MyTechERP.Infrastructure.Services
             return true;
         }
 
+        public async Task<bool> MarkNoShowAsync(int id, string notes)
+        {
+            var technicianId = _currentUserService.UserId;
+            if (string.IsNullOrEmpty(technicianId)) throw new UnauthorizedAccessException("User not authenticated.");
+            var workOrder = await _context.WorkOrders.FindAsync(id);
+            if (workOrder == null) return false;
+
+            workOrder.Status = WorkOrderStatus.NoShow;
+            workOrder.CompletedDate = DateTime.UtcNow;
+            workOrder.TechnicianNotes = notes;
+
+            var log = new AuditLog
+            {
+                EntityName = "WorkOrder",
+                EntityId = id,
+                Action = "NoShow",
+                UserId = technicianId,
+                Details = $"Marked as No Show. Notes: {notes}",
+                Timestamp = DateTime.UtcNow
+            };
+            _context.AuditLogs.Add(log);
+
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> MarkAdditionalWorkAsync(int id, string notes)
+        {
+            var technicianId = _currentUserService.UserId;
+            if (string.IsNullOrEmpty(technicianId)) throw new UnauthorizedAccessException("User not authenticated.");
+            var workOrder = await _context.WorkOrders.FindAsync(id);
+            if (workOrder == null) return false;
+
+            workOrder.Status = WorkOrderStatus.CompletedAdditionalWork;
+            workOrder.CompletedDate = DateTime.UtcNow;
+            workOrder.TechnicianNotes = string.IsNullOrWhiteSpace(notes) ? workOrder.TechnicianNotes : notes;
+
+            var log = new AuditLog
+            {
+                EntityName = "WorkOrder",
+                EntityId = id,
+                Action = "CompletedAdditionalWork",
+                UserId = technicianId,
+                Details = $"Job completed; additional work required. Notes: {notes}",
+                Timestamp = DateTime.UtcNow
+            };
+            _context.AuditLogs.Add(log);
+
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
         public async Task<bool> ApproveJobAsync(int id, bool isApproved)
         {
             var managerId = _currentUserService.UserId;

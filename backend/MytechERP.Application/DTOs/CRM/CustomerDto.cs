@@ -14,6 +14,7 @@ namespace MytechERP.Application.DTOs.CRM
         public string Phone { get; set; } = string.Empty;
         public string? AltPhone { get; set; }
         public string Address { get; set; } = string.Empty;
+        public bool IsActive { get; set; } = true;
 
     }
 }

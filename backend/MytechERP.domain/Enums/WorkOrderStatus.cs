@@ -19,6 +19,8 @@ namespace MytechERP.domain.Enums
         Cancelled = 8,
         WaitingForParts = 9,
         Unscheduled = 10,
-        PendingQuote = 11
+        PendingQuote = 11,
+        NoShow = 12,
+        CompletedAdditionalWork = 13
     }
 }

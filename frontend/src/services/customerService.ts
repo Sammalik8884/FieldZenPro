@@ -25,5 +25,15 @@ export const customerService = {
     delete: async (id: number): Promise<{ message: string }> => {
         const response = await apiClient.delete<{ message: string }>(`/Customers/${id}`);
         return response.data;
-    }
+    },
+
+    deactivate: async (id: number): Promise<{ message: string }> => {
+        const response = await apiClient.patch<{ message: string }>(`/Customers/${id}/deactivate`, {});
+        return response.data;
+    },
+
+    activate: async (id: number): Promise<{ message: string }> => {
+        const response = await apiClient.patch<{ message: string }>(`/Customers/${id}/activate`, {});
+        return response.data;
+    },
 };

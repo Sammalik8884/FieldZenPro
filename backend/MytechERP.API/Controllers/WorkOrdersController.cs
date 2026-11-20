@@ -197,6 +197,38 @@ namespace MytechERP.API.Controllers
              }
          }
 
+        [HttpPost("{id}/no-show")]
+        [Authorize(Roles = Roles.Technician + "," + Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
+        public async Task<IActionResult> MarkNoShow(int id, [FromBody] CompleteJobRequest request)
+        {
+            try
+            {
+                var success = await _service.MarkNoShowAsync(id, request.Notes);
+                if (!success) return NotFound("Work Order not found.");
+                return Ok(new { Message = "Job marked as No Show. It remains billable." });
+            }
+            catch (System.Exception ex)
+            {
+                return StatusCode(500, new { Error = "Server Error", Message = ex.Message });
+            }
+        }
+
+        [HttpPost("{id}/additional-work")]
+        [Authorize(Roles = Roles.Technician + "," + Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
+        public async Task<IActionResult> MarkAdditionalWork(int id, [FromBody] CompleteJobRequest request)
+        {
+            try
+            {
+                var success = await _service.MarkAdditionalWorkAsync(id, request.Notes);
+                if (!success) return NotFound("Work Order not found.");
+                return Ok(new { Message = "Job completed. Additional work flagged for follow-up." });
+            }
+            catch (System.Exception ex)
+            {
+                return StatusCode(500, new { Error = "Server Error", Message = ex.Message });
+            }
+        }
+
         [HttpPost("{id}/complete")]
         [Authorize(Roles = Roles.Technician + "," + Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Engineer)]
         public async Task<IActionResult> CompleteJob(int id, [FromBody] CompleteJobRequest request)

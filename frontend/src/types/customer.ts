@@ -6,6 +6,7 @@ export interface CustomerDto {
     phone?: string;
     altPhone?: string;
     address?: string;
+    isActive?: boolean;
 }
 
 export interface CreateCustomerDto {

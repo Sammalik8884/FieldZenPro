@@ -23,6 +23,18 @@ const extractApiError = (error: any, fallback: string) => {
  return d.error || d.Error || d.message || d.Message || d.detail || d.title || fallback;
 };
 
+const statusLabel = (status: string): string => {
+ const labels: Record<string, string> = {
+  Created: 'Created', Assigned: 'Assigned', Initialized: 'Initialized',
+  InProgress: 'In Progress', Completed: 'Completed', PendingApproval: 'Pending Approval',
+  Approved: 'Approved', Rejected: 'Rejected', Cancelled: 'Cancelled',
+  WaitingForParts: 'Waiting for Parts', Unscheduled: 'Unscheduled',
+  PendingQuote: 'Pending Quote', NoShow: 'No Show',
+  CompletedAdditionalWork: 'Additional Work Required',
+ };
+ return labels[status] || status;
+};
+
 const statusStyle = (status: string) => {
  if (status === 'Completed') return 'bg-green-500/10 text-green-600 border-green-500/20';
  if (status === 'InProgress') return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
@@ -31,6 +43,8 @@ const statusStyle = (status: string) => {
  if (status === 'Initialized') return 'bg-teal-500/10 text-teal-600 border-teal-500/20';
  if (status === 'Assigned') return 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20';
  if (status === 'Rejected') return 'bg-red-500/10 text-red-600 border-red-500/20';
+ if (status === 'NoShow') return 'bg-orange-500/10 text-orange-600 border-orange-500/20';
+ if (status === 'CompletedAdditionalWork') return 'bg-cyan-500/10 text-cyan-600 border-cyan-500/20';
  return 'bg-muted/30 text-muted-foreground border-border';
 };
 
@@ -357,7 +371,7 @@ export const WorkOrdersPage = () => {
           <div className="flex-1 min-w-0">
            <div className="flex items-center gap-2 flex-wrap mb-1">
             <span className="font-bold text-foreground text-sm">WO-{wo.id.toString().padStart(4, '0')}</span>
-            <span className={`text-xs font-semibold border px-2 py-0.5 rounded-full ${statusStyle(wo.status)}`}>{wo.status}</span>
+            <span className={`text-xs font-semibold border px-2 py-0.5 rounded-full ${statusStyle(wo.status)}`}>{statusLabel(wo.status)}</span>
            </div>
            <p className="text-sm font-medium text-foreground line-clamp-2 leading-snug">{wo.description}</p>
            <p className="text-xs text-muted-foreground mt-1">{wo.customerName}{wo.siteName ? `  -  ${wo.siteName}` : ''}</p>
@@ -414,7 +428,7 @@ export const WorkOrdersPage = () => {
             <div className="text-xs text-muted-foreground">{wo.siteName}</div>
            </td>
            <td className="px-6 py-4">
-            <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium border ${statusStyle(wo.status)}`}>{wo.status}</span>
+            <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium border ${statusStyle(wo.status)}`}>{statusLabel(wo.status)}</span>
            </td>
            <td className="px-6 py-4">
             <div className="font-medium">{wo.result || '-'}</div>
@@ -435,6 +449,9 @@ export const WorkOrdersPage = () => {
               <button onClick={() => { setReviewWorkOrder(wo); setReviewModalOpen(true); }} className="p-2 border border-border text-muted-foreground hover:bg-muted/20 rounded-lg bg-muted/10"><BriefcaseBusiness className="h-4 w-4" /></button>
              )}
              {wo.status === 'InProgress' && <div className="flex text-[11px] text-blue-500 italic items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> In Progress</div>}
+              {(wo.status === 'NoShow' || wo.status === 'CompletedAdditionalWork') && (
+               <button onClick={() => handleGenerateInvoice(wo.id)} disabled={processingId === wo.id} className="p-2 border border-blue-500/30 text-blue-500 hover:bg-blue-500/20 rounded-lg bg-blue-500/10 disabled:opacity-50" title="Generate Invoice">{processingId === wo.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}</button>
+              )}
              <button onClick={() => handleOpenEdit(wo)} className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"><Edit className="h-4 w-4" /></button>
              <button onClick={() => handleDeleteWO(wo.id)} className="p-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors"><Trash2 className="h-4 w-4" /></button>
             </div>
@@ -489,6 +506,8 @@ export const WorkOrdersPage = () => {
           <option value="WaitingForParts">Waiting for Parts</option>
           <option value="Unscheduled">Unscheduled</option>
           <option value="PendingQuote">Pending Quote</option>
+           <option value="NoShow">No Show</option>
+           <option value="CompletedAdditionalWork">Completed - Additional Work Required</option>
          </select>
         </div>
         <div>
@@ -587,9 +606,9 @@ export const WorkOrdersPage = () => {
            className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary text-base min-h-[52px]" />
           {showCustomerDropdown && (
            <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-xl shadow-lg max-h-48 overflow-y-auto">
-            {customers.filter(c => (c.companyName || c.name).toLowerCase().includes(createCustomerSearch.toLowerCase())).length === 0
+            {customers.filter(c => c.isActive !== false && (c.companyName || c.name).toLowerCase().includes(createCustomerSearch.toLowerCase())).length === 0
              ? <div className="px-3 py-2 text-sm text-muted-foreground">No customers found  -  use "+ New Customer" above</div>
-             : customers.filter(c => (c.companyName || c.name).toLowerCase().includes(createCustomerSearch.toLowerCase())).map(c => (
+             : customers.filter(c => c.isActive !== false && (c.companyName || c.name).toLowerCase().includes(createCustomerSearch.toLowerCase())).map(c => (
               <button key={c.id} type="button" onMouseDown={() => { setCreateForm({ ...createForm, customerId: c.id }); setCreateCustomerSearch(c.companyName || c.name); setShowCustomerDropdown(false); }} className="w-full text-left px-3 py-3 text-sm hover:bg-muted transition-colors">{c.companyName || c.name}</button>
              ))}
            </div>

@@ -1,7 +1,7 @@
-import { ModalPortal } from "../components/common/ModalPortal";
+﻿import { ModalPortal } from "../components/common/ModalPortal";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Edit, Trash2, Loader2, Search, Users, Phone, Mail, MapPin } from "lucide-react";
+import { Plus, Edit, Trash2, Loader2, Search, Users, Phone, Mail, MapPin, UserX, UserCheck } from "lucide-react";
 import { StatCard } from "../components/dashboard/StatCard";
 import { customerService } from "../services/customerService";
 import { CustomerDto, CreateCustomerDto } from "../types/customer";
@@ -98,6 +98,28 @@ export const CustomersPage = () => {
   }
  };
 
+ const handleToggleActive = (customer: CustomerDto) => {
+  const isInactive = customer.isActive === false;
+  const title = isInactive ? 'Activate Customer' : 'Deactivate Customer';
+  const msg = isInactive
+   ? customer.name + ' will be selectable on new jobs again.'
+   : 'Deactivate ' + customer.name + '? Their history is preserved. They will not appear in new job selections.';
+  confirmAction(title, msg, isInactive ? 'info' : 'warning', async () => {
+   try {
+    if (isInactive) {
+     await customerService.activate(customer.id);
+     toast.success(customer.name + ' reactivated.');
+    } else {
+     await customerService.deactivate(customer.id);
+     toast.success(customer.name + ' deactivated.');
+    }
+    fetchCustomers();
+   } catch (error: any) {
+    toast.error(error.response?.data?.Error || error.message || 'Error updating customer status');
+   }
+  });
+ };
+
  const handleDelete = (id: number) => {
   confirmAction("Delete Customer", "Are you sure you want to delete this customer? This action cannot be undone.", "danger", async () => {
    try {
@@ -175,7 +197,7 @@ export const CustomersPage = () => {
         <div key={customer.id} className="p-4 hover:bg-muted/30 transition-colors">
          <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
-           <p className="font-semibold text-foreground truncate">{customer.name}</p>
+           <div className="flex items-center gap-2"><div className="flex items-center gap-2"><p className="font-semibold text-foreground truncate">{customer.name}</p>{customer.isActive === false && <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/20 shrink-0">Inactive</span>}</div>{customer.isActive === false && <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/20 shrink-0">Inactive</span>}</div>
            {customer.email && (
             <div className="flex items-center gap-1.5 mt-1">
              <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -211,6 +233,13 @@ export const CustomersPage = () => {
               <Users className="h-4 w-4" />
              </button>
              <button
+               onClick={() => handleToggleActive(customer)}
+               className={`p-2.5 border rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center ${customer.isActive === false ? 'border-green-500/30 text-green-600 bg-green-500/10' : 'border-orange-500/30 text-orange-600 bg-orange-500/10'}` }
+               title={customer.isActive === false ? 'Activate' : 'Deactivate'}
+              >
+               {customer.isActive === false ? <UserCheck className="h-4 w-4" /> : <UserX className="h-4 w-4" />}
+              </button>
+              <button
               onClick={() => handleDelete(customer.id)}
               className="p-2.5 border border-destructive/30 text-destructive hover:bg-destructive/10 rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
              >
@@ -236,7 +265,7 @@ export const CustomersPage = () => {
         <tbody className="divide-y divide-border/30">
          {filteredCustomers.map((customer) => (
           <tr key={customer.id} className="hover:bg-muted transition-colors group">
-           <td className="px-6 py-4 font-medium text-foreground">{customer.name}</td>
+           <td className="px-6 py-4 font-medium text-foreground"><div className="flex items-center gap-2">{customer.name}{customer.isActive === false && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/20">Inactive</span>}</div></td>
            <td className="px-6 py-4 text-muted-foreground">{customer.email}</td>
            <td className="px-6 py-4 text-muted-foreground">{customer.phone || "-"}</td>
            <td className="px-6 py-4 text-right">
@@ -254,6 +283,14 @@ export const CustomersPage = () => {
              >
               <Users className="h-4 w-4" />
               <span className="text-xs">Profile</span>
+             </button>
+                          <button
+              onClick={() => handleToggleActive(customer)}
+              className={`p-2 border rounded-lg transition-colors flex items-center space-x-1 font-medium ${customer.isActive === false ? 'border-green-500/30 text-green-600 hover:bg-green-500/20 bg-green-500/10' : 'border-orange-500/30 text-orange-600 hover:bg-orange-500/20 bg-orange-500/10'}` }
+              title={customer.isActive === false ? 'Activate Customer' : 'Deactivate Customer'}
+             >
+              {customer.isActive === false ? <UserCheck className="h-4 w-4" /> : <UserX className="h-4 w-4" />}
+              <span className="text-xs">{customer.isActive === false ? 'Activate' : 'Deactivate'}</span>
              </button>
              <button
               onClick={() => handleDelete(customer.id)}

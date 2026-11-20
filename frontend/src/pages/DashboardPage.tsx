@@ -3,8 +3,9 @@ import { useAuth } from '../auth/AuthContext';
 import { PremiumChart } from '../components/dashboard/PremiumChart';
 import { SystemSetupGuide } from '../components/SystemSetupGuide';
 import { apiClient } from '../services/apiClient';
+import { workOrderService } from '../services/workOrderService';
 import {
- Camera, AlertTriangle, AlertCircle, RefreshCw, Calendar, Zap, Briefcase, CheckCircle, Clock, FileText, Wrench, ArrowRight, Package
+ Camera, AlertTriangle, AlertCircle, RefreshCw, Calendar, Zap, Briefcase, CheckCircle, Clock, FileText, Wrench, ArrowRight, Package, X, PlusCircle
 } from 'lucide-react';
 import { format, subDays, subMonths, subYears } from 'date-fns';
 import { Link } from 'react-router-dom';
@@ -183,11 +184,32 @@ export const DashboardPage: React.FC = () => {
  }
  };
 
- useEffect(() => {
- if (user) {
- fetchMetrics();
- }
- }, [dateRange, user]);
+ const [additionalWorkQueue, setAdditionalWorkQueue] = useState<any[]>([]);
+  const [queueDismissing, setQueueDismissing] = useState<number | null>(null);
+
+  const fetchAdditionalWorkQueue = async () => {
+    try {
+      const all = await workOrderService.getAll();
+      setAdditionalWorkQueue((all as any[]).filter((w: any) => w.status === 'CompletedAdditionalWork'));
+    } catch { /* silent */ }
+  };
+
+  const dismissFromQueue = async (id: number) => {
+    setQueueDismissing(id);
+    try {
+      await apiClient.put('/WorkOrders/' + id, { id, status: 'Completed' });
+      setAdditionalWorkQueue(prev => prev.filter((w: any) => w.id !== id));
+    } catch { /* silent */ } finally {
+      setQueueDismissing(null);
+    }
+  };
+
+  useEffect(() => {
+  if (user) {
+  fetchMetrics();
+  fetchAdditionalWorkQueue();
+  }
+  }, [dateRange, user]);
 
  const hour = new Date().getHours();
  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -273,7 +295,51 @@ export const DashboardPage: React.FC = () => {
    ) : null}
 
    <div className="mt-6">
-    <SystemSetupGuide />
+    {/* Additional Work Required Queue */}
+  {isAdmin && additionalWorkQueue.length > 0 && (
+    <div className="bg-card border border-cyan-500/30 rounded-2xl shadow-sm overflow-hidden">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-cyan-500/5">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-600"><Wrench size={18} /></div>
+          <div>
+            <p className="font-bold text-foreground text-sm">Additional Work Required</p>
+            <p className="text-xs text-muted-foreground">These jobs are complete but need a follow-up work order. Dismiss each entry once you have created the new work order.</p>
+          </div>
+        </div>
+        <span className="text-xs font-bold bg-cyan-500/15 text-cyan-600 border border-cyan-500/20 px-2.5 py-1 rounded-full">{additionalWorkQueue.length} pending</span>
+      </div>
+      <div className="divide-y divide-border/30">
+        {additionalWorkQueue.map(wo => (
+          <div key={wo.id} className="flex items-center gap-4 px-5 py-3 hover:bg-muted/30 transition-colors">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-sm text-foreground">WO-{String(wo.id).padStart(4, '0')}</span>
+                <span className="text-xs text-muted-foreground">|</span>
+                <span className="text-sm text-foreground truncate">{wo.customerName}</span>
+              </div>
+              <p className="text-xs text-muted-foreground truncate mt-0.5">{wo.description}</p>
+              {wo.technicianNotes && <p className="text-xs text-cyan-600 mt-0.5 italic">Tech note: {wo.technicianNotes}</p>}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <a href={"/work-orders"} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors border border-primary/20">
+                <PlusCircle size={13} /> New WO
+              </a>
+              <button
+                onClick={() => dismissFromQueue(wo.id)}
+                disabled={queueDismissing === wo.id}
+                title="Dismiss - mark as handled"
+                className="p-1.5 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors border border-border disabled:opacity-50"
+              >
+                {queueDismissing === wo.id ? <Wrench size={14} className="animate-spin" /> : <X size={14} />}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )}
+
+  <SystemSetupGuide />
    </div>
   </div>
  );
