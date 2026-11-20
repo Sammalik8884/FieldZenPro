@@ -1,6 +1,6 @@
-import { ModalPortal } from "./common/ModalPortal";
+﻿import { ModalPortal } from "./common/ModalPortal";
 import { useState, useEffect } from "react";
-import { X, Plus, Trash2, Loader2, CheckCircle2, Smartphone, Mail, Printer, Send, DollarSign } from "lucide-react";
+import { X, Plus, Trash2, Loader2, CheckCircle2, Smartphone, Mail, Printer, Send, DollarSign, Package } from "lucide-react";
 import { CreateInvoiceDto, CreateInvoiceItemDto } from "../types/finance";
 import { invoiceService } from "../services/invoiceService";
 import { customerService } from "../services/customerService";
@@ -441,41 +441,36 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
                             />
                         </div>
 
-                        {/* Line Items */}
+                        {/* Parts & Services Used */}
                         <div className="border border-border rounded-xl overflow-hidden mt-6 bg-card">
-                            <div className="bg-white/5 p-4 border-b border-border flex flex-col md:flex-row gap-4 justify-between items-center">
-                                <h3 className="font-medium text-foreground">Line Items</h3>
+                            <div className="p-4 border-b border-border flex flex-col md:flex-row gap-4 justify-between items-center">
+                                <div className="flex items-center gap-2">
+                                    <Package className="h-5 w-5 text-primary" />
+                                    <h3 className="font-semibold text-foreground">Parts &amp; Services Used</h3>
+                                </div>
                                 <div className="flex items-center space-x-2">
                                     <button
                                         type="button"
                                         onClick={() => handleAddItem("product")}
-                                        className="flex items-center space-x-1 text-xs px-3 py-1.5 rounded-lg bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 transition-colors font-medium border border-blue-500/20"
+                                        className="flex items-center space-x-1 text-xs px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 transition-colors font-medium border border-blue-500/20"
                                     >
                                         <Plus className="h-3 w-3" />
-                                        <span>Add Product</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleAddItem("asset")}
-                                        className="flex items-center space-x-1 text-xs px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition-colors font-medium border border-purple-500/20"
-                                    >
-                                        <Plus className="h-3 w-3" />
-                                        <span>Add Asset</span>
+                                        <span>+ Add Product</span>
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => handleAddItem("custom")}
-                                        className="flex items-center space-x-1 text-xs px-3 py-1.5 rounded-lg bg-white/10 text-muted-foreground hover:bg-white/20 transition-colors font-medium border border-border"
+                                        className="flex items-center space-x-1 text-xs px-3 py-1.5 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors font-medium border border-border"
                                     >
                                         <Plus className="h-3 w-3" />
-                                        <span>Add Service</span>
+                                        <span>+ Add Service</span>
                                     </button>
                                 </div>
                             </div>
                             <div className="p-4 space-y-4">
                                 {items.map((item, index) => (
-                                    <div key={index} className="grid grid-cols-12 md:flex gap-4 md:items-end p-4 md:p-0 bg-muted/10 md:bg-transparent rounded-xl border border-border/50 md:border-none animate-in slide-in-from-left-4 duration-300">
-                                        <div className="col-span-12 md:flex-1 md:min-w-[200px]">
+                                    <div key={index} className="flex flex-wrap md:flex-nowrap gap-3 items-end p-4 bg-card border border-border rounded-xl animate-in slide-in-from-left-4 duration-200">
+                                        <div className="flex-1 min-w-[160px]">
                                             <label className="block text-xs text-muted-foreground mb-1.5 md:mb-1">
                                                 {item.type === "product" ? "Product" : item.type === "asset" ? "Asset" : "Service Description"}
                                             </label>
@@ -524,7 +519,7 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
                                                 />
                                             )}
                                         </div>
-                                        <div className="col-span-5 md:w-24">
+                                        <div className="w-20">
                                             <label className="block text-xs text-muted-foreground mb-1.5 md:mb-1">Qty</label>
                                             <input
                                                 type="number"

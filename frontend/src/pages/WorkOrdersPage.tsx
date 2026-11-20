@@ -1,7 +1,7 @@
-import { ModalPortal } from "../components/common/ModalPortal";
+﻿import { ModalPortal } from "../components/common/ModalPortal";
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { Loader2, Search, BriefcaseBusiness, CheckCircle, XCircle, Receipt, Trash2, Edit, Briefcase, PlusCircle, X } from "lucide-react";
+import { Loader2, Search, BriefcaseBusiness, CheckCircle, XCircle, Receipt, Trash2, Edit, Briefcase, PlusCircle, X, Wrench } from "lucide-react";
 import { StatCard } from "../components/dashboard/StatCard";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 import { workOrderService } from "../services/workOrderService";
@@ -67,6 +67,24 @@ export const WorkOrdersPage = () => {
   setConfirmModal({ isOpen: true, title, message, type, onConfirm: async () => { setConfirmModal(prev => ({ ...prev, isOpen: false })); await action(); } });
  };
 
+  const [additionalWorkQueue, setAdditionalWorkQueue] = useState<WorkOrderDto[]>([])
+  const [queueDismissing, setQueueDismissing] = useState<number | null>(null)
+
+  const fetchAdditionalWorkQueue = async () => {
+    try {
+      const all = await workOrderService.getAll()
+      setAdditionalWorkQueue((all as any[]).filter((w: any) => w.status === 'CompletedAdditionalWork'))
+    } catch { /* silent */ }
+  }
+
+  const dismissFromQueueWO = async (id: number) => {
+    setQueueDismissing(id)
+    try {
+      await workOrderService.update(id, { id, status: 'Completed' } as any)
+      setAdditionalWorkQueue(prev => prev.filter(w => w.id !== id))
+    } catch { /* silent */ } finally { setQueueDismissing(null) }
+  }
+
  const [workOrders, setWorkOrders] = useState<WorkOrderDto[]>([]);
  const [loading, setLoading] = useState(true);
  const [searchQuery, setSearchQuery] = useState("");
@@ -125,7 +143,7 @@ export const WorkOrdersPage = () => {
   }
  };
 
- useEffect(() => { fetchData(); }, []);
+ useEffect(() => { fetchData(); fetchAdditionalWorkQueue(); }, []);
 
  const filteredWorkOrders = workOrders.filter(wo => {
   const matchesSearch = wo.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -292,6 +310,53 @@ export const WorkOrdersPage = () => {
     <StatCard title="Completed MTD" value={completedThisMonth} subtitle="This month" icon={CheckCircle} href="#" accentColor="cyan" trend={completedThisMonth > 0 ? 'up' : 'neutral'} trendLabel="This month" />
    </div>
 
+
+   {/* Additional Work Required Queue */}
+   {additionalWorkQueue.length > 0 && (
+     <div className="bg-card border border-cyan-500/30 rounded-2xl shadow-sm overflow-hidden mb-2">
+       <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-cyan-500/5">
+         <div className="flex items-center gap-3">
+           <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-600"><Wrench className="h-4 w-4" /></div>
+           <div>
+             <p className="font-bold text-foreground text-sm">Additional Work Required</p>
+             <p className="text-xs text-muted-foreground">These jobs need a follow-up work order. Dismiss after creating it.</p>
+           </div>
+         </div>
+         <span className="text-xs font-bold bg-cyan-500/15 text-cyan-600 border border-cyan-500/20 px-2.5 py-1 rounded-full">{additionalWorkQueue.length} pending</span>
+       </div>
+       <div className="divide-y divide-border/30">
+         {additionalWorkQueue.map(wo => (
+           <div key={wo.id} className="flex items-center gap-4 px-5 py-3 hover:bg-muted/30 transition-colors">
+             <div className="flex-1 min-w-0">
+               <div className="flex items-center gap-2 flex-wrap">
+                 <span className="font-semibold text-sm text-foreground">WO-{String(wo.id).padStart(4, '0')}</span>
+                 <span className="text-xs text-muted-foreground">|</span>
+                 <span className="text-sm text-foreground truncate">{wo.customerName}</span>
+               </div>
+               <p className="text-xs text-muted-foreground truncate mt-0.5">{wo.description}</p>
+               {(wo as any).technicianNotes && <p className="text-xs text-cyan-600 mt-0.5 italic">Tech note: {(wo as any).technicianNotes}</p>}
+             </div>
+             <div className="flex items-center gap-2 shrink-0">
+               <button
+                 onClick={() => { setViewMode('list'); setStatusFilter(''); }}
+                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors border border-primary/20"
+               >
+                 <PlusCircle className="h-3 w-3" /> View WO
+               </button>
+               <button
+                 onClick={() => dismissFromQueueWO(wo.id)}
+                 disabled={queueDismissing === wo.id}
+                 title="Dismiss"
+                 className="p-1.5 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors border border-border disabled:opacity-50"
+               >
+                 {queueDismissing === wo.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
+               </button>
+             </div>
+           </div>
+         ))}
+       </div>
+     </div>
+   )}
    {/* Main Panel */}
    <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
 
