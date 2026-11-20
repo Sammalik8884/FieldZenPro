@@ -66,7 +66,7 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
         if (initialLaborCost !== undefined && initialLaborCost > 0) {
             return [{ type: "custom", description: "Technician Labor (Time tracked)", quantity: 1, unitPrice: initialLaborCost, isTaxable: false }];
         }
-        return [{ type: "custom", description: "", quantity: 1, unitPrice: 0, isTaxable: false }];
+        return [];
     });
     const [taxRate, setTaxRate] = useState(5.5);
     const [picker, setPicker] = useState<{ open: boolean; type: 'product' | 'custom'; index: number }>({ open: false, type: 'product', index: 0 });
@@ -111,7 +111,7 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
             if (initialLaborCost !== undefined && initialLaborCost > 0) {
                 setItems([{ type: "custom", description: "Technician Labor (Time tracked)", quantity: 1, unitPrice: initialLaborCost, isTaxable: false }]);
             } else {
-                setItems([{ type: "custom", description: "", quantity: 1, unitPrice: 0, isTaxable: false }]);
+                setItems([]);
             }
             setTaxRate(5.5);
         }
@@ -441,7 +441,7 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
                                         className="flex items-center space-x-1 text-xs px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 transition-colors font-medium border border-blue-500/20"
                                     >
                                         <Plus className="h-3 w-3" />
-                                        <span>+ Add Product</span>
+                                        <span>Add Product</span>
                                     </button>
                                     <button
                                         type="button"
@@ -449,7 +449,7 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
                                         className="flex items-center space-x-1 text-xs px-3 py-1.5 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors font-medium border border-border"
                                     >
                                         <Plus className="h-3 w-3" />
-                                        <span>+ Add Service</span>
+                                        <span>Add Service</span>
                                     </button>
                                 </div>
                             </div>
