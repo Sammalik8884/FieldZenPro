@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { PremiumChart } from '../components/dashboard/PremiumChart';
 import { SystemSetupGuide } from '../components/SystemSetupGuide';
@@ -296,7 +296,7 @@ export const DashboardPage: React.FC = () => {
 
    <div className="mt-6">
     {/* Additional Work Required Queue */}
-  {isAdmin && additionalWorkQueue.length > 0 && (
+  {false && additionalWorkQueue.length > 0 && (
     <div className="bg-card border border-cyan-500/30 rounded-2xl shadow-sm overflow-hidden">
       <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-cyan-500/5">
         <div className="flex items-center gap-3">
@@ -485,7 +485,51 @@ export const DashboardPage: React.FC = () => {
     </Link>
  </div>
 
- <SystemSetupGuide />
+   {/* Additional Work Required Queue - shows when jobs need a follow-up WO */}
+  {additionalWorkQueue.length > 0 && (
+    <div className="bg-card border border-cyan-500/30 rounded-2xl shadow-sm overflow-hidden mb-6">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-cyan-500/5">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-600"><Wrench size={18} /></div>
+          <div>
+            <p className="font-bold text-foreground text-sm">Additional Work Required</p>
+            <p className="text-xs text-muted-foreground">These jobs are complete but need a follow-up work order. Dismiss each entry once you've created the new work order.</p>
+          </div>
+        </div>
+        <span className="text-xs font-bold bg-cyan-500/15 text-cyan-600 border border-cyan-500/20 px-2.5 py-1 rounded-full">{additionalWorkQueue.length} pending</span>
+      </div>
+      <div className="divide-y divide-border/30">
+        {additionalWorkQueue.map(wo => (
+          <div key={wo.id} className="flex items-center gap-4 px-5 py-3 hover:bg-muted/30 transition-colors">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-sm text-foreground">WO-{String(wo.id).padStart(4, '0')}</span>
+                <span className="text-xs text-muted-foreground">|</span>
+                <span className="text-sm text-foreground truncate">{wo.customerName}</span>
+              </div>
+              <p className="text-xs text-muted-foreground truncate mt-0.5">{wo.description}</p>
+              {wo.technicianNotes && <p className="text-xs text-cyan-600 mt-0.5 italic">Tech note: {wo.technicianNotes}</p>}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <a href={"/work-orders"} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors border border-primary/20">
+                <PlusCircle size={13} /> New WO
+              </a>
+              <button
+                onClick={() => dismissFromQueue(wo.id)}
+                disabled={queueDismissing === wo.id}
+                title="Dismiss - mark as handled"
+                className="p-1.5 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors border border-border disabled:opacity-50"
+              >
+                {queueDismissing === wo.id ? <Wrench size={14} className="animate-spin" /> : <X size={14} />}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )}
+
+  <SystemSetupGuide />
 
  {metrics ? (
    <>
