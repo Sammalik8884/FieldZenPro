@@ -13,6 +13,7 @@ import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { WeeklyReportPage } from "./pages/WeeklyReportPage";
 import { CustomersPage } from "./pages/CustomersPage";
+import { ImportPage } from "./pages/ImportPage";
 import { CustomerProfilePage } from "./pages/CustomerProfilePage";
 import { SitesPage } from "./pages/SitesPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
@@ -80,6 +81,7 @@ function App() {
                                     <Route path="/customers" element={<CustomersPage />} />
                                     <Route path="/customers/:id" element={<CustomerProfilePage />} />
                                     <Route path="/sites" element={<SitesPage />} />
+                                    <Route path="/import" element={<ImportPage />} />
                                 </Route>
 
                                 {/* Catalog & Sales - Engineer/Manager/Admin */}

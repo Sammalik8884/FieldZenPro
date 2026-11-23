@@ -1,7 +1,7 @@
 ﻿import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
     Home, Users, Briefcase, LogOut, FileText, FolderTree, Package, Receipt,
-    ShieldAlert, X, Wrench, Camera,
+    ShieldAlert, X, Wrench, Camera, Upload,
     Lock, 
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
@@ -31,6 +31,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
 
     { label: "CRM", isHeader: true, allowedRoles: ["Admin", "Manager"] },
     { label: "Customers (CRM)", href: "/customers", icon: Users, paths: ["/customers", "/sites"], allowedRoles: ["Admin", "Manager"] },
+    { label: "Import / Export", href: "/import", icon: Upload, allowedRoles: ["Admin", "Manager"] },
 
     { label: "Catalog", isHeader: true, allowedRoles: ["Admin", "Manager", "Engineer"] },
     { label: "Catalog (Items)", href: "/products", icon: Package, paths: ["/products"], allowedRoles: ["Admin", "Manager", "Engineer"] },

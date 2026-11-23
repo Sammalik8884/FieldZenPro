@@ -4,6 +4,7 @@ import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { BottomNav } from "../components/common/BottomNav";
 import { TrialBanner, TrialExpiredWall, useTrialEnforcement } from "../components/TrialBanner";
+import { MuseChatPanel } from "../components/MuseChatPanel";
 
 export const DashboardLayout = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -40,6 +41,9 @@ export const DashboardLayout = () => {
 
             {/* Mobile Bottom Navigation */}
             <BottomNav onMenuClick={() => setIsSidebarOpen(true)} />
+
+            {/* Muse AI floating chat — available on every page */}
+            <MuseChatPanel />
         </div>
     );
 };

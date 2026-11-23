@@ -1,7 +1,7 @@
 ﻿import { ModalPortal } from "../components/common/ModalPortal";
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { Loader2, Search, BriefcaseBusiness, CheckCircle, XCircle, Receipt, Trash2, Edit, Briefcase, PlusCircle, X, Wrench } from "lucide-react";
+import { Loader2, Search, BriefcaseBusiness, CheckCircle, XCircle, Receipt, Trash2, Edit, Briefcase, PlusCircle, X, Wrench, FileDown, CalendarRange } from "lucide-react";
 import { StatCard } from "../components/dashboard/StatCard";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 import { workOrderService } from "../services/workOrderService";
@@ -14,6 +14,7 @@ import { authService } from "../services/authService";
 import { CreateInvoiceModal } from "../components/CreateInvoiceModal";
 import { ReviewJobModal } from "../components/ReviewJobModal";
 import { SchedulingBoard } from "../components/workorders/SchedulingBoard";
+import { StopSelectorModal } from "../components/StopSelectorModal";
 import { getNYDate } from "../utils/dateUtils";
 
 const extractApiError = (error: any, fallback: string) => {
@@ -103,6 +104,34 @@ export const WorkOrdersPage = () => {
 
  // Create modal state
  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+ const [isStopModalOpen, setIsStopModalOpen] = useState(false);
+
+ const exportForRouting = () => {
+  const now = getNYDate();
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - now.getDay());
+  const endOfWeek = new Date(startOfWeek);
+  endOfWeek.setDate(startOfWeek.getDate() + 6);
+  const weekly = workOrders.filter(wo => {
+   if (!wo.scheduledDate) return false;
+   const d = new Date(wo.scheduledDate);
+   return d >= startOfWeek && d <= endOfWeek;
+  });
+  const rows = weekly.map(wo => [
+   wo.customerName || '',
+   wo.customerAddress || '',
+   wo.customerPhone || '',
+   wo.description || '',
+   'WO-' + String(wo.id).padStart(4, '0')
+  ]);
+  const esc = (v: string) => '"' + String(v || '').replace(/"/g, '""') + '"';
+  const lines = [['Name','Address','Phone','Notes','Order ID'].map(esc).join(','), ...rows.map(r => r.map(esc).join(','))];
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'route-this-week.csv'; a.click();
+  URL.revokeObjectURL(url);
+ };
  const [createForm, setCreateForm] = useState<CreateWorkOrderDto>({
   description: "", customerId: 0, contractId: 0, scheduledDate: "", technicianId: null, assetId: undefined
  });
@@ -295,13 +324,31 @@ export const WorkOrdersPage = () => {
      </h1>
      <p className="text-muted-foreground mt-0.5 text-sm">Dispatch overview and job status tracking.</p>
     </div>
-    <button
-     onClick={() => setIsCreateModalOpen(true)}
-     className="bg-primary text-primary-foreground px-3 py-2 md:px-5 md:py-2.5 rounded-xl flex items-center gap-2 font-semibold hover:bg-primary/90 active:scale-95 transition-all shadow-sm min-h-[44px]"
-    >
-     <PlusCircle className="h-5 w-5" />
-     <span className="hidden sm:inline">New Work Order</span>
-    </button>
+   <div className="flex items-center gap-2">
+     <button
+      onClick={exportForRouting}
+      className="border border-border bg-card text-foreground px-3 py-2 md:px-4 md:py-2.5 rounded-xl flex items-center gap-2 font-medium text-sm hover:bg-muted active:scale-95 transition-all min-h-[44px]"
+      title="Export this week's scheduled WOs to Circuit/Spoke CSV"
+     >
+      <FileDown className="h-4 w-4" />
+      <span className="hidden md:inline">Export Route</span>
+     </button>
+     <button
+      onClick={() => setIsStopModalOpen(true)}
+      className="border border-primary/40 bg-primary/5 text-primary px-3 py-2 md:px-4 md:py-2.5 rounded-xl flex items-center gap-2 font-medium text-sm hover:bg-primary/10 active:scale-95 transition-all min-h-[44px]"
+      title="Build this week's route with stop selector"
+     >
+      <CalendarRange className="h-4 w-4" />
+      <span className="hidden md:inline">Build Week</span>
+     </button>
+     <button
+      onClick={() => setIsCreateModalOpen(true)}
+      className="bg-primary text-primary-foreground px-3 py-2 md:px-5 md:py-2.5 rounded-xl flex items-center gap-2 font-semibold hover:bg-primary/90 active:scale-95 transition-all shadow-sm min-h-[44px]"
+     >
+      <PlusCircle className="h-5 w-5" />
+      <span className="hidden sm:inline">New Work Order</span>
+     </button>
+   </div>
    </div>
 
    {/* Stats */}
@@ -735,6 +782,7 @@ export const WorkOrdersPage = () => {
 
    <CreateInvoiceModal isOpen={invoiceModalOpen} onClose={() => setInvoiceModalOpen(false)} onSuccess={() => { setInvoiceModalOpen(false); fetchData(); }} initialCustomerId={invoiceModalProps.customerId} initialLaborCost={invoiceModalProps.laborCost} workOrderId={invoiceModalProps.workOrderId} />
    <ReviewJobModal isOpen={reviewModalOpen} onClose={() => setReviewModalOpen(false)} workOrder={reviewWorkOrder} />
+   <StopSelectorModal isOpen={isStopModalOpen} onClose={() => setIsStopModalOpen(false)} />
    </>
   );
  };
