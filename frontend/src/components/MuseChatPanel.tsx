@@ -99,7 +99,7 @@ export const MuseChatPanel = () => {
             {!isOpen && (
                 <button
                     onClick={() => setIsOpen(true)}
-                    className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 w-14 h-14 bg-primary text-primary-foreground rounded-full shadow-lg flex items-center justify-center hover:bg-primary/90 active:scale-95 transition-all group"
+                    className="fixed bottom-20 right-4 md:bottom-24 md:right-6 z-[60] w-14 h-14 bg-primary text-primary-foreground rounded-full shadow-lg flex items-center justify-center hover:bg-primary/90 active:scale-95 transition-all group"
                     title="Open Muse AI"
                 >
                     <Sparkles className="h-6 w-6 group-hover:scale-110 transition-transform" />
@@ -108,7 +108,7 @@ export const MuseChatPanel = () => {
 
             {/* Chat Panel */}
             {isOpen && (
-                <div className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 w-[90vw] max-w-sm h-[480px] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
+                <div className="fixed bottom-20 right-4 md:bottom-24 md:right-6 z-[60] w-[90vw] max-w-sm h-[480px] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
                     {/* Header */}
                     <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-primary/5">
                         <div className="flex items-center gap-2">
