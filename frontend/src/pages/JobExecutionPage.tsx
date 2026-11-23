@@ -124,7 +124,7 @@ export const JobExecutionPage = () => {
     technicianNotes: notes,
     clearScheduledDate: !keepDate
    });
-   toast.success("Job marked as ${newStatus.replace(/([A-Z])/g, ' $1').trim()}. ");
+   toast.success(`Job marked as ${newStatus.replace(/([A-Z])/g, ' $1').trim()}.`);
    fetchJob();
   } catch (error: any) {
    toast.error(extractApiError(error, "Failed to update job."));
