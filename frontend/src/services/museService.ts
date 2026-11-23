@@ -45,4 +45,9 @@ export const museService = {
         const res = await apiClient.get<RoutingJob[]>("/muse/routing-candidates");
         return res.data;
     },
+
+    getContext: async (): Promise<string> => {
+        const res = await apiClient.get<{ context: string }>("/muse/context");
+        return res.data.context;
+    },
 };

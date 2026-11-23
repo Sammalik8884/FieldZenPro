@@ -53,6 +53,114 @@ namespace MytechERP.API.Controllers
             return Ok(result);
         }
 
+        // ── GET /api/muse/context ─────────────────────────────────────────
+        // Builds a compact plain-text snapshot of live FieldZenPro data to
+        // inject into every Muse chat message so Muse can answer data-aware questions.
+        [HttpGet("context")]
+        public async Task<IActionResult> GetContext()
+        {
+            var now = DateTime.UtcNow;
+            var today = now.Date;
+            var weekStart = today.AddDays(-(int)today.DayOfWeek + (int)DayOfWeek.Monday);
+            var weekEnd = weekStart.AddDays(6);
+
+            var doneStatuses = new[] {
+                WorkOrderStatus.Completed, WorkOrderStatus.Approved,
+                WorkOrderStatus.Cancelled, WorkOrderStatus.NoShow,
+                WorkOrderStatus.CompletedAdditionalWork
+            };
+
+            // All open WOs with customer info
+            var openWOs = await _context.WorkOrders
+                .Where(w => !doneStatuses.Contains(w.Status))
+                .Include(w => w.Customer)
+                .OrderBy(w => w.ScheduledDate ?? DateTime.MaxValue)
+                .Select(w => new {
+                    w.Id,
+                    w.Description,
+                    w.Status,
+                    w.ScheduledDate,
+                    w.UpdatedAt,
+                    CustomerName = w.Customer != null ? w.Customer.Name : "Unknown",
+                    Address = w.Customer != null ? (w.Customer.Address ?? "") : "",
+                    Phone = w.Customer != null ? (w.Customer.Phone ?? "") : "",
+                    DaysOld = (int)(now - w.UpdatedAt).TotalDays
+                })
+                .ToListAsync();
+
+            // This week's scheduled WOs
+            var thisWeek = openWOs
+                .Where(w => w.ScheduledDate.HasValue
+                    && w.ScheduledDate.Value.Date >= weekStart
+                    && w.ScheduledDate.Value.Date <= weekEnd)
+                .ToList();
+
+            // Today's WOs
+            var todayWOs = openWOs
+                .Where(w => w.ScheduledDate.HasValue && w.ScheduledDate.Value.Date == today)
+                .ToList();
+
+            // Parts-ready jobs
+            var partsReady = openWOs
+                .Where(w => w.Status == WorkOrderStatus.WaitingForParts)
+                .ToList();
+
+            // Completed this month
+            var monthStart = new DateTime(now.Year, now.Month, 1);
+            var completedThisMonth = await _context.WorkOrders
+                .CountAsync(w => (w.Status == WorkOrderStatus.Completed || w.Status == WorkOrderStatus.Approved)
+                    && w.UpdatedAt >= monthStart);
+
+            // Build context string
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"=== FieldZenPro Live Data Snapshot — {now:MMM dd, yyyy HH:mm} UTC ===");
+            sb.AppendLine();
+            sb.AppendLine($"SUMMARY: {openWOs.Count} open work orders total | {completedThisMonth} completed this month | {partsReady.Count} parts-ready | {todayWOs.Count} scheduled today | {thisWeek.Count} scheduled this week");
+            sb.AppendLine();
+
+            if (todayWOs.Any())
+            {
+                sb.AppendLine($"TODAY'S JOBS ({todayWOs.Count}):");
+                foreach (var w in todayWOs)
+                    sb.AppendLine($"  WO-{w.Id:D4} | {w.CustomerName} | {w.Address} | {w.Description} | {w.Status} | {w.Phone}");
+                sb.AppendLine();
+            }
+
+            if (thisWeek.Any())
+            {
+                sb.AppendLine($"THIS WEEK'S SCHEDULED JOBS ({thisWeek.Count}):");
+                foreach (var w in thisWeek)
+                    sb.AppendLine($"  WO-{w.Id:D4} | {w.ScheduledDate:ddd MMM dd} | {w.CustomerName} | {w.Address} | {w.Description} | {w.Status}");
+                sb.AppendLine();
+            }
+
+            if (partsReady.Any())
+            {
+                sb.AppendLine($"PARTS-READY JOBS — Ready to Schedule ({partsReady.Count}):");
+                foreach (var w in partsReady)
+                    sb.AppendLine($"  WO-{w.Id:D4} | {w.CustomerName} | {w.Address} | {w.Description} | {w.DaysOld} days old");
+                sb.AppendLine();
+            }
+
+            // Oldest open jobs (top 10)
+            var oldest = openWOs.OrderByDescending(w => w.DaysOld).Take(10).ToList();
+            if (oldest.Any())
+            {
+                sb.AppendLine("OLDEST OPEN JOBS (Top 10 by age):");
+                foreach (var w in oldest)
+                    sb.AppendLine($"  WO-{w.Id:D4} | {w.CustomerName} | {w.Description} | {w.Status} | {w.DaysOld} days old | Scheduled: {(w.ScheduledDate.HasValue ? w.ScheduledDate.Value.ToString("MMM dd") : "not scheduled")}");
+                sb.AppendLine();
+            }
+
+            // All open WOs (capped at 100 to avoid token overflow)
+            var allOpen = openWOs.Take(100).ToList();
+            sb.AppendLine($"ALL OPEN WORK ORDERS ({Math.Min(openWOs.Count, 100)} shown):");
+            foreach (var w in allOpen)
+                sb.AppendLine($"  WO-{w.Id:D4} | {w.CustomerName} | {w.Address} | {w.Phone} | {w.Description} | {w.Status} | Scheduled: {(w.ScheduledDate.HasValue ? w.ScheduledDate.Value.ToString("MMM dd") : "none")} | {w.DaysOld}d old");
+
+            return Ok(new { context = sb.ToString() });
+        }
+
         // ── GET /api/muse/routing-candidates ──────────────────────────────
         // Returns pending WOs sorted: parts-ready (WaitingForParts back to Assigned) first,
         // then all others oldest scheduled date first. Excludes Completed/Cancelled/NoShow.

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { X, Send, Sparkles, AlertCircle, RefreshCw } from "lucide-react";
+import { X, Send, Sparkles, AlertCircle, RefreshCw, Database } from "lucide-react";
 import { museService } from "../services/museService";
 
 interface Message {
@@ -15,11 +15,14 @@ export const MuseChatPanel = () => {
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
     const [configured, setConfigured] = useState<boolean | null>(null);
+    const [liveContext, setLiveContext] = useState<string | null>(null);
+    const [contextLoading, setContextLoading] = useState(false);
+    const [contextError, setContextError] = useState(false);
     const [msgId, setMsgId] = useState(0);
     const bottomRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    // Check Muse status when panel first opens
+    // Check Muse status + load live data context when panel first opens
     useEffect(() => {
         if (isOpen && configured === null) {
             museService
@@ -27,7 +30,16 @@ export const MuseChatPanel = () => {
                 .then((s) => setConfigured(s.configured))
                 .catch(() => setConfigured(false));
         }
-    }, [isOpen, configured]);
+        if (isOpen && liveContext === null && !contextLoading) {
+            setContextLoading(true);
+            setContextError(false);
+            museService
+                .getContext()
+                .then((ctx) => setLiveContext(ctx))
+                .catch(() => { setContextError(true); setLiveContext(""); })
+                .finally(() => setContextLoading(false));
+        }
+    }, [isOpen, configured, liveContext, contextLoading]);
 
     // Scroll to bottom on new messages
     useEffect(() => {
@@ -40,6 +52,17 @@ export const MuseChatPanel = () => {
             setTimeout(() => inputRef.current?.focus(), 150);
         }
     }, [isOpen]);
+
+    const refreshContext = () => {
+        setLiveContext(null);
+        setContextLoading(true);
+        setContextError(false);
+        museService
+            .getContext()
+            .then((ctx) => setLiveContext(ctx))
+            .catch(() => { setContextError(true); setLiveContext(""); })
+            .finally(() => setContextLoading(false));
+    };
 
     const nextId = () => {
         const id = msgId + 1;
@@ -62,7 +85,9 @@ export const MuseChatPanel = () => {
         setLoading(true);
 
         try {
-            const response = await museService.chat(text);
+            // Always send live FieldZenPro data as context so Muse can answer
+            // data-aware questions about real jobs, customers, schedules
+            const response = await museService.chat(text, liveContext ?? undefined);
             const museMsg: Message = {
                 id: nextId(),
                 role: "muse",
@@ -108,7 +133,7 @@ export const MuseChatPanel = () => {
 
             {/* Chat Panel */}
             {isOpen && (
-                <div className="fixed bottom-20 right-4 md:bottom-24 md:right-6 z-[60] w-[90vw] max-w-sm h-[480px] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
+                <div className="fixed bottom-20 right-4 md:bottom-24 md:right-6 z-[60] w-[90vw] max-w-sm h-[500px] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
                     {/* Header */}
                     <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-primary/5">
                         <div className="flex items-center gap-2">
@@ -117,21 +142,54 @@ export const MuseChatPanel = () => {
                             </div>
                             <div>
                                 <p className="text-sm font-semibold text-foreground">Muse AI</p>
-                                <p className="text-xs text-muted-foreground">
+                                <p className="text-xs text-muted-foreground flex items-center gap-1">
                                     {configured === null
                                         ? "Checking…"
                                         : configured
                                         ? "Connected"
                                         : "Not configured"}
+                                    {configured && (
+                                        <>
+                                            <span className="mx-1">·</span>
+                                            {contextLoading ? (
+                                                <span className="flex items-center gap-1 text-blue-500">
+                                                    <RefreshCw className="h-2.5 w-2.5 animate-spin" />
+                                                    Loading data…
+                                                </span>
+                                            ) : liveContext ? (
+                                                <span className="flex items-center gap-1 text-green-500">
+                                                    <Database className="h-2.5 w-2.5" />
+                                                    Live data ready
+                                                </span>
+                                            ) : contextError ? (
+                                                <button onClick={refreshContext} className="text-orange-500 flex items-center gap-1 hover:underline">
+                                                    <RefreshCw className="h-2.5 w-2.5" />
+                                                    Retry data
+                                                </button>
+                                            ) : null}
+                                        </>
+                                    )}
                                 </p>
                             </div>
                         </div>
-                        <button
-                            onClick={() => setIsOpen(false)}
-                            className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-lg hover:bg-muted"
-                        >
-                            <X className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                            {/* Refresh context button */}
+                            {configured && liveContext && (
+                                <button
+                                    onClick={refreshContext}
+                                    className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-muted"
+                                    title="Refresh live data"
+                                >
+                                    <RefreshCw className={`h-3.5 w-3.5 ${contextLoading ? "animate-spin" : ""}`} />
+                                </button>
+                            )}
+                            <button
+                                onClick={() => setIsOpen(false)}
+                                className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-lg hover:bg-muted"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
                     </div>
 
                     {/* Not configured warning */}
@@ -148,15 +206,40 @@ export const MuseChatPanel = () => {
                         </div>
                     )}
 
+                    {/* Live data banner */}
+                    {configured && liveContext && messages.length === 0 && (
+                        <div className="mx-3 mt-3 bg-green-500/10 border border-green-500/20 rounded-xl px-3 py-2 flex items-center gap-2">
+                            <Database className="h-3.5 w-3.5 text-green-600 flex-shrink-0" />
+                            <p className="text-xs text-green-700">
+                                Muse has access to your live work orders, customers, and schedule. Ask anything!
+                            </p>
+                        </div>
+                    )}
+
                     {/* Messages */}
                     <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
                         {messages.length === 0 && (
                             <div className="h-full flex flex-col items-center justify-center text-center px-4">
                                 <Sparkles className="h-10 w-10 text-primary/30 mb-3" />
-                                <p className="text-sm font-medium text-foreground mb-1">Hi, I'm Muse!</p>
-                                <p className="text-xs text-muted-foreground">
-                                    Ask me about scheduling, routing, work orders, or anything about your business.
-                                </p>
+                                <p className="text-sm font-medium text-foreground mb-2">Hi, I'm Muse!</p>
+                                <div className="text-xs text-muted-foreground space-y-1 text-left bg-muted/50 rounded-xl p-3 w-full">
+                                    <p className="font-medium text-foreground mb-2">Try asking:</p>
+                                    {[
+                                        "Which jobs have been waiting the longest?",
+                                        "Which customers are in Scarborough?",
+                                        "What parts-ready jobs should I schedule?",
+                                        "How many open work orders do I have?",
+                                        "What's on my schedule today?",
+                                    ].map((q) => (
+                                        <button
+                                            key={q}
+                                            onClick={() => { setInput(q); inputRef.current?.focus(); }}
+                                            className="block w-full text-left hover:text-primary hover:bg-primary/5 rounded-lg px-2 py-1 transition-colors"
+                                        >
+                                            💬 {q}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
                         )}
                         {messages.map((msg) => (
@@ -215,7 +298,7 @@ export const MuseChatPanel = () => {
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 onKeyDown={handleKeyDown}
-                                placeholder="Ask Muse anything…"
+                                placeholder={contextLoading ? "Loading your data…" : "Ask Muse anything about your jobs…"}
                                 disabled={loading}
                                 className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none disabled:opacity-50"
                             />
