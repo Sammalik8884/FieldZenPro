@@ -23,7 +23,11 @@ namespace MyTechERP.Infrastructure.Services
             { WorkOrderStatus.Approved,        new() { WorkOrderStatus.Completed } },
             { WorkOrderStatus.Rejected,        new() { WorkOrderStatus.Assigned, WorkOrderStatus.InProgress } },
             { WorkOrderStatus.Cancelled,       new() { WorkOrderStatus.Unscheduled } },
-            { WorkOrderStatus.Completed,       new() { WorkOrderStatus.InProgress, WorkOrderStatus.Unscheduled, WorkOrderStatus.PendingQuote, WorkOrderStatus.WaitingForParts } }
+            { WorkOrderStatus.Completed,               new() { WorkOrderStatus.InProgress, WorkOrderStatus.Unscheduled, WorkOrderStatus.PendingQuote, WorkOrderStatus.WaitingForParts } },
+            // NoShow is reversible — customer may call back so technician can reassign to any active status
+            { WorkOrderStatus.NoShow,                  new() { WorkOrderStatus.Completed, WorkOrderStatus.CompletedAdditionalWork, WorkOrderStatus.InProgress, WorkOrderStatus.WaitingForParts, WorkOrderStatus.PendingQuote, WorkOrderStatus.Assigned } },
+            // CompletedAdditionalWork is also reassignable in case technician tapped it by mistake
+            { WorkOrderStatus.CompletedAdditionalWork, new() { WorkOrderStatus.Completed, WorkOrderStatus.NoShow, WorkOrderStatus.InProgress, WorkOrderStatus.WaitingForParts, WorkOrderStatus.PendingQuote, WorkOrderStatus.Assigned } }
         };
         public bool CanTransition(WorkOrderStatus current, WorkOrderStatus target)
         {
