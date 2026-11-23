@@ -157,6 +157,103 @@ namespace MytechERP.API.Controllers
             sb.AppendLine($"ALL OPEN WORK ORDERS ({Math.Min(openWOs.Count, 100)} shown):");
             foreach (var w in allOpen)
                 sb.AppendLine($"  WO-{w.Id:D4} | {w.CustomerName} | {w.Address} | {w.Phone} | {w.Description} | {w.Status} | Scheduled: {(w.ScheduledDate.HasValue ? w.ScheduledDate.Value.ToString("MMM dd") : "none")} | {w.DaysOld}d old");
+            sb.AppendLine();
+
+            // ── HISTORICAL DATA ───────────────────────────────────────────────
+            var ninetyDaysAgo = now.AddDays(-90);
+            var sixMonthsAgo = now.AddDays(-180);
+
+            // Completed WOs in last 90 days
+            var recentCompleted = await _context.WorkOrders
+                .Where(w => (w.Status == WorkOrderStatus.Completed || w.Status == WorkOrderStatus.Approved)
+                    && w.UpdatedAt >= ninetyDaysAgo)
+                .Include(w => w.Customer)
+                .OrderByDescending(w => w.UpdatedAt)
+                .Select(w => new {
+                    w.Id,
+                    w.Description,
+                    w.Status,
+                    w.UpdatedAt,
+                    CustomerName = w.Customer != null ? w.Customer.Name : "Unknown",
+                    Address = w.Customer != null ? (w.Customer.Address ?? "") : "",
+                })
+                .Take(100)
+                .ToListAsync();
+
+            if (recentCompleted.Any())
+            {
+                sb.AppendLine($"COMPLETED JOBS — Last 90 Days ({recentCompleted.Count} shown):");
+                foreach (var w in recentCompleted)
+                    sb.AppendLine($"  WO-{w.Id:D4} | {w.UpdatedAt:MMM dd yyyy} | {w.CustomerName} | {w.Address} | {w.Description} | {w.Status}");
+                sb.AppendLine();
+            }
+
+            // Monthly completion counts — last 6 months
+            var monthlyGroups = recentCompleted
+                .Concat(await _context.WorkOrders
+                    .Where(w => (w.Status == WorkOrderStatus.Completed || w.Status == WorkOrderStatus.Approved)
+                        && w.UpdatedAt >= sixMonthsAgo && w.UpdatedAt < ninetyDaysAgo)
+                    .Select(w => new { w.Id, w.Description, w.Status, w.UpdatedAt, CustomerName = "", Address = "" })
+                    .ToListAsync())
+                .GroupBy(w => new { w.UpdatedAt.Year, w.UpdatedAt.Month })
+                .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+                .OrderByDescending(g => g.Year).ThenByDescending(g => g.Month)
+                .Take(6)
+                .ToList();
+
+            if (monthlyGroups.Any())
+            {
+                sb.AppendLine("MONTHLY COMPLETION COUNTS (last 6 months):");
+                foreach (var m in monthlyGroups)
+                    sb.AppendLine($"  {new DateTime(m.Year, m.Month, 1):MMM yyyy}: {m.Count} jobs completed");
+                sb.AppendLine();
+            }
+
+            // Top customers by total WO count (all time)
+            var topCustomers = await _context.WorkOrders
+                .Where(w => w.Customer != null)
+                .Include(w => w.Customer)
+                .GroupBy(w => new { w.CustomerId, w.Customer!.Name, w.Customer.Address })
+                .Select(g => new {
+                    CustomerName = g.Key.Name,
+                    Address = g.Key.Address,
+                    TotalJobs = g.Count(),
+                    CompletedJobs = g.Count(w => w.Status == WorkOrderStatus.Completed || w.Status == WorkOrderStatus.Approved),
+                    OpenJobs = g.Count(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Approved && w.Status != WorkOrderStatus.Cancelled)
+                })
+                .OrderByDescending(g => g.TotalJobs)
+                .Take(20)
+                .ToListAsync();
+
+            if (topCustomers.Any())
+            {
+                sb.AppendLine("TOP CUSTOMERS BY JOB HISTORY (all time, top 20):");
+                foreach (var c in topCustomers)
+                    sb.AppendLine($"  {c.CustomerName} | {c.Address} | {c.TotalJobs} total jobs | {c.CompletedJobs} completed | {c.OpenJobs} open");
+                sb.AppendLine();
+            }
+
+            // Revenue summary from invoices — last 6 months
+            var invoiceData = await _context.Invoices
+                .Where(i => i.IssueDate >= sixMonthsAgo && !i.IsDeleted)
+                .GroupBy(i => new { i.IssueDate.Year, i.IssueDate.Month })
+                .Select(g => new {
+                    g.Key.Year, g.Key.Month,
+                    TotalRevenue = g.Sum(i => i.TotalAmount),
+                    TotalPaid = g.Sum(i => i.AmountPaid),
+                    InvoiceCount = g.Count()
+                })
+                .OrderByDescending(g => g.Year).ThenByDescending(g => g.Month)
+                .Take(6)
+                .ToListAsync();
+
+            if (invoiceData.Any())
+            {
+                sb.AppendLine("REVENUE SUMMARY — Last 6 Months (from invoices):");
+                foreach (var inv in invoiceData)
+                    sb.AppendLine($"  {new DateTime(inv.Year, inv.Month, 1):MMM yyyy}: ${inv.TotalRevenue:F2} invoiced | ${inv.TotalPaid:F2} paid | {inv.InvoiceCount} invoices");
+                sb.AppendLine();
+            }
 
             return Ok(new { context = sb.ToString() });
         }
