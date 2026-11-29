@@ -2,6 +2,7 @@ import { useState } from "react";
 import { X, Printer, Loader2, AlertTriangle, ExternalLink } from "lucide-react";
 import { noShowReceiptService, NoShowReceiptDto } from "../services/companyService";
 import { toast } from "react-hot-toast";
+import { ModalPortal } from "./common/ModalPortal";
 
 interface NoShowReceiptModalProps {
     workOrderId: number;
@@ -49,9 +50,10 @@ export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoSho
     };
 
     return (
+        <ModalPortal>
         <div className="fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-sm">
-            <div className="flex min-h-full items-start sm:items-center justify-center p-4 pt-16 sm:pt-4">
-            <div className="bg-card rounded-2xl border border-border shadow-2xl w-full max-w-sm">
+            <div className="flex min-h-full items-center justify-center p-4">
+            <div className="bg-card rounded-2xl border border-border shadow-2xl w-full max-w-sm my-auto">
                 {/* Header — always visible */}
                 <div className="flex items-center justify-between p-5 border-b border-border sticky top-0 bg-card rounded-t-2xl z-10">
                     <div>
@@ -147,6 +149,7 @@ export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoSho
             </div>
             </div>
         </div>
+        </ModalPortal>
     );
 };
 
