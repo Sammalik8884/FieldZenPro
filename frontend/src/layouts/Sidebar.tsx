@@ -2,7 +2,7 @@
 import {
     Home, Users, Briefcase, LogOut, FileText, FolderTree, Package, Receipt,
     ShieldAlert, X, Wrench, Camera, Upload,
-    Lock, 
+    Lock, Building2, AlertTriangle,
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { PlanFeature } from "../types/auth";
@@ -46,6 +46,12 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
 
     { label: "Settings", isHeader: true, allowedRoles: ["Admin", "Manager"] },
     { label: "Categories", href: "/categories", icon: FolderTree, allowedRoles: ["Admin", "Manager"] },
+
+    { label: "Finance", isHeader: true, allowedRoles: ["Admin", "Manager"] },
+    { label: "Chase List (Unpaid)", href: "/chase-list", icon: AlertTriangle, allowedRoles: ["Admin", "Manager"] },
+
+    { label: "System", isHeader: true, allowedRoles: ["Admin"] },
+    { label: "Company Setup", href: "/company-setup", icon: Building2, allowedRoles: ["Admin"] },
 ];
 
 interface SidebarProps {
