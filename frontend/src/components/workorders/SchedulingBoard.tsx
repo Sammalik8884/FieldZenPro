@@ -58,24 +58,34 @@ export const SchedulingBoard: React.FC<SchedulingBoardProps> = ({ workOrders, te
             // 2. Its status is a waiting status (regardless of whether it has a scheduledDate)
             // 3. It was marked Not Done (end-of-day pushback) — always in queue with priority
             const hasDate = !!(wo.scheduledDate && wo.scheduledDate.trim());
-            if (wo.status === 'NotDone') return true;               // Not Done = back in queue as Priority
+            if (wo.status === 'NotDone' || wo.status.toLowerCase() === 'notdone') return true;               // Not Done = back in queue as Priority
             if (WAITING_STATUSES.includes(wo.status)) return true;  // always show waiting jobs in queue
             if (!hasDate) return true;                               // no date = unscheduled
             return false;                                            // has date + normal status = in calendar only
         })
         .sort((a, b) => {
-            // NotDone (Priority) jobs always go to the absolute top — above everything
-            const aIsNotDone = a.status === 'NotDone' || a.isPriority === true;
-            const bIsNotDone = b.status === 'NotDone' || b.isPriority === true;
+            // Tier 0: NotDone status = absolute top (above even other priority jobs)
+            const aIsNotDone = a.status === 'NotDone' || a.status.toLowerCase() === 'notdone';
+            const bIsNotDone = b.status === 'NotDone' || b.status.toLowerCase() === 'notdone';
             if (aIsNotDone && !bIsNotDone) return -1;
             if (!aIsNotDone && bIsNotDone) return 1;
+            // Within NotDone tier: highest ID (most recently not-done'd) first
+            if (aIsNotDone && bIsNotDone) return b.id - a.id;
 
-            // Within non-priority: the most recently returned/changed job goes to top
+            // Tier 1: isPriority flag (not NotDone status, but still priority)
+            const aIsPriority = a.isPriority === true;
+            const bIsPriority = b.isPriority === true;
+            if (aIsPriority && !bIsPriority) return -1;
+            if (!aIsPriority && bIsPriority) return 1;
+            // Within priority tier: highest ID first
+            if (aIsPriority && bIsPriority) return b.id - a.id;
+
+            // Tier 2: priorityJobId (most recently touched in this session)
             if (priorityJobId !== null) {
                 if (a.id === priorityJobId) return -1;
                 if (b.id === priorityJobId) return 1;
             }
-            // Waiting jobs (Parts/Quote) go above regular unscheduled
+            // Tier 3: Waiting jobs (Parts/Quote) above regular unscheduled
             const aWaiting = WAITING_STATUSES.includes(a.status) ? 0 : 1;
             const bWaiting = WAITING_STATUSES.includes(b.status) ? 0 : 1;
             if (aWaiting !== bWaiting) return aWaiting - bWaiting;
@@ -596,6 +606,7 @@ ${dayBlocks || '<p style="color:#888">No scheduled stops for this week.</p>'}
                                                 {job.customerAltPhone && <p className="text-[10px] text-primary truncate">📞 {job.customerAltPhone}</p>}
                                                 {job.status === 'WaitingForParts' && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-500 border border-orange-500/20 mt-1 inline-block">Parts</span>}
                                                 {job.status === 'PendingQuote' && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-500 border border-purple-500/20 mt-1 inline-block">Quote</span>}
+                                                {(job.status === 'NotDone' || job.isPriority) && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-500/10 text-red-500 border border-red-500/20 mt-1 inline-block">⚡ Priority</span>}
                                                 <p className="text-[10px] text-muted-foreground truncate mt-1">{woStatusIcon(job.status)} {job.status}</p>
                                                 {job.technicianName && <p className="text-[10px] text-primary/80 truncate mt-0.5">👤 {job.technicianName}</p>}
                                                 <p className="text-[10px] text-primary opacity-0 group-hover:opacity-100 transition-opacity mt-1 font-semibold">✏️ Click to edit</p>

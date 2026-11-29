@@ -546,6 +546,15 @@ export const WorkOrdersPage = () => {
           {(wo.status === 'Completed') && (
            <button onClick={() => { setReviewWorkOrder(wo); setReviewModalOpen(true); }} className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-muted/20 text-muted-foreground text-xs font-semibold min-h-[40px] active:scale-95 transition-all"><BriefcaseBusiness className="h-4 w-4" /> Review Work</button>
           )}
+          {(wo.status === 'NoShow' || wo.status === 'CompletedAdditionalWork') && (
+           <button onClick={() => handleGenerateInvoice(wo.id)} disabled={processingId === wo.id} className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-600 text-xs font-semibold min-h-[40px] active:scale-95 transition-all disabled:opacity-50">{processingId === wo.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />} Invoice</button>
+          )}
+          {wo.status === 'NoShow' && (
+           <button onClick={() => setNoShowReceiptWo({id: wo.id, name: wo.customerName})} className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-500 text-xs font-semibold min-h-[40px] active:scale-95 transition-all"><FileText className="h-4 w-4" /> Receipt</button>
+          )}
+          {!['Completed','NoShow','CompletedAdditionalWork','NotDone'].includes(wo.status) && (
+           <button onClick={() => handleMarkNotDone(wo.id)} disabled={notDoneId === wo.id} className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border border-yellow-500/30 bg-yellow-500/10 text-yellow-600 text-xs font-semibold min-h-[40px] active:scale-95 transition-all disabled:opacity-50">{notDoneId === wo.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />} Not Done</button>
+          )}
          </div>
         </div>
        ))}
