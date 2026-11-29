@@ -43,7 +43,7 @@ export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoSho
     };
 
     return (
-        <div className="fixed inset-0 z-[200] flex items-start justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
             <div className="bg-card rounded-2xl border border-border shadow-2xl w-full max-w-sm my-auto">
                 {/* Header — always visible */}
                 <div className="flex items-center justify-between p-5 border-b border-border sticky top-0 bg-card rounded-t-2xl z-10">
