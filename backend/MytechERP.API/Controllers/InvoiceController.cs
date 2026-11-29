@@ -260,8 +260,8 @@ namespace MytechERP.API.Controllers
                         TenantId       = wo.TenantId,
                         TechnicianNotes = "No Show — customer was not present at scheduled appointment time."
                     };
-                    existing.Items.Add(new MytechERP.domain.Entities.Finance.InvoiceItem { Description = "Labor — No Show",     Quantity = 1, UnitPrice = laborFee, IsTaxable = false, TenantId = wo.TenantId });
-                    existing.Items.Add(new MytechERP.domain.Entities.Finance.InvoiceItem { Description = "Truck Fee — No Show", Quantity = 1, UnitPrice = truckFee, IsTaxable = false, TenantId = wo.TenantId });
+                    existing.Items.Add(new MytechERP.domain.Entities.Finance.InvoiceItem { Description = "Labor — No Show",     Quantity = 1, UnitPrice = laborFee, TenantId = wo.TenantId });
+                    existing.Items.Add(new MytechERP.domain.Entities.Finance.InvoiceItem { Description = "Truck Fee — No Show", Quantity = 1, UnitPrice = truckFee, TenantId = wo.TenantId });
                     _context.Invoices.Add(existing);
                     await _context.SaveChangesAsync();
                 }
