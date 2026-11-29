@@ -26,6 +26,12 @@ export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoSho
         try {
             const data = await noShowReceiptService.generate(workOrderId);
             setReceipt(data);
+            if (data.isExisting) {
+                toast('A No Show receipt already exists for this work order. Showing existing receipt.', {
+                    icon: '⚠️',
+                    duration: 5000,
+                });
+            }
         } catch (err: any) {
             toast.error(err?.response?.data?.error ?? "Failed to generate receipt.");
         } finally {

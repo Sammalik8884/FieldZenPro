@@ -241,6 +241,8 @@ namespace MytechERP.API.Controllers
                     .Include(i => i.Items)
                     .FirstOrDefaultAsync(i => i.WorkOrderId == workOrderId && !i.IsDeleted);
 
+                bool wasAlreadyCreated = (existing != null); // true = receipt existed before this call
+
                 if (existing == null)
                 {
                     var subTotal = laborFee + truckFee;
@@ -269,6 +271,7 @@ namespace MytechERP.API.Controllers
                 return Ok(new
                 {
                     ReceiptType    = "NoShow",
+                    IsExisting     = wasAlreadyCreated,
                     InvoiceId      = existing.Id,
                     InvoiceNumber  = existing.InvoiceNumber,
                     Date           = DateTime.Now.ToString("MMMM d, yyyy h:mm tt"),

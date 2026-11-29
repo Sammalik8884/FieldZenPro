@@ -57,6 +57,7 @@ export const chaseListService = {
 
 export interface NoShowReceiptDto {
     receiptType: string;
+    isExisting?: boolean;
     invoiceId: number;
     invoiceNumber: string;
     date: string;
