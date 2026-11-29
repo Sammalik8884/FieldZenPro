@@ -606,8 +606,8 @@ ${dayBlocks || '<p style="color:#888">No scheduled stops for this week.</p>'}
                                                 {job.customerAltPhone && <p className="text-[10px] text-primary truncate">📞 {job.customerAltPhone}</p>}
                                                 {job.status === 'WaitingForParts' && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-500 border border-orange-500/20 mt-1 inline-block">Parts</span>}
                                                 {job.status === 'PendingQuote' && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-500 border border-purple-500/20 mt-1 inline-block">Quote</span>}
-                                                {(job.status === 'NotDone' || job.isPriority) && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-500/10 text-red-500 border border-red-500/20 mt-1 inline-block">⚡ Priority</span>}
-                                                <p className="text-[10px] text-muted-foreground truncate mt-1">{woStatusIcon(job.status)} {job.status}</p>
+                                                {(job.status === 'NotDone' || job.status.toLowerCase() === 'notdone') && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-500/10 text-red-500 border border-red-500/20 mt-1 inline-block">⚡ Priority</span>}
+                                                <p className="text-[10px] text-muted-foreground truncate mt-1">{woStatusIcon(job.status)} {job.status === 'NotDone' ? 'Priority Queue' : job.status}</p>
                                                 {job.technicianName && <p className="text-[10px] text-primary/80 truncate mt-0.5">👤 {job.technicianName}</p>}
                                                 <p className="text-[10px] text-primary opacity-0 group-hover:opacity-100 transition-opacity mt-1 font-semibold">✏️ Click to edit</p>
                                                 <div className="absolute top-1/2 -translate-y-1/2 -right-2 flex flex-col gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
