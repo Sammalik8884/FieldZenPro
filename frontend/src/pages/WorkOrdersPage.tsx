@@ -178,13 +178,20 @@ export const WorkOrdersPage = () => {
 
  useEffect(() => { fetchData(); fetchAdditionalWorkQueue(); }, []);
 
- const filteredWorkOrders = workOrders.filter(wo => {
-  const matchesSearch = wo.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-   wo.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-   wo.status.toLowerCase().includes(searchQuery.toLowerCase());
-  const matchesStatus = !statusFilter || wo.status === statusFilter;
-  return matchesSearch && matchesStatus;
- });
+ const filteredWorkOrders = workOrders
+  .filter(wo => {
+   const matchesSearch = wo.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    wo.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    wo.status.toLowerCase().includes(searchQuery.toLowerCase());
+   const matchesStatus = !statusFilter || wo.status === statusFilter;
+   return matchesSearch && matchesStatus;
+  })
+  // Priority (Not Done pushback) jobs always float to the top
+  .sort((a, b) => {
+   if (a.isPriority && !b.isPriority) return -1;
+   if (!a.isPriority && b.isPriority) return 1;
+   return 0;
+  });
 
  const handleDeleteWO = async (id: number) => {
   const wo = workOrders.find(w => w.id === id);
