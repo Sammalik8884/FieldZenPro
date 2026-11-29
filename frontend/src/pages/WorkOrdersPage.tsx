@@ -186,10 +186,13 @@ export const WorkOrdersPage = () => {
    const matchesStatus = !statusFilter || wo.status === statusFilter;
    return matchesSearch && matchesStatus;
   })
-  // Priority (Not Done pushback) jobs always float to the top
+  // Priority (Not Done pushback) always floats to top
+  // isPriority flag OR NotDone status both qualify as priority
   .sort((a, b) => {
-   if (a.isPriority && !b.isPriority) return -1;
-   if (!a.isPriority && b.isPriority) return 1;
+   const aIsPriority = a.isPriority === true || a.status === 'NotDone';
+   const bIsPriority = b.isPriority === true || b.status === 'NotDone';
+   if (aIsPriority && !bIsPriority) return -1;
+   if (!aIsPriority && bIsPriority) return 1;
    return 0;
   });
 
