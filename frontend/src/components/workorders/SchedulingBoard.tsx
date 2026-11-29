@@ -55,14 +55,22 @@ export const SchedulingBoard: React.FC<SchedulingBoardProps> = ({ workOrders, te
         .filter(wo => {
             // A job belongs in the unscheduled queue if:
             // 1. It has no scheduled date at all, OR
-            // 2. Its status is a waiting status (regardless of whether it has a scheduledDate — those are excluded from the calendar)
+            // 2. Its status is a waiting status (regardless of whether it has a scheduledDate)
+            // 3. It was marked Not Done (end-of-day pushback) — always in queue with priority
             const hasDate = !!(wo.scheduledDate && wo.scheduledDate.trim());
+            if (wo.status === 'NotDone') return true;               // Not Done = back in queue as Priority
             if (WAITING_STATUSES.includes(wo.status)) return true;  // always show waiting jobs in queue
             if (!hasDate) return true;                               // no date = unscheduled
             return false;                                            // has date + normal status = in calendar only
         })
         .sort((a, b) => {
-            // The most recently returned/changed job always goes to absolute top
+            // NotDone (Priority) jobs always go to the absolute top — above everything
+            const aIsNotDone = a.status === 'NotDone' || a.isPriority === true;
+            const bIsNotDone = b.status === 'NotDone' || b.isPriority === true;
+            if (aIsNotDone && !bIsNotDone) return -1;
+            if (!aIsNotDone && bIsNotDone) return 1;
+
+            // Within non-priority: the most recently returned/changed job goes to top
             if (priorityJobId !== null) {
                 if (a.id === priorityJobId) return -1;
                 if (b.id === priorityJobId) return 1;
@@ -73,7 +81,7 @@ export const SchedulingBoard: React.FC<SchedulingBoardProps> = ({ workOrders, te
             if (aWaiting !== bWaiting) return aWaiting - bWaiting;
             // Within WAITING group: newest (highest ID) first
             if (aWaiting === 0) return b.id - a.id;
-            // Within regular unscheduled: oldest (lowest ID) first — new orders sink to bottom
+            // Within regular unscheduled: oldest (lowest ID) first
             return a.id - b.id;
         });
 
