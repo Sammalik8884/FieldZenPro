@@ -230,6 +230,7 @@ export const WorkOrdersPage = () => {
     try {
       await workOrderService.markNotDone(id, 'End-of-day pushback — not completed today.');
       toast.success('Job returned to priority queue.');
+      await fetchData();
       await fetchAdditionalWorkQueue();
     } catch {
       toast.error('Failed to return job to queue.');
