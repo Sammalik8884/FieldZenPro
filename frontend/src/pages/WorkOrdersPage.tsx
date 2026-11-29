@@ -231,19 +231,25 @@ export const WorkOrdersPage = () => {
   );
  };
 
- const handleMarkNotDone = async (id: number) => {
-    if (!confirm('Return this job to the queue as Priority? This cannot be undone.')) return;
-    setNotDoneId(id);
-    try {
-      await workOrderService.markNotDone(id, 'End-of-day pushback — not completed today.');
-      toast.success('Job returned to priority queue.');
-      await fetchData();
-      await fetchAdditionalWorkQueue();
-    } catch {
-      toast.error('Failed to return job to queue.');
-    } finally {
-      setNotDoneId(null);
-    }
+ const handleMarkNotDone = (id: number) => {
+    confirmAction(
+      'Return to Priority Queue',
+      'This job will be returned to the top of the queue with Priority flag set. The technician and scheduled date will be cleared.',
+      'warning',
+      async () => {
+        setNotDoneId(id);
+        try {
+          await workOrderService.markNotDone(id, 'End-of-day pushback — not completed today.');
+          toast.success('Job returned to priority queue.');
+          await fetchData();
+          await fetchAdditionalWorkQueue();
+        } catch {
+          toast.error('Failed to return job to queue.');
+        } finally {
+          setNotDoneId(null);
+        }
+      }
+    );
   };
 
   const handleGenerateInvoice = async (id: number) => {
