@@ -9,6 +9,14 @@ interface NoShowReceiptModalProps {
     onClose: () => void;
 }
 
+// taxRate may be stored as 5.5 (percent) or 0.055 (decimal) — normalise to display %
+function displayTaxRate(rate: number): string {
+    // If > 1, it's already a percentage value (e.g. 5.5)
+    // If <= 1, it's a decimal (e.g. 0.055) — multiply by 100
+    const pct = rate > 1 ? rate : rate * 100;
+    return pct.toFixed(1);
+}
+
 export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoShowReceiptModalProps) => {
     const [loading, setLoading] = useState(false);
     const [receipt, setReceipt] = useState<NoShowReceiptDto | null>(null);
@@ -26,7 +34,6 @@ export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoSho
     };
 
     const handlePrint = () => {
-        // Open a print-ready window with the receipt content
         const win = window.open("", "_blank", "width=480,height=680");
         if (!win || !receipt) return;
         win.document.write(buildPrintHtml(receipt));
@@ -36,13 +43,13 @@ export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoSho
     };
 
     return (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="bg-card rounded-2xl border border-border shadow-2xl w-full max-w-sm">
-                {/* Header */}
-                <div className="flex items-center justify-between p-5 border-b border-border">
+        <div className="fixed inset-0 z-[200] flex items-start justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+            <div className="bg-card rounded-2xl border border-border shadow-2xl w-full max-w-sm my-auto">
+                {/* Header — always visible */}
+                <div className="flex items-center justify-between p-5 border-b border-border sticky top-0 bg-card rounded-t-2xl z-10">
                     <div>
                         <h2 className="font-bold text-foreground">No Show Receipt</h2>
-                        <p className="text-xs text-muted-foreground mt-0.5">{customerName}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{customerName || "Customer"}</p>
                     </div>
                     <button onClick={onClose} className="p-2 rounded-lg hover:bg-secondary/50 text-muted-foreground">
                         <X className="h-4 w-4" />
@@ -83,25 +90,25 @@ export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoSho
                                 {receipt.company.phone && <p className="text-center text-muted-foreground">{receipt.company.phone}</p>}
                                 <div className="border-t border-dashed border-border my-2" />
                                 <p className="text-muted-foreground">Date: {receipt.date}</p>
-                                <p className="text-muted-foreground">Customer: {receipt.customer.name}</p>
+                                <p className="text-muted-foreground">Customer: {receipt.customer.name || customerName || "—"}</p>
                                 {receipt.customer.phone && <p className="text-muted-foreground">Phone: {receipt.customer.phone}</p>}
                                 <div className="border-t border-dashed border-border my-2" />
                                 {receipt.lineItems.map((li, i) => (
                                     <div key={i} className="flex justify-between">
                                         <span className="text-foreground">{li.description}</span>
-                                        <span className="text-foreground">\${li.amount.toFixed(2)}</span>
+                                        <span className="text-foreground">${li.amount.toFixed(2)}</span>
                                     </div>
                                 ))}
                                 <div className="border-t border-dashed border-border my-2" />
                                 {receipt.taxAmount > 0 && (
                                     <div className="flex justify-between text-muted-foreground">
-                                        <span>Tax ({(receipt.taxRate * 100).toFixed(1)}%)</span>
-                                        <span>\${receipt.taxAmount.toFixed(2)}</span>
+                                        <span>Tax ({displayTaxRate(receipt.taxRate)}%)</span>
+                                        <span>${receipt.taxAmount.toFixed(2)}</span>
                                     </div>
                                 )}
                                 <div className="flex justify-between font-bold text-foreground text-sm">
                                     <span>TOTAL DUE</span>
-                                    <span>\${receipt.totalAmount.toFixed(2)}</span>
+                                    <span>${receipt.totalAmount.toFixed(2)}</span>
                                 </div>
                                 <div className="border-t border-dashed border-border my-2" />
                                 <p className="text-muted-foreground text-center italic">{receipt.note}</p>
@@ -138,7 +145,6 @@ export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoSho
 // Build a compact print-ready HTML string for the popup window
 function buildPrintHtml(r: NoShowReceiptDto): string {
     const companyLines = [
-        r.company.name || "Acumen Mobile Equipment Service",
         r.company.address,
         [r.company.city, r.company.state, r.company.zip].filter(Boolean).join(", "),
         r.company.phone,
@@ -148,8 +154,9 @@ function buildPrintHtml(r: NoShowReceiptDto): string {
         `<tr><td>${li.description}</td><td style="text-align:right">$${li.amount.toFixed(2)}</td></tr>`
     ).join("");
 
+    const taxPct = displayTaxRate(r.taxRate);
     const taxRow = r.taxAmount > 0
-        ? `<tr><td>Tax (${(r.taxRate * 100).toFixed(1)}%)</td><td style="text-align:right">$${r.taxAmount.toFixed(2)}</td></tr>`
+        ? `<tr><td>Tax (${taxPct}%)</td><td style="text-align:right">$${r.taxAmount.toFixed(2)}</td></tr>`
         : "";
 
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>No Show Receipt</title>
@@ -168,7 +175,7 @@ function buildPrintHtml(r: NoShowReceiptDto): string {
     ${companyLines}
     <hr/>
     <p style="text-align:left"><strong>Date:</strong> ${r.date}</p>
-    <p style="text-align:left"><strong>Customer:</strong> ${r.customer.name}</p>
+    <p style="text-align:left"><strong>Customer:</strong> ${r.customer.name || "—"}</p>
     ${r.customer.phone ? `<p style="text-align:left"><strong>Phone:</strong> ${r.customer.phone}</p>` : ""}
     <hr/>
     <table>${lineItems}${taxRow}
@@ -180,3 +187,5 @@ function buildPrintHtml(r: NoShowReceiptDto): string {
     <p>Invoice #${r.invoiceNumber}</p>
     </body></html>`;
 }
+
+

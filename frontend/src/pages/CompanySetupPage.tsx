@@ -15,7 +15,7 @@ export const CompanySetupPage = () => {
         phone: "",
         companyEmail: "",
         chaseListEmail: "",
-        taxRate: 0.055,
+        taxRate: 5.5,
         sumUpPaymentUrl: "",
         noShowLaborFee: 45,
         noShowTruckFee: 40,
@@ -23,7 +23,13 @@ export const CompanySetupPage = () => {
 
     useEffect(() => {
         companySettingsService.get()
-            .then(data => setForm(data))
+            .then(data => {
+                // Normalize taxRate: if stored as decimal (< 1), convert to percentage for display
+                if (data.taxRate !== undefined && data.taxRate < 1) {
+                    data.taxRate = data.taxRate * 100;
+                }
+                setForm(data);
+            })
             .catch(() => toast.error("Failed to load company settings."))
             .finally(() => setLoading(false));
     }, []);
@@ -35,6 +41,8 @@ export const CompanySetupPage = () => {
     const handleSave = async () => {
         setSaving(true);
         try {
+            // Always send taxRate as a percentage value (e.g. 5.5, not 0.055)
+            // The backend will divide by 100 when calculating tax amounts
             await companySettingsService.update(form);
             toast.success("Company settings saved.");
         } catch {
@@ -100,20 +108,20 @@ export const CompanySetupPage = () => {
             <Section title="Financial Settings">
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label className="block text-xs font-medium text-muted-foreground mb-1">Tax Rate</label>
+                        <label className="block text-xs font-medium text-muted-foreground mb-1">
+                            Tax Rate <span className="text-muted-foreground/60">(enter as a percentage, e.g. 5.5)</span>
+                        </label>
                         <div className="flex items-center gap-2">
                             <input
                                 type="number"
-                                step="0.001"
+                                step="0.1"
                                 min="0"
-                                max="1"
-                                value={form.taxRate ?? 0.055}
+                                max="100"
+                                value={form.taxRate ?? 5.5}
                                 onChange={e => handleChange("taxRate", parseFloat(e.target.value) || 0)}
                                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                             />
-                            <span className="text-sm text-muted-foreground whitespace-nowrap">
-                                = {((form.taxRate ?? 0.055) * 100).toFixed(1)}%
-                            </span>
+                            <span className="text-sm text-muted-foreground whitespace-nowrap">%</span>
                         </div>
                     </div>
                 </div>
@@ -132,7 +140,7 @@ export const CompanySetupPage = () => {
                 </p>
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label className="block text-xs font-medium text-muted-foreground mb-1">Labor Fee (\$)</label>
+                        <label className="block text-xs font-medium text-muted-foreground mb-1">Labor Fee ($)</label>
                         <input
                             type="number"
                             min="0"
@@ -143,7 +151,7 @@ export const CompanySetupPage = () => {
                         />
                     </div>
                     <div>
-                        <label className="block text-xs font-medium text-muted-foreground mb-1">Truck Fee (\$)</label>
+                        <label className="block text-xs font-medium text-muted-foreground mb-1">Truck Fee ($)</label>
                         <input
                             type="number"
                             min="0"
@@ -157,7 +165,7 @@ export const CompanySetupPage = () => {
                 <div className="p-3 rounded-lg bg-muted/50 text-sm text-muted-foreground flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-green-500" />
                     Total No Show charge: <strong className="text-foreground ml-1">
-                        \${((form.noShowLaborFee ?? 45) + (form.noShowTruckFee ?? 40)).toFixed(2)}
+                        ${((form.noShowLaborFee ?? 45) + (form.noShowTruckFee ?? 40)).toFixed(2)}
                     </strong>
                     &nbsp;+ tax
                 </div>

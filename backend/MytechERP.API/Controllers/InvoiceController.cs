@@ -244,7 +244,7 @@ namespace MytechERP.API.Controllers
                 if (existing == null)
                 {
                     var subTotal = laborFee + truckFee;
-                    var taxAmt   = Math.Round(subTotal * taxRate, 2);
+                    var taxAmt   = Math.Round(subTotal * (taxRate > 1 ? taxRate / 100m : taxRate), 2);
                     existing = new MytechERP.domain.Entities.Finance.Invoice
                     {
                         InvoiceNumber  = $"NS-{DateTime.UtcNow:yyyyMMdd}-{workOrderId}",
