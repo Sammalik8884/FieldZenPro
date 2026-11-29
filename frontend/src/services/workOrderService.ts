@@ -120,6 +120,12 @@ export const workOrderService = {
 
     deleteItem: async (id: number, itemId: number): Promise<void> => {
         await apiClient.delete(`/WorkOrders/${id}/items/${itemId}`);
-    }
+    },
+
+    // Round 1 — End-of-day pushback: return job to priority queue
+    markNotDone: async (id: number, notes: string): Promise<{ message: string }> => {
+        const response = await apiClient.post<{ message: string }>(`/WorkOrders/${id}/not-done`, { notes });
+        return response.data;
+    },
 };
 

@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, MapPin, Navigation, CalendarClock, Clock, CheckCircle2, Loader2, UploadCloud, ClipboardCheck, Unlock, Receipt, Phone, ChevronDown, Camera, X, AlertCircle } from "lucide-react";
+import { ArrowLeft, MapPin, Navigation, CalendarClock, Clock, CheckCircle2, Loader2, UploadCloud, ClipboardCheck, Unlock, Receipt, Phone, ChevronDown, Camera, X, AlertCircle, RotateCcw } from "lucide-react";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 import { PhotoLightbox } from "../components/common/PhotoLightbox";
 import { workOrderService, WorkOrderItemDto } from "../services/workOrderService";
@@ -27,6 +27,7 @@ const statusColor = (status: string) => {
  if (status === 'WaitingForParts') return 'text-orange-600 bg-orange-50 border-orange-200';
  if (status === 'PendingQuote') return 'text-yellow-700 bg-yellow-50 border-yellow-200';
  if (status === 'NoShow') return 'text-red-600 bg-red-50 border-red-200';
+  if (status === 'NotDone') return 'text-yellow-700 bg-yellow-50 border-yellow-200';
  if (status === 'CompletedAdditionalWork') return 'text-cyan-700 bg-cyan-50 border-cyan-200';
  return 'text-primary bg-primary/10 border-primary/20';
 };
@@ -246,7 +247,7 @@ export const JobExecutionPage = () => {
  if (loading) return <JobSkeleton />;
  if (!job) return null;
 
- const isCompleted = job.status === 'Completed' || job.status === 'Approved' || job.status === 'NoShow' || job.status === 'CompletedAdditionalWork';
+ const isCompleted = job.status === 'Completed' || job.status === 'Approved' || job.status === 'NoShow' || job.status === 'CompletedAdditionalWork' || job.status === 'NotDone' || job.status === 'NotDone';
 
  return (
   <>
@@ -461,7 +462,20 @@ export const JobExecutionPage = () => {
        </button>
       </div>
 
-      {/* Row 2: No Show + Additional Work Required */}
+      {/* Row 2b: Not Done — end-of-day pushback */}
+      <div className="flex gap-2">
+       <button
+        type="button"
+        onClick={() => confirmAction('Not Done', 'Return this job to the priority queue? It will be rescheduled and show as Priority.', 'warning', async () => { await workOrderService.markNotDone(job.id, notes || 'Not completed today'); })}
+        disabled={actionLoading}
+        className="flex-1 bg-yellow-500/10 text-yellow-700 border border-yellow-500/20 font-semibold py-3 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-40 text-sm min-h-[48px]"
+       >
+        <RotateCcw className="h-4 w-4" />
+        Not Done — Return to Queue
+       </button>
+      </div>
+
+            {/* Row 2: No Show + Additional Work Required */}
       <div className="flex gap-2">
        <button
         type="button"
@@ -492,7 +506,7 @@ export const JobExecutionPage = () => {
       </button>
 
       {/* Generate Invoice — visible for Completed and No Show (billable) */}
-      {(job.status === 'Completed' || job.status === 'Approved' || job.status === 'NoShow' || job.status === 'CompletedAdditionalWork') && (
+      {(job.status === 'Completed' || job.status === 'Approved' || job.status === 'NoShow' || job.status === 'CompletedAdditionalWork' || job.status === 'NotDone') && (
        <button type="button" onClick={handleGenerateInvoice} disabled={actionLoading} className="w-full bg-green-500/10 text-green-600 border border-green-500/30 font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-40 min-h-[48px]">
         {actionLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Receipt className="h-5 w-5" />}
         Generate Invoice & Collect Payment

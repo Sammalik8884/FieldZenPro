@@ -132,6 +132,8 @@ namespace MyTechERP.Infrastructure.Services
             if (!string.IsNullOrEmpty(request.TechnicianNotes)) workOrder.TechnicianNotes = request.TechnicianNotes;
             if (request.AssetId.HasValue && request.AssetId.Value > 0) workOrder.AssetId = request.AssetId.Value;
             if (request.SequenceOrder.HasValue) workOrder.SequenceOrder = request.SequenceOrder.Value;
+            if (request.IsPriority.HasValue) workOrder.IsPriority = request.IsPriority.Value;
+            if (request.ServiceRequested != null) workOrder.ServiceRequested = request.ServiceRequested;
 
             await _repository.UpdateAsync(workOrder);
             return true;
@@ -199,7 +201,9 @@ namespace MyTechERP.Infrastructure.Services
                     FileUrl = e.FileUrl,
                     FileType = e.FileType,
                     Timestamp = e.Timestamp
-                }).ToList() ?? new List<MytechERP.Application.DTOs.CRM.JobEvidenceDto>()
+                }).ToList() ?? new List<MytechERP.Application.DTOs.CRM.JobEvidenceDto>(),
+                IsPriority = w.IsPriority,
+                ServiceRequested = w.ServiceRequested
             };
         }
 
@@ -418,8 +422,37 @@ namespace MyTechERP.Infrastructure.Services
             return true;
         }
 
-        public async Task<bool> MarkAdditionalWorkAsync(int id, string notes)
+        public async Task<bool> MarkNotDoneAsync(int id, string notes)
         {
+            var userId = _currentUserService.UserId;
+            if (string.IsNullOrEmpty(userId)) throw new UnauthorizedAccessException("User not authenticated.");
+            var workOrder = await _context.WorkOrders.FindAsync(id);
+            if (workOrder == null) return false;
+
+            // End-of-day pushback: return to unassigned queue with Priority automatically set
+            workOrder.Status = WorkOrderStatus.NotDone;
+            workOrder.IsPriority = true;          // auto-set — no manual step required
+            workOrder.ScheduledDate = null;        // remove from schedule
+            workOrder.TechnicianId = null;         // return to unassigned queue
+            if (!string.IsNullOrWhiteSpace(notes))
+                workOrder.TechnicianNotes = notes;
+
+            var log = new AuditLog
+            {
+                EntityName = "WorkOrder",
+                EntityId = id,
+                Action = "NotDone",
+                UserId = userId,
+                Details = $"Job returned to queue as Priority (end-of-day pushback). Notes: {notes}",
+                Timestamp = DateTime.UtcNow
+            };
+            _context.AuditLogs.Add(log);
+
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> MarkAdditionalWorkAsync(int id, string notes)        {
             var technicianId = _currentUserService.UserId;
             if (string.IsNullOrEmpty(technicianId)) throw new UnauthorizedAccessException("User not authenticated.");
             var workOrder = await _context.WorkOrders.FindAsync(id);

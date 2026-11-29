@@ -88,6 +88,9 @@ namespace MytechERP.Infrastructure.Persistance
         // ─── SaaS Subscription ─────────────────────────────────────────
         public DbSet<SubscriptionPlan> SubscriptionPlans { get; set; }
         public DbSet<TenantSubscription> TenantSubscriptions { get; set; }
+
+        // Round 1 — Company Setup (single-row settings table)
+        public DbSet<CompanySettings> CompanySettings { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 

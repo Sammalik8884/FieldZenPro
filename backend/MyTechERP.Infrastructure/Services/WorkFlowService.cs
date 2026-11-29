@@ -14,9 +14,9 @@ namespace MyTechERP.Infrastructure.Services
         {
             { WorkOrderStatus.Created,         new() { WorkOrderStatus.Assigned, WorkOrderStatus.Unscheduled, WorkOrderStatus.Cancelled } },
             { WorkOrderStatus.Unscheduled,     new() { WorkOrderStatus.Created, WorkOrderStatus.Assigned, WorkOrderStatus.Cancelled } },
-            { WorkOrderStatus.Assigned,        new() { WorkOrderStatus.Unscheduled, WorkOrderStatus.Created, WorkOrderStatus.Initialized, WorkOrderStatus.InProgress, WorkOrderStatus.Completed, WorkOrderStatus.WaitingForParts, WorkOrderStatus.PendingQuote, WorkOrderStatus.Cancelled } },
-            { WorkOrderStatus.Initialized,     new() { WorkOrderStatus.InProgress, WorkOrderStatus.Completed, WorkOrderStatus.WaitingForParts, WorkOrderStatus.PendingQuote, WorkOrderStatus.Cancelled } },
-            { WorkOrderStatus.InProgress,      new() { WorkOrderStatus.Completed, WorkOrderStatus.WaitingForParts, WorkOrderStatus.PendingQuote, WorkOrderStatus.PendingApproval, WorkOrderStatus.Cancelled } },
+            { WorkOrderStatus.Assigned,        new() { WorkOrderStatus.Unscheduled, WorkOrderStatus.Created, WorkOrderStatus.Initialized, WorkOrderStatus.InProgress, WorkOrderStatus.Completed, WorkOrderStatus.WaitingForParts, WorkOrderStatus.PendingQuote, WorkOrderStatus.Cancelled, WorkOrderStatus.NotDone } },
+            { WorkOrderStatus.Initialized,     new() { WorkOrderStatus.InProgress, WorkOrderStatus.Completed, WorkOrderStatus.WaitingForParts, WorkOrderStatus.PendingQuote, WorkOrderStatus.Cancelled, WorkOrderStatus.NotDone } },
+            { WorkOrderStatus.InProgress,      new() { WorkOrderStatus.Completed, WorkOrderStatus.WaitingForParts, WorkOrderStatus.PendingQuote, WorkOrderStatus.PendingApproval, WorkOrderStatus.Cancelled, WorkOrderStatus.NotDone } },
             { WorkOrderStatus.WaitingForParts, new() { WorkOrderStatus.Unscheduled, WorkOrderStatus.InProgress, WorkOrderStatus.Completed, WorkOrderStatus.PendingQuote, WorkOrderStatus.Cancelled } },
             { WorkOrderStatus.PendingQuote,    new() { WorkOrderStatus.Unscheduled, WorkOrderStatus.InProgress, WorkOrderStatus.Completed, WorkOrderStatus.WaitingForParts, WorkOrderStatus.Cancelled } },
             { WorkOrderStatus.PendingApproval, new() { WorkOrderStatus.Approved, WorkOrderStatus.Rejected } },
@@ -27,7 +27,9 @@ namespace MyTechERP.Infrastructure.Services
             // NoShow is reversible — customer may call back so technician can reassign to any active status
             { WorkOrderStatus.NoShow,                  new() { WorkOrderStatus.Completed, WorkOrderStatus.CompletedAdditionalWork, WorkOrderStatus.InProgress, WorkOrderStatus.WaitingForParts, WorkOrderStatus.PendingQuote, WorkOrderStatus.Assigned } },
             // CompletedAdditionalWork is also reassignable in case technician tapped it by mistake
-            { WorkOrderStatus.CompletedAdditionalWork, new() { WorkOrderStatus.Completed, WorkOrderStatus.NoShow, WorkOrderStatus.InProgress, WorkOrderStatus.WaitingForParts, WorkOrderStatus.PendingQuote, WorkOrderStatus.Assigned } }
+            { WorkOrderStatus.CompletedAdditionalWork, new() { WorkOrderStatus.Completed, WorkOrderStatus.NoShow, WorkOrderStatus.InProgress, WorkOrderStatus.WaitingForParts, WorkOrderStatus.PendingQuote, WorkOrderStatus.Assigned } },
+            // NotDone (end-of-day pushback): job returns to unassigned queue as Priority
+            { WorkOrderStatus.NotDone, new() { WorkOrderStatus.Assigned, WorkOrderStatus.Unscheduled, WorkOrderStatus.Created, WorkOrderStatus.InProgress } }
         };
         public bool CanTransition(WorkOrderStatus current, WorkOrderStatus target)
         {

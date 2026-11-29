@@ -434,6 +434,31 @@ namespace MytechERP.API.Controllers
             var filtered = orders.Where(w => w.CustomerId == customerId).ToList();
             return Ok(filtered);
         }
+
+        /// <summary>
+        /// End-of-day pushback: return this job to the unassigned queue with Priority automatically set.
+        /// Available to Technicians on their own jobs, and Admin/Manager on any job.
+        /// </summary>
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician)]
+        [HttpPost("{id}/not-done")]
+        public async Task<IActionResult> MarkNotDone(int id, [FromBody] NotDoneDto dto)
+        {
+            try
+            {
+                var success = await _service.MarkNotDoneAsync(id, dto?.Notes ?? "");
+                if (!success) return NotFound();
+                return Ok(new { Message = "Job returned to priority queue." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Error = ex.Message });
+            }
+        }
     }
 
+}
+
+public class NotDoneDto
+{
+    public string? Notes { get; set; }
 }

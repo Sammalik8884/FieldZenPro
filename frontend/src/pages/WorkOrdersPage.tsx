@@ -1,7 +1,8 @@
 ﻿import { ModalPortal } from "../components/common/ModalPortal";
+import { NoShowReceiptModal } from "../components/NoShowReceiptModal";
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { Loader2, Search, BriefcaseBusiness, CheckCircle, XCircle, Receipt, Trash2, Edit, Briefcase, PlusCircle, X, Wrench, FileDown, CalendarRange } from "lucide-react";
+import { Loader2, Search, BriefcaseBusiness, CheckCircle, XCircle, Receipt, Trash2, Edit, Briefcase, PlusCircle, X, Wrench, FileDown, CalendarRange, RotateCcw, FileText } from "lucide-react";
 import { StatCard } from "../components/dashboard/StatCard";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 import { workOrderService } from "../services/workOrderService";
@@ -30,7 +31,7 @@ const statusLabel = (status: string): string => {
   InProgress: 'In Progress', Completed: 'Completed', PendingApproval: 'Pending Approval',
   Approved: 'Approved', Rejected: 'Rejected', Cancelled: 'Cancelled',
   WaitingForParts: 'Waiting for Parts', Unscheduled: 'Unscheduled',
-  PendingQuote: 'Pending Quote', NoShow: 'No Show',
+  PendingQuote: 'Pending Quote', NoShow: 'No Show', NotDone: 'Not Done ⚡',
   CompletedAdditionalWork: 'Additional Work Required',
  };
  return labels[status] || status;
@@ -45,6 +46,7 @@ const statusStyle = (status: string) => {
  if (status === 'Assigned') return 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20';
  if (status === 'Rejected') return 'bg-red-500/10 text-red-600 border-red-500/20';
  if (status === 'NoShow') return 'bg-orange-500/10 text-orange-600 border-orange-500/20';
+  if (status === 'NotDone') return 'bg-yellow-500/10 text-yellow-700 border-yellow-500/20';
  if (status === 'CompletedAdditionalWork') return 'bg-cyan-500/10 text-cyan-600 border-cyan-500/20';
  return 'bg-muted/30 text-muted-foreground border-border';
 };
@@ -90,6 +92,8 @@ export const WorkOrdersPage = () => {
  const [loading, setLoading] = useState(true);
  const [searchQuery, setSearchQuery] = useState("");
  const [processingId, setProcessingId] = useState<number | null>(null);
+  const [noShowReceiptWo, setNoShowReceiptWo] = useState<{id: number; name: string} | null>(null);
+  const [notDoneId, setNotDoneId] = useState<number | null>(null);
 
  const activeWorkOrders = workOrders.filter(w => ['InProgress', 'Assigned', 'Initialized', 'PendingApproval'].includes(w.status)).length;
  const now = getNYDate();
@@ -220,7 +224,21 @@ export const WorkOrdersPage = () => {
   );
  };
 
- const handleGenerateInvoice = async (id: number) => {
+ const handleMarkNotDone = async (id: number) => {
+    if (!confirm('Return this job to the queue as Priority? This cannot be undone.')) return;
+    setNotDoneId(id);
+    try {
+      await workOrderService.markNotDone(id, 'End-of-day pushback — not completed today.');
+      toast.success('Job returned to priority queue.');
+      await fetchAdditionalWorkQueue();
+    } catch {
+      toast.error('Failed to return job to queue.');
+    } finally {
+      setNotDoneId(null);
+    }
+  };
+
+  const handleGenerateInvoice = async (id: number) => {
   try {
    setProcessingId(id);
    const preview = await invoiceService.getPreviewFromJob(id);
@@ -484,6 +502,7 @@ export const WorkOrdersPage = () => {
            <div className="flex items-center gap-2 flex-wrap mb-1">
             <span className="font-bold text-foreground text-sm">WO-{wo.id.toString().padStart(4, '0')}</span>
             <span className={`text-xs font-semibold border px-2 py-0.5 rounded-full ${statusStyle(wo.status)}`}>{statusLabel(wo.status)}</span>
+           {wo.isPriority && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/30">⚡ Priority</span>}
            </div>
            <p className="text-sm font-medium text-foreground line-clamp-2 leading-snug">{wo.description}</p>
            <p className="text-xs text-muted-foreground mt-1">{wo.customerName}{wo.siteName ? `  -  ${wo.siteName}` : ''}</p>
@@ -562,7 +581,15 @@ export const WorkOrdersPage = () => {
              )}
              {wo.status === 'InProgress' && <div className="flex text-[11px] text-blue-500 italic items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> In Progress</div>}
               {(wo.status === 'NoShow' || wo.status === 'CompletedAdditionalWork') && (
+               <>
                <button onClick={() => handleGenerateInvoice(wo.id)} disabled={processingId === wo.id} className="p-2 border border-blue-500/30 text-blue-500 hover:bg-blue-500/20 rounded-lg bg-blue-500/10 disabled:opacity-50" title="Generate Invoice">{processingId === wo.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}</button>
+               {wo.status === 'NoShow' && (
+                 <button onClick={() => setNoShowReceiptWo({id: wo.id, name: wo.customerName})} className="p-2 border border-orange-500/30 text-orange-500 hover:bg-orange-500/20 rounded-lg bg-orange-500/10" title="No Show Receipt"><FileText className="h-4 w-4" /></button>
+               )}
+               </>
+              )}
+              {!['Completed','NoShow','CompletedAdditionalWork','NotDone'].includes(wo.status) && (
+                <button onClick={() => handleMarkNotDone(wo.id)} disabled={notDoneId === wo.id} className="p-2 border border-yellow-500/30 text-yellow-600 hover:bg-yellow-500/20 rounded-lg bg-yellow-500/10 disabled:opacity-50" title="Not Done — Return to Priority Queue">{notDoneId === wo.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}</button>
               )}
              <button onClick={() => handleOpenEdit(wo)} className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"><Edit className="h-4 w-4" /></button>
              <button onClick={() => handleDeleteWO(wo.id)} className="p-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors"><Trash2 className="h-4 w-4" /></button>
@@ -782,7 +809,14 @@ export const WorkOrdersPage = () => {
 
    <CreateInvoiceModal isOpen={invoiceModalOpen} onClose={() => setInvoiceModalOpen(false)} onSuccess={() => { setInvoiceModalOpen(false); fetchData(); }} initialCustomerId={invoiceModalProps.customerId} initialLaborCost={invoiceModalProps.laborCost} workOrderId={invoiceModalProps.workOrderId} />
    <ReviewJobModal isOpen={reviewModalOpen} onClose={() => setReviewModalOpen(false)} workOrder={reviewWorkOrder} />
-   <StopSelectorModal isOpen={isStopModalOpen} onClose={() => setIsStopModalOpen(false)} />
+   {noShowReceiptWo && (
+        <NoShowReceiptModal
+          workOrderId={noShowReceiptWo.id}
+          customerName={noShowReceiptWo.name}
+          onClose={() => setNoShowReceiptWo(null)}
+        />
+      )}
+      <StopSelectorModal isOpen={isStopModalOpen} onClose={() => setIsStopModalOpen(false)} />
    </>
   );
  };

@@ -44,6 +44,8 @@ import { Toaster } from "react-hot-toast";
 import { useAuth } from "./auth/AuthContext";
 import { SyncProvider } from "./contexts/SyncContext";
 import SyncStatusWidget from "./components/common/SyncStatusWidget";
+import { ChaseListPage } from "./pages/ChaseListPage";
+import { CompanySetupPage } from "./pages/CompanySetupPage";
 
 // Smart root route: Logged out -> /landing, Logged in -> dashboard/portal
 const RootRoute = () => {
@@ -82,6 +84,8 @@ function App() {
                                     <Route path="/customers/:id" element={<CustomerProfilePage />} />
                                     <Route path="/sites" element={<SitesPage />} />
                                     <Route path="/import" element={<ImportPage />} />
+                                    <Route path="/chase-list" element={<ChaseListPage />} />
+                                    <Route path="/company-setup" element={<CompanySetupPage />} />
                                 </Route>
 
                                 {/* Catalog & Sales - Engineer/Manager/Admin */}

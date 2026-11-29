@@ -29,5 +29,6 @@ namespace MytechERP.Application.Interfaces
         Task<bool> UnassignTechnicianAsync(int workOrderId);
         Task<bool> MarkNoShowAsync(int id, string notes);
         Task<bool> MarkAdditionalWorkAsync(int id, string notes);
+        Task<bool> MarkNotDoneAsync(int id, string notes);
     }
 }
