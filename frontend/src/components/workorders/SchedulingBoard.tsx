@@ -58,7 +58,7 @@ export const SchedulingBoard: React.FC<SchedulingBoardProps> = ({ workOrders, te
             // 2. Its status is a waiting status (regardless of whether it has a scheduledDate)
             // 3. It was marked Not Done (end-of-day pushback) — always in queue with priority
             const hasDate = !!(wo.scheduledDate && wo.scheduledDate.trim());
-            if (wo.status === 'NotDone' || wo.status.toLowerCase() === 'notdone') return true;               // Not Done = back in queue as Priority
+            if ((wo.status === 'NotDone' || wo.status.toLowerCase() === 'notdone') && !hasDate) return true;  // Not Done & unscheduled = back in queue as Priority
             if (WAITING_STATUSES.includes(wo.status)) return true;  // always show waiting jobs in queue
             if (!hasDate) return true;                               // no date = unscheduled
             return false;                                            // has date + normal status = in calendar only
