@@ -4,7 +4,7 @@ const path = require('path');
 const publicDir = path.join(__dirname, 'public');
 const domain = 'https://fieldzenpro.com';
 const exclude = new Set([
-  'index.html',
+  'app.html',
   'privacy.html',
   'terms.html',
   'security.html',
@@ -16,7 +16,7 @@ const exclude = new Set([
 
 const htmlFiles = fs.readdirSync(publicDir)
   .filter(f => f.endsWith('.html') && !exclude.has(f))
-  .sort((a, b) => (a === 'landing.html' ? -1 : b === 'landing.html' ? 1 : a.localeCompare(b)));
+  .sort((a, b) => (a === 'index.html' ? -1 : b === 'index.html' ? 1 : a.localeCompare(b)));
 
 const urls = htmlFiles.map(file => {
   const fullPath = path.join(publicDir, file);
@@ -24,7 +24,7 @@ const urls = htmlFiles.map(file => {
   const dm = (content.match(/"dateModified"\s*:\s*"(202\d-\d{2}-\d{2})"/) || [])[1];
   const statDate = fs.statSync(fullPath).mtime.toISOString().split('T')[0];
   const lastmod = dm || statDate;
-  const slug = file === 'landing.html' ? '/' : '/' + file.replace(/\.html$/, '');
+  const slug = file === 'index.html' ? '/' : '/' + file.replace(/\.html$/, '');
   return { loc: domain + slug, lastmod };
 });
 

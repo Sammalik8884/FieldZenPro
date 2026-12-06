@@ -47,12 +47,11 @@ import SyncStatusWidget from "./components/common/SyncStatusWidget";
 import { ChaseListPage } from "./pages/ChaseListPage";
 import { CompanySetupPage } from "./pages/CompanySetupPage";
 
-// Smart app route: Logged out -> /, Logged in -> dashboard/portal
+// Smart app route: Logged out -> /login, Logged in -> dashboard/portal
 const RootRoute = () => {
     const { isAuthenticated, hasRole } = useAuth();
     if (!isAuthenticated) {
-        window.location.href = "/";
-        return null;
+        return <Navigate to="/login" replace />;
     }
     if (hasRole(["Customer"])) return <Navigate to="/portal" replace />;
     if (hasRole(["Technician"])) return <Navigate to="/dashboard" replace />;
@@ -68,7 +67,7 @@ function App() {
                     <Routes>
                         {/* ── Public Routes ── */}
                         <Route path="/app" element={<RootRoute />} />
-                        <Route path="/" element={<RootRoute />} />
+                        <Route path="/" element={<Navigate to="/login" replace />} />
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/signup" element={<SignupPage />} />
                         <Route path="/forgot-password" element={<ForgotPasswordPage />} />

@@ -10,15 +10,14 @@ export default defineConfig({
         {
             name: 'html-rewrite',
             configureServer: function (server) {
-                server.middlewares.use(function (req, res, next) {
-                    if (req.url === '/') {
-                        req.url = '/landing.html';
+                var spaPrefixes = ['/app', '/login', '/signup', '/forgot-password', '/reset-password', '/dashboard', '/customers', '/sites', '/import', '/chase-list', '/company-setup', '/categories', '/products', '/quotations', '/contracts', '/users', '/payroll', '/checklists', '/audit-logs', '/sync-dashboard', '/subscription', '/support', '/assets', '/work-orders', '/inventory', '/procurement', '/invoices', '/weekly-report', '/my-jobs', '/photo-upload', '/job', '/portal'];
+                server.middlewares.use(function (req, _res, next) {
+                    var urlPath = (req.url || '/').split('?')[0];
+                    if (urlPath === '/') {
+                        req.url = '/index.html';
                     }
-                    if (req.url === '/privacy' || req.url === '/privacy/') {
-                        req.url = '/privacy.html';
-                    }
-                    if (req.url === '/terms' || req.url === '/terms/') {
-                        req.url = '/terms.html';
+                    else if (spaPrefixes.some(function (p) { return urlPath === p || urlPath.startsWith(p + '/'); })) {
+                        req.url = '/app.html';
                     }
                     next();
                 });
@@ -29,6 +28,13 @@ export default defineConfig({
         alias: {
             "@": path.resolve(__dirname, "./src"),
         }
+    },
+    build: {
+        rollupOptions: {
+            input: {
+                app: path.resolve(__dirname, 'app.html'),
+            },
+        },
     },
     server: {
         port: 5173,

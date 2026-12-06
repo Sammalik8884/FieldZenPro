@@ -9,7 +9,7 @@ const pubDir = path.join(frontendDir, 'public');
 const vercelPath = path.join(frontendDir, 'vercel.json');
 const sitemapPath = path.join(pubDir, 'sitemap.xml');
 const robotsPath = path.join(pubDir, 'robots.txt');
-const spaIndexPath = path.join(frontendDir, 'index.html');
+const spaIndexPath = path.join(frontendDir, 'app.html');
 
 const utilitySet = new Set([
   'privacy.html',
@@ -91,8 +91,10 @@ try {
       redirectSources.set(r.source, r.destination);
     }
   }
-  const hasRootRewrite = (vercel.rewrites || []).some(r => r.source === '/' && r.destination === '/landing.html');
-  if (!hasRootRewrite) err('vercel.json: missing rewrite / -> /landing.html');
+  const hasAppRewrite = (vercel.rewrites || []).some(r => r.source === '/app' && r.destination === '/app.html');
+  if (!hasAppRewrite) err('vercel.json: missing rewrite /app -> /app.html');
+  const hasRootRewrite = (vercel.rewrites || []).some(r => r.source === '/');
+  if (hasRootRewrite) err('vercel.json: must NOT rewrite / away from static public/index.html');
 } catch (e) {
   err(`vercel.json parse/read error: ${e.message}`);
 }
@@ -111,17 +113,17 @@ try {
   err(`robots.txt read error: ${e.message}`);
 }
 
-// 3. Validate SPA index.html
+// 3. Validate SPA app.html
 try {
   const idxHtml = fs.readFileSync(spaIndexPath, 'utf8');
   if (/maximum-scale=1|user-scalable=0/i.test(idxHtml)) {
-    err('frontend/index.html still blocks viewport zoom');
+    err('frontend/app.html still blocks viewport zoom');
   }
   if (!/<meta[^>]+name=["']robots["'][^>]+noindex/i.test(idxHtml)) {
-    err('frontend/index.html missing noindex meta robots');
+    err('frontend/app.html missing noindex meta robots');
   }
 } catch (e) {
-  err(`frontend/index.html error: ${e.message}`);
+  err(`frontend/app.html error: ${e.message}`);
 }
 
 // 4. Discover HTML files in frontend/public
@@ -129,7 +131,7 @@ const allHtmlFiles = fs.readdirSync(pubDir).filter(f => f.endsWith('.html')).sor
 const seoFiles = allHtmlFiles.filter(f => !utilitySet.has(f));
 const validPaths = new Set(['/']);
 for (const f of allHtmlFiles) {
-  if (f !== 'landing.html') validPaths.add('/' + f.replace(/\.html$/, ''));
+  if (f !== 'index.html') validPaths.add('/' + f.replace(/\.html$/, ''));
 }
 
 // Verify vercel.json redirect targets are valid & non-looping
@@ -149,7 +151,7 @@ const seenDescs = new Map();
 const inboundContextual = new Map();
 const inboundAll = new Map();
 for (const f of seoFiles) {
-  const p = f === 'landing.html' ? '/' : '/' + f.replace(/\.html$/, '');
+  const p = f === 'index.html' ? '/' : '/' + f.replace(/\.html$/, '');
   inboundContextual.set(p, new Set());
   inboundAll.set(p, new Set());
 }
@@ -160,7 +162,7 @@ for (const file of allHtmlFiles) {
   const fullPath = path.join(pubDir, file);
   const html = fs.readFileSync(fullPath, 'utf8');
   const isUtil = utilitySet.has(file);
-  const slugPath = file === 'landing.html' ? '/' : '/' + file.replace(/\.html$/, '');
+  const slugPath = file === 'index.html' ? '/' : '/' + file.replace(/\.html$/, '');
   const expectedCanonical = 'https://fieldzenpro.com' + slugPath;
 
   // Encoding / artifact checks
@@ -325,12 +327,12 @@ for (const file of allHtmlFiles) {
 
   const plain = stripText(html);
   const words = tokenize(plain);
-  const minWords = (file === 'landing.html' || file.includes('calculator') || file === 'about.html' || file === 'blog.html') ? 600 : 950;
+  const minWords = (file === 'index.html' || file.includes('calculator') || file === 'about.html' || file === 'blog.html') ? 600 : 950;
   if (words.length < minWords) {
     err(`${file}: word count ${words.length} < ${minWords}`);
   }
 
-  if (file !== 'blog.html' && file !== 'landing.html' && !file.includes('calculator') && file !== 'free-field-service-templates.html') {
+  if (file !== 'blog.html' && file !== 'index.html' && !file.includes('calculator') && file !== 'free-field-service-templates.html') {
     const ttr = new Set(words).size / words.length;
     if (ttr < 0.20) {
       warn(`${file}: low lexical diversity TTR=${ttr.toFixed(3)} (${words.length} words)`);
@@ -372,7 +374,7 @@ try {
   if (/<changefreq>|<priority>/i.test(sm)) err('sitemap.xml should omit ignored <changefreq>/<priority> tags');
   const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/gi)].map(m => m[1].trim());
   const lastmods = [...sm.matchAll(/<lastmod>([^<]+)<\/lastmod>/gi)].map(m => m[1].trim());
-  const expectedUrls = new Set(seoFiles.map(f => 'https://fieldzenpro.com' + (f === 'landing.html' ? '/' : '/' + f.replace(/\.html$/, ''))));
+  const expectedUrls = new Set(seoFiles.map(f => 'https://fieldzenpro.com' + (f === 'index.html' ? '/' : '/' + f.replace(/\.html$/, ''))));
 
   if (locs.length !== expectedUrls.size) {
     err(`sitemap.xml URL count ${locs.length} != expected ${expectedUrls.size}`);
