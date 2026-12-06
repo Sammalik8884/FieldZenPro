@@ -25,6 +25,9 @@ a:hover{text-decoration:underline;}
 .value-card{background:#fff;padding:1.5rem;border-radius:8px;border:1px solid var(--border);}
 .value-card h3{margin-bottom:0.5rem;font-size:1rem;color:var(--text);}
 .header-logo{height:45px;width:auto;display:block;object-fit:contain;}
+
+.product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
+@media (max-width: 768px) { nav { padding: 12px 1rem !important; } .nav-links { gap: 0.75rem !important; } .nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav) { display: none; } .container, main, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; } .container, article { margin-top: 88px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
 </style>
 <link rel="canonical" href="https://fieldzenpro.com/about" />
 <meta property="og:title" content="About FieldZenPro | Built for Field Service Contractors" />
@@ -38,12 +41,7 @@ a:hover{text-decoration:underline;}
 <meta name="twitter:image" content="https://fieldzenpro.com/og-image.png" />
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
 <link rel="icon" type="image/png" href="/favicon.png">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com","logo":"https://fieldzenpro.com/assets/images/fieldzenpro-logo.png","sameAs":["https://twitter.com/fieldzenpro","https://www.linkedin.com/company/fieldzenpro"]}
-</script>
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does FieldZenPro do?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro is a cloud-based field service management platform for HVAC, plumbing, electrical, landscaping, pest control, and other service companies. It includes GPS dispatch, offline mobile app, work orders, invoicing, and QuickBooks sync for $49.99–$249.99/month."}},{"@type":"Question","name":"Does FieldZenPro offer a free trial?","acceptedAnswer":{"@type":"Answer","text":"Yes. FieldZenPro offers a 14-day free trial with no credit card required. Setup takes under 2 hours with guided onboarding from a US-based specialist."}},{"@type":"Question","name":"How does FieldZenPro compare to ServiceTitan and Jobber?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro offers comparable features at a fraction of the price. ServiceTitan costs $125+/user/month. Jobber lacks GPS dispatch. FieldZenPro is $49.99/mo (up to 5 users), $149.99/mo (up to 25 users), or $249.99/mo for unlimited users."}},{"@type":"Question","name":"What industries does FieldZenPro serve?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro serves HVAC, plumbing, electrical, landscaping, pest control, pool service, roofing, garage door, fire protection, appliance repair, security, and commercial cleaning companies."}}]}
-</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com","logo":"https://fieldzenpro.com/assets/images/fieldzenpro-logo.png"}</script>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-H54SMK14ZK"></script>
 <script>
@@ -65,7 +63,12 @@ a:hover{text-decoration:underline;}
 <div class="container">
   <h1>About FieldZenPro</h1>
 
-  <h2>Our Story</h2>
+  
+<figure class="product-showcase">
+  <img src="/products/customers.PNG" alt="FieldZenPro field service CRM customer directory and service site history" width="1366" height="627" loading="lazy" decoding="async" />
+  <figcaption>Field service CRM: full customer site history, equipment notes, and job records organized by account.</figcaption>
+</figure>
+<h2>Our Story</h2>
   <p>FieldZenPro was founded by a team with deep roots in field service operations. We watched HVAC, plumbing, electrical, and landscaping companies manage critical operations through messy spreadsheets, disconnected apps, and outdated desktop software — and we knew there had to be a better way.</p>
   <p>The platforms that existed were either too expensive — ServiceTitan starts at $125+/user/month, pricing out most small and mid-size service companies — or too limited, like Jobber, which lacks a real GPS dispatch board and live technician tracking. We decided to build the platform we wished existed: one that gives a 5-technician plumbing company the same dispatch visibility and job management that a 100-technician enterprise uses, at a price that makes real business sense.</p>
   <p>The result is FieldZenPro: $49.99/mo (up to 5 users), $149.99/mo (up to 25 users), or $249.99/mo for unlimited users, with no per-seat fees, no annual contract, and no setup costs.</p>
@@ -80,7 +83,7 @@ a:hover{text-decoration:underline;}
     <li><strong>Offline Mobile App</strong> — iOS and Android, works without internet, syncs automatically</li>
     <li><strong>Digital Work Orders</strong> — photo capture, customer signatures, job notes in the field</li>
     <li><strong>Invoicing</strong> — flat-rate and time-and-materials, send from the field or office</li>
-    <li><strong>QuickBooks Sync</strong> — two-way sync with QuickBooks Online, eliminates double entry</li>
+    <li><strong>QuickBooks CSV export</strong> — structured QuickBooks-compatible CSV exports, eliminates double entry</li>
     <li><strong>Customer History</strong> — full service history, equipment records, recurring jobs</li>
     <li><strong>Preventive Maintenance</strong> — schedule recurring PM jobs automatically</li>
     <li><strong>Inventory Management</strong> — parts tracking, truck stock, purchase orders</li>
@@ -114,10 +117,10 @@ a:hover{text-decoration:underline;}
     <p>Service companies evaluating FieldZenPro typically compare it against three alternatives. Here is an honest breakdown:</p>
     <ul>
       <li><strong>ServiceTitan</strong> — Powerful, but starts at $125-200+/user/month with annual contracts, setup fees often exceeding $5,000, and a 6-12 month implementation timeline. Designed for companies with 50+ technicians and a dedicated office staff to manage it. Most 5-20 technician companies find it more platform than they need at 5-10x the price.</li>
-      <li><strong>Jobber</strong> — Good entry-level scheduling and invoicing tool, but lacks a real GPS live dispatch board, has no offline mobile app, and QuickBooks sync is one-directional. Works well for very small companies but hits limits fast as teams grow past 5 technicians.</li>
+      <li><strong>Jobber</strong> — Good entry-level scheduling and invoicing tool, but lacks a real GPS live dispatch board, has no offline mobile app, and QuickBooks CSV export is one-directional. Works well for very small companies but hits limits fast as teams grow past 5 technicians.</li>
       <li><strong>Spreadsheets + QuickBooks</strong> — The most common starting point. Works until it doesn't — missed jobs, no technician visibility, hours of weekly data re-entry, and zero ability to see your operation in real time. Most companies reach breaking point around 3-5 technicians.</li>
     </ul>
-    <p>FieldZenPro sits in the gap: enterprise-grade GPS dispatch, offline mobile app, and full QuickBooks sync at $49.99–$249.99/month — for companies that have outgrown spreadsheets but don't need ServiceTitan's complexity or price.</p>
+    <p>FieldZenPro sits in the gap: enterprise-grade GPS dispatch, offline mobile app, and full QuickBooks CSV export at $49.99–$249.99/month — for companies that have outgrown spreadsheets but don't need ServiceTitan's complexity or price.</p>
 
     <h2>Frequently Asked Questions</h2>
     <p><strong>Is there a setup fee?</strong> No. Zero setup fees. The 14-day free trial includes full platform access and guided onboarding from a US-based specialist at no charge.</p>

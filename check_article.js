@@ -196,15 +196,35 @@ for (const file of allHtmlFiles) {
   if (/(ðŸ|â€|âœ|âš|Ã[\x80-\xBF]|Â[\x80-\xBF]|\uFFFD)/.test(html)) {
     err(`${file}: mojibake / replacement character detected`);
   }
-  if (/(?:users49\.99|unlimited \$1|\$24\.90|\/\*?\\\/month|\\\+\/user|flat \/month|\$[0-9,.]+[–—-]\$49\.99|\ba transparent tiered pricing|\)\s*for unlimited users)/i.test(html)) {
+  if (/(?:[a-z]+49\.99|unlimited \$1|\$24\.90|\/\*?\\\/month|\\\+\/user|flat \/month|\$[0-9,.]+[–—-]\$49\.99|\ba transparent tiered pricing|\)\s*for unlimited users)/i.test(html)) {
     err(`${file}: corrupted price / backreference / bad tier grammar detected`);
   }
   if (/(?:<td>|<span[^>]*>|<h[23][^>]*>)\s*\?{1,2}(?:\s|<)/i.test(html)) {
     err(`${file}: literal '?' icon/checkmark corruption detected`);
   }
   const noScriptCss = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
-  if (/(?:<\/div>>|>>)/.test(noScriptCss)) {
-    err(`${file}: broken double closing bracket '>>' in HTML markup`);
+  if (/(?:<\/div>>|>>|<<[a-z/])/i.test(noScriptCss)) {
+    err(`${file}: broken double bracket ('<<' or '>>') in HTML markup`);
+  }
+  if (/<meta\s+name=["']keywords["']/i.test(html)) {
+    err(`${file}: deprecated <meta name="keywords"> tag present`);
+  }
+  if (!isUtil) {
+    if (!/name=["']twitter:card["']/i.test(html)) err(`${file}: missing twitter:card meta tag`);
+    if (!/@media/i.test(html)) err(`${file}: missing responsive @media CSS rules`);
+    const bodyForImg = ((noScriptCss.match(/<body[^>]*>([\s\S]*)<\/body>/i) || [])[1] || '')
+      .replace(/<nav[\s\S]*?<\/nav>/gi, '')
+      .replace(/<footer[\s\S]*?<\/footer>/gi, '');
+    if (!/<img\b/i.test(bodyForImg)) err(`${file}: SEO page lacks product/editorial <img> inside body`);
+    if (/\$49\.99[^<.]{1,40}\$249\.99[^<.]{0,40}unlimited/i.test(html)) {
+      err(`${file}: misleading "$49.99-$249.99 unlimited" phrasing (only $249.99 Enterprise has unlimited users)`);
+    }
+    if (file !== 'commusoft-alternative.html' && /\bXero\b/i.test(html)) {
+      err(`${file}: unsupported Xero integration claim`);
+    }
+    if (/FieldZenPro[^.<"]{0,80}(?:two-way|bidirectional|2-way)\s+(?:sync|synchronization|integration)[^.<"]{0,40}QuickBooks/i.test(html)) {
+      err(`${file}: unsupported two-way QuickBooks sync claim`);
+    }
   }
   // Structural container nesting & no editorial H2s stranded outside container or after CTA/Author Bio
   if (!isUtil && file !== 'index.html' && file !== 'blog.html' && file !== 'about.html' && !file.includes('calculator') && file !== 'free-field-service-templates.html') {
@@ -283,6 +303,17 @@ for (const file of allHtmlFiles) {
   const ldScripts = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   for (let idx = 0; idx < ldScripts.length; idx++) {
     const rawJson = ldScripts[idx][1].trim();
+    if (/aggregateRating/i.test(rawJson)) {
+      err(`${file}: unverified aggregateRating in JSON-LD block #${idx + 1}`);
+    }
+    if (/twitter\.com\/fieldzenpro|linkedin\.com\/company\/fieldzenpro/i.test(rawJson)) {
+      err(`${file}: unverified/dead sameAs social URL in JSON-LD block #${idx + 1}`);
+    }
+    for (const um of rawJson.matchAll(/https:\/\/fieldzenpro\.com(\/[^"\\]+)/g)) {
+      if (redirectSources.has(um[1])) {
+        err(`${file}: JSON-LD block #${idx + 1} references 301-redirected URL ${um[0]}`);
+      }
+    }
     try {
       JSON.parse(rawJson);
     } catch (e) {
