@@ -14,17 +14,18 @@
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"/>
 <link rel="icon" type="image/png" href="/favicon.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--primary:#1a73e8;--accent:#f97316;--text:#202124;--muted:#5f6368;--bg:#f8f9fa;--green:#137333;--red:#d93025}
+:root{--primary:#1e3a8a;--accent:#15803d;--orange:#f97316;--text:#202124;--muted:#5f6368;--bg:#f8f9fa;--green:#137333;--red:#d93025}
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;background:rgba(255,255,255,0.95);backdrop-filter:blur(20px);border-bottom:1px solid #e0e0e0;display:flex;align-items:center;justify-content:space-between;}
+body > nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;background:rgba(255,255,255,0.95);backdrop-filter:blur(20px);border-bottom:1px solid #e0e0e0;display:flex;align-items:center;justify-content:space-between;}
 .nav-cta{background:var(--primary);color:#fff;padding:0.5rem 1.25rem;border-radius:6px;text-decoration:none;font-weight:600;font-size:0.9rem;}
 .container{max-width:960px;margin:0 auto;padding:0 1.5rem;}
-.hero{background:linear-gradient(135deg,#1565c0,#1a73e8);color:#fff;padding:7rem 0 3.5rem;text-align:center;margin-top:64px;}
+.hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);color:#fff;padding:6.5rem 0 3.75rem;text-align:center;margin-top:64px;}
 .hero h1{font-size:2.6rem;font-weight:800;margin-bottom:0.75rem;line-height:1.2;}
-.hero p{font-size:1.05rem;opacity:0.9;max-width:600px;margin:0 auto 2rem;}
+.hero p{color:rgba(255,255,255,0.92);font-size:1.05rem;opacity:1;max-width:600px;margin:0 auto 2rem;}
 .hero-cta{display:inline-block;background:#f97316;color:#fff;padding:0.9rem 2.25rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:1.05rem;}
 .section{padding:3.5rem 0;}
 h2{font-size:1.8rem;font-weight:700;margin-bottom:1rem;}
@@ -39,7 +40,7 @@ p{margin-bottom:1rem;color:var(--muted);}
 .hl td{background:#fff8e1 !important;font-weight:600;}
 .faq-item{background:#fff;border-radius:8px;padding:1.5rem;margin-bottom:1rem;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
 .faq-item h3{color:var(--text);margin-bottom:0.5rem;}
-.cta-section{background:var(--primary);color:#fff;padding:4rem 0;text-align:center;}
+.cta-section{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);color:#fff;padding:4rem 0;text-align:center;}
 .cta-section h2{color:#fff;margin-bottom:1rem;}
 .cta-btn{display:inline-block;background:#f97316;color:#fff;padding:1rem 2.5rem;border-radius:8px;text-decoration:none;font-weight:700;}
 footer{background:#202124;color:#9aa0a6;padding:2rem;text-align:center;font-size:0.85rem;}
@@ -50,6 +51,18 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
 .related,.related-links{margin:2.5rem 0;padding-top:1.75rem;border-top:1px solid #dadce0;} .related h3,.related-links h3{font-size:1.05rem;font-weight:700;margin-bottom:0.85rem;color:#202124;} .related ul,.related-links ul{list-style:none;margin:0;padding:0;} .related li,.related-links li{margin-bottom:0.5rem;} .related a,.related-links a{color:#1e3a8a;text-decoration:none;font-weight:500;} .related a:hover,.related-links a:hover{text-decoration:underline;}
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
 @media(max-width:768px){table,.comparison-table,.ctbl{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}}
+
+.fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
+.fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
+.fzp-footer .footer-links a{color:#cbd5e1 !important;text-decoration:none;font-weight:500;font-size:0.86rem;}
+.fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
+.fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
+.cta-box p,.cta-section p,.cta-sub{color:rgba(255,255,255,0.92) !important;}
+@media(max-width:768px){body>nav{padding:12px 1rem !important;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav){display:none !important;}}
+
+.hero p{color:rgba(255,255,255,0.92) !important;}
+.hero-sub,.trial-note{color:rgba(255,255,255,0.9) !important;}
+.hero-badge{display:inline-block;background:rgba(249,115,22,0.18);color:#fed7aa;border:1px solid rgba(249,115,22,0.45);padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;margin-bottom:1rem;}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the best Workiz alternative for growing service teams?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro is an all-in-one Workiz alternative offering offline-first mobile work orders, warehouse-to-van inventory tracking, recurring maintenance contracts, and flat-tier pricing ($49.99 / $149.99 / $249.99/mo) without per-feature add-on upgrades."}},{"@type":"Question","name":"How does FieldZenPro pricing compare to Workiz at 8 to 20 technicians?","acceptedAnswer":{"@type":"Answer","text":"Workiz scales per user ($45–$95+/user/mo on Lite/Standard/Ultimate tiers) plus paid add-ons for automations and service plans, often reaching $400–$850+/month. FieldZenPro Pro covers up to 25 total users for $149.99/month."}},{"@type":"Question","name":"Does FieldZenPro track van inventory and recurring maintenance without add-on fees?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every tier includes warehouse and truck stock tracking alongside automated preventive maintenance scheduling—no extra marketplace module required."}},{"@type":"Question","name":"Can technicians finish Workiz-style jobs offline in basements or dead zones?","acceptedAnswer":{"@type":"Answer","text":"Yes. FieldZenPro caches job schedules, diagnostic forms, price books, photos, and signature pads offline so technicians never stall due to weak cell signal."}},{"@type":"Question","name":"How long does it take to switch customer data from Workiz?","acceptedAnswer":{"@type":"Answer","text":"Export client, job history, and service lists from Workiz via CSV, verify field mapping in hours, and get dispatchers and field crews live within 48 hours."}}]}</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-H54SMK14ZK"></script>
@@ -58,21 +71,20 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
 <meta name="twitter:title" content="Best Workiz Alternative (2026) | FieldZenPro vs Workiz" />
 <meta name="twitter:description" content="Compare Workiz vs FieldZenPro: transparent flat tiers ($49.99 / $149.99 / $249.99/mo) without paid automation add-ons, offline mobile &amp; van stock." />
 <meta name="twitter:image" content="https://fieldzenpro.com/og-image.png" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"Best FSM Software 2026","item":"https://fieldzenpro.com/best-field-service-management-software"},{"@type":"ListItem","position":3,"name":"The Best Workiz Alternative for 2026","item":"https://fieldzenpro.com/workiz-alternative"}]}</script>
 </head>
 <body>
-<nav>
-  <a href="/" style="display:flex;align-items:center;gap:8px;text-decoration:none;">
-    <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro" style="height:36px;">
-    <span style="font-size:1.2rem;font-weight:800;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span>
-  </a>
-  <a href="/signup" class="nav-cta">Start Free Trial</a>
+<nav style="position:fixed;top:0;left:0;right:0;z-index:100;padding:0 2rem;height:68px;background:rgba(255,255,255,0.97);backdrop-filter:blur(20px);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
+  <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" style="height:36px;width:auto;display:block;object-fit:contain;"><span style="font-size:1.25rem;font-weight:900;letter-spacing:-0.4px;background:none !important;-webkit-text-fill-color:initial !important;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a>
+  <div class="nav-links" style="display:flex;gap:1.35rem;align-items:center;"><a href="/field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">FSM Software</a><a href="/best-field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Best FSM 2026</a><a href="/field-service-roi-calculator" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">ROI Calculator</a><a href="/blog" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Blog</a><a href="/signup" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Start Free Trial</a></div>
 </nav>
 <div class="hero">
   <div class="container">
+    <span class="hero-badge">2026 FSM Platform Comparison</span>
     <h1>The Best Workiz Alternative for 2026</h1>
     <p>FieldZenPro gives you live GPS dispatch, a fully offline mobile app, and flat-tier plans ($49.99 / $149.99 / $249.99/mo) &mdash; everything Workiz does, at a fraction of the per-seat cost.</p>
     <a href="/signup" class="hero-cta">Start Free 14-Day Trial &rarr;</a>
-    <div style="margin-top:0.75rem;font-size:0.85rem;opacity:0.75;">No credit card &middot; Setup under 2 hours &middot; US-based support</div>
+    <div style="margin-top:0.75rem;font-size:0.85rem;opacity:0.75;">No credit card &middot; Same-day guided setup &middot; Dedicated support</div>
   </div>
 </div>
 <section class="section">
@@ -88,12 +100,12 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
         <tr><td>Full offline mobile app</td><td class="yes">&#10003; 100% offline</td><td class="no">Limited offline</td></tr>
         <tr><td>Digital work orders + photos</td><td class="yes">&#10003;</td><td class="yes">&#10003;</td></tr>
         <tr><td>Customer signatures</td><td class="yes">&#10003;</td><td class="yes">&#10003;</td></tr>
-        <tr><td>QuickBooks CSV export</td><td class="yes">Two-way</td><td class="yes">One-way</td></tr>
+        <tr><td>QuickBooks CSV export</td><td class="yes">Structured QuickBooks CSV export</td><td class="yes">Desktop / add-on sync</td></tr>
         <tr><td>Preventive maintenance</td><td class="yes">&#10003;</td><td class="no">Add-on</td></tr>
         <tr><td>Free trial</td><td class="yes">14 days, no CC</td><td class="yes">14 days</td></tr>
         <tr><td>Annual contract</td><td class="yes">No</td><td class="no">Yes (for best rate)</td></tr>
         <tr><td>Setup fee</td><td class="yes">$0</td><td class="yes">$0</td></tr>
-        <tr><td>US-based support</td><td class="yes">Yes</td><td class="no">Mixed</td></tr>
+        <tr><td>Dedicated support</td><td class="yes">Yes</td><td class="no">Mixed</td></tr>
         <tr><td>Setup time</td><td class="yes">&lt;2 hours</td><td class="no">Days-weeks</td></tr>
       </tbody>
     </table>
@@ -111,7 +123,7 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
     <div class="reason-grid">
       <div class="reason-card"><h3>Per-Seat Pricing Compounds Fast</h3><p>Workiz charges $45–95+/user/month depending on the plan. An 8-technician team pays $360–760/month or more. FieldZenPro is $49.99/mo (up to 5 technicians), $149.99/mo (up to 25 technicians), or $249.99/mo for unlimited technicians — Basic ($49.99/mo) covers up to 5 users, Pro ($149.99/mo) covers up to 25 users, and Enterprise ($249.99/mo) removes seat caps completely. As your team grows, FieldZenPro becomes 50–70% less expensive than Workiz.</p></div>
       <div class="reason-card"><h3>Offline Capability is Limited</h3><p>Workiz's mobile app struggles in low-connectivity areas — basements, commercial buildings, and rural job sites where cell coverage is unreliable. FieldZenPro is engineered for 100% offline operation. Technicians complete full work orders, capture job photos, collect customer signatures, and access flat-rate price books with zero internet connection.</p></div>
-      <div class="reason-card"><h3>QuickBooks CSV export is One-Directional</h3><p>Workiz pushes invoices to QuickBooks but doesn't sync the other direction. This creates double-entry and reconciliation headaches for your accounting team. FieldZenPro generates structured weekly reports with QuickBooks-compatible CSV exports for straightforward bookkeeping.</p></div>
+      <div class="reason-card"><h3>Marketplace Add-Ons Increase Monthly Cost</h3><p>Workiz charges separately for Service Plans, advanced automation rules, and call features as crews expand, pushing real monthly spend well past advertised starter tiers.</p></div>
       <div class="reason-card"><h3>No Preventive Maintenance Scheduling</h3><p>Workiz lacks built-in preventive maintenance and service agreement scheduling — a critical revenue driver for HVAC, pest control, and pool service companies. FieldZenPro includes PM scheduling with recurring job creation, automated reminders, and agreement tracking at no extra cost.</p></div>
     </div>
   </div>
@@ -126,9 +138,9 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
       <li><strong>Digital work orders</strong> — photos, checklists, customer signatures, and detailed job notes</li>
       <li><strong>Flat-rate price book</strong> — field pricing without calling the office</li>
       <li><strong>Preventive maintenance scheduling</strong> — recurring jobs and service agreements</li>
-      <li><strong>QuickBooks-compatible CSV export</strong> — automatic, zero manual entry</li>
+      <li><strong>QuickBooks-compatible CSV export</strong> — structured weekly CSV reports for fast bookkeeping</li>
       <li><strong>Customer portal</strong> — self-service job status and invoice access</li>
-      <li><strong>US-based support</strong> — average response time under 4 minutes</li>
+      <li><strong>Dedicated support</strong> — average response time under 4 minutes</li>
     </ul>
     <p>All features are active from day one with unlimited technicians. No hidden charges, no module upgrades required.</p>
   </div>
@@ -180,7 +192,7 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
         <li><a style="display:inline-block;background:#f8f9fa;border:1px solid #DADCE0;padding:0.4rem 0.9rem;border-radius:6px;font-size:0.88rem;text-decoration:none;color:#1e3a8a;font-weight:500" href="/field-service-software-cost-calculator">Software Cost Calculator</a></li>
         <li><a style="display:inline-block;background:#f8f9fa;border:1px solid #DADCE0;padding:0.4rem 0.9rem;border-radius:6px;font-size:0.88rem;text-decoration:none;color:#1e3a8a;font-weight:500" href="/smart-service-alternative">Smart Service Alternative</a></li>
         <li><a style="display:inline-block;background:#f8f9fa;border:1px solid #DADCE0;padding:0.4rem 0.9rem;border-radius:6px;font-size:0.88rem;text-decoration:none;color:#1e3a8a;font-weight:500" href="/zuper-alternative">Zuper Alternative</a></li>
-      </ul>
+      <li><a href="/appliance-repair-business-software">Appliance Repair Business Software Built for Multi-Brand Service Companies</a></li></ul>
     </div>
   </div>
 </section>
@@ -191,8 +203,20 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
     <a href="/signup" class="cta-btn">Start Free 14-Day Trial &rarr;</a>
   </div>
 </div>
-<footer>
-  <nav style="margin-bottom:1rem;"><a href="/">Home</a><a href="/servicetitan-vs-fieldzenpro">ServiceTitan Alternative</a><a href="/jobber-vs-fieldzenpro">Jobber Alternative</a><a href="/fieldedge-alternative">FieldEdge Alternative</a><a href="/field-service-roi-calculator">ROI Calculator</a><a href="/privacy">Privacy</a></nav>
-  <p>&copy; 2026 FieldZenPro. All rights reserved.</p>
+<footer class="fzp-footer">
+  <div class="footer-links">
+    <a href="/">Home</a>
+    <a href="/field-service-management-software">FSM Guide</a>
+    <a href="/best-field-service-management-software">Best FSM 2026</a>
+    <a href="/field-service-roi-calculator">ROI Calculator</a>
+    <a href="/field-service-software-cost-calculator">Cost Calculator</a>
+    <a href="/free-field-service-templates">Free Templates</a>
+    <a href="/field-service-industry-statistics">FSM Statistics</a>
+    <a href="/blog">Blog</a>
+    <a href="/about">About</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+  </div>
+  <p>&copy; 2026 FieldZenPro. All rights reserved. Transparent FSM pricing ($49.99 / $149.99 / $249.99/mo) &middot; 14-day free trial.</p>
 </footer></body>
 </html>

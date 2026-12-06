@@ -14,6 +14,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://fieldzenpro.com/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FieldZenPro Chimney Sweep Software","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","offers":{"@type":"Offer","price":"49.99","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"249","priceCurrency":"USD","unitText":"MONTH"},"description":"14-day free trial; Basic $49.99/mo (up to 5 users), Pro $149.99/mo (up to 25 users), Enterprise $249.99/mo (unlimited users)"},"description":"Chimney sweep business management software with CSIA certification dispatch filtering, Level I/II/III inspection documentation, creosote grading, recurring annual service contracts, and video inspection documentation.","url":"https://fieldzenpro.com/chimney-sweep-software"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Chimney Sweep Software for Chimney Service Businesses: CSIA Dispatch and Inspection Documentation","author":{"@type":"Person","name":"Muhammad Usama","jobTitle":"Founder & CEO","worksFor":{"@type":"Organization","name":"FieldZenPro"}},"datePublished":"2024-01-15","dateModified":"2026-09-03","publisher":{"@type":"Organization","name":"FieldZenPro","logo":{"@type":"ImageObject","url":"https://fieldzenpro.com/assets/images/fieldzenpro-logo.png"}},"mainEntityOfPage":"https://fieldzenpro.com/chimney-sweep-software"}</script>
@@ -24,7 +25,7 @@
 body{font-family:'Inter',sans-serif;color:var(--text);line-height:1.7;font-size:16px}
 a{color:var(--primary);text-decoration:none}
 a:hover{text-decoration:underline}
-nav{background:#fff;border-bottom:1px solid #e2e8f0;padding:0 24px;position:sticky;top:0;z-index:100}
+body > nav {background:#fff;border-bottom:1px solid #e2e8f0;padding:0 24px;position:sticky;top:0;z-index:100}
 .nav-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:64px}
 .logo{font-size:1.4rem;font-weight:800;color:var(--primary)}
 .logo span{color:var(--accent)}
@@ -36,7 +37,7 @@ nav{background:#fff;border-bottom:1px solid #e2e8f0;padding:0 24px;position:stic
 .hero-inner{max-width:860px;margin:0 auto}
 .hero-badge{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:6px 16px;font-size:.82rem;font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-bottom:20px}
 h1{font-size:clamp(2rem,5vw,3rem);font-weight:800;line-height:1.2;margin-bottom:20px}
-.hero p{font-size:1.15rem;opacity:.92;max-width:680px;margin:0 auto 32px}
+.hero p{color:rgba(255,255,255,0.92);font-size:1.15rem;opacity:.92;max-width:680px;margin:0 auto 32px}
 .hero-cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 .btn-primary{background:#15803d;color:#fff;padding:14px 32px;border-radius:9px;font-weight:700;font-size:1.05rem;border:none;cursor:pointer;display:inline-block}
 .btn-primary:hover{background:#166534;text-decoration:none;color:#fff}
@@ -87,16 +88,31 @@ footer a{color:#94a3b8}
 
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
 @media(max-width:768px){table,.comparison-table,.ctbl{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}}
+
+.fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
+.fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
+.fzp-footer .footer-links a{color:#cbd5e1 !important;text-decoration:none;font-weight:500;font-size:0.86rem;}
+.fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
+.fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
+.cta-box p,.cta-section p,.cta-sub{color:rgba(255,255,255,0.92) !important;}
+@media(max-width:768px){body>nav{padding:12px 1rem !important;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav){display:none !important;}}
+
+.hero p{color:rgba(255,255,255,0.92) !important;}
+.hero-sub,.trial-note{color:rgba(255,255,255,0.9) !important;}
+.hero-badge{display:inline-block;background:rgba(249,115,22,0.18);color:#fed7aa;border:1px solid rgba(249,115,22,0.45);padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;margin-bottom:1rem;}
+
+.intro-answer{background:linear-gradient(135deg,rgba(30,58,138,0.07),rgba(21,128,61,0.06));border:1px solid rgba(30,58,138,0.2);border-left:4px solid #1e3a8a;border-radius:0 12px 12px 0;padding:1.35rem 1.65rem;margin:0 0 2rem;font-size:1.01rem;line-height:1.78;color:#1e293b;}
 </style>
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Chimney Sweep Software: Inspections &amp; Routes | FieldZenPro" />
 <meta name="twitter:description" content="Chimney sweep software for CSIA Level I/II/III inspection forms, creosote grading, certified crew dispatch, and annual service contracts. 14-day free trial." />
 <meta name="twitter:image" content="https://fieldzenpro.com/og-image.png" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"FSM Software","item":"https://fieldzenpro.com/field-service-management-software"},{"@type":"ListItem","position":3,"name":"Chimney Sweep Software That Handles CSIA Compliance and Annual Inspections Automatically","item":"https://fieldzenpro.com/chimney-sweep-software"}]}</script>
 </head>
 <body>
 <nav>
 <div class="nav-inner">
-<a href="/" class="logo">FieldZen<span>Pro</span></a>
+<a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" style="height:36px;width:auto;display:block;object-fit:contain;"><span style="font-size:1.25rem;font-weight:900;letter-spacing:-0.4px;background:none !important;-webkit-text-fill-color:initial !important;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a>
 <ul class="nav-links">
 <li><a href="/#features">Features</a></li>
 <li><a href="/#pricing">Compare</a></li>
@@ -127,12 +143,15 @@ footer a{color:#94a3b8}
 </div>
 
 <div class="section">
+
+<div class="intro-answer"><strong>Quick Answer:</strong> Chimney sweep software automates CSIA-certified crew dispatch, NFPA 211 Level I/II/III inspection forms, creosote stage grading, flue photo/video documentation, and recurring fall sweep campaigns in one system. FieldZenPro covers up to 5 users at <strong>$49.99/mo</strong>, 25 users at <strong>$149.99/mo</strong>, or unlimited users at <strong>$249.99/mo</strong>.</div>
+
 <h2>Why Chimney Service Businesses Need More Than Generic Scheduling Software</h2>
 <p>Chimney sweep businesses carry inspection documentation requirements, certification standards, and recurring annual service schedules that generic field service software was never designed to handle. NFPA 211 defines three levels of chimney inspection with distinct scope requirements, documentation needs, and equipment requirements (a Level II inspection requires video scanning). The Chimney Safety Institute of America (CSIA) provides the industry's primary technician certification. Insurance companies increasingly require documented annual inspections and CSIA-certified technician credentials before covering chimney-related fire losses.</p>
 <p>Your revenue model is built on annual recurring service: customers who had their chimney swept last October should be back this October. Managing that proactively -- rather than waiting for customers to call -- is the difference between a business with predictable revenue and one chasing calls reactively. FieldZenPro automates all of this at $49.99–$249.99/month.</p>
 
 <div class="stat-grid">
-<div class="stat-card"><span class="stat-num">$249</span><span class="stat-label">Flat monthly -- unlimited technicians</span></div>
+<div class="stat-card"><span class="stat-num">$49.99–$249.99</span><span class="stat-label">Basic $49.99 (5 users), Pro $149.99 (25 users), Enterprise $249.99 (unlimited)</span></div>
 <div class="stat-card"><span class="stat-num">CSIA</span><span class="stat-label">Certified Chimney Sweep dispatch filtering</span></div>
 <div class="stat-card"><span class="stat-num">Level I-III</span><span class="stat-label">NFPA 211 inspection forms built in</span></div>
 <div class="stat-card"><span class="stat-num">14-day</span><span class="stat-label">Free trial, no credit card required</span></div>
@@ -269,7 +288,7 @@ footer a{color:#94a3b8}
 <tbody>
 <tr>
 <td>Monthly Price</td>
-<td class="check">$249 flat / unlimited techs</td>
+<td class="check">$249.99 Enterprise / unlimited techs</td>
 <td class="cross">$249-599/mo (team size tiers)</td>
 <td class="cross">$398-498 per tech/mo</td>
 </tr>
@@ -349,7 +368,7 @@ footer a{color:#94a3b8}
 
 <div class="cta-box">
 <h2>Fill Your Fall Calendar With Pre-Scheduled Chimney Inspections</h2>
-<p>Join chimney sweep businesses using FieldZenPro to auto-schedule annual inspections, dispatch CSIA-certified technicians, document creosote grading, and generate NFPA 211 inspection reports -- all at $49.99–$249.99/month.</p>
+<p>Join chimney sweep businesses using FieldZenPro to auto-schedule annual inspections, dispatch CSIA-certified technicians, document creosote grading, and generate NFPA 211 inspection reports -- starting at $49.99/mo (5 users), $149.99/mo (25 users), or $249.99/mo (unlimited).</p>
 <a href="/signup" class="btn-primary" style="font-size:1.1rem;padding:16px 36px">Start Your 14-Day Free Trial</a>
 <p style="margin-top:16px;opacity:.8;font-size:.9rem">No credit card required. Cancel anytime. Full access to all features during trial.</p>
 </div>

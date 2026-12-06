@@ -225,6 +225,36 @@ for (const file of allHtmlFiles) {
     if (/FieldZenPro[^.<"]{0,80}(?:two-way|bidirectional|2-way)\s+(?:sync|synchronization|integration)[^.<"]{0,40}QuickBooks/i.test(html)) {
       err(`${file}: unsupported two-way QuickBooks sync claim`);
     }
+    if (/(?:Every payment|Every invoice|All sync|milestone invoice)\s+(?:syncs?|posts?)\s+(?:to|into)\s+QuickBooks/i.test(html)) {
+      err(`${file}: inaccurate real-time QuickBooks posting claim`);
+    }
+    if (/(?:US-based (?:customer )?support|US-based FSM operations specialists)/i.test(html)) {
+      err(`${file}: unverified US-based support team claim`);
+    }
+    if (/(?:4\.8★|4\.9★|127\+\s*verified|One rate for unlimited technicians, forever|\$24949\.99)/i.test(html)) {
+      err(`${file}: unverified rating or stale pricing copy detected`);
+    }
+    if (/<footer[\s\S]*?<nav\b/i.test(html) && /(?:^|\s)nav\s*\{[^}]*position:\s*fixed/im.test(html)) {
+      err(`${file}: <nav> trapped inside <footer> while nav CSS is position:fixed`);
+    }
+    if (/(?:body\s*>\s*){2,}nav\b/.test(html)) {
+      err(`${file}: duplicate body > body > nav CSS selector`);
+    }
+    if (file !== 'index.html' && /\.hero\s*\{[^}]*linear-gradient/i.test(html) && !/\.hero\s+p[^{]*\{[^}]*(?:#fff|rgba\(\s*255)/i.test(html)) {
+      err(`${file}: dark .hero lacks explicit high-contrast white .hero p CSS rule`);
+    }
+    if (!/<nav\b[^>]*>[\s\S]*?fieldzenpro-logo\.png[\s\S]*?<\/nav>/i.test(html)) {
+      err(`${file}: header <nav> missing fieldzenpro-logo.png`);
+    }
+    if (!/<footer[\s>]/i.test(html)) {
+      err(`${file}: missing <footer> element`);
+    }
+    if (file !== 'index.html' && !/"BreadcrumbList"/i.test(html)) {
+      err(`${file}: missing BreadcrumbList JSON-LD schema`);
+    }
+    if (/<p[^>]*>\s*\.\s*<\/p>/i.test(html)) {
+      err(`${file}: dangling '.</p>' orphan paragraph`);
+    }
   }
   // Structural container nesting & no editorial H2s stranded outside container or after CTA/Author Bio
   if (!isUtil && file !== 'index.html' && file !== 'blog.html' && file !== 'about.html' && !file.includes('calculator') && file !== 'free-field-service-templates.html') {

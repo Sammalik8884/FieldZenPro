@@ -14,17 +14,18 @@
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"/>
 <link rel="icon" type="image/png" href="/favicon.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--primary:#1a73e8;--accent:#f97316;--green:#137333;--red:#d93025;--text:#202124;--muted:#5f6368;--bg:#f8f9fa;--white:#fff;--border:#e0e0e0}
+:root{--primary:#1e3a8a;--accent:#15803d;--orange:#f97316;--green:#137333;--red:#d93025;--text:#202124;--muted:#5f6368;--bg:#f8f9fa;--white:#fff;--border:#e0e0e0}
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+body > nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
 .nav-cta{background:var(--primary);color:#fff;padding:0.5rem 1.25rem;border-radius:6px;text-decoration:none;font-weight:600;font-size:0.9rem;}
 .container{max-width:900px;margin:0 auto;padding:0 1.5rem;}
-.hero{color:#fff;padding:7rem 0 3rem;text-align:center;margin-top:64px;}
+.hero{color:#fff;background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);padding:6.5rem 0 3.75rem;text-align:center;margin-top:64px;}
 .hero h1{font-size:2.4rem;font-weight:800;margin-bottom:0.75rem;line-height:1.2;}
-.hero p{font-size:1.05rem;opacity:0.9;max-width:600px;margin:0 auto 1.75rem;}
+.hero p{color:rgba(255,255,255,0.92);font-size:1.05rem;opacity:1;max-width:600px;margin:0 auto 1.75rem;}
 .hero-cta{display:inline-block;background:#f97316;color:#fff;padding:0.9rem 2.25rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:1.05rem;}
 section{padding:3.5rem 0;}
 h2{font-size:1.75rem;font-weight:700;margin-bottom:1rem;}
@@ -40,12 +41,24 @@ p{margin-bottom:1rem;color:var(--muted);}
 .no{color:var(--red);}
 .faq-item{background:var(--white);border-radius:8px;padding:1.5rem;margin-bottom:1rem;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
 .faq-item h3{color:var(--text);margin-bottom:0.5rem;}
-.cta-section{background:var(--primary);color:#fff;padding:4rem 0;text-align:center;}
+.cta-section{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);color:#fff;padding:4rem 0;text-align:center;}
 .cta-section h2{color:#fff;margin-bottom:1rem;}
-.cta-btn{display:inline-block;background:var(--accent);color:#fff;padding:1rem 2.5rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:1.05rem;}
+.cta-btn{display:inline-block;background:#f97316;color:#fff;padding:1rem 2.5rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:1.05rem;}
 footer{background:#202124;color:#9aa0a6;padding:2rem;text-align:center;font-size:0.85rem;}
 footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
 @media(max-width:768px){.hero h1{font-size:1.9rem;}}
+
+.fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
+.fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
+.fzp-footer .footer-links a{color:#cbd5e1 !important;text-decoration:none;font-weight:500;font-size:0.86rem;}
+.fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
+.fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
+.cta-box p,.cta-section p,.cta-sub{color:rgba(255,255,255,0.92) !important;}
+@media(max-width:768px){body>nav{padding:12px 1rem !important;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav){display:none !important;}}
+
+.hero p{color:rgba(255,255,255,0.92) !important;}
+.hero-sub,.trial-note{color:rgba(255,255,255,0.9) !important;}
+.hero-badge{display:inline-block;background:rgba(249,115,22,0.18);color:#fed7aa;border:1px solid rgba(249,115,22,0.45);padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;margin-bottom:1rem;}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the best cloud alternative to Smart Service and iFleet?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro is a standalone cloud FSM platform offering GPS dispatch, offline mobile work orders, warehouse/van stock tracking, and transparent plans ($49.99–$249.99/mo) without needing a local QuickBooks Desktop host machine."}},{"@type":"Question","name":"Why are Smart Service contractors moving off QuickBooks Desktop dependencies?","acceptedAnswer":{"@type":"Answer","text":"As QuickBooks Desktop Enterprise prices rise and legacy server VPNs create single-point-of-failure downtime for field crews syncing iFleet tablets, contractors switch to cloud-native web apps that never break when an office PC reboots."}},{"@type":"Question","name":"How does FieldZenPro handle accounting exports without QuickBooks Desktop add-ins?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro generates clean QuickBooks-compatible CSV exports covering completed jobs, customer billing summaries, and weekly reports while keeping all field scheduling, inventory, and portals cloud-native."}},{"@type":"Question","name":"Can crews keep working offline without local server syncing?","acceptedAnswer":{"@type":"Answer","text":"Yes. Instead of queuing tablets against an office server over VPN, FieldZenPro caches active work orders, inspection forms, and photos locally in the browser/device app and syncs cleanly to cloud servers."}},{"@type":"Question","name":"How fast can a team migrate customer records and recurring jobs from Smart Service?","acceptedAnswer":{"@type":"Answer","text":"Upload customer lists, recurring maintenance frequencies, and job price tables via CSV on Day 1, train dispatchers and technicians on Day 2, and go live without buying new server hardware."}}]}</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-H54SMK14ZK"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-H54SMK14ZK");</script>
@@ -62,15 +75,20 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
 <meta name="twitter:title" content="Smart Service Alternative (2026 Cloud FSM) | FieldZenPro" />
 <meta name="twitter:description" content="Move off Smart Service &amp; iFleet server VPNs to cloud FieldZenPro ($49.99–$249.99/mo) with GPS dispatch, offline mobile &amp; 3-day CSV setup. 14-day trial." />
 <meta name="twitter:image" content="https://fieldzenpro.com/og-image.png" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"Best FSM Software 2026","item":"https://fieldzenpro.com/best-field-service-management-software"},{"@type":"ListItem","position":3,"name":"The Best Smart Service Alternative for 2026","item":"https://fieldzenpro.com/smart-service-alternative"}]}</script>
 </head>
 <body>
-<nav><a href="/" style="display:flex;align-items:center;gap:8px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro" style="height:36px;"><span style="font-size:1.2rem;font-weight:800;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a><a href="/signup" class="nav-cta">Start Free Trial</a></nav>
-<div class="hero" style="background:linear-gradient(135deg,#e65100,#f57c00);">
+<nav style="position:fixed;top:0;left:0;right:0;z-index:100;padding:0 2rem;height:68px;background:rgba(255,255,255,0.97);backdrop-filter:blur(20px);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
+  <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" style="height:36px;width:auto;display:block;object-fit:contain;"><span style="font-size:1.25rem;font-weight:900;letter-spacing:-0.4px;background:none !important;-webkit-text-fill-color:initial !important;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a>
+  <div class="nav-links" style="display:flex;gap:1.35rem;align-items:center;"><a href="/field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">FSM Software</a><a href="/best-field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Best FSM 2026</a><a href="/field-service-roi-calculator" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">ROI Calculator</a><a href="/blog" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Blog</a><a href="/signup" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Start Free Trial</a></div>
+</nav>
+<div class="hero">
   <div class="container">
+    <span class="hero-badge">2026 FSM Platform Comparison</span>
     <h1>The Best Smart Service Alternative for 2026</h1>
-    <p>FieldZenPro is a modern cloud-based FSM platform with GPS dispatch, offline-first iOS/Android PWA, and QuickBooks Online sync at $49.99–$249.99/month &mdash; no QuickBooks Desktop dependency, no per-seat fees.</p>
+    <p>FieldZenPro is a modern cloud-based FSM platform with GPS dispatch, offline-first iOS/Android PWA, and QuickBooks CSV export at $49.99–$249.99/month &mdash; no QuickBooks Desktop dependency, no per-seat fees.</p>
     <a href="/signup" class="hero-cta">Start Free 14-Day Trial &rarr;</a>
-    <div style="margin-top:0.75rem;font-size:0.85rem;opacity:0.75;">No credit card required &middot; Cloud-based, no install &middot; US-based support</div>
+    <div style="margin-top:0.75rem;font-size:0.85rem;opacity:0.75;">No credit card required &middot; Cloud-based, no install &middot; Dedicated support</div>
   </div>
 </div>
 <section>
@@ -82,7 +100,7 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
       <tbody>
         <tr class="hl"><td><strong>Platform type</strong></td><td class="yes">Cloud SaaS &mdash; any device</td><td class="no">QuickBooks Desktop add-in</td></tr>
         <tr><td>Requires QuickBooks Desktop</td><td class="yes">No &mdash; works standalone</td><td class="no">Yes &mdash; required</td></tr>
-        <tr><td>QuickBooks Online sync</td><td class="yes">Yes &mdash; two-way</td><td class="no">No (Desktop only)</td></tr>
+        <tr><td>QuickBooks CSV export</td><td class="yes">Structured QuickBooks CSV export</td><td class="no">No (Desktop only)</td></tr>
         <tr><td>Mobile app (iOS / Android)</td><td class="yes">&#10003; Full offline app</td><td class="no">Limited</td></tr>
         <tr><td>Live GPS dispatch board</td><td class="yes">&#10003;</td><td class="yes">&#10003;</td></tr>
         <tr><td>Unlimited technicians</td><td class="yes">Yes &mdash; flat rate</td><td class="no">Per seat pricing</td></tr>
@@ -120,10 +138,10 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
       <li><strong>Offline iOS &amp; Android app</strong> &mdash; fully functional with zero internet required</li>
       <li><strong>Digital work orders</strong> &mdash; photos, checklists, customer signatures, job notes</li>
       <li><strong>Flat-rate price book</strong> &mdash; technicians price jobs in the field without calling the office</li>
-      <li><strong>QuickBooks-compatible CSV export</strong> &mdash; invoices, payments, customers sync automatically</li>
+      <li><strong>QuickBooks-compatible CSV export</strong> &mdash; invoices, payments, customers export in clean weekly batches</li>
       <li><strong>Preventive maintenance scheduling</strong> &mdash; recurring service agreements</li>
       <li><strong>Customer portal</strong> &mdash; self-service job status and invoice access</li>
-      <li><strong>US-based support</strong> &mdash; average response time under 4 minutes</li>
+      <li><strong>Dedicated support</strong> &mdash; average response time under 4 minutes</li>
     </ul>
     <p>No QuickBooks Desktop license required. No add-on modules. No per-seat charges. Everything your team needs at one flat rate.</p>
   </div>
@@ -191,8 +209,20 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
     <a href="/signup" class="cta-btn">Start Free 14-Day Trial &rarr;</a>
   </div>
 </div>
-<footer>
-  <nav style="margin-bottom:1rem;"><a href="/">Home</a><a href="/servicetitan-vs-fieldzenpro">ServiceTitan Alt</a><a href="/fieldedge-alternative">FieldEdge Alt</a><a href="/field-service-roi-calculator">ROI Calculator</a><a href="/privacy">Privacy</a></nav>
-  <p>&copy; 2026 FieldZenPro. All rights reserved.</p>
+<footer class="fzp-footer">
+  <div class="footer-links">
+    <a href="/">Home</a>
+    <a href="/field-service-management-software">FSM Guide</a>
+    <a href="/best-field-service-management-software">Best FSM 2026</a>
+    <a href="/field-service-roi-calculator">ROI Calculator</a>
+    <a href="/field-service-software-cost-calculator">Cost Calculator</a>
+    <a href="/free-field-service-templates">Free Templates</a>
+    <a href="/field-service-industry-statistics">FSM Statistics</a>
+    <a href="/blog">Blog</a>
+    <a href="/about">About</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+  </div>
+  <p>&copy; 2026 FieldZenPro. All rights reserved. Transparent FSM pricing ($49.99 / $149.99 / $249.99/mo) &middot; 14-day free trial.</p>
 </footer></body>
 </html>

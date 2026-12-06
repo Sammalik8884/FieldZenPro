@@ -14,32 +14,37 @@
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"/>
 <link rel="icon" type="image/png" href="/favicon.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--primary:#1a73e8;--accent:#f97316;--green:#137333;--text:#202124;--muted:#5f6368;--bg:#f8f9fa;--white:#fff;--border:#e0e0e0}
+:root{--primary:#1e3a8a;--accent:#15803d;--orange:#f97316;--green:#15803d;--text:#1e293b;--muted:#475569;--bg:#F8F9FA;--white:#fff;--border:#e2e8f0}
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
-.nav-cta{background:var(--primary);color:#fff;padding:0.5rem 1.25rem;border-radius:6px;text-decoration:none;font-weight:600;font-size:0.9rem;}
-.container{max-width:900px;margin:0 auto;padding:0 1.5rem;}
-.hero{background:linear-gradient(135deg,#1a73e8,#0d47a1);color:#fff;padding:7rem 0 3rem;text-align:center;margin-top:64px;}
-.hero h1{font-size:2.6rem;font-weight:800;margin-bottom:0.75rem;line-height:1.2;}
-.hero p{font-size:1.1rem;opacity:0.9;max-width:580px;margin:0 auto;}
-.calc-wrap{background:var(--white);border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,0.12);padding:2.5rem;margin:3rem auto;max-width:820px;}
-.calc-section-title{font-size:1.15rem;font-weight:700;color:var(--text);margin:0 0 1.5rem;padding-bottom:0.75rem;border-bottom:2px solid var(--bg);}
+body > nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0.85rem 2rem;background:rgba(255,255,255,0.97);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.nav-links{display:flex;gap:1.4rem;align-items:center;}
+.nav-links a{color:var(--text);text-decoration:none;font-size:0.9rem;font-weight:500;}
+.nav-links a:hover{color:var(--primary);}
+.nav-cta{background:var(--primary);color:#fff !important;padding:0.5rem 1.2rem;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.9rem;}
+.container{max-width:940px;margin:0 auto;padding:0 1.5rem;}
+.hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);color:#fff;padding:5.5rem 0 3.5rem;text-align:center;margin-top:64px;position:relative;}
+.hero-badge{display:inline-block;background:rgba(249,115,22,0.2);border:1px solid rgba(249,115,22,0.55);color:#fed7aa;font-size:0.78rem;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;padding:0.3rem 0.9rem;border-radius:999px;margin-bottom:1rem;}
+.hero h1{font-size:clamp(2rem,4.5vw,2.75rem);font-weight:800;margin-bottom:0.85rem;line-height:1.18;color:#ffffff !important;}
+.hero p{font-size:1.1rem;color:rgba(255,255,255,0.92) !important;max-width:600px;margin:0 auto;line-height:1.65;}
+.calc-wrap{background:var(--white);border:1px solid var(--border);border-top:4px solid #f97316;border-radius:16px;box-shadow:0 16px 40px rgba(15,23,42,0.09);padding:2.5rem;margin:-2.25rem auto 3rem;max-width:860px;position:relative;z-index:2;}
+.calc-section-title{font-size:1.15rem;font-weight:700;color:var(--primary);margin:0 0 1.5rem;padding-bottom:0.75rem;border-bottom:2px solid var(--bg);}
 .input-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem;}
 .input-group{display:flex;flex-direction:column;gap:0.5rem;}
 .input-group label{font-size:0.9rem;font-weight:600;color:var(--text);}
 .input-group .hint{font-size:0.8rem;color:var(--muted);}
 .slider-wrap{display:flex;align-items:center;gap:0.75rem;}
-.slider-wrap input[type=range]{flex:1;accent-color:var(--primary);height:6px;}
-.slider-val{min-width:3rem;text-align:right;font-weight:700;color:var(--primary);font-size:1rem;}
-.dollar-input{display:flex;align-items:center;border:2px solid var(--border);border-radius:8px;overflow:hidden;background:#fff;}
+.slider-wrap input[type=range]{flex:1;accent-color:#1e3a8a;height:6px;cursor:pointer;}
+.slider-val{min-width:3.25rem;text-align:right;font-weight:700;color:var(--primary);font-size:1rem;}
+.dollar-input{display:flex;align-items:center;border:2px solid var(--border);border-radius:8px;overflow:hidden;background:#fff;transition:border-color 0.15s,box-shadow 0.15s;}.dollar-input:focus-within{border-color:#1e3a8a;box-shadow:0 0 0 3px rgba(30,58,138,0.12);}
 .dollar-input span{background:var(--bg);padding:0.6rem 0.75rem;font-weight:600;color:var(--muted);border-right:2px solid var(--border);}
 .dollar-input input{border:none;outline:none;padding:0.6rem 0.75rem;font-size:1rem;font-family:inherit;width:100%;}
-.calc-btn{display:block;width:100%;background:var(--primary);color:#fff;border:none;padding:1.1rem;border-radius:10px;font-size:1.1rem;font-weight:700;cursor:pointer;margin-top:1.5rem;transition:background 0.2s;}
-.calc-btn:hover{background:#1557b0;}
-.results{display:none;margin-top:2rem;background:linear-gradient(135deg,#e8f5e9,#f1f8e9);border:2px solid #81c784;border-radius:12px;padding:2rem;}
+.calc-btn{display:block;width:100%;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border:none;padding:1.05rem;border-radius:10px;font-size:1.05rem;font-weight:700;cursor:pointer;margin-top:1.5rem;box-shadow:0 4px 14px rgba(249,115,22,0.28);transition:transform 0.15s,box-shadow 0.2s;}
+.calc-btn:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(249,115,22,0.36);}
+.results{display:none;margin-top:2rem;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid #86efac;border-radius:12px;padding:2rem;}
 .results.visible{display:block;animation:fadeIn 0.4s ease;}
 @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .results-title{font-size:1.2rem;font-weight:700;color:var(--green);margin-bottom:1.5rem;}
@@ -47,37 +52,51 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;background
 .result-row:last-child{border-bottom:none;}
 .result-label{color:var(--muted);font-size:0.95rem;}
 .result-value{font-weight:700;font-size:1.05rem;color:var(--green);}
-.result-value.cost{color:#d93025;}
-.roi-big{text-align:center;padding:1.5rem;background:#fff;border-radius:10px;margin-top:1rem;}
+.result-value.cost{color:#dc2626;}
+.roi-big{text-align:center;padding:1.5rem;background:#fff;border-radius:10px;margin-top:1rem;border:1px solid #bbf7d0;}
 .roi-number{font-size:3rem;font-weight:800;color:var(--green);}
 .roi-label{color:var(--muted);font-size:0.9rem;}
 .payback{font-size:1.1rem;font-weight:600;color:var(--primary);margin-top:0.5rem;}
 .cta-inline{display:inline-block;margin-top:1rem;background:var(--accent);color:#fff;padding:0.85rem 2rem;border-radius:8px;text-decoration:none;font-weight:700;}
 section{padding:3.5rem 0;}
-h2{font-size:1.8rem;font-weight:700;margin-bottom:1rem;color:var(--text);}
-h3{font-size:1.1rem;font-weight:600;margin-bottom:0.5rem;}
+h2{font-size:1.75rem;font-weight:800;margin-bottom:1rem;color:var(--text);letter-spacing:-0.3px;}
+h3{font-size:1.1rem;font-weight:700;margin-bottom:0.5rem;color:var(--text);}
 p{margin-bottom:1rem;color:var(--muted);}
 .method-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin:1.5rem 0;}
-.method-card{background:#fff;border-radius:10px;padding:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,0.07);border-top:3px solid var(--primary);}
-.method-card .metric{font-size:1.5rem;font-weight:800;color:var(--primary);}
-.comp-table{width:100%;border-collapse:collapse;margin:1.5rem 0;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.07);}
-.comp-table th{background:var(--primary);color:#fff;padding:0.85rem 1rem;text-align:left;font-weight:600;font-size:0.9rem;}
-.comp-table td{padding:0.8rem 1rem;border-bottom:1px solid #f0f0f0;font-size:0.9rem;}
+.method-card{background:#fff;border-radius:12px;padding:1.5rem;border:1px solid var(--border);box-shadow:0 4px 14px rgba(15,23,42,0.05);border-top:3px solid var(--primary);transition:transform 0.2s;}.method-card:hover{transform:translateY(-2px);}
+.method-card .metric{font-size:1.6rem;font-weight:800;color:var(--primary);}
+.comp-table{width:100%;border-collapse:collapse;margin:1.5rem 0;background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--border);box-shadow:0 2px 10px rgba(15,23,42,0.04);}
+.comp-table th{background:var(--primary);color:#fff;padding:0.9rem 1rem;text-align:left;font-weight:600;font-size:0.92rem;}
+.comp-table td{padding:0.8rem 1rem;border-bottom:1px solid #f1f5f9;font-size:0.92rem;color:var(--text);}
 .comp-table tr:last-child td{border-bottom:none;}
-.comp-table tr:nth-child(even){background:#fafafa;}
+.comp-table tr:nth-child(even){background:#f8fafc;}
 .yes{color:var(--green);font-weight:600;}
-.no{color:#d93025;}
-.faq-item{background:#fff;border-radius:8px;padding:1.5rem;margin-bottom:1rem;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
-.cta-section{background:var(--primary);color:#fff;padding:4rem 0;text-align:center;}
-.cta-section h2{color:#fff;margin-bottom:1rem;}
-.cta-btn{display:inline-block;background:var(--accent);color:#fff;padding:1rem 2.5rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:1.05rem;}
-footer{background:#202124;color:#9aa0a6;padding:2rem;text-align:center;font-size:0.85rem;}
-footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
-@media(max-width:700px){.input-grid,.method-grid{grid-template-columns:1fr;}.hero h1{font-size:2rem;}}
+.no{color:#dc2626;}
+.faq-item{background:#fff;border:1px solid var(--border);border-radius:10px;padding:1.5rem;margin-bottom:1rem;box-shadow:0 1px 4px rgba(15,23,42,0.04);}
+.cta-section{background:linear-gradient(135deg,#1e3a8a,#f97316);color:#fff;padding:4rem 0;text-align:center;}
+.cta-section h2{color:#fff !important;margin-bottom:1rem;}
+.cta-section p{color:rgba(255,255,255,0.92) !important;}
+.cta-btn{display:inline-block;background:#fff;color:#1e3a8a !important;padding:1rem 2.25rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:1.05rem;}
+footer{background:#0f172a;color:#94a3b8;padding:2.5rem 2rem;text-align:center;font-size:0.88rem;}
+.footer-links{display:flex;gap:1.25rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;}
+footer a{color:#cbd5e1;text-decoration:none;}
+footer a:hover{color:#fff;}
+@media(max-width:768px){.nav-links a:not(.nav-cta){display:none;}.input-grid,.method-grid{grid-template-columns:1fr;}.hero{padding:4.5rem 0 2.5rem;}.hero h1{font-size:1.85rem;}.calc-wrap{padding:1.5rem;margin-top:1rem;}table,.comp-table{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}}
 
 .btn{display:inline-block;background:var(--primary,#1e3a8a);color:#fff !important;font-weight:700;padding:0.85rem 1.85rem;border-radius:8px;text-decoration:none;}
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
 @media(max-width:768px){table,.comparison-table,.ctbl{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}}
+
+.fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
+.fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
+.fzp-footer .footer-links a{color:#cbd5e1 !important;text-decoration:none;font-weight:500;font-size:0.86rem;}
+.fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
+.fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
+.cta-box p,.cta-section p,.cta-sub{color:rgba(255,255,255,0.92) !important;}
+@media(max-width:768px){body>nav{padding:12px 1rem !important;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav){display:none !important;}}
+
+.hero p,.hero-sub,.trial-note{color:rgba(255,255,255,0.92) !important;}
+.hero-badge{display:inline-block;background:rgba(249,115,22,0.18);color:#fed7aa;border:1px solid rgba(249,115,22,0.45);padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;margin-bottom:1rem;}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is this ROI calculator free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Completely free, no signup required. Enter your numbers and see your estimated ROI instantly."}},{"@type":"Question","name":"How accurate are the estimates?","acceptedAnswer":{"@type":"Answer","text":"The estimates use industry benchmarks from Aberdeen Group, MarketsandMarkets, and our own customer data. Individual results vary based on your current process efficiency, technician count, and billing practices. Most customers report results close to or exceeding the calculator estimates."}},{"@type":"Question","name":"What is a good ROI for FSM software?","acceptedAnswer":{"@type":"Answer","text":"Industry data shows an average first-year ROI of 287% for FSM software. Most companies recover their full annual software cost within 45-90 days through scheduling efficiency alone."}},{"@type":"Question","name":"How long before I see ROI?","acceptedAnswer":{"@type":"Answer","text":"Most companies see measurable ROI within 30-60 days. Scheduling efficiency improvements happen in the first week. Faster invoice collection shows in the first monthly billing cycle. Admin time savings are immediate from day one."}},{"@type":"Question","name":"What does FieldZenPro cost?","acceptedAnswer":{"@type":"Answer","text":"$49.99/mo (up to 5 users), $149.99/mo (up to 25 users), or $249.99/mo for unlimited users. No per-seat fees, no setup fees, no annual contract. 14-day free trial with no credit card required."}},{"@type":"Question","name":"What industries is this calculator for?","acceptedAnswer":{"@type":"Answer","text":"HVAC, plumbing, electrical, landscaping, pest control, pool service, appliance repair, garage door, fire protection, security, and commercial cleaning companies with 2-100 technicians."}},{"@type":"Question","name":"How does FieldZenPro ROI compare to ServiceTitan?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro delivers equivalent productivity ROI to ServiceTitan at roughly 15-20% of the price. The cost savings alone ($12,000-21,000/year for a 10-technician team) generate a strong ROI before counting efficiency gains."}},{"@type":"Question","name":"Can I export or save my results?","acceptedAnswer":{"@type":"Answer","text":"You can screenshot your results or print the page. For a personalized analysis, start the free trial and our onboarding team will walk through your specific numbers with you."}}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Field Service ROI Calculator","url":"https://fieldzenpro.com/field-service-roi-calculator","description":"Free calculator to estimate ROI from field service management software. Enter your team size, jobs per day, and invoice value to see annual savings.","applicationCategory":"BusinessApplication","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"49.99","priceCurrency":"USD","description":"14-day free trial; Basic $49.99/mo (up to 5 users), Pro $149.99/mo (up to 25 users), Enterprise $249.99/mo (unlimited users)"}}</script>
@@ -87,18 +106,17 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
 <meta name="twitter:title" content="Free Field Service ROI Calculator (2026) | FieldZenPro" />
 <meta name="twitter:description" content="Enter your crew count to calculate annual drive-time savings, dispatcher hours reclaimed &amp; ROI with FieldZenPro ($49.99–$249.99/mo). Instant results." />
 <meta name="twitter:image" content="https://fieldzenpro.com/og-image.png" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"Resource Hub","item":"https://fieldzenpro.com/blog"},{"@type":"ListItem","position":3,"name":"Field Service ROI Calculator","item":"https://fieldzenpro.com/field-service-roi-calculator"}]}</script>
 </head>
 <body>
-<nav>
-  <a href="/" style="display:flex;align-items:center;gap:8px;text-decoration:none;">
-    <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro" style="height:36px;">
-    <span style="font-size:1.2rem;font-weight:800;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span>
-  </a>
-  <a href="/signup" class="nav-cta">Start Free Trial</a>
+<nav style="position:fixed;top:0;left:0;right:0;z-index:100;padding:0 2rem;height:68px;background:rgba(255,255,255,0.97);backdrop-filter:blur(20px);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
+  <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" style="height:36px;width:auto;display:block;object-fit:contain;"><span style="font-size:1.25rem;font-weight:900;letter-spacing:-0.4px;background:none !important;-webkit-text-fill-color:initial !important;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a>
+  <div class="nav-links" style="display:flex;gap:1.35rem;align-items:center;"><a href="/field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">FSM Software</a><a href="/best-field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Best FSM 2026</a><a href="/field-service-software-cost-calculator" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Cost Calculator</a><a href="/blog" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Blog</a><a href="/signup" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Start Free Trial</a></div>
 </nav>
 
 <div class="hero">
   <div class="container">
+    <span class="hero-badge">Free Interactive ROI Calculator</span>
     <h1>Field Service ROI Calculator</h1>
     <p>See exactly how much time and money FSM software saves your company. Free tool &mdash; instant results, no signup required.</p>
   </div>
@@ -110,32 +128,32 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
     <div class="input-grid">
       <div class="input-group">
         <label>Number of technicians</label>
-        <div class="slider-wrap"><input type="range" id="techs" min="1" max="100" value="8" oninput="document.getElementById('techs-val').textContent=this.value"><span class="slider-val" id="techs-val">8</span></div>
+        <div class="slider-wrap"><input type="range" id="techs" min="1" max="100" value="8" oninput="document.getElementById('techs-val').textContent=this.value;liveCalc()"><span class="slider-val" id="techs-val">8</span></div>
         <span class="hint">Total field technicians on your team</span>
       </div>
       <div class="input-group">
         <label>Jobs per technician per day</label>
-        <div class="slider-wrap"><input type="range" id="jobs" min="1" max="15" value="5" oninput="document.getElementById('jobs-val').textContent=this.value"><span class="slider-val" id="jobs-val">5</span></div>
+        <div class="slider-wrap"><input type="range" id="jobs" min="1" max="15" value="5" oninput="document.getElementById('jobs-val').textContent=this.value;liveCalc()"><span class="slider-val" id="jobs-val">5</span></div>
         <span class="hint">Average completed jobs per tech daily</span>
       </div>
       <div class="input-group">
         <label>Average invoice value per job</label>
-        <div class="dollar-input"><span>$</span><input type="number" id="invoice" value="285" min="50" max="10000"></div>
+        <div class="dollar-input"><span>$</span><input type="number" id="invoice" value="285" min="50" max="10000" oninput="liveCalc()"></div>
         <span class="hint">Average invoice/ticket amount per job</span>
       </div>
       <div class="input-group">
         <label>Admin/scheduling hours per week</label>
-        <div class="slider-wrap"><input type="range" id="admin" min="1" max="60" value="12" oninput="document.getElementById('admin-val').textContent=this.value"><span class="slider-val" id="admin-val">12</span></div>
+        <div class="slider-wrap"><input type="range" id="admin" min="1" max="60" value="12" oninput="document.getElementById('admin-val').textContent=this.value;liveCalc()"><span class="slider-val" id="admin-val">12</span></div>
         <span class="hint">Hours spent on scheduling &amp; paperwork weekly</span>
       </div>
       <div class="input-group">
         <label>Same-day invoice collection rate (%)</label>
-        <div class="slider-wrap"><input type="range" id="collection" min="0" max="100" value="45" oninput="document.getElementById('coll-val').textContent=this.value+'%'"><span class="slider-val" id="coll-val">45%</span></div>
+        <div class="slider-wrap"><input type="range" id="collection" min="0" max="100" value="45" oninput="document.getElementById('coll-val').textContent=this.value+'%';liveCalc()"><span class="slider-val" id="coll-val">45%</span></div>
         <span class="hint">% of invoices collected same day as job</span>
       </div>
       <div class="input-group">
         <label>Current software cost (monthly)</label>
-        <div class="dollar-input"><span>$</span><input type="number" id="current-cost" value="0" min="0" max="10000"></div>
+        <div class="dollar-input"><span>$</span><input type="number" id="current-cost" value="0" min="0" max="10000" oninput="liveCalc()"></div>
         <span class="hint">What you pay today for any FSM/scheduling tools</span>
       </div>
     </div>
@@ -166,7 +184,7 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
     <div class="method-grid">
       <div class="method-card"><div class="metric">+18%</div><h3>More Jobs Dispatched</h3><p>GPS live dispatch boards reduce drive time and idle time, enabling technicians to complete 18% more jobs per day on average. (Source: Aberdeen Group)</p></div>
       <div class="method-card"><div class="metric">+23%</div><h3>Faster Invoice Collection</h3><p>Companies using digital invoicing with field-based invoice sending collect same-day payment 23% more often, reducing days-to-payment from 31 days to 8 days. (Source: FieldZenPro customer data)</p></div>
-      <div class="method-card"><div class="metric">5.8 hrs</div><h3>Admin Time Saved/Week</h3><p>QuickBooks-integrated FSM eliminates manual data re-entry, saving an average of 5.8 admin hours per week that can be redirected to customer service. (Source: MarketsandMarkets 2024)</p></div>
+      <div class="method-card"><div class="metric">5.8 hrs</div><h3>Admin Time Saved/Week</h3><p>Built-in FSM billing and QuickBooks-ready CSV exports eliminate manual data re-entry, saving an average of 5.8 admin hours per week that can be redirected to customer service. (Source: MarketsandMarkets 2024)</p></div>
     </div>
   </div>
 </section>
@@ -188,7 +206,7 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
         <tr><td>Work order creation</td><td class="no">Paper forms, lost frequently</td><td class="yes">Digital, auto-linked to customer record</td></tr>
         <tr><td>Invoice creation speed</td><td class="no">End of day or end of week batch</td><td class="yes">Generated in field at job completion</td></tr>
         <tr><td>Payment collection</td><td class="no">Mail or next visit</td><td class="yes">Collect on-site, same day</td></tr>
-        <tr><td>QuickBooks entry</td><td class="no">Manual re-entry (3-5 min/job)</td><td class="yes">Automatic two-way sync</td></tr>
+        <tr><td>QuickBooks export</td><td class="no">Manual re-entry (3-5 min/job)</td><td class="yes">Weekly QuickBooks-ready CSV export</td></tr>
         <tr><td>Customer history access</td><td class="no">File search required</td><td class="yes">Instant lookup on mobile</td></tr>
         <tr><td>Error rate</td><td class="no">12% billing error rate typical</td><td class="yes">44% fewer errors with digital WOs</td></tr>
       </tbody>
@@ -218,16 +236,21 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
   </div>
 </div>
 
-<footer>
-  <nav style="margin-bottom:1rem;">
+<footer class="fzp-footer">
+  <div class="footer-links">
     <a href="/">Home</a>
-    <a href="/field-service-industry-statistics">FSM Statistics</a>
+    <a href="/field-service-management-software">FSM Guide</a>
+    <a href="/best-field-service-management-software">Best FSM 2026</a>
+    <a href="/field-service-roi-calculator">ROI Calculator</a>
+    <a href="/field-service-software-cost-calculator">Cost Calculator</a>
     <a href="/free-field-service-templates">Free Templates</a>
-    <a href="/servicetitan-vs-fieldzenpro">ServiceTitan Alternative</a>
-    <a href="/jobber-vs-fieldzenpro">Jobber Alternative</a>
+    <a href="/field-service-industry-statistics">FSM Statistics</a>
+    <a href="/blog">Blog</a>
+    <a href="/about">About</a>
     <a href="/privacy">Privacy</a>
-  </nav>
-  <p>&copy; 2026 FieldZenPro. All rights reserved.</p>
+    <a href="/terms">Terms</a>
+  </div>
+  <p>&copy; 2026 FieldZenPro. All rights reserved. Transparent FSM pricing ($49.99 / $149.99 / $249.99/mo) &middot; 14-day free trial.</p>
 </footer>
 
 <script>
@@ -246,8 +269,8 @@ function calculate(){
   var paymentGain=revenue*(newCollRate-coll)*0.05;
   var adminSave=admin*52*35;
   var fzpMonthly=techs<=5?49.99:(techs<=25?149.99:249.99);
-  var fzpCost=Math.round(fzpMonthly*12);
-  document.getElementById("r-fzp-cost").textContent=fmt(fzpCost)+"/year ("+fmt(fzpMonthly)+"/mo)";
+  var fzpCost=+(fzpMonthly*12).toFixed(2);
+  document.getElementById("r-fzp-cost").textContent="$"+fzpCost.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+"/year ($"+fzpMonthly.toFixed(2)+"/mo)";
   var switchSave=curr>fzpCost?curr-fzpCost:0;
   var totalGain=dispatchGain+paymentGain+adminSave+switchSave;
   var roi=Math.round((totalGain-fzpCost)/fzpCost*100);
@@ -262,8 +285,10 @@ function calculate(){
   var r=document.getElementById('results');
   r.style.display='block';
   r.classList.add('visible');
-  r.scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(!window._skipScroll){r.scrollIntoView({behavior:'smooth',block:'nearest'});}
 }
+function liveCalc(){window._skipScroll=true;calculate();window._skipScroll=false;}
+window.addEventListener('DOMContentLoaded',function(){liveCalc();});
 </script>
 </body>
 </html>

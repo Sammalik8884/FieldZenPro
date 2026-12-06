@@ -14,17 +14,18 @@
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"/>
 <link rel="icon" type="image/png" href="/favicon.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--primary:#1a73e8;--accent:#f97316;--green:#137333;--text:#202124;--muted:#5f6368;--bg:#f8f9fa;--white:#fff;--border:#e0e0e0}
+:root{--primary:#1e3a8a;--accent:#15803d;--orange:#f97316;--green:#137333;--text:#202124;--muted:#5f6368;--bg:#f8f9fa;--white:#fff;--border:#e0e0e0}
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+body > nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
 .nav-cta{background:var(--primary);color:#fff;padding:0.5rem 1.25rem;border-radius:6px;text-decoration:none;font-weight:600;font-size:0.9rem;}
 .container{max-width:980px;margin:0 auto;padding:0 1.5rem;}
-.hero{background:linear-gradient(135deg,#37474f,#263238);color:#fff;padding:7rem 0 3rem;text-align:center;margin-top:64px;}
+.hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);color:#fff;padding:6.5rem 0 3.75rem;text-align:center;margin-top:64px;}
 .hero h1{font-size:2.4rem;font-weight:800;margin-bottom:0.75rem;line-height:1.2;}
-.hero p{font-size:1.05rem;opacity:0.85;max-width:620px;margin:0 auto 1.5rem;}
+.hero p{color:rgba(255,255,255,0.92);font-size:1.05rem;opacity:1;max-width:620px;margin:0 auto 1.5rem;}
 .badges{display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;}
 .badge{background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:20px;padding:0.35rem 0.9rem;font-size:0.85rem;font-weight:600;}
 section{padding:3.5rem 0;}
@@ -66,9 +67,9 @@ p{margin-bottom:1rem;color:var(--muted);}
 .yes{color:var(--green);font-weight:600;}
 .no{color:#d93025;}
 .faq-item{background:var(--white);border-radius:8px;padding:1.5rem;margin-bottom:1rem;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
-.cta-section{background:var(--primary);color:#fff;padding:4rem 0;text-align:center;}
+.cta-section{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);color:#fff;padding:4rem 0;text-align:center;}
 .cta-section h2{color:#fff;margin-bottom:1rem;}
-.cta-btn{display:inline-block;background:var(--accent);color:#fff;padding:1rem 2.5rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:1.05rem;}
+.cta-btn{display:inline-block;background:#f97316;color:#fff;padding:1rem 2.5rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:1.05rem;}
 footer{background:#202124;color:#9aa0a6;padding:2rem;text-align:center;font-size:0.85rem;}
 footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
 @media(max-width:768px){.template-grid,.row2{grid-template-columns:1fr;}.hero h1{font-size:1.9rem;}}
@@ -76,8 +77,20 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
 .btn{display:inline-block;background:var(--primary,#1e3a8a);color:#fff !important;font-weight:700;padding:0.85rem 1.85rem;border-radius:8px;text-decoration:none;}
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
 @media(max-width:768px){table,.comparison-table,.ctbl{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}}
+
+.fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
+.fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
+.fzp-footer .footer-links a{color:#cbd5e1 !important;text-decoration:none;font-weight:500;font-size:0.86rem;}
+.fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
+.fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
+.cta-box p,.cta-section p,.cta-sub{color:rgba(255,255,255,0.92) !important;}
+@media(max-width:768px){body>nav{padding:12px 1rem !important;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav){display:none !important;}}
+
+.hero p{color:rgba(255,255,255,0.92) !important;}
+.hero-sub,.trial-note{color:rgba(255,255,255,0.9) !important;}
+.hero-badge{display:inline-block;background:rgba(249,115,22,0.18);color:#fed7aa;border:1px solid rgba(249,115,22,0.45);padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;margin-bottom:1rem;}
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Are these templates really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. All 12 templates on this page are 100% free. No account, no signup, no credit card needed. View, copy, and use them immediately."}},{"@type":"Question","name":"Can I edit these templates?","acceptedAnswer":{"@type":"Answer","text":"Yes. Copy any template using the Copy button and paste into Word, Google Docs, or Excel. Customize the fields, company name, and branding as needed."}},{"@type":"Question","name":"What is the difference between a work order and an invoice?","acceptedAnswer":{"@type":"Answer","text":"A work order documents what work will be done and goes to the technician. An invoice requests payment for completed work and goes to the customer. Both reference the same job number."}},{"@type":"Question","name":"When should I switch from templates to FSM software?","acceptedAnswer":{"@type":"Answer","text":"When you have 3 or more technicians and spend more than 2 hours/day on scheduling or paperwork. FSM software typically pays for itself within 30-60 days through time savings and faster billing."}},{"@type":"Question","name":"Does FieldZenPro replace these templates?","acceptedAnswer":{"@type":"Answer","text":"Yes. FieldZenPro replaces every template on this page with digital, automated versions that auto-fill customer data, sync with QuickBooks, and work offline on iOS and Android."}},{"@type":"Question","name":"What format are these templates?","acceptedAnswer":{"@type":"Answer","text":"Templates are displayed as formatted HTML on this page. Use the Copy button to get a clean text copy, then paste into Word or Google Docs for use and printing."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Are these templates really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. All 12 templates on this page are 100% free. No account, no signup, no credit card needed. View, copy, and use them immediately."}},{"@type":"Question","name":"Can I edit these templates?","acceptedAnswer":{"@type":"Answer","text":"Yes. Copy any template using the Copy button and paste into Word, Google Docs, or Excel. Customize the fields, company name, and branding as needed."}},{"@type":"Question","name":"What is the difference between a work order and an invoice?","acceptedAnswer":{"@type":"Answer","text":"A work order documents what work will be done and goes to the technician. An invoice requests payment for completed work and goes to the customer. Both reference the same job number."}},{"@type":"Question","name":"When should I switch from templates to FSM software?","acceptedAnswer":{"@type":"Answer","text":"When you have 3 or more technicians and spend more than 2 hours/day on scheduling or paperwork. FSM software typically pays for itself within 30-60 days through time savings and faster billing."}},{"@type":"Question","name":"Does FieldZenPro replace these templates?","acceptedAnswer":{"@type":"Answer","text":"Yes. FieldZenPro replaces every template on this page with digital, automated versions that auto-fill customer data, export QuickBooks-compatible CSV reports, and work offline on iOS and Android."}},{"@type":"Question","name":"What format are these templates?","acceptedAnswer":{"@type":"Answer","text":"Templates are displayed as formatted HTML on this page. Use the Copy button to get a clean text copy, then paste into Word or Google Docs for use and printing."}}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","name":"Free Field Service Templates","numberOfItems":12,"itemListElement":[{"@type":"ListItem","position":1,"name":"Work Order Template","url":"https://fieldzenpro.com/free-field-service-templates#work-order"},{"@type":"ListItem","position":2,"name":"Invoice Template","url":"https://fieldzenpro.com/free-field-service-templates#invoice"},{"@type":"ListItem","position":3,"name":"Dispatch Sheet","url":"https://fieldzenpro.com/free-field-service-templates#dispatch"},{"@type":"ListItem","position":4,"name":"HVAC PM Checklist","url":"https://fieldzenpro.com/free-field-service-templates#hvac-checklist"},{"@type":"ListItem","position":5,"name":"Job Completion Checklist","url":"https://fieldzenpro.com/free-field-service-templates#completion"},{"@type":"ListItem","position":6,"name":"Service Agreement","url":"https://fieldzenpro.com/free-field-service-templates#service-agreement"},{"@type":"ListItem","position":7,"name":"Estimate Template","url":"https://fieldzenpro.com/free-field-service-templates#estimate"},{"@type":"ListItem","position":8,"name":"Parts Request Form","url":"https://fieldzenpro.com/free-field-service-templates#parts"},{"@type":"ListItem","position":9,"name":"Equipment Inspection Log","url":"https://fieldzenpro.com/free-field-service-templates#equipment"},{"@type":"ListItem","position":10,"name":"Tech Performance Review","url":"https://fieldzenpro.com/free-field-service-templates#tech-review"},{"@type":"ListItem","position":11,"name":"Plumbing Service Report","url":"https://fieldzenpro.com/free-field-service-templates#plumbing"},{"@type":"ListItem","position":12,"name":"Electrical Work Order","url":"https://fieldzenpro.com/free-field-service-templates#electrical"}]}</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-H54SMK14ZK"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-H54SMK14ZK');</script>
@@ -85,18 +98,17 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
 <meta name="twitter:title" content="12 Free Field Service Templates (Work Orders &amp; Checklists)" />
 <meta name="twitter:description" content="Download 12 free field service templates including digital work orders, HVAC/plumbing inspection checklists, service quotes &amp; maintenance logs. No signup." />
 <meta name="twitter:image" content="https://fieldzenpro.com/og-image.png" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"Resource Hub","item":"https://fieldzenpro.com/blog"},{"@type":"ListItem","position":3,"name":"Free Field Service Templates (2026)","item":"https://fieldzenpro.com/free-field-service-templates"}]}</script>
 </head>
 <body>
-<nav>
-  <a href="/" style="display:flex;align-items:center;gap:8px;text-decoration:none;">
-    <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro" style="height:36px;">
-    <span style="font-size:1.2rem;font-weight:800;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span>
-  </a>
-  <a href="/signup" class="nav-cta">Start Free Trial</a>
+<nav style="position:fixed;top:0;left:0;right:0;z-index:100;padding:0 2rem;height:68px;background:rgba(255,255,255,0.97);backdrop-filter:blur(20px);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
+  <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" style="height:36px;width:auto;display:block;object-fit:contain;"><span style="font-size:1.25rem;font-weight:900;letter-spacing:-0.4px;background:none !important;-webkit-text-fill-color:initial !important;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a>
+  <div class="nav-links" style="display:flex;gap:1.35rem;align-items:center;"><a href="/field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">FSM Software</a><a href="/best-field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Best FSM 2026</a><a href="/field-service-roi-calculator" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">ROI Calculator</a><a href="/blog" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Blog</a><a href="/signup" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Start Free Trial</a></div>
 </nav>
 
 <div class="hero">
   <div class="container">
+    <span class="hero-badge">12 Free Ready-to-Use Templates</span>
     <h1>Free Field Service Templates (2026)</h1>
     <p>12 free, ready-to-use templates for work orders, invoices, dispatch, maintenance, and service agreements &mdash; no signup required.</p>
     <div class="badges">
@@ -326,7 +338,7 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
         <tr><td>Job scheduling</td><td class="no">Manual calendar, frequent conflicts</td><td class="yes">Drag-and-drop GPS dispatch board</td></tr>
         <tr><td>Work order creation</td><td class="no">Fill manually, print or email</td><td class="yes">Auto-created from customer record</td></tr>
         <tr><td>Invoice generation</td><td class="no">Manual calculation, error-prone</td><td class="yes">Auto-generated from completed WO</td></tr>
-        <tr><td>QuickBooks CSV export</td><td class="no">Manual re-entry (3-5 min/job)</td><td class="yes">Automatic two-way sync</td></tr>
+        <tr><td>QuickBooks CSV export</td><td class="no">Manual re-entry (3-5 min/job)</td><td class="yes">Structured QuickBooks CSV export</td></tr>
         <tr><td>Technician mobile access</td><td class="no">Paper or emailed PDF</td><td class="yes">iOS/Android app, fully offline</td></tr>
         <tr><td>Customer signatures</td><td class="no">Paper only</td><td class="yes">Digital signature on phone</td></tr>
         <tr><td>Job photos</td><td class="no">Separate camera app, manual attach</td><td class="yes">In-app capture, auto-linked to job</td></tr>
@@ -343,7 +355,7 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
     <div class="faq-item"><h3>Can I edit these templates?</h3><p>Yes. Copy any template using the Copy button and paste into Word, Google Docs, or Excel. Customize the fields, company name, and branding as needed.</p></div>
     <div class="faq-item"><h3>What is the difference between a work order and an invoice?</h3><p>A work order documents what work will be done and goes to the technician. An invoice requests payment for completed work and goes to the customer. Both reference the same job number.</p></div>
     <div class="faq-item"><h3>When should I switch from templates to FSM software?</h3><p>When you have 3 or more technicians and spend more than 2 hours/day on scheduling or paperwork. FSM software typically pays for itself within 30-60 days through time savings and faster billing.</p></div>
-    <div class="faq-item"><h3>Does FieldZenPro replace these templates?</h3><p>Yes. FieldZenPro replaces every template on this page with digital, automated versions that auto-fill customer data, sync with QuickBooks, and work offline on iOS and Android.</p></div>
+    <div class="faq-item"><h3>Does FieldZenPro replace these templates?</h3><p>Yes. FieldZenPro replaces every template on this page with digital, automated versions that auto-fill customer data, export QuickBooks-compatible CSV reports, and work offline on iOS and Android.</p></div>
     <div class="faq-item"><h3>What format are these templates?</h3><p>Templates are displayed as formatted HTML on this page. Use the Copy button to get a clean text copy, then paste into Word or Google Docs for use and printing.</p></div>
   </div>
 </section>
@@ -356,15 +368,21 @@ footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
   </div>
 </div>
 
-<footer>
-  <nav style="margin-bottom:1rem;">
+<footer class="fzp-footer">
+  <div class="footer-links">
     <a href="/">Home</a>
+    <a href="/field-service-management-software">FSM Guide</a>
+    <a href="/best-field-service-management-software">Best FSM 2026</a>
     <a href="/field-service-roi-calculator">ROI Calculator</a>
+    <a href="/field-service-software-cost-calculator">Cost Calculator</a>
+    <a href="/free-field-service-templates">Free Templates</a>
     <a href="/field-service-industry-statistics">FSM Statistics</a>
-    <a href="/servicetitan-vs-fieldzenpro">ServiceTitan Alternative</a>
+    <a href="/blog">Blog</a>
+    <a href="/about">About</a>
     <a href="/privacy">Privacy</a>
-  </nav>
-  <p>&copy; 2026 FieldZenPro. All rights reserved.</p>
+    <a href="/terms">Terms</a>
+  </div>
+  <p>&copy; 2026 FieldZenPro. All rights reserved. Transparent FSM pricing ($49.99 / $149.99 / $249.99/mo) &middot; 14-day free trial.</p>
 </footer>
 
 <script>

@@ -8,12 +8,13 @@
 <meta name="description" content="Turn inbound service calls into first-visit fixes with P1–P4 priority triage, van stock checks, GPS dispatch &amp; live ETA texts from $49.99/mo." />
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#F8F9FA;--surface:#FFFFFF;--border:#DADCE0;--primary:#4285F4;--text:#202124;--muted:#5F6368;--accent:#34A853}
+:root{--bg:#F8F9FA;--surface:#FFFFFF;--border:#DADCE0;--primary:#1e3a8a;--text:#202124;--muted:#5F6368;--accent:#15803d}
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.8}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:16px 2rem;background:rgba(255,255,255,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+body > nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:16px 2rem;background:rgba(255,255,255,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
 .nav-logo{font-size:1.3rem;font-weight:800;background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none;}
 .nav-links{display:flex;gap:1.5rem;align-items:center;}
 .nav-links a{color:var(--text);text-decoration:none;font-size:0.9rem;font-weight:500;}
@@ -58,7 +59,7 @@ tr:last-child td{border-bottom:none}
 .takeaways ul{list-style:none;margin:0;padding:0}
 .takeaways li{display:flex;gap:0.5rem;margin-bottom:0.5rem;font-size:0.97rem;line-height:1.6}
 .takeaways li::before{content:"✓";color:var(--accent);font-weight:800;flex-shrink:0}
-.cta-box{background:linear-gradient(135deg,#1a73e8,#34A853);border-radius:14px;padding:2.5rem 2rem;text-align:center;margin-top:4rem;color:#fff}
+.cta-box{background:linear-gradient(135deg,#1e3a8a,#34A853);border-radius:14px;padding:2.5rem 2rem;text-align:center;margin-top:4rem;color:#fff}
 .cta-box h2{color:#fff;margin:0 0 0.75rem;font-size:1.6rem}
 .cta-box p{color:rgba(255,255,255,0.9);margin:0 0 1.5rem}
 .btn{display:inline-block;background:#fff;color:var(--primary);padding:0.8rem 2rem;border-radius:8px;font-weight:700;text-decoration:none;transition:transform 0.2s,box-shadow 0.2s;font-size:1rem}
@@ -101,6 +102,14 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
     
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
 @media (max-width: 768px) { nav { padding: 12px 1rem !important; } .nav-links { gap: 0.75rem !important; } .nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav) { display: none; } .container, main, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; } .container, article { margin-top: 88px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
+
+.fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
+.fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
+.fzp-footer .footer-links a{color:#cbd5e1 !important;text-decoration:none;font-weight:500;font-size:0.86rem;}
+.fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
+.fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
+.cta-box p,.cta-section p,.cta-sub{color:rgba(255,255,255,0.92) !important;}
+@media(max-width:768px){body>nav{padding:12px 1rem !important;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav){display:none !important;}}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-H54SMK14ZK"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-H54SMK14ZK');</script>
@@ -178,8 +187,11 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 <h2>Service Call Intake: Converting Phone Calls Into Revenue-Generating Work Orders</h2>
 <p>The service call intake process is the first operational touchpoint in your customer relationship — and most companies handle it terribly. After 30+ years of observing service operations, I can tell you that the average service company loses 15-25% of potential revenue during the intake process through: calls that go to voicemail (customer calls a competitor instead), incomplete information capture (requiring callback that the customer may not answer), failure to identify upsell opportunities during the initial conversation, and scheduling delays that give the customer time to shop alternatives.</p>
 <p>Service call management software transforms intake from a reactive phone-answering exercise into a systematic revenue capture process. When a call comes in, the system immediately identifies the customer (from caller ID matching against your database), displays their complete history (previous services, equipment on-site, outstanding quotes, maintenance agreement status), and presents the intake agent with a structured form that captures every piece of information needed to dispatch the job correctly the first time. No hunting through files. No asking the customer to repeat information they have provided before. No missing critical details that cause callbacks or mismatched technician assignments.</p>
-<p>The upsell identification during intake is where service call management software generates revenue that most companies miss entirely. When a customer calls about a broken water heater, the system shows that their last maintenance visit was 18 months ago, their HVAC filter has not been changed in 9 months, and they have an outstanding quote for electrical panel upgrade from last year. The intake agent can mention these opportunities naturally: "While our technician is there for the water heater, would you like them to check on that electrical panel we quoted last year? We can bundle the visit and save you a separate service call fee." This systematic upsell identification — impossible without software providing real-time customer context — increases average ticket value by 15-25% across all incoming calls.</p>
-<p>Call-to-booking conversion rate is the intake metric that most directly impacts revenue. Industry average is 65-75% — meaning 25-35% of callers do not book a service call. The reasons include: quoted price exceeds expectations (the customer shops competitors), scheduling availability does not match the customer's needs (they need service today but your first opening is Thursday), or the intake process is so slow and unprofessional that the customer loses confidence. Service call management software improves conversion by enabling instant scheduling (showing available slots in real time rather than putting the customer on hold to check), transparent pricing (providing accurate quotes during the call rather than vague estimates), and professional efficiency (completing the entire intake in under 3 minutes rather than the 8-12 minutes that manual processes require).</p>
+<p>The upsell identification during intake is where service call management software generates revenue that most companies miss entirely. When a customer calls about a broken water heater, the system shows that their last maintenance visit was 18 months ago, their HVAC filter has not been changed in 9 months, and they have an outstanding quote for electrical panel upgrade from last year.</p>
+  <p>The intake agent can mention these opportunities naturally: "While our technician is there for the water heater, would you like them to check on that electrical panel we quoted last year?</p>
+  <p>We can bundle the visit and save you a separate service call fee." This systematic upsell identification — impossible without software providing real-time customer context — increases average ticket value by 15-25% across all incoming calls.</p>
+<p>Call-to-booking conversion rate is the intake metric that most directly impacts revenue. Industry average is 65-75% — meaning 25-35% of callers do not book a service call. The reasons include: quoted price exceeds expectations (the customer shops competitors), scheduling availability does not match the customer's needs (they need service today but your first opening is Thursday), or the intake process is so slow and unprofessional that the customer loses confidence.</p>
+  <p>Service call management software improves conversion by enabling instant scheduling (showing available slots in real time rather than putting the customer on hold to check), transparent pricing (providing accurate quotes during the call rather than vague estimates), and professional efficiency (completing the entire intake in under 3 minutes rather than the 8-12 minutes that manual processes require).</p>
 
   
 <figure class="product-showcase">
@@ -278,5 +290,21 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
     <a href="/signup" class="btn">Start Your Free 14-Day Trial →</a>
   </div>
 </div>
+<footer class="fzp-footer">
+  <div class="footer-links">
+    <a href="/">Home</a>
+    <a href="/field-service-management-software">FSM Guide</a>
+    <a href="/best-field-service-management-software">Best FSM 2026</a>
+    <a href="/field-service-roi-calculator">ROI Calculator</a>
+    <a href="/field-service-software-cost-calculator">Cost Calculator</a>
+    <a href="/free-field-service-templates">Free Templates</a>
+    <a href="/field-service-industry-statistics">FSM Statistics</a>
+    <a href="/blog">Blog</a>
+    <a href="/about">About</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+  </div>
+  <p>&copy; 2026 FieldZenPro. All rights reserved. Transparent FSM pricing ($49.99 / $149.99 / $249.99/mo) &middot; 14-day free trial.</p>
+</footer>
 </body>
 </html>
