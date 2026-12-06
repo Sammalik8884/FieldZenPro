@@ -177,6 +177,10 @@ for (const file of allHtmlFiles) {
   if (/(?:<td>|<span[^>]*>|<h[23][^>]*>)\s*\?{1,2}(?:\s|<)/i.test(html)) {
     err(`${file}: literal '?' icon/checkmark corruption detected`);
   }
+  const noScriptCss = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+  if (/(?:<\/div>>|>>)/.test(noScriptCss)) {
+    err(`${file}: broken double closing bracket '>>' in HTML markup`);
+  }
 
   // Raw Markdown check outside script/style
   const visibleHtml = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
