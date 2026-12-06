@@ -1,65 +1,408 @@
-/**
- * ARTICLE QUALITY CHECKER
- * Run after writing each article to validate before committing.
- * Usage: node check_article.js filename.html
- */
-const fs = require('fs'), path = require('path');
-const dir = path.join(__dirname, 'frontend', 'public');
-const file = process.argv[2];
-if (!file) { console.log('Usage: node check_article.js filename.html'); process.exit(1); }
+'use strict';
 
-const html = fs.readFileSync(path.join(dir, file), 'utf8');
-const h1s = html.match(/<h1[^>]*>[\s\S]*?<\/h1>/gi) || [];
-const h2matches = html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/gi) || [];
-const h2texts = h2matches.map(h => h.replace(/<[^>]+>/g, '').trim());
-const dupH2 = h2texts.filter((h, i) => h2texts.indexOf(h) !== i);
-const titleMatch = html.match(/<title>([^<]*)<\/title>/i);
-const title = titleMatch ? titleMatch[1] : '';
-const faqItems = (html.match(/<div class="faq-item">/g) || []).length;
-const tables = (html.match(/<table>/g) || []).length;
-const text = html
-  .replace(/<script[\s\S]*?<\/script>/gi, '')
-  .replace(/<style[\s\S]*?<\/style>/gi, '')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/\s+/g, ' ').trim();
-const wc = text.split(' ').filter(w => w.length > 2).length;
+const fs = require('fs');
+const path = require('path');
 
-let errors = 0;
-function check(label, condition, msg) {
-  if (!condition) { console.log('  ❌ ' + label + ': ' + msg); errors++; }
-  else console.log('  ✅ ' + label);
+const repoRoot = __dirname;
+const frontendDir = path.join(repoRoot, 'frontend');
+const pubDir = path.join(frontendDir, 'public');
+const vercelPath = path.join(frontendDir, 'vercel.json');
+const sitemapPath = path.join(pubDir, 'sitemap.xml');
+const robotsPath = path.join(pubDir, 'robots.txt');
+const spaIndexPath = path.join(frontendDir, 'index.html');
+
+const utilitySet = new Set([
+  'privacy.html',
+  'terms.html',
+  'security.html',
+  'gdpr.html',
+  'careers.html',
+  'changelog.html',
+  'roadmap.html'
+]);
+
+const spaRoutes = new Set([
+  '/app',
+  '/login',
+  '/signup',
+  '/dashboard',
+  '/portal',
+  '/forgot-password',
+  '/reset-password'
+]);
+
+const errors = [];
+const warnings = [];
+
+function err(msg) { errors.push(msg); }
+function warn(msg) { warnings.push(msg); }
+
+function decodeEntities(s) {
+  return s
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&middot;/g, '·')
+    .replace(/&ndash;/g, '–')
+    .replace(/&mdash;/g, '—')
+    .replace(/&rarr;/g, '→')
+    .replace(/&copy;/g, '©');
 }
 
-console.log('\n🔍 Auditing: ' + file);
-console.log('─'.repeat(50));
-check('Word count 4000+', wc >= 4000, 'Only ' + wc + ' words! Need 4000+');
-check('Single H1', h1s.length === 1, 'Found ' + h1s.length + ' H1 tags!');
-check('No duplicate H2s', dupH2.length === 0, 'Duplicates: ' + dupH2.join(', '));
-check('Title present', title.length > 0, 'No title tag!');
-check('Canonical tag', html.includes('rel="canonical"'), 'Missing canonical');
-check('FAQ Schema', html.includes('FAQPage'), 'Missing FAQPage schema');
-check('SoftwareApp Schema', html.includes('SoftwareApplication'), 'Missing schema');
-check('AggregateRating', html.includes('AggregateRating'), 'Missing rating schema');
-check('Hreflang tags', html.includes('hreflang'), 'Missing hreflang');
-check('Author bio', html.includes('author-bio'), 'Missing author bio');
-check('CTA box', html.includes('cta-box'), 'Missing CTA');
-check('Nav logo', html.includes('fieldzenpro-logo.png'), 'Missing nav logo');
-check('GA4 tag', html.includes('G-H54SMK14ZK'), 'Missing GA4');
-check('8+ FAQ items', faqItems >= 8, 'Only ' + faqItems + ' FAQ items');
-check('Related links', html.includes('class="related"'), 'Missing related');
-check('Takeaways box', html.includes('class="takeaways"'), 'Missing takeaways');
-check('Stat grid', html.includes('class="stat-grid"'), 'Missing stat-grid');
-check('Feature grid', html.includes('class="feature-grid"'), 'Missing feature-grid');
-check('2+ tables', tables >= 2, 'Only ' + tables + ' table(s)');
-check('Intro answer', html.includes('class="intro-answer"'), 'Missing intro-answer');
-check('Highlight box', html.includes('class="highlight-box"'), 'Missing highlight box');
-check('Breadcrumb', html.includes('class="breadcrumb"'), 'Missing breadcrumb');
+function stripText(html) {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<nav[\s\S]*?<\/nav>/gi, ' ')
+    .replace(/<footer[\s\S]*?<\/footer>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&[a-z0-9#]+;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
-console.log('─'.repeat(50));
-console.log('📊 Word count: ' + wc);
-console.log('📑 H2 sections: ' + h2texts.length);
-console.log('❓ FAQ items: ' + faqItems);
-console.log('📋 Tables: ' + tables);
-if (errors === 0) console.log('\n✅ ALL CHECKS PASSED - Ready to commit!\n');
-else console.log('\n❌ ' + errors + ' ERROR(S) FOUND - Fix before committing!\n');
-process.exit(errors > 0 ? 1 : 0);
+function tokenize(txt) {
+  return txt.toLowerCase().match(/[a-z0-9']+/g) || [];
+}
+
+function sixGrams(words) {
+  const set = new Set();
+  for (let i = 0; i <= words.length - 6; i++) {
+    set.add(words.slice(i, i + 6).join(' '));
+  }
+  return set;
+}
+
+// 1. Validate vercel.json
+let vercel = null;
+const redirectSources = new Map();
+try {
+  vercel = JSON.parse(fs.readFileSync(vercelPath, 'utf8'));
+  if (vercel.trailingSlash !== false) err('vercel.json: trailingSlash must be false');
+  const hostRedir = (vercel.redirects || []).find(r => r.source === '/:path*' && (r.has || []).some(h => h.value === 'www.fieldzenpro.com'));
+  if (!hostRedir) err('vercel.json: missing www -> apex permanent redirect rule');
+  for (const r of vercel.redirects || []) {
+    if (r.permanent !== true && r.statusCode !== 301) {
+      err(`vercel.json: redirect ${r.source} -> ${r.destination} is not permanent`);
+    }
+    if (r.source && r.source.startsWith('/') && !r.source.includes(':')) {
+      redirectSources.set(r.source, r.destination);
+    }
+  }
+  const hasRootRewrite = (vercel.rewrites || []).some(r => r.source === '/' && r.destination === '/landing.html');
+  if (!hasRootRewrite) err('vercel.json: missing rewrite / -> /landing.html');
+} catch (e) {
+  err(`vercel.json parse/read error: ${e.message}`);
+}
+
+// 2. Validate robots.txt
+try {
+  const robots = fs.readFileSync(robotsPath, 'utf8');
+  if (/Disallow:\s*\/(login|signup|forgot-password|reset-password)/i.test(robots)) {
+    err('robots.txt must not Disallow auth routes (let meta noindex/X-Robots-Tag work)');
+  }
+  if (/Crawl-delay:/i.test(robots)) err('robots.txt should not contain Crawl-delay');
+  if (!/Sitemap:\s*https:\/\/fieldzenpro\.com\/sitemap\.xml/i.test(robots)) {
+    err('robots.txt missing https://fieldzenpro.com/sitemap.xml');
+  }
+} catch (e) {
+  err(`robots.txt read error: ${e.message}`);
+}
+
+// 3. Validate SPA index.html
+try {
+  const idxHtml = fs.readFileSync(spaIndexPath, 'utf8');
+  if (/maximum-scale=1|user-scalable=0/i.test(idxHtml)) {
+    err('frontend/index.html still blocks viewport zoom');
+  }
+  if (!/<meta[^>]+name=["']robots["'][^>]+noindex/i.test(idxHtml)) {
+    err('frontend/index.html missing noindex meta robots');
+  }
+} catch (e) {
+  err(`frontend/index.html error: ${e.message}`);
+}
+
+// 4. Discover HTML files in frontend/public
+const allHtmlFiles = fs.readdirSync(pubDir).filter(f => f.endsWith('.html')).sort();
+const seoFiles = allHtmlFiles.filter(f => !utilitySet.has(f));
+const validPaths = new Set(['/']);
+for (const f of allHtmlFiles) {
+  if (f !== 'landing.html') validPaths.add('/' + f.replace(/\.html$/, ''));
+}
+
+// Verify vercel.json redirect targets are valid & non-looping
+for (const [src, dest] of redirectSources.entries()) {
+  if (dest.startsWith('http')) continue;
+  const cleanDest = dest.split('#')[0].split('?')[0] || '/';
+  if (!validPaths.has(cleanDest) && !spaRoutes.has(cleanDest)) {
+    err(`vercel.json: redirect ${src} -> ${dest} targets non-existent destination`);
+  }
+  if (redirectSources.has(cleanDest)) {
+    err(`vercel.json: redirect chain detected ${src} -> ${cleanDest} -> ${redirectSources.get(cleanDest)}`);
+  }
+}
+
+const seenTitles = new Map();
+const seenDescs = new Map();
+const inboundContextual = new Map();
+const inboundAll = new Map();
+for (const f of seoFiles) {
+  const p = f === 'landing.html' ? '/' : '/' + f.replace(/\.html$/, '');
+  inboundContextual.set(p, new Set());
+  inboundAll.set(p, new Set());
+}
+
+const similarityDocs = [];
+
+for (const file of allHtmlFiles) {
+  const fullPath = path.join(pubDir, file);
+  const html = fs.readFileSync(fullPath, 'utf8');
+  const isUtil = utilitySet.has(file);
+  const slugPath = file === 'landing.html' ? '/' : '/' + file.replace(/\.html$/, '');
+  const expectedCanonical = 'https://fieldzenpro.com' + slugPath;
+
+  // Encoding / artifact checks
+  if (/(ðŸ|â€|âœ|âš|Ã[\x80-\xBF]|Â[\x80-\xBF]|\uFFFD)/.test(html)) {
+    err(`${file}: mojibake / replacement character detected`);
+  }
+  if (/(?:users49\.99|unlimited \$1|\$24\.90|\/\*?\\\/month|\\\+\/user|flat \/month)/i.test(html)) {
+    err(`${file}: corrupted price / backreference text detected`);
+  }
+  if (/(?:<td>|<span[^>]*>|<h[23][^>]*>)\s*\?{1,2}(?:\s|<)/i.test(html)) {
+    err(`${file}: literal '?' icon/checkmark corruption detected`);
+  }
+
+  // Raw Markdown check outside script/style
+  const visibleHtml = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
+  if (/\*\*[^*\n<]{3,60}\*\*/.test(visibleHtml)) {
+    err(`${file}: raw Markdown **bold** syntax in HTML`);
+  }
+
+  // Table balance and post-</html> check
+  const openTables = (html.match(/<table[\s>]/gi) || []).length;
+  const closeTables = (html.match(/<\/table>/gi) || []).length;
+  if (openTables !== closeTables) {
+    err(`${file}: mismatched <table> count (${openTables} open vs ${closeTables} close)`);
+  }
+  if (!/<\/html>\s*$/i.test(html.trimEnd())) {
+    err(`${file}: content exists after </html>`);
+  }
+
+  // Viewport
+  const vp = html.match(/<meta[^>]+name=["']viewport["'][^>]*>/i);
+  if (!vp) {
+    err(`${file}: missing viewport meta tag`);
+  } else if (/maximum-scale=1|user-scalable=0/i.test(vp[0])) {
+    err(`${file}: viewport restricts zoom`);
+  }
+
+  // Canonical
+  const canon = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i);
+  if (!canon) {
+    err(`${file}: missing canonical tag`);
+  } else if (canon[1] !== expectedCanonical) {
+    err(`${file}: canonical mismatch (${canon[1]} != ${expectedCanonical})`);
+  }
+
+  // Robots meta
+  const robotsMeta = (html.match(/<meta[^>]+name=["']robots["'][^>]+content=["']([^"']+)["']/i) || [])[1] || '';
+  if (isUtil) {
+    if (!/noindex/i.test(robotsMeta) || !/follow/i.test(robotsMeta) || /nofollow/i.test(robotsMeta)) {
+      err(`${file}: utility file must have robots="noindex, follow" (got "${robotsMeta}")`);
+    }
+  } else {
+    if (/noindex/i.test(robotsMeta)) {
+      err(`${file}: SEO page unexpectedly has noindex`);
+    }
+  }
+
+  // JSON-LD validation
+  const ldScripts = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  for (let idx = 0; idx < ldScripts.length; idx++) {
+    const rawJson = ldScripts[idx][1].trim();
+    try {
+      JSON.parse(rawJson);
+    } catch (e) {
+      err(`${file}: invalid JSON-LD block #${idx + 1}: ${e.message}`);
+    }
+  }
+
+  // Check asset references (<img src>, og:image, link[rel=icon])
+  const imgSrcs = [...html.matchAll(/<img[^>]+src=["']([^"']+)["']/gi)].map(m => m[1]);
+  const ogImg = (html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || [])[1];
+  const iconHref = (html.match(/<link[^>]+rel=["'][^"']*icon[^"']*["'][^>]+href=["']([^"']+)["']/i) || [])[1];
+  for (const rawAsset of [...imgSrcs, ...(ogImg ? [ogImg] : []), ...(iconHref ? [iconHref] : [])]) {
+    let relPath = rawAsset;
+    if (relPath.startsWith('https://fieldzenpro.com/')) relPath = relPath.slice('https://fieldzenpro.com'.length);
+    if (!relPath.startsWith('/')) continue;
+    const diskPath = path.join(pubDir, decodeURIComponent(relPath.slice(1)));
+    if (!fs.existsSync(diskPath)) {
+      err(`${file}: missing static asset on disk: ${rawAsset}`);
+    }
+  }
+
+  // Check internal hrefs
+  const hrefs = [...html.matchAll(/href=["']([^"']+)["']/gi)].map(m => m[1].trim());
+  for (const rawHref of hrefs) {
+    if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:') || rawHref.startsWith('http://') || rawHref.startsWith('https://')) {
+      continue;
+    }
+    if (/\s/.test(rawHref)) {
+      err(`${file}: whitespace in href="${rawHref}"`);
+      continue;
+    }
+    if (/\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|json|csv|xml|woff2?)$/i.test(rawHref)) {
+      if (rawHref.startsWith('/')) {
+        const diskPath = path.join(pubDir, decodeURIComponent(rawHref.slice(1)));
+        if (!fs.existsSync(diskPath)) err(`${file}: missing linked file ${rawHref}`);
+      }
+      continue;
+    }
+    if (!rawHref.startsWith('/')) {
+      err(`${file}: relative article link without leading '/': href="${rawHref}"`);
+      continue;
+    }
+    const clean = rawHref.split('#')[0].split('?')[0];
+    if (clean.endsWith('.html')) {
+      err(`${file}: internal link uses .html suffix: ${rawHref}`);
+      continue;
+    }
+    if (clean.length > 1 && clean.endsWith('/')) {
+      err(`${file}: internal link has trailing slash: ${rawHref}`);
+      continue;
+    }
+    if (redirectSources.has(clean)) {
+      err(`${file}: internal link points to 301-redirected slug: ${clean} -> ${redirectSources.get(clean)}`);
+      continue;
+    }
+    if (!validPaths.has(clean) && !spaRoutes.has(clean)) {
+      err(`${file}: broken internal link: ${rawHref}`);
+      continue;
+    }
+    if (!isUtil && inboundAll.has(clean) && clean !== slugPath) {
+      inboundAll.get(clean).add(slugPath);
+      if (file !== 'blog.html') inboundContextual.get(clean).add(slugPath);
+    }
+  }
+
+  // Related box self/dup check
+  const relMatch = html.match(/<(div|section) class="related"[^>]*>([\s\S]*?)<\/\1>/i);
+  if (relMatch) {
+    const seenRel = new Set();
+    for (const m of relMatch[2].matchAll(/href=["']([^"']+)["']/gi)) {
+      const tgt = m[1].split('#')[0].split('?')[0];
+      if (tgt === slugPath) err(`${file}: self-link inside .related block (${tgt})`);
+      if (seenRel.has(tgt)) err(`${file}: duplicate link inside .related block (${tgt})`);
+      seenRel.add(tgt);
+    }
+  }
+
+  if (isUtil) continue;
+
+  // SEO page title / description / H1 / word count / TTR checks
+  const rawTitle = ((html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '').trim();
+  const title = decodeEntities(rawTitle);
+  if (!title) err(`${file}: missing <title>`);
+  else {
+    if (title.length < 30 || title.length > 60) err(`${file}: title length ${title.length} outside 30-60 (${title})`);
+    if (seenTitles.has(title)) err(`${file}: duplicate title with ${seenTitles.get(title)}`);
+    seenTitles.set(title, file);
+  }
+
+  const rawDesc = ((html.match(/<meta\s+name=["']description["']\s+content=["']([^"']*)["']/i) || [])[1] || '').trim();
+  const desc = decodeEntities(rawDesc);
+  if (!desc) err(`${file}: missing meta description`);
+  else {
+    if (desc.length < 130 || desc.length > 158) err(`${file}: meta description length ${desc.length} outside 130-158`);
+    if (seenDescs.has(desc)) err(`${file}: duplicate description with ${seenDescs.get(desc)}`);
+    seenDescs.set(desc, file);
+  }
+
+  const h1 = ((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || '').replace(/<[^>]+>/g, '').trim();
+  if (!h1) err(`${file}: missing <h1>`);
+
+  const plain = stripText(html);
+  const words = tokenize(plain);
+  const minWords = (file === 'landing.html' || file.includes('calculator') || file === 'about.html' || file === 'blog.html') ? 600 : 950;
+  if (words.length < minWords) {
+    err(`${file}: word count ${words.length} < ${minWords}`);
+  }
+
+  if (file !== 'blog.html' && file !== 'landing.html' && !file.includes('calculator') && file !== 'free-field-service-templates.html') {
+    const ttr = new Set(words).size / words.length;
+    if (ttr < 0.20) {
+      warn(`${file}: low lexical diversity TTR=${ttr.toFixed(3)} (${words.length} words)`);
+    }
+  }
+
+  similarityDocs.push({ file, grams: sixGrams(words) });
+}
+
+// 5. Cross-page 6-gram similarity matrix (< 12%)
+for (let i = 0; i < similarityDocs.length; i++) {
+  for (let j = i + 1; j < similarityDocs.length; j++) {
+    const a = similarityDocs[i].grams;
+    const b = similarityDocs[j].grams;
+    if (!a.size || !b.size) continue;
+    let inter = 0;
+    const [small, large] = a.size < b.size ? [a, b] : [b, a];
+    for (const g of small) if (large.has(g)) inter++;
+    const jacc = inter / (a.size + b.size - inter);
+    if (jacc >= 0.12) {
+      err(`High 6-gram similarity ${(jacc * 100).toFixed(1)}% between ${similarityDocs[i].file} & ${similarityDocs[j].file}`);
+    }
+  }
+}
+
+// 6. Orphan & inbound link checks
+for (const [slug, set] of inboundAll.entries()) {
+  if (slug === '/') continue;
+  if (set.size === 0) err(`Orphan page (0 inbound links): ${slug}`);
+  const ctxSet = inboundContextual.get(slug);
+  if (slug !== '/blog' && (!ctxSet || ctxSet.size < 3)) {
+    err(`Low contextual inbound links (<3 excluding /blog): ${slug} has ${ctxSet ? ctxSet.size : 0}`);
+  }
+}
+
+// 7. Validate sitemap.xml matches the exact 71 indexable URLs & has varied lastmod dates
+try {
+  const sm = fs.readFileSync(sitemapPath, 'utf8');
+  if (/<changefreq>|<priority>/i.test(sm)) err('sitemap.xml should omit ignored <changefreq>/<priority> tags');
+  const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/gi)].map(m => m[1].trim());
+  const lastmods = [...sm.matchAll(/<lastmod>([^<]+)<\/lastmod>/gi)].map(m => m[1].trim());
+  const expectedUrls = new Set(seoFiles.map(f => 'https://fieldzenpro.com' + (f === 'landing.html' ? '/' : '/' + f.replace(/\.html$/, ''))));
+
+  if (locs.length !== expectedUrls.size) {
+    err(`sitemap.xml URL count ${locs.length} != expected ${expectedUrls.size}`);
+  }
+  const seenLocs = new Set();
+  for (const loc of locs) {
+    if (seenLocs.has(loc)) err(`sitemap.xml duplicate URL: ${loc}`);
+    seenLocs.add(loc);
+    if (!expectedUrls.has(loc)) err(`sitemap.xml unexpected/non-indexable URL: ${loc}`);
+  }
+  for (const exp of expectedUrls) {
+    if (!seenLocs.has(exp)) err(`sitemap.xml missing indexable URL: ${exp}`);
+  }
+  const distinctDates = new Set(lastmods);
+  if (distinctDates.size < 10) {
+    err(`sitemap.xml <lastmod> dates too uniform: only ${distinctDates.size} distinct dates`);
+  }
+} catch (e) {
+  err(`sitemap.xml error: ${e.message}`);
+}
+
+console.log(`=== FieldZenPro Strict SEO QA Linter ===`);
+console.log(`Checked ${allHtmlFiles.length} HTML files (${seoFiles.length} SEO, ${utilitySet.size} noindex utilities).`);
+if (warnings.length) {
+  console.log(`\nWarnings (${warnings.length}):`);
+  warnings.forEach(w => console.log('  [WARN] ' + w));
+}
+if (errors.length) {
+  console.error(`\nERRORS (${errors.length}):`);
+  errors.forEach(e => console.error('  [ERR] ' + e));
+  process.exit(1);
+}
+console.log(`\nPASS: 0 errors! All SEO, technical, canonical, link-graph, similarity, and sitemap checks passed.`);

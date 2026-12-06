@@ -32,7 +32,7 @@ export const LoginPage = () => {
 
  // Redirect if already authenticated
  if (isAuthenticated) {
- return <Navigate to="/" replace />;
+ return <Navigate to="/app" replace />;
  }
 
  const handleSubmit = async (e: React.FormEvent) => {
@@ -47,7 +47,7 @@ export const LoginPage = () => {
  setTenants(data.tenants);
  setStep("tenant-selection");
  } else {
- navigate("/");
+ navigate("/app");
  }
  } catch (err: any) {
  setError(err?.message || "An unexpected error occurred during login.");
@@ -62,7 +62,7 @@ export const LoginPage = () => {
 
  try {
  await loginStepTwo(tempToken, tenantId, { email, password });
- navigate("/");
+ navigate("/app");
  } catch (err: any) {
  setError(err?.message || "Failed to enter workspace.");
  } finally {

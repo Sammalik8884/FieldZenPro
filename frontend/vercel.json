@@ -1,35 +1,630 @@
 {
   "cleanUrls": true,
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/(login|signup|forgot-password|reset-password|app|dashboard|customers|sites|categories|products|quotations|contracts|users|payroll|checklists|audit-logs|sync-dashboard|subscription|assets|work-orders|inventory|procurement|invoices|weekly-report|my-jobs|job|portal|import|chase-list|company-setup)(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.fieldzenpro.com"
+        }
+      ],
+      "destination": "https://fieldzenpro.com/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/landing",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/landing.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/appliance-repair-software",
+      "destination": "/appliance-repair-business-software",
+      "permanent": true
+    },
+    {
+      "source": "/best-field-management-software",
+      "destination": "/best-field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/best-field-service-management-software-for-small-business",
+      "destination": "/field-service-management-software-for-small-business",
+      "permanent": true
+    },
+    {
+      "source": "/best-field-service-software",
+      "destination": "/best-field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/best-fsm-software",
+      "destination": "/best-field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/best-service-management-software",
+      "destination": "/best-field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/blog-automate-invoicing",
+      "destination": "/field-service-invoicing-software",
+      "permanent": true
+    },
+    {
+      "source": "/blog-digital-checklists-fm",
+      "destination": "/blog-digital-work-orders",
+      "permanent": true
+    },
+    {
+      "source": "/blog/best-software-for-cleaning-business",
+      "destination": "/cleaning-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/blog/field-service-kpis-metrics",
+      "destination": "/field-service-reporting-software",
+      "permanent": true
+    },
+    {
+      "source": "/blog/how-to-automate-technician-scheduling",
+      "destination": "/field-service-scheduling-software",
+      "permanent": true
+    },
+    {
+      "source": "/blog/how-to-digitize-field-safety-checklists",
+      "destination": "/blog-digital-work-orders",
+      "permanent": true
+    },
+    {
+      "source": "/blog/how-to-manage-field-engineer-certifications",
+      "destination": "/field-engineer-software",
+      "permanent": true
+    },
+    {
+      "source": "/blog/what-is-fsm-software",
+      "destination": "/what-is-field-service-management",
+      "permanent": true
+    },
+    {
+      "source": "/business-service-management-software",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/carpet-cleaning-software",
+      "destination": "/cleaning-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/cloud-based-field-service-management-software",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/commercial-cleaning-software",
+      "destination": "/cleaning-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/commercial-plumbing-software",
+      "destination": "/plumbing-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/electrical-contractor-billing-software",
+      "destination": "/electrical-contractor-software",
+      "permanent": true
+    },
+    {
+      "source": "/electrical-contractor-invoicing-software",
+      "destination": "/electrical-contractor-software",
+      "permanent": true
+    },
+    {
+      "source": "/electrical-contractor-service-software",
+      "destination": "/electrical-contractor-software",
+      "permanent": true
+    },
+    {
+      "source": "/electrical-contractor-work-order-software",
+      "destination": "/electrical-contractor-software",
+      "permanent": true
+    },
+    {
+      "source": "/electrician-dispatch-software",
+      "destination": "/electrical-contractor-software",
+      "permanent": true
+    },
+    {
+      "source": "/enterprise-field-service-management-software",
+      "destination": "/field-operations-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-force-management-software",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-management-app",
+      "destination": "/field-service-management-app",
+      "permanent": true
+    },
+    {
+      "source": "/field-management-software",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-management-software-for-small-business",
+      "destination": "/field-service-management-software-for-small-business",
+      "permanent": true
+    },
+    {
+      "source": "/field-management-system",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-scheduling-software",
+      "destination": "/field-service-scheduling-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-applications",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-billing-software",
+      "destination": "/field-service-invoicing-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-call-dispatch-software",
+      "destination": "/field-service-dispatch-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-customer-management-software",
+      "destination": "/field-service-crm-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-job-scheduling-software",
+      "destination": "/field-service-scheduling-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-management",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-management-platform",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-management-system",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-management-tools",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-quote-software",
+      "destination": "/field-service-invoicing-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-routing-software",
+      "destination": "/field-service-dispatch-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-scheduling-app",
+      "destination": "/field-service-scheduling-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-software",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-software-for-small-business",
+      "destination": "/field-service-management-software-for-small-business",
+      "permanent": true
+    },
+    {
+      "source": "/field-service-software-small-business-not-servicetitan",
+      "destination": "/field-service-management-software-for-small-business",
+      "permanent": true
+    },
+    {
+      "source": "/field-tech-scheduling-software",
+      "destination": "/field-service-scheduling-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-technician-dispatch-software",
+      "destination": "/field-service-dispatch-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-technician-management-software",
+      "destination": "/technician-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/field-technician-software",
+      "destination": "/technician-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/fieldpulse-vs-fieldzenpro",
+      "destination": "/fieldpulse-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/fsm-software",
+      "destination": "/fsm-field-service-management",
+      "permanent": true
+    },
+    {
+      "source": "/generator-service-software",
+      "destination": "/generator-installation-software",
+      "permanent": true
+    },
+    {
+      "source": "/housecall-pro-vs-fieldzenpro",
+      "destination": "/housecall-pro-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/hvac-dispatch-software",
+      "destination": "/hvac-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/hvac-field-service-management-software",
+      "destination": "/hvac-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/hvac-field-service-software",
+      "destination": "/hvac-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/hvac-invoicing-software",
+      "destination": "/hvac-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/hvac-scheduling-software",
+      "destination": "/hvac-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/hvac-software",
+      "destination": "/hvac-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/it-service-management-software",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/jobber-alternative",
+      "destination": "/jobber-vs-fieldzenpro",
+      "permanent": true
+    },
+    {
+      "source": "/landscaping-business-software",
+      "destination": "/scheduling-software-for-landscaping-business",
+      "permanent": true
+    },
+    {
+      "source": "/lawn-care-software",
+      "destination": "/scheduling-software-for-landscaping-business",
+      "permanent": true
+    },
+    {
+      "source": "/mobile-field-service-app",
+      "destination": "/mobile-field-service-management-app",
+      "permanent": true
+    },
+    {
+      "source": "/mobile-field-service-software",
+      "destination": "/mobile-field-service-management-app",
+      "permanent": true
+    },
+    {
+      "source": "/pest-control-routing-software",
+      "destination": "/pest-control-software",
+      "permanent": true
+    },
+    {
+      "source": "/plumbing-dispatch-software",
+      "destination": "/plumbing-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/plumbing-software",
+      "destination": "/plumbing-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/roofing-business-software",
+      "destination": "/roofing-contractor-software",
+      "permanent": true
+    },
+    {
+      "source": "/scheduling-software-for-field-technicians",
+      "destination": "/field-service-scheduling-software",
+      "permanent": true
+    },
+    {
+      "source": "/security-camera-installation-software",
+      "destination": "/security-system-installation-software",
+      "permanent": true
+    },
+    {
+      "source": "/service-business-management-software",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/service-company-software",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/service-engineer-software",
+      "destination": "/field-engineer-software",
+      "permanent": true
+    },
+    {
+      "source": "/service-management-software",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/service-management-software-for-small-business",
+      "destination": "/field-service-management-software-for-small-business",
+      "permanent": true
+    },
+    {
+      "source": "/service-tech-software",
+      "destination": "/technician-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/service-technician-scheduling-software",
+      "destination": "/field-service-scheduling-software",
+      "permanent": true
+    },
+    {
+      "source": "/service-technician-software",
+      "destination": "/technician-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/servicetitan-alternative",
+      "destination": "/servicetitan-vs-fieldzenpro",
+      "permanent": true
+    },
+    {
+      "source": "/servicetitan-pricing",
+      "destination": "/servicetitan-vs-fieldzenpro",
+      "permanent": true
+    },
+    {
+      "source": "/small-business-field-service-software",
+      "destination": "/field-service-management-software-for-small-business",
+      "permanent": true
+    },
+    {
+      "source": "/switch-from-jobber",
+      "destination": "/jobber-vs-fieldzenpro",
+      "permanent": true
+    },
+    {
+      "source": "/technician-scheduling-software",
+      "destination": "/field-service-scheduling-software",
+      "permanent": true
+    },
+    {
+      "source": "/technician-tracking-software",
+      "destination": "/field-service-dispatch-software",
+      "permanent": true
+    },
+    {
+      "source": "/top-field-service-management-software",
+      "destination": "/best-field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/window-cleaning-software",
+      "destination": "/cleaning-business-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/work-order-software-for-small-business",
+      "destination": "/field-service-work-order-software",
+      "permanent": true
+    },
+    {
+      "source": "/workiz-vs-fieldzenpro",
+      "destination": "/workiz-alternative",
+      "permanent": true
+    }
+  ],
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://mytecherp-backend-69091.azurewebsites.net/api/:path*" },
-    { "source": "/hubs/:path*", "destination": "https://mytecherp-backend-69091.azurewebsites.net/hubs/:path*" },
-    { "source": "/login", "destination": "/" },
-    { "source": "/signup", "destination": "/" },
-    { "source": "/forgot-password", "destination": "/" },
-    { "source": "/reset-password", "destination": "/" },
-    { "source": "/dashboard", "destination": "/" },
-    { "source": "/customers", "destination": "/" },
-    { "source": "/sites", "destination": "/" },
-    { "source": "/categories", "destination": "/" },
-    { "source": "/products", "destination": "/" },
-    { "source": "/quotations", "destination": "/" },
-    { "source": "/quotations/:path*", "destination": "/" },
-    { "source": "/contracts", "destination": "/" },
-    { "source": "/users", "destination": "/" },
-    { "source": "/payroll", "destination": "/" },
-    { "source": "/checklists", "destination": "/" },
-    { "source": "/audit-logs", "destination": "/" },
-    { "source": "/sync-dashboard", "destination": "/" },
-    { "source": "/subscription/:path*", "destination": "/" },
-    { "source": "/assets", "destination": "/" },
-    { "source": "/work-orders", "destination": "/" },
-    { "source": "/inventory", "destination": "/" },
-    { "source": "/procurement", "destination": "/" },
-    { "source": "/invoices", "destination": "/" },
-    { "source": "/weekly-report", "destination": "/" },
-    { "source": "/my-jobs", "destination": "/" },
-    { "source": "/job/:path*", "destination": "/" },
-    { "source": "/portal", "destination": "/" },
-    { "source": "/portal/:path*", "destination": "/" }
+    {
+      "source": "/",
+      "destination": "/landing.html"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://mytecherp-backend-69091.azurewebsites.net/api/:path*"
+    },
+    {
+      "source": "/hubs/:path*",
+      "destination": "https://mytecherp-backend-69091.azurewebsites.net/hubs/:path*"
+    },
+    {
+      "source": "/app",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/signup",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/forgot-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reset-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/customers",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/sites",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/categories",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/products",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/quotations",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/quotations/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/contracts",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/users",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/payroll",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/checklists",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/audit-logs",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/sync-dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/subscription/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/assets",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/work-orders",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/inventory",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/procurement",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/invoices",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/weekly-report",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/my-jobs",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/job/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/portal",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/portal/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/import",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/chase-list",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/company-setup",
+      "destination": "/index.html"
+    }
   ]
 }

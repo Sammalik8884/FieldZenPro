@@ -44,11 +44,11 @@ import { useAuth } from "./auth/AuthContext";
 import { SyncProvider } from "./contexts/SyncContext";
 import SyncStatusWidget from "./components/common/SyncStatusWidget";
 
-// Smart root route: Logged out -> /landing, Logged in -> dashboard/portal
+// Smart app route: Logged out -> /, Logged in -> dashboard/portal
 const RootRoute = () => {
     const { isAuthenticated, hasRole } = useAuth();
     if (!isAuthenticated) {
-        window.location.href = "/landing";
+        window.location.href = "/";
         return null;
     }
     if (hasRole(["Customer"])) return <Navigate to="/portal" replace />;
@@ -64,6 +64,7 @@ function App() {
                 <Router>
                     <Routes>
                         {/* ── Public Routes ── */}
+                        <Route path="/app" element={<RootRoute />} />
                         <Route path="/" element={<RootRoute />} />
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/signup" element={<SignupPage />} />

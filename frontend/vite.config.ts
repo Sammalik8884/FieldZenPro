@@ -12,7 +12,7 @@ export default defineConfig({
             name: 'html-rewrite',
             configureServer(server) {
                 server.middlewares.use((req, res, next) => {
-                    if (req.url === '/landing' || req.url === '/landing/') { req.url = '/landing.html'; }
+                    if (req.url === '/') { req.url = '/landing.html'; }
                     if (req.url === '/privacy' || req.url === '/privacy/') { req.url = '/privacy.html'; }
                     if (req.url === '/terms' || req.url === '/terms/') { req.url = '/terms.html'; }
                     next();

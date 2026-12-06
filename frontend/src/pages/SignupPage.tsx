@@ -251,9 +251,9 @@ export const SignupPage: React.FC = () => {
                 <p className="text-sm text-muted-foreground mb-1">2. We contact you to clarify any details.</p>
                 <p className="text-sm text-muted-foreground">3. We deliver a custom system for you to review risk-free.</p>
               </div>
-              <Link to="/" className="inline-block mt-8 text-primary font-bold hover:underline">
+              <a href="/" className="inline-block mt-8 text-primary font-bold hover:underline">
                 Return to Home
-              </Link>
+              </a>
             </div>
           )}
         </div>

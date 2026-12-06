@@ -11,7 +11,7 @@ export default defineConfig({
             name: 'html-rewrite',
             configureServer: function (server) {
                 server.middlewares.use(function (req, res, next) {
-                    if (req.url === '/landing' || req.url === '/landing/') {
+                    if (req.url === '/') {
                         req.url = '/landing.html';
                     }
                     if (req.url === '/privacy' || req.url === '/privacy/') {

@@ -13,7 +13,7 @@ export const RoleProtectedRoute = ({ allowedRoles }: RoleProtectedRouteProps) =>
     }
 
     if (!hasRole(allowedRoles)) {
-        return <Navigate to="/" replace />; // Redirect unauthorized users to dashboard
+        return <Navigate to="/app" replace />; // Redirect unauthorized users to dashboard
     }
 
     return <Outlet />;
