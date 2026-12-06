@@ -91,8 +91,10 @@ try {
       redirectSources.set(r.source, r.destination);
     }
   }
-  const hasAppRewrite = (vercel.rewrites || []).some(r => r.source === '/app' && r.destination === '/app.html');
-  if (!hasAppRewrite) err('vercel.json: missing rewrite /app -> /app.html');
+  const hasLoginRewrite = (vercel.rewrites || []).some(r => r.source === '/login' && r.destination === '/app');
+  if (!hasLoginRewrite) err('vercel.json: missing cleanUrl rewrite /login -> /app');
+  const hasHtmlRewriteDest = (vercel.rewrites || []).some(r => r.destination && r.destination.endsWith('.html'));
+  if (hasHtmlRewriteDest) err('vercel.json: rewrite destination must use cleanUrl (/app), not .html, when cleanUrls=true');
   const hasRootRewrite = (vercel.rewrites || []).some(r => r.source === '/');
   if (hasRootRewrite) err('vercel.json: must NOT rewrite / away from static public/index.html');
 } catch (e) {

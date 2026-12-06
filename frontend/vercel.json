@@ -495,144 +495,140 @@
       "destination": "https://mytecherp-backend-69091.azurewebsites.net/hubs/:path*"
     },
     {
-      "source": "/app",
-      "destination": "/app.html"
-    },
-    {
       "source": "/login",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/signup",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/forgot-password",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/reset-password",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/dashboard",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/customers",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/sites",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/categories",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/products",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/quotations",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/quotations/:path*",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/contracts",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/users",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/payroll",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/checklists",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/audit-logs",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/sync-dashboard",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/subscription/:path*",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/assets",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/work-orders",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/inventory",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/procurement",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/invoices",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/weekly-report",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/my-jobs",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/job/:path*",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/portal",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/portal/:path*",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/import",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/chase-list",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/company-setup",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/customers/:path*",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/support",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/photo-upload",
-      "destination": "/app.html"
+      "destination": "/app"
     }
   ]
 }
