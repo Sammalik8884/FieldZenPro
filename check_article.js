@@ -171,8 +171,8 @@ for (const file of allHtmlFiles) {
   if (/(ðŸ|â€|âœ|âš|Ã[\x80-\xBF]|Â[\x80-\xBF]|\uFFFD)/.test(html)) {
     err(`${file}: mojibake / replacement character detected`);
   }
-  if (/(?:users49\.99|unlimited \$1|\$24\.90|\/\*?\\\/month|\\\+\/user|flat \/month)/i.test(html)) {
-    err(`${file}: corrupted price / backreference text detected`);
+  if (/(?:users49\.99|unlimited \$1|\$24\.90|\/\*?\\\/month|\\\+\/user|flat \/month|\$[0-9,.]+[–—-]\$49\.99|\ba transparent tiered pricing|\)\s*for unlimited users)/i.test(html)) {
+    err(`${file}: corrupted price / backreference / bad tier grammar detected`);
   }
   if (/(?:<td>|<span[^>]*>|<h[23][^>]*>)\s*\?{1,2}(?:\s|<)/i.test(html)) {
     err(`${file}: literal '?' icon/checkmark corruption detected`);
@@ -180,6 +180,34 @@ for (const file of allHtmlFiles) {
   const noScriptCss = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
   if (/(?:<\/div>>|>>)/.test(noScriptCss)) {
     err(`${file}: broken double closing bracket '>>' in HTML markup`);
+  }
+  // Structural container nesting & no editorial H2s stranded outside container or after CTA/Author Bio
+  if (!isUtil && file !== 'index.html' && file !== 'blog.html' && file !== 'about.html' && !file.includes('calculator') && file !== 'free-field-service-templates.html') {
+    const bodyOnly = ((noScriptCss.match(/<body[^>]*>([\s\S]*)<\/body>/i) || [])[1] || '')
+      .replace(/<nav[\s\S]*?<\/nav>/gi, '')
+      .replace(/<footer[\s\S]*?<\/footer>/gi, '');
+    let wrapDepth = 0;
+    for (const tok of bodyOnly.match(/<\/?(?:div|article|main|h2)\b[^>]*>/gi) || []) {
+      if (/^<(?:div|article|main)\b/i.test(tok)) wrapDepth++;
+      else if (/^<\/(?:div|article|main)>/i.test(tok)) wrapDepth--;
+      else if (/^<h2\b/i.test(tok) && wrapDepth <= 0 && !/class="(?:hero|cta-section)"/i.test(bodyOnly.slice(0, bodyOnly.indexOf(tok)))) {
+        if (!/<section\b[^>]*>\s*<div class="container"/i.test(bodyOnly)) {
+          err(`${file}: <h2> appears outside layout container`);
+          break;
+        }
+      }
+    }
+    if (wrapDepth !== 0) err(`${file}: unbalanced container tags inside <body> (net depth ${wrapDepth})`);
+    if (/<div class="cta-box">[\s\S]*?(?:class="faq-item"|Common Questions)/i.test(bodyOnly)) {
+      err(`${file}: FAQ items trapped inside .cta-box`);
+    }
+    const ctaMatch = bodyOnly.match(/<div class="cta-box">[\s\S]*?<\/div>/i);
+    if (ctaMatch) {
+      const afterCta = bodyOnly.slice(bodyOnly.indexOf(ctaMatch[0]) + ctaMatch[0].length);
+      if (/<h2\b/i.test(afterCta)) {
+        err(`${file}: editorial <h2> appears below .cta-box`);
+      }
+    }
   }
 
   // Raw Markdown check outside script/style
@@ -255,6 +283,9 @@ for (const file of allHtmlFiles) {
   const hrefs = [...html.matchAll(/href=["']([^"']+)["']/gi)].map(m => m[1].trim());
   for (const rawHref of hrefs) {
     if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:') || rawHref.startsWith('http://') || rawHref.startsWith('https://')) {
+      if (/^https?:\/\/app\.fieldzenpro\.com/i.test(rawHref)) {
+        err(`${file}: dead subdomain link ${rawHref}`);
+      }
       continue;
     }
     if (/\s/.test(rawHref)) {
@@ -296,7 +327,7 @@ for (const file of allHtmlFiles) {
   }
 
   // Related box self/dup check
-  const relMatch = html.match(/<(div|section) class="related"[^>]*>([\s\S]*?)<\/\1>/i);
+  const relMatch = html.match(/<(div|section) class="related[^"]*"[^>]*>([\s\S]*?)<\/\1>/i);
   if (relMatch) {
     const seenRel = new Set();
     for (const m of relMatch[2].matchAll(/href=["']([^"']+)["']/gi)) {
