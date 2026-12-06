@@ -13,6 +13,7 @@ import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { WeeklyReportPage } from "./pages/WeeklyReportPage";
 import { CustomersPage } from "./pages/CustomersPage";
+import { ImportPage } from "./pages/ImportPage";
 import { CustomerProfilePage } from "./pages/CustomerProfilePage";
 import { SitesPage } from "./pages/SitesPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
@@ -43,6 +44,8 @@ import { Toaster } from "react-hot-toast";
 import { useAuth } from "./auth/AuthContext";
 import { SyncProvider } from "./contexts/SyncContext";
 import SyncStatusWidget from "./components/common/SyncStatusWidget";
+import { ChaseListPage } from "./pages/ChaseListPage";
+import { CompanySetupPage } from "./pages/CompanySetupPage";
 
 // Smart app route: Logged out -> /, Logged in -> dashboard/portal
 const RootRoute = () => {
@@ -81,6 +84,9 @@ function App() {
                                     <Route path="/customers" element={<CustomersPage />} />
                                     <Route path="/customers/:id" element={<CustomerProfilePage />} />
                                     <Route path="/sites" element={<SitesPage />} />
+                                    <Route path="/import" element={<ImportPage />} />
+                                    <Route path="/chase-list" element={<ChaseListPage />} />
+                                    <Route path="/company-setup" element={<CompanySetupPage />} />
                                 </Route>
 
                                 {/* Catalog & Sales - Engineer/Manager/Admin */}

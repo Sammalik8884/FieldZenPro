@@ -197,6 +197,38 @@ namespace MytechERP.API.Controllers
              }
          }
 
+        [HttpPost("{id}/no-show")]
+        [Authorize(Roles = Roles.Technician + "," + Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
+        public async Task<IActionResult> MarkNoShow(int id, [FromBody] CompleteJobRequest request)
+        {
+            try
+            {
+                var success = await _service.MarkNoShowAsync(id, request.Notes);
+                if (!success) return NotFound("Work Order not found.");
+                return Ok(new { Message = "Job marked as No Show. It remains billable." });
+            }
+            catch (System.Exception ex)
+            {
+                return StatusCode(500, new { Error = "Server Error", Message = ex.Message });
+            }
+        }
+
+        [HttpPost("{id}/additional-work")]
+        [Authorize(Roles = Roles.Technician + "," + Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
+        public async Task<IActionResult> MarkAdditionalWork(int id, [FromBody] CompleteJobRequest request)
+        {
+            try
+            {
+                var success = await _service.MarkAdditionalWorkAsync(id, request.Notes);
+                if (!success) return NotFound("Work Order not found.");
+                return Ok(new { Message = "Job completed. Additional work flagged for follow-up." });
+            }
+            catch (System.Exception ex)
+            {
+                return StatusCode(500, new { Error = "Server Error", Message = ex.Message });
+            }
+        }
+
         [HttpPost("{id}/complete")]
         [Authorize(Roles = Roles.Technician + "," + Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Engineer)]
         public async Task<IActionResult> CompleteJob(int id, [FromBody] CompleteJobRequest request)
@@ -314,6 +346,21 @@ namespace MytechERP.API.Controllers
             }
         }
 
+        [HttpDelete("{id}/unassign")]
+        [Authorize(Roles = "Admin,Manager,Engineer")]
+        public async Task<IActionResult> UnassignTechnician(int id)
+        {
+            try
+            {
+                var success = await _service.UnassignTechnicianAsync(id);
+                if (!success) return NotFound();
+                return Ok(new { Message = "Technician unassigned successfully." });
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { Message = ex.Message }); }
+            catch (UnauthorizedAccessException ex) { return Unauthorized(new { Message = ex.Message }); }
+            catch (Exception ex) { return StatusCode(500, new { Message = "An unexpected error occurred: " + ex.Message }); }
+        }
+
         // ─── Job Line Items (Parts & Services) ─────────────────────────────────
         [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician)]
         [HttpGet("{id}/items")]
@@ -387,6 +434,31 @@ namespace MytechERP.API.Controllers
             var filtered = orders.Where(w => w.CustomerId == customerId).ToList();
             return Ok(filtered);
         }
+
+        /// <summary>
+        /// End-of-day pushback: return this job to the unassigned queue with Priority automatically set.
+        /// Available to Technicians on their own jobs, and Admin/Manager on any job.
+        /// </summary>
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician)]
+        [HttpPost("{id}/not-done")]
+        public async Task<IActionResult> MarkNotDone(int id, [FromBody] NotDoneDto dto)
+        {
+            try
+            {
+                var success = await _service.MarkNotDoneAsync(id, dto?.Notes ?? "");
+                if (!success) return NotFound();
+                return Ok(new { Message = "Job returned to priority queue." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Error = ex.Message });
+            }
+        }
     }
 
+}
+
+public class NotDoneDto
+{
+    public string? Notes { get; set; }
 }

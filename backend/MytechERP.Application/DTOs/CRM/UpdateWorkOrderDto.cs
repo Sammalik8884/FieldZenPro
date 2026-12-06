@@ -17,5 +17,8 @@ namespace MytechERP.Application.DTOs.CRM
         public int? AssetId { get; set; }   // Allow linking an asset to fix "not linked to Asset" error
         public int? SequenceOrder { get; set; }
         public bool ClearScheduledDate { get; set; }
+        // Round 1 additions
+        public bool? IsPriority { get; set; }
+        public string? ServiceRequested { get; set; }
     }
 }

@@ -30,7 +30,8 @@ namespace MytechERP.API.Controllers
                 Name = x.Name,
                 Email = x.Email,
                 Phone = x.Phone,
-                Address = x.Address
+                Address = x.Address,
+                IsActive = x.IsActive
             }).ToListAsync();
             return Ok(customers);
         }
@@ -119,6 +120,31 @@ namespace MytechERP.API.Controllers
                 // If it's a completely different error, return it so the frontend can display it, avoiding the fallback
                 return StatusCode(500, new { Error = "Server Error: " + (ex.InnerException?.Message ?? ex.Message) });
             }
+        }
+
+        // ── Deactivate / Activate ──────────────────────────────────────────────
+        [HttpPatch("{id}/deactivate")]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
+        public async Task<IActionResult> Deactivate(int id)
+        {
+            var customer = await _context.Customers.FindAsync(id);
+            if (customer == null) return NotFound();
+            customer.IsActive = false;
+            customer.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return Ok(new { Message = "Customer deactivated. Their history is preserved." });
+        }
+
+        [HttpPatch("{id}/activate")]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
+        public async Task<IActionResult> Activate(int id)
+        {
+            var customer = await _context.Customers.FindAsync(id);
+            if (customer == null) return NotFound();
+            customer.IsActive = true;
+            customer.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return Ok(new { Message = "Customer reactivated." });
         }
 
 

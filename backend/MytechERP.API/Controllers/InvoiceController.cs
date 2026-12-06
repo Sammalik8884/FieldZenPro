@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+using MytechERP.Infrastructure.Persistance;
 using Microsoft.AspNetCore.Mvc;
 using MytechERP.domain.Roles;
 using MytechERP.Application.Interfaces;
@@ -18,10 +20,12 @@ namespace MytechERP.API.Controllers
     public class InvoiceController : ControllerBase
     {
         private readonly IInvoiceService _service;
+        private readonly ApplicationDbContext _context;
 
-        public InvoiceController(IInvoiceService service)
+        public InvoiceController(IInvoiceService service, ApplicationDbContext context)
         {
             _service = service;
+            _context = context;
         }
 
         [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
@@ -211,7 +215,103 @@ namespace MytechERP.API.Controllers
             await _service.SendWeeklyReportEmailAsync(tenantId, start, end, recipientEmail);
             return Ok(new { message = "Weekly report sent successfully" });
         }
+        /// <summary>
+        /// Generate a No Show receipt for a work order.
+        /// Fees come from CompanySettings. Auto-creates the invoice (Issued = Billed).
+        /// Returns receipt data for the frontend to render as a print dialog.
+        /// </summary>
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician)]
+        [HttpPost("no-show-receipt/{workOrderId}")]
+        public async Task<IActionResult> GenerateNoShowReceipt(int workOrderId)
+        {
+            try
+            {
+                var settings = await _context.CompanySettings.FirstOrDefaultAsync();
+                var laborFee  = settings?.NoShowLaborFee ?? 45.00m;
+                var truckFee  = settings?.NoShowTruckFee ?? 40.00m;
+                var taxRate   = settings?.TaxRate ?? 0.055m;
+
+                var wo = await _context.WorkOrders
+                    .Include(w => w.Customer)
+                    .FirstOrDefaultAsync(w => w.Id == workOrderId);
+                if (wo == null) return NotFound(new { Error = "Work order not found." });
+
+                // Avoid duplicate invoices for the same WO
+                var existing = await _context.Invoices
+                    .Include(i => i.Items)
+                    .FirstOrDefaultAsync(i => i.WorkOrderId == workOrderId && !i.IsDeleted);
+
+                bool wasAlreadyCreated = (existing != null); // true = receipt existed before this call
+
+                if (existing == null)
+                {
+                    var subTotal = laborFee + truckFee;
+                    var taxAmt   = Math.Round(subTotal * (taxRate > 1 ? taxRate / 100m : taxRate), 2);
+                    existing = new MytechERP.domain.Entities.Finance.Invoice
+                    {
+                        InvoiceNumber  = $"NS-{DateTime.UtcNow:yyyyMMdd}-{workOrderId}",
+                        CustomerId     = wo.CustomerId,
+                        WorkOrderId    = workOrderId,
+                        IssueDate      = DateTime.UtcNow,
+                        DueDate        = DateTime.UtcNow,
+                        SubTotal       = subTotal,
+                        TaxAmount      = taxAmt,
+                        TotalAmount    = subTotal + taxAmt,
+                        AmountPaid     = 0,
+                        Status         = MytechERP.domain.Entities.Finance.InvoiceStatus.Issued,
+                        TenantId       = wo.TenantId,
+                        TechnicianNotes = "No Show — customer was not present at scheduled appointment time."
+                    };
+                    existing.Items.Add(new MytechERP.domain.Entities.Finance.InvoiceItem { Description = "Labor — No Show",     Quantity = 1, UnitPrice = laborFee, TenantId = wo.TenantId });
+                    existing.Items.Add(new MytechERP.domain.Entities.Finance.InvoiceItem { Description = "Truck Fee — No Show", Quantity = 1, UnitPrice = truckFee, TenantId = wo.TenantId });
+                    _context.Invoices.Add(existing);
+                    await _context.SaveChangesAsync();
+                }
+
+                return Ok(new
+                {
+                    ReceiptType    = "NoShow",
+                    IsExisting     = wasAlreadyCreated,
+                    InvoiceId      = existing.Id,
+                    InvoiceNumber  = existing.InvoiceNumber,
+                    Date           = DateTime.Now.ToString("MMMM d, yyyy h:mm tt"),
+                    Company = new
+                    {
+                        Name    = settings?.CompanyName ?? "",
+                        Address = settings?.Address ?? "",
+                        City    = settings?.City ?? "",
+                        State   = settings?.State ?? "",
+                        Zip     = settings?.Zip ?? "",
+                        Phone   = settings?.Phone ?? ""
+                    },
+                    Customer = new
+                    {
+                        Name    = wo.Customer?.CompanyName ?? wo.Customer?.Name ?? "Unknown",
+                        Phone   = wo.Customer?.Phone ?? "",
+                        Address = wo.Customer?.Address ?? ""
+                    },
+                    LineItems = new[]
+                    {
+                        new { Description = "Labor — No Show",     Amount = laborFee },
+                        new { Description = "Truck Fee — No Show", Amount = truckFee }
+                    },
+                    SubTotal       = existing.SubTotal,
+                    TaxAmount      = existing.TaxAmount,
+                    TaxRate        = taxRate,
+                    TotalAmount    = existing.TotalAmount,
+                    Note           = "Customer was not present at scheduled appointment time.",
+                    SumUpPaymentLink = string.IsNullOrWhiteSpace(settings?.SumUpPaymentUrl)
+                        ? (string?)null
+                        : $"{settings.SumUpPaymentUrl.TrimEnd('/')}?ref={Uri.EscapeDataString(existing.InvoiceNumber)}&amount={existing.TotalAmount:F2}"
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Error = ex.Message });
+            }
+        }
     }
 }
+
 
 

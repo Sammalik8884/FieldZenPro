@@ -67,8 +67,20 @@ namespace MytechERP.domain.Entities
         
             public JobType JobType { get; set; } = JobType.Maintenance; 
 
-        public DateTime CreatedAt { get; set; }   
-        
+        public DateTime CreatedAt { get; set; }
+
+        /// <summary>
+        /// Priority flag — set automatically by the system (End-of-Day Pushback, etc.).
+        /// Admin-only to change manually. Never set by technician sessions.
+        /// </summary>
+        public bool IsPriority { get; set; } = false;
+
+        /// <summary>
+        /// Service requested description — shown on the invoice SERVICE REQUESTED block.
+        /// Separate from Description so the invoice block can be populated without changing the WO description.
+        /// </summary>
+        [MaxLength(500)]
+        public string? ServiceRequested { get; set; }
     }
 }
 

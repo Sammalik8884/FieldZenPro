@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, MapPin, Navigation, CalendarClock, Clock, CheckCircle2, Loader2, UploadCloud, ClipboardCheck, Unlock, Receipt, Phone, ChevronDown, Camera, X, AlertCircle } from "lucide-react";
+import { ArrowLeft, MapPin, Navigation, CalendarClock, Clock, CheckCircle2, Loader2, UploadCloud, ClipboardCheck, Unlock, Receipt, Phone, ChevronDown, Camera, X, AlertCircle, RotateCcw } from "lucide-react";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 import { PhotoLightbox } from "../components/common/PhotoLightbox";
 import { workOrderService, WorkOrderItemDto } from "../services/workOrderService";
@@ -26,6 +26,9 @@ const statusColor = (status: string) => {
  if (status === 'InProgress') return 'text-blue-600 bg-blue-50 border-blue-200';
  if (status === 'WaitingForParts') return 'text-orange-600 bg-orange-50 border-orange-200';
  if (status === 'PendingQuote') return 'text-yellow-700 bg-yellow-50 border-yellow-200';
+ if (status === 'NoShow') return 'text-red-600 bg-red-50 border-red-200';
+  if (status === 'NotDone') return 'text-yellow-700 bg-yellow-50 border-yellow-200';
+ if (status === 'CompletedAdditionalWork') return 'text-cyan-700 bg-cyan-50 border-cyan-200';
  return 'text-primary bg-primary/10 border-primary/20';
 };
 
@@ -114,13 +117,15 @@ export const JobExecutionPage = () => {
  const handleSaveProgress = async (newStatus: string) => {
   try {
    setActionLoading(true);
+   // NoShow keeps its scheduled date (stays on calendar). Others clear it.
+   const keepDate = newStatus === 'NoShow';
    await workOrderService.update(Number(id), {
     id: Number(id),
     status: newStatus,
     technicianNotes: notes,
-    clearScheduledDate: true
+    clearScheduledDate: !keepDate
    });
-   toast.success(`Job saved and marked as ${newStatus.replace(/([A-Z])/g, ' $1').trim()}.`);
+   toast.success(`Job marked as ${newStatus.replace(/([A-Z])/g, ' $1').trim()}.`);
    fetchJob();
   } catch (error: any) {
    toast.error(extractApiError(error, "Failed to update job."));
@@ -242,7 +247,7 @@ export const JobExecutionPage = () => {
  if (loading) return <JobSkeleton />;
  if (!job) return null;
 
- const isCompleted = job.status === 'Completed' || job.status === 'Approved';
+ const isCompleted = job.status === 'Completed' || job.status === 'Approved' || job.status === 'NoShow' || job.status === 'CompletedAdditionalWork' || job.status === 'NotDone' || job.status === 'NotDone';
 
  return (
   <>
@@ -443,30 +448,65 @@ export const JobExecutionPage = () => {
        />
       </div>
 
-      <div>
-       {/* Save Progress Buttons */}
-       <div className="flex gap-2">
-        <button type="button" onClick={() => handleSaveProgress('WaitingForParts')} disabled={actionLoading || !notes} className="flex-1 bg-orange-500/10 text-orange-600 border border-orange-500/20 font-semibold py-3 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-40 text-sm min-h-[48px]">
-         <Clock className="h-4 w-4" />
-         <span className="hidden sm:inline">Waiting for Parts</span>
-         <span className="sm:hidden">Parts</span>
-        </button>
-        <button type="button" onClick={() => handleSaveProgress('PendingQuote')} disabled={actionLoading || !notes} className="flex-1 bg-yellow-500/10 text-yellow-700 border border-yellow-500/20 font-semibold py-3 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-40 text-sm min-h-[48px]">
-         <AlertCircle className="h-4 w-4" />
-         <span className="hidden sm:inline">Pending Quote</span>
-         <span className="sm:hidden">Quote</span>
-        </button>
-       </div>
+      {/* Row 1: Waiting for Parts + Pending Quote */}
+      <div className="flex gap-2">
+       <button type="button" onClick={() => handleSaveProgress('WaitingForParts')} disabled={actionLoading || !notes} className="flex-1 bg-orange-500/10 text-orange-600 border border-orange-500/20 font-semibold py-3 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-40 text-sm min-h-[48px]">
+        <Clock className="h-4 w-4" />
+        <span className="hidden sm:inline">Waiting for Parts</span>
+        <span className="sm:hidden">Parts</span>
+       </button>
+       <button type="button" onClick={() => handleSaveProgress('PendingQuote')} disabled={actionLoading || !notes} className="flex-1 bg-yellow-500/10 text-yellow-700 border border-yellow-500/20 font-semibold py-3 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-40 text-sm min-h-[48px]">
+        <AlertCircle className="h-4 w-4" />
+        <span className="hidden sm:inline">Pending Quote</span>
+        <span className="sm:hidden">Quote</span>
+       </button>
       </div>
 
-      {/* Close Job button */}
+      {/* Row 2b: Not Done — end-of-day pushback */}
+      <div className="flex gap-2">
+       <button
+        type="button"
+        onClick={() => confirmAction('Not Done', 'Return this job to the priority queue? It will be rescheduled and show as Priority.', 'warning', async () => { await workOrderService.markNotDone(job.id, notes || 'Not completed today'); })}
+        disabled={actionLoading}
+        className="flex-1 bg-yellow-500/10 text-yellow-700 border border-yellow-500/20 font-semibold py-3 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-40 text-sm min-h-[48px]"
+       >
+        <RotateCcw className="h-4 w-4" />
+        Not Done — Return to Queue
+       </button>
+      </div>
+
+            {/* Row 2: No Show + Additional Work Required */}
+      <div className="flex gap-2">
+       <button
+        type="button"
+        onClick={() => confirmAction('No Show', 'Mark this job as No Show? The job will stay on the scheduled date in case the customer calls back.', 'warning', async () => { await handleSaveProgress('NoShow'); })}
+        disabled={actionLoading || !notes}
+        className="flex-1 bg-red-500/10 text-red-600 border border-red-500/20 font-semibold py-3 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-40 text-sm min-h-[48px]"
+       >
+        <X className="h-4 w-4" />
+        <span className="hidden sm:inline">No Show</span>
+        <span className="sm:hidden">No Show</span>
+       </button>
+       <button
+        type="button"
+        onClick={() => confirmAction('Additional Work Required', 'Mark as completed but additional work is required? A follow-up work order will be queued for the office.', 'info', async () => { await handleSaveProgress('CompletedAdditionalWork'); })}
+        disabled={actionLoading || !notes}
+        className="flex-1 bg-cyan-500/10 text-cyan-700 border border-cyan-500/20 font-semibold py-3 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-40 text-sm min-h-[48px]"
+       >
+        <ClipboardCheck className="h-4 w-4" />
+        <span className="hidden sm:inline">Additional Work</span>
+        <span className="sm:hidden">Add. Work</span>
+       </button>
+      </div>
+
+      {/* Close Job (Completed) */}
       <button type="submit" disabled={actionLoading || !notes} className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-40 text-base shadow-lg shadow-primary/20 min-h-[56px]">
        {actionLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
-       Close Job
+       Close Job (Completed)
       </button>
 
-      {/* Generate Invoice (if completed) */}
-      {job.status === 'Completed' && (
+      {/* Generate Invoice — visible for Completed and No Show (billable) */}
+      {(job.status === 'Completed' || job.status === 'Approved' || job.status === 'NoShow' || job.status === 'CompletedAdditionalWork' || job.status === 'NotDone') && (
        <button type="button" onClick={handleGenerateInvoice} disabled={actionLoading} className="w-full bg-green-500/10 text-green-600 border border-green-500/30 font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-40 min-h-[48px]">
         {actionLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Receipt className="h-5 w-5" />}
         Generate Invoice & Collect Payment

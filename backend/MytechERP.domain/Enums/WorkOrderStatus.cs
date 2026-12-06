@@ -19,6 +19,14 @@ namespace MytechERP.domain.Enums
         Cancelled = 8,
         WaitingForParts = 9,
         Unscheduled = 10,
-        PendingQuote = 11
+        PendingQuote = 11,
+        NoShow = 12,
+        CompletedAdditionalWork = 13,
+        /// <summary>
+        /// End-of-day pushback: job was not completed today.
+        /// System automatically sets IsPriority = true when this status is applied.
+        /// Job returns to the unassigned queue at the top.
+        /// </summary>
+        NotDone = 14
     }
 }

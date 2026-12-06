@@ -30,6 +30,8 @@ namespace MytechERP.Application.DTOs.CRM
         public DateTime? CheckInTime { get; set; }
         public DateTime? CheckOutTime { get; set; }
         public List<JobEvidenceDto> Evidences { get; set; } = new();
+        public bool IsPriority { get; set; }
+        public string? ServiceRequested { get; set; }
     }
     
     public class JobEvidenceDto

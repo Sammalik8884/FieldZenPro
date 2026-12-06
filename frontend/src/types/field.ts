@@ -60,6 +60,8 @@ export interface WorkOrderDto {
     checkOutTime?: string;
     evidences?: JobEvidenceDto[];
     customerId?: number;
+      isPriority?: boolean;
+      serviceRequested?: string;
 }
 
 export interface CreateWorkOrderDto {

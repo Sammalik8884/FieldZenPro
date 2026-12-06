@@ -14,6 +14,7 @@ namespace MytechERP.domain.Entities.CRM
     {
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public bool IsDeleted { get; set; } = false;
+        public bool IsActive { get; set; } = true;
         public string Name { get; set; }=string.Empty;
         public string Email { get; set; }=string.Empty ;
         public string Phone {  get; set; }=string.Empty ;

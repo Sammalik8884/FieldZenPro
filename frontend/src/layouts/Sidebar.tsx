@@ -1,8 +1,8 @@
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+﻿import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-    Home, Users, MapPin, Briefcase, LogOut, FileText, FolderTree, Package, Receipt,
-    ShieldAlert, X, Wrench, Camera,
-    Lock, 
+    Home, Users, Briefcase, LogOut, FileText, FolderTree, Package, Receipt,
+    ShieldAlert, X, Wrench, Camera, Upload,
+    Lock, Building2, AlertTriangle,
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { PlanFeature } from "../types/auth";
@@ -31,6 +31,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
 
     { label: "CRM", isHeader: true, allowedRoles: ["Admin", "Manager"] },
     { label: "Customers (CRM)", href: "/customers", icon: Users, paths: ["/customers", "/sites"], allowedRoles: ["Admin", "Manager"] },
+    { label: "Import / Export", href: "/import", icon: Upload, allowedRoles: ["Admin", "Manager"] },
 
     { label: "Catalog", isHeader: true, allowedRoles: ["Admin", "Manager", "Engineer"] },
     { label: "Catalog (Items)", href: "/products", icon: Package, paths: ["/products"], allowedRoles: ["Admin", "Manager", "Engineer"] },
@@ -45,6 +46,12 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
 
     { label: "Settings", isHeader: true, allowedRoles: ["Admin", "Manager"] },
     { label: "Categories", href: "/categories", icon: FolderTree, allowedRoles: ["Admin", "Manager"] },
+
+    { label: "Finance", isHeader: true, allowedRoles: ["Admin", "Manager"] },
+    { label: "Chase List (Unpaid)", href: "/chase-list", icon: AlertTriangle, allowedRoles: ["Admin", "Manager"] },
+
+    { label: "System", isHeader: true, allowedRoles: ["Admin"] },
+    { label: "Company Setup", href: "/company-setup", icon: Building2, allowedRoles: ["Admin"] },
 ];
 
 interface SidebarProps {
@@ -136,10 +143,7 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                                     <NavLink to="/customers" className={({ isActive }) => cn("text-xs py-2 px-2 rounded-lg transition-colors", isActive ? "text-primary font-medium bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-secondary/50")}>
                                         Client List
                                     </NavLink>
-                                    <NavLink to="/sites" className={({ isActive }) => cn("text-xs py-2 px-2 rounded-lg transition-colors flex items-center space-x-2", isActive ? "text-primary font-medium bg-primary/5" : "text-muted-foreground hover:text-foreground hover:bg-secondary/50")}>
-                                        <MapPin className="h-3 w-3" />
-                                        <span>Sites & Locations</span>
-                                    </NavLink>
+                                    {/* Sites & Locations hidden Ã¢â‚¬â€ route still exists */}
                                 </div>
                             )}
                         </div>

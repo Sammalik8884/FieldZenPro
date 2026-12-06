@@ -53,6 +53,11 @@ export const workOrderService = {
         return response.data;
     },
 
+    unassignTechnician: async (id: number): Promise<any> => {
+        const response = await apiClient.delete<any>(`/WorkOrders/${id}/unassign`);
+        return response.data;
+    },
+
     initialize: async (id: number): Promise<any> => {
         const response = await apiClient.post<any>(`/WorkOrders/${id}/initialize`);
         return response.data;
@@ -115,6 +120,12 @@ export const workOrderService = {
 
     deleteItem: async (id: number, itemId: number): Promise<void> => {
         await apiClient.delete(`/WorkOrders/${id}/items/${itemId}`);
-    }
+    },
+
+    // Round 1 — End-of-day pushback: return job to priority queue
+    markNotDone: async (id: number, notes: string): Promise<{ message: string }> => {
+        const response = await apiClient.post<{ message: string }>(`/WorkOrders/${id}/not-done`, { notes });
+        return response.data;
+    },
 };
 

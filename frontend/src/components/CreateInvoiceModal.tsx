@@ -1,14 +1,12 @@
-import { ModalPortal } from "./common/ModalPortal";
+﻿import { ModalPortal } from "./common/ModalPortal";
 import { useState, useEffect } from "react";
-import { X, Plus, Trash2, Loader2, CheckCircle2, Smartphone, Mail, Printer, Send, DollarSign } from "lucide-react";
+import { X, Plus, Trash2, Loader2, CheckCircle2, Smartphone, Mail, Printer, Send, DollarSign, Package, Search } from "lucide-react";
 import { CreateInvoiceDto, CreateInvoiceItemDto } from "../types/finance";
 import { invoiceService } from "../services/invoiceService";
 import { customerService } from "../services/customerService";
 import { productService } from "../services/productService";
-import { assetService } from "../services/assetService";
 import { CustomerDto } from "../types/customer";
 import { ProductDto } from "../types/product";
-import { AssetDto } from "../types/field";
 import { toast } from "react-hot-toast";
 
 import { WorkOrderItemDto } from "../services/workOrderService";
@@ -44,7 +42,6 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
     // Dropdown Data State
     const [customers, setCustomers] = useState<CustomerDto[]>([]);
     const [products, setProducts] = useState<ProductDto[]>([]);
-    const [assets, setAssets] = useState<AssetDto[]>([]);
 
     // Form State
     const [customerId, setCustomerId] = useState<number | "">(initialCustomerId || "");
@@ -69,9 +66,11 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
         if (initialLaborCost !== undefined && initialLaborCost > 0) {
             return [{ type: "custom", description: "Technician Labor (Time tracked)", quantity: 1, unitPrice: initialLaborCost, isTaxable: false }];
         }
-        return [{ type: "custom", description: "", quantity: 1, unitPrice: 0, isTaxable: false }];
+        return [];
     });
     const [taxRate, setTaxRate] = useState(5.5);
+    const [picker, setPicker] = useState<{ open: boolean; type: 'product' | 'custom'; index: number }>({ open: false, type: 'product', index: 0 });
+    const [pickerSearch, setPickerSearch] = useState('');
 
     // Derived values
     const subTotal = items.reduce((acc, item) => acc + (item.quantity * item.unitPrice), 0);
@@ -84,14 +83,12 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
             const loadData = async () => {
                 setDataLoading(true);
                 try {
-                    const [custs, prods, asts] = await Promise.all([
+                    const [custs, prods] = await Promise.all([
                         customerService.getAll(),
-                        productService.getAll(1, 200), // Get lots of products for the dropdown
-                        assetService.getAll()
+                        productService.getAll(1, 200)
                     ]);
                     setCustomers(custs);
                     setProducts(prods);
-                    setAssets(asts);
                     if (initialCustomerId) {
                         const matched = custs.find(c => c.id === initialCustomerId);
                         if (matched) {
@@ -114,7 +111,7 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
             if (initialLaborCost !== undefined && initialLaborCost > 0) {
                 setItems([{ type: "custom", description: "Technician Labor (Time tracked)", quantity: 1, unitPrice: initialLaborCost, isTaxable: false }]);
             } else {
-                setItems([{ type: "custom", description: "", quantity: 1, unitPrice: 0, isTaxable: false }]);
+                setItems([]);
             }
             setTaxRate(5.5);
         }
@@ -123,7 +120,11 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
     if (!isOpen) return null;
 
     const handleAddItem = (type: "product" | "asset" | "custom") => {
-        setItems([...items, { type, description: "", quantity: 1, unitPrice: 0 }]);
+        const newIndex = items.length;
+        setItems(prev => [...prev, { type, description: "", quantity: 1, unitPrice: 0, isTaxable: false }]);
+        const pickerType = type === "product" ? "product" : "custom";
+        setPicker({ open: true, type: pickerType, index: newIndex });
+        setPickerSearch("");
     };
 
     const handleRemoveItem = (index: number) => {
@@ -139,21 +140,6 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
         setItems(newItems);
     };
 
-    const handleSelectOption = (index: number, itemId: number, type: "product" | "asset") => {
-        const newItems = [...items];
-        if (type === "product") {
-            const product = products.find(p => p.id === itemId);
-            if (product) {
-                newItems[index] = { ...newItems[index], itemId, description: product.name, unitPrice: product.price || 0, isTaxable: product.isTaxable };
-            }
-        } else {
-            const asset = assets.find(a => a.id === itemId);
-            if (asset) {
-                newItems[index] = { ...newItems[index], itemId, description: asset.name, unitPrice: 0, isTaxable: false };
-            }
-        }
-        setItems(newItems);
-    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -441,31 +427,26 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
                             />
                         </div>
 
-                        {/* Line Items */}
+                        {/* Parts & Services Used */}
                         <div className="border border-border rounded-xl overflow-hidden mt-6 bg-card">
-                            <div className="bg-white/5 p-4 border-b border-border flex flex-col md:flex-row gap-4 justify-between items-center">
-                                <h3 className="font-medium text-foreground">Line Items</h3>
+                            <div className="p-4 border-b border-border flex flex-col md:flex-row gap-4 justify-between items-center">
+                                <div className="flex items-center gap-2">
+                                    <Package className="h-5 w-5 text-primary" />
+                                    <h3 className="font-semibold text-foreground">Parts &amp; Services Used</h3>
+                                </div>
                                 <div className="flex items-center space-x-2">
                                     <button
                                         type="button"
                                         onClick={() => handleAddItem("product")}
-                                        className="flex items-center space-x-1 text-xs px-3 py-1.5 rounded-lg bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 transition-colors font-medium border border-blue-500/20"
+                                        className="flex items-center space-x-1 text-xs px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 transition-colors font-medium border border-blue-500/20"
                                     >
                                         <Plus className="h-3 w-3" />
                                         <span>Add Product</span>
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => handleAddItem("asset")}
-                                        className="flex items-center space-x-1 text-xs px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition-colors font-medium border border-purple-500/20"
-                                    >
-                                        <Plus className="h-3 w-3" />
-                                        <span>Add Asset</span>
-                                    </button>
-                                    <button
-                                        type="button"
                                         onClick={() => handleAddItem("custom")}
-                                        className="flex items-center space-x-1 text-xs px-3 py-1.5 rounded-lg bg-white/10 text-muted-foreground hover:bg-white/20 transition-colors font-medium border border-border"
+                                        className="flex items-center space-x-1 text-xs px-3 py-1.5 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors font-medium border border-border"
                                     >
                                         <Plus className="h-3 w-3" />
                                         <span>Add Service</span>
@@ -474,123 +455,60 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
                             </div>
                             <div className="p-4 space-y-4">
                                 {items.map((item, index) => (
-                                    <div key={index} className="grid grid-cols-12 md:flex gap-4 md:items-end p-4 md:p-0 bg-muted/10 md:bg-transparent rounded-xl border border-border/50 md:border-none animate-in slide-in-from-left-4 duration-300">
-                                        <div className="col-span-12 md:flex-1 md:min-w-[200px]">
-                                            <label className="block text-xs text-muted-foreground mb-1.5 md:mb-1">
-                                                {item.type === "product" ? "Product" : item.type === "asset" ? "Asset" : "Service Description"}
+                                    <div key={index} className="flex flex-wrap md:flex-nowrap gap-3 items-center p-4 bg-muted/20 border border-border rounded-xl">
+                                        {/* Description / picker button */}
+                                        <div className="flex-1 min-w-[160px]">
+                                            <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
+                                                {item.type === 'product' ? 'Description' : 'Description'}
                                             </label>
-                                            {item.type === "product" ? (
-                                                <>
-                                                    <input
-                                                        list={`product-options-${index}`}
-                                                        required
-                                                        value={item.description}
-                                                        onChange={(e) => {
-                                                            const val = e.target.value;
-                                                            const matched = products.find(p => p.name === val);
-                                                            const newItems = [...items];
-                                                            if (matched) {
-                                                                newItems[index] = { ...newItems[index], itemId: matched.id, description: matched.name, unitPrice: matched.price || 0, isTaxable: matched.isTaxable };
-                                                            } else {
-                                                                newItems[index] = { ...newItems[index], itemId: undefined, description: val };
-                                                            }
-                                                            setItems(newItems);
-                                                        }}
-                                                        placeholder="Type or select a product..."
-                                                        className="w-full bg-background md:bg-white/5 border border-border rounded-lg px-4 py-2.5 md:py-2 text-sm text-foreground focus:outline-none focus:border-primary/50"
-                                                    />
-                                                    <datalist id={`product-options-${index}`}>
-                                                        {products.map(p => <option key={p.id} value={p.name} />)}
-                                                    </datalist>
-                                                </>
-                                            ) : item.type === "asset" ? (
-                                                <select
-                                                    required
-                                                    value={item.itemId || ""}
-                                                    onChange={(e) => handleSelectOption(index, Number(e.target.value), "asset")}
-                                                    className="w-full bg-background md:bg-white/5 border border-border rounded-lg px-4 py-2.5 md:py-2 text-sm text-foreground focus:outline-none focus:border-primary/50"
-                                                >
-                                                    <option value="" className="bg-card text-foreground">Select Asset...</option>
-                                                    {assets.map(a => <option key={a.id} value={a.id} className="bg-card text-foreground">{a.name} ({a.serialNumber})</option>)}
-                                                </select>
-                                            ) : (
-                                                <input
-                                                    type="text"
-                                                    required
-                                                    value={item.description}
-                                                    onChange={(e) => handleItemChange(index, "description", e.target.value)}
-                                                    placeholder="Description..."
-                                                    className="w-full bg-background md:bg-white/5 border border-border rounded-lg px-4 py-2.5 md:py-2 text-sm text-foreground focus:outline-none focus:border-primary/50"
-                                                />
-                                            )}
-                                        </div>
-                                        <div className="col-span-5 md:w-24">
-                                            <label className="block text-xs text-muted-foreground mb-1.5 md:mb-1">Qty</label>
-                                            <input
-                                                type="number"
-                                                required
-                                                min="0.01" step="0.01"
-                                                value={item.quantity}
-                                                onChange={(e) => handleItemChange(index, "quantity", parseFloat(e.target.value))}
-                                                className="w-full bg-background md:bg-white/5 border border-border rounded-lg px-4 py-2.5 md:py-2 text-sm text-foreground focus:outline-none focus:border-primary/50"
-                                                disabled={item.type === "asset"}
-                                            />
-                                        </div>
-                                        <div className="col-span-7 md:w-32">
-                                            <label className="block text-xs text-muted-foreground mb-1.5 md:mb-1">Unit Price ($)</label>
-                                            <input
-                                                type="number"
-                                                required
-                                                min="0" step="0.01"
-                                                value={item.unitPrice}
-                                                onChange={(e) => handleItemChange(index, "unitPrice", parseFloat(e.target.value))}
-                                                className="w-full bg-background md:bg-white/5 border border-border rounded-lg px-4 py-2.5 md:py-2 text-sm text-foreground focus:outline-none focus:border-primary/50"
-                                            />
-                                        </div>
-                                        <div className="col-span-12 flex items-center justify-between pt-3 border-t border-border/50 md:pt-0 md:justify-start md:w-16 md:border-none md:flex-col md:items-center mt-1 md:mt-0">
-                                            <div className="flex items-center gap-3 md:flex-col md:gap-1.5">
-                                                <label className="block text-sm md:text-xs font-medium md:font-normal text-muted-foreground md:mb-1">Tax</label>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleItemChange(index, "isTaxable", !item.isTaxable)}
-                                                    className={`w-11 h-6 md:w-10 md:h-6 rounded-full transition-colors relative flex-shrink-0 border-2 ${item.isTaxable ? 'bg-primary border-primary' : 'bg-muted border-border'}`}
-                                                >
-                                                    <span className={`absolute left-0 top-[1px] md:top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${item.isTaxable ? 'translate-x-[22px] md:translate-x-4' : 'translate-x-0.5'}`} />
-                                                </button>
-                                            </div>
-                                            {/* Mobile Total & Trash */}
-                                            <div className="flex md:hidden items-center gap-4">
-                                                <div className="text-base font-bold text-foreground">
-                                                    ${(item.quantity * item.unitPrice).toFixed(2)}
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleRemoveItem(index)}
-                                                    disabled={items.length === 1}
-                                                    className="text-muted-foreground hover:text-destructive disabled:opacity-30 transition-colors p-2 bg-background border border-border rounded-lg"
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </button>
-                                            </div>
-                                        </div>
-                                        
-                                        {/* Desktop Only Total & Trash */}
-                                        <div className="hidden md:block w-32">
-                                            <label className="block text-xs text-muted-foreground mb-1">Total</label>
-                                            <div className="w-full bg-white/5 border border-transparent rounded-lg px-4 py-2 text-sm text-muted-foreground">
-                                                ${(item.quantity * item.unitPrice).toFixed(2)}
-                                            </div>
-                                        </div>
-                                        <div className="hidden md:flex w-10 justify-center pb-2">
                                             <button
                                                 type="button"
-                                                onClick={() => handleRemoveItem(index)}
-                                                disabled={items.length === 1}
-                                                className="text-gray-500 hover:text-red-500 disabled:opacity-30 transition-colors"
+                                                onClick={() => { setPicker({ open: true, type: item.type as 'product' | 'custom', index }); setPickerSearch(''); }}
+                                                className="w-full text-left bg-background border border-border rounded-xl px-4 py-2.5 text-sm text-foreground focus:outline-none hover:border-primary/50 transition-colors truncate"
                                             >
-                                                <Trash2 className="h-5 w-5" />
+                                                {item.description || <span className="text-muted-foreground">{item.type === 'product' ? 'Type or select a product...' : 'Type or select a service...'}</span>}
                                             </button>
                                         </div>
+                                        {/* Qty */}
+                                        <div className="w-20">
+                                            <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">QTY</label>
+                                            <input
+                                                type="number" min="0.01" step="0.01"
+                                                value={item.quantity}
+                                                onChange={(e) => handleItemChange(index, 'quantity', parseFloat(e.target.value))}
+                                                className="w-full bg-background border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-primary"
+                                            />
+                                        </div>
+                                        {/* Price */}
+                                        <div className="w-28">
+                                            <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">PRICE</label>
+                                            <input
+                                                type="number" min="0" step="0.01"
+                                                value={item.unitPrice}
+                                                onChange={(e) => handleItemChange(index, 'unitPrice', parseFloat(e.target.value))}
+                                                className="w-full bg-background border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-primary"
+                                            />
+                                        </div>
+                                        {/* Tax toggle */}
+                                        <div className="flex flex-col items-center gap-1">
+                                            <label className="text-xs font-semibold uppercase text-muted-foreground">TAX</label>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleItemChange(index, 'isTaxable', !item.isTaxable)}
+                                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${item.isTaxable ? 'bg-primary' : 'bg-muted'}`}
+                                            >
+                                                <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform ${item.isTaxable ? 'translate-x-6' : 'translate-x-1'}`} />
+                                            </button>
+                                        </div>
+                                        {/* Total */}
+                                        <div className="w-20 text-right">
+                                            <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">Total</label>
+                                            <span className="text-sm font-semibold text-foreground">${(item.quantity * item.unitPrice).toFixed(2)}</span>
+                                        </div>
+                                        {/* Delete */}
+                                        <button type="button" onClick={() => handleRemoveItem(index)} className="p-2 text-muted-foreground hover:text-destructive transition-colors mt-4 md:mt-0">
+                                            <Trash2 className="h-4 w-4" />
+                                        </button>
                                     </div>
                                 ))}
                             </div>
@@ -648,7 +566,69 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
                 )}
             </div>
         </div>
-        </ModalPortal>
+{/* Product / Service Picker Modal */}
+{picker.open && (
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 px-4">
+        <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[85vh]">
+            <div className="flex items-center justify-between p-4 border-b border-border">
+                <h3 className="font-bold text-foreground text-base">
+                    {picker.type === 'product' ? 'Select a Product' : 'Select a Service'}
+                </h3>
+                <button type="button" onClick={() => setPicker(p => ({ ...p, open: false }))} className="p-2 text-muted-foreground hover:text-foreground">
+                    <X className="h-5 w-5" />
+                </button>
+            </div>
+            <div className="p-3 border-b border-border">
+                <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <input
+                        autoFocus
+                        type="text"
+                        placeholder={picker.type === 'product' ? 'Search products...' : 'Search services...'}
+                        value={pickerSearch}
+                        onChange={e => setPickerSearch(e.target.value)}
+                        className="w-full bg-background border border-border rounded-xl pl-9 pr-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary"
+                    />
+                </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                {(() => {
+                    const filtered = products.filter(p => {
+                        const catType = ((p as any).category?.categoryType || (p as any).itemType || 'Material').toLowerCase();
+                        const isService = catType === 'service';
+                        const typeMatch = picker.type === 'custom' ? isService : !isService;
+                        const searchMatch = !pickerSearch || p.name.toLowerCase().includes(pickerSearch.toLowerCase());
+                        return typeMatch && searchMatch;
+                    });
+                    if (filtered.length === 0) return (
+                        <div className="text-center text-sm text-muted-foreground py-10">
+                            No {picker.type === 'product' ? 'products' : 'services'} found.{pickerSearch ? ' Try a different search.' : ''}
+                        </div>
+                    );
+                    return filtered.map(p => (
+                        <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                                setItems(prev => {
+                                    const newItems = [...prev];
+                                    newItems[picker.index] = { ...newItems[picker.index], description: p.name, unitPrice: p.price ?? 0, isTaxable: (p as any).isTaxable ?? false };
+                                    return newItems;
+                                });
+                                setPicker(prev => ({ ...prev, open: false }));
+                                setPickerSearch('');
+                            }}
+                            className="w-full text-left px-4 py-3 rounded-xl hover:bg-primary/10 border border-transparent hover:border-primary/20 transition-all"
+                        >
+                            <div className="font-semibold text-foreground text-sm">{p.name}</div>
+                            <div className="text-xs text-muted-foreground mt-0.5">{p.description || ''}{p.description ? ' — ' : ''}<span className="text-primary font-bold">${(p.price ?? 0).toFixed(2)}</span></div>
+                        </button>
+                    ));
+                })()}
+            </div>
+        </div>
+    </div>
+)}        </ModalPortal>
     );
 };
 
