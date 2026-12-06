@@ -3,7 +3,16 @@
   "trailingSlash": false,
   "headers": [
     {
-      "source": "/(app\\.html|login|signup|forgot-password|reset-password|app|dashboard|customers|sites|categories|products|quotations|contracts|users|payroll|checklists|audit-logs|sync-dashboard|subscription|support|assets|work-orders|inventory|procurement|invoices|weekly-report|my-jobs|photo-upload|job|portal|import|chase-list|company-setup)(.*)",
+      "source": "/(app\\.html|login|signup|forgot-password|reset-password|app|dashboard|customers|sites|categories|products|quotations|contracts|users|payroll|checklists|audit-logs|sync-dashboard|subscription|support|assets|work-orders|inventory|procurement|invoices|weekly-report|my-jobs|photo-upload|job|portal|import|chase-list|company-setup)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/(login|signup|forgot-password|reset-password|app|dashboard|customers|sites|categories|products|quotations|contracts|users|payroll|checklists|audit-logs|sync-dashboard|subscription|support|work-orders|inventory|procurement|invoices|weekly-report|my-jobs|photo-upload|job|portal|import|chase-list|company-setup)/:path*",
       "headers": [
         {
           "key": "X-Robots-Tag",

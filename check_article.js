@@ -148,6 +148,31 @@ for (const [src, dest] of redirectSources.entries()) {
   }
 }
 
+// Verify vercel.json X-Robots-Tag: noindex rules do not collide with SEO slugs and still cover SPA routes
+if (vercel) {
+  const noindexMatchers = [];
+  for (const rule of vercel.headers || []) {
+    const hasNoindex = (rule.headers || []).some(h => /^x-robots-tag$/i.test(h.key) && /noindex/i.test(h.value));
+    if (!hasNoindex || !rule.source) continue;
+    const rxStr = '^' + rule.source
+      .replace(/\/:[a-zA-Z0-9_]+\*/g, '(?:/.*)?')
+      .replace(/\/:[a-zA-Z0-9_]+\+/g, '/.+')
+      .replace(/\/:[a-zA-Z0-9_]+/g, '/[^/]+') + '$';
+    noindexMatchers.push(new RegExp(rxStr));
+  }
+  for (const f of seoFiles) {
+    const p = f === 'index.html' ? '/' : '/' + f.replace(/\.html$/, '');
+    if (noindexMatchers.some(rx => rx.test(p))) {
+      err(`vercel.json: X-Robots-Tag noindex rule accidentally matches SEO page ${p}`);
+    }
+  }
+  for (const probe of ['/app', '/app.html', '/login', '/signup', '/dashboard', '/job/123', '/customers/42', '/portal/invoices']) {
+    if (!noindexMatchers.some(rx => rx.test(probe))) {
+      err(`vercel.json: X-Robots-Tag noindex rule misses SPA route ${probe}`);
+    }
+  }
+}
+
 const seenTitles = new Map();
 const seenDescs = new Map();
 const inboundContextual = new Map();
