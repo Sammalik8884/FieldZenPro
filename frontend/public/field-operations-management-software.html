@@ -44,7 +44,7 @@ a{color:var(--primary);}
 .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;text-align:center}
 .stat-card .num{font-size:1.9rem;font-weight:800;color:var(--primary);display:block;line-height:1}
 .stat-card .label{font-size:0.8rem;color:var(--muted);margin-top:0.35rem;display:block;line-height:1.4}
-table{width:100%;border-collapse:collapse;font-size:0.93rem;margin:1.75rem 0;overflow-x:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:0.93rem;margin:1.75rem 0}
 th{background:var(--primary);color:#fff;padding:0.7rem 1rem;text-align:left;white-space:nowrap}
 td{padding:0.7rem 1rem;border-bottom:1px solid var(--border)}
 tr:nth-child(even) td{background:#f8f9fa}
@@ -69,7 +69,9 @@ tr:last-child td{border-bottom:none}
 .faq-item{border:1px solid var(--border);border-radius:10px;margin-bottom:0.75rem;overflow:hidden}
 details summary{padding:1rem 1.25rem;cursor:pointer;font-weight:600;font-size:0.97rem;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center;background:var(--surface)}
 details summary::-webkit-details-marker{display:none}
+details summary::after{content:'+';font-size:1.3rem;color:var(--primary);margin-left:1rem;flex-shrink:0}
 details[open] summary{border-bottom:1px solid var(--border)}
+details[open] summary::after{content:'\2212'}
 details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.95rem;line-height:1.7}
 .author-bio{display:flex;align-items:flex-start;gap:1rem;margin:3rem 0;padding:1.5rem;background:var(--surface);border:1px solid var(--border);border-radius:12px}
 .bio-avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;flex-shrink:0}
@@ -101,7 +103,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
     }
     
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
-@media (max-width: 768px) { nav { position: sticky !important; padding: 12px 1rem !important; flex-wrap: wrap; gap: 10px; } .nav-links { display: flex; gap: 0.65rem 1rem !important; flex-wrap: wrap; justify-content: flex-end; } .nav-links a { font-size: 0.85rem; } .container, main, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; } .container, article { margin-top: 28px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
+@media (max-width: 768px) { body > nav { position: sticky !important; padding: 10px 1rem !important; flex-wrap: nowrap !important; gap: 8px !important; } .header-logo { height: 32px !important; width: auto !important; } .nav-logo span { font-size: 1.15rem !important; line-height: 1.2 !important; } .nav-links { display: flex; gap: 0.75rem !important; flex-wrap: nowrap !important; justify-content: flex-end; } .nav-links a { font-size: 0.85rem; } .nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav):not([href="/blog"]) { display: none !important; } .nav-cta, .btn-nav { padding: 0.4rem 0.8rem !important; font-size: 0.82rem !important; white-space: nowrap !important; } .container, main, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; } .container, article { margin-top: 28px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
 
 .fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
 .fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
@@ -124,7 +126,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 <meta name="twitter:description" content="Coordinate multi-crew capacity, preventive vs emergency dispatch, truck stock control, safety compliance &amp; job margins from $49.99/mo. Start a 14-day trial." />
 <meta name="twitter:image" content="https://fieldzenpro.com/og-image.png" />
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Field Operations Management Software: The Complete Guide for Service Businesses in 2026","description":"Complete guide to field operations management software for 2026. Expert review of features, pricing & best platforms for service businesses. Find the right FSM solution for your team.","url":"https://fieldzenpro.com/field-operations-management-software","image":"https://fieldzenpro.com/og-image.png","author":{"@type":"Person","name":"Muhammad Usama","jobTitle":"Founder & Lead Architect","url":"https://fieldzenpro.com/about"},"publisher":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com","logo":{"@type":"ImageObject","url":"https://fieldzenpro.com/assets/images/fieldzenpro-logo.png"}},"datePublished":"2026-03-01","dateModified":"2026-12-06","mainEntityOfPage":{"@type":"WebPage","@id":"https://fieldzenpro.com/field-operations-management-software"}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"Field Service Software","item":"https://fieldzenpro.com/field-service-management-software"},{"@type":"ListItem","position":3,"name":"Field Operations Management Software: The Complete Guide for Service Businesses in 2026","item":"https://fieldzenpro.com/field-operations-management-software"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"Field Service Software","item":"https://fieldzenpro.com/field-service-management-software"},{"@type":"ListItem","position":3,"name":"Field Operations Management Software","item":"https://fieldzenpro.com/field-operations-management-software"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FieldZenPro","description":"Field operations management software coordinating multi-crew capacity, GPS dispatch, preventive vs. emergency scheduling, van inventory, safety compliance, and job margins in one offline-first PWA platform.","url":"https://fieldzenpro.com/field-operations-management-software","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","offers":{"@type":"Offer","price":"49.99","priceCurrency":"USD","description":"14-day free trial; Basic $49.99/mo (up to 5 users), Pro $149.99/mo (up to 25 users), Enterprise $249.99/mo (unlimited users)"},"featureList":"Scheduling, Dispatch, Work Orders, Invoicing, Inventory, CRM, Payroll, Offline-First Mobile PWA","publisher":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How does field operations management software differ from basic job scheduling?","acceptedAnswer":{"@type":"Answer","text":"Scheduling apps only assign time slots on a calendar. Field operations management software coordinates weekly workforce capacity, warehouse-to-van parts flow, regulatory safety compliance, technician utilization, and job-level gross margin from one system."}},{"@type":"Question","name":"How do operations managers balance recurring preventive maintenance with emergency jobs?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro lets ops leaders reserve 15–25% of daily regional technician capacity as emergency flex windows while auto-generating recurring contract visits into morning preventive blocks."}},{"@type":"Question","name":"Can field ops leaders audit compliance checklists and expired certifications automatically?","acceptedAnswer":{"@type":"Answer","text":"Yes. FieldZenPro tracks technician licenses, safety certificates, and mandatory jobsite inspection steps, blocking unqualified assignments and alerting managers 90, 60, and 30 days before credential expiration."}},{"@type":"Question","name":"How does FieldZenPro control drive time and non-billable windshield hours?","acceptedAnswer":{"@type":"Answer","text":"Geographic cluster routing groups nearby work orders sequentially, GPS geofencing records exact site arrival vs transit minutes, and van stock tracking eliminates mid-day parts house runs."}},{"@type":"Question","name":"What are FieldZenPro pricing tiers for growing field operations teams?","acceptedAnswer":{"@type":"Answer","text":"Basic costs $49.99/mo (up to 5 users), Pro costs $149.99/mo (up to 25 users), and Enterprise costs $249.99/mo for unlimited users—each backed by a 14-day free trial."}}]}</script>
 
@@ -134,7 +136,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 <body>
 <nav>
   <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
-  <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo">
+  <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="51" height="45">
   <span style="font-size: 24px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 0; background: none !important; -webkit-text-fill-color: initial !important;">
     <span style="color: #1e3a8a;">Field</span><span style="color: #f97316;">Zen</span><span style="color: #1e3a8a;">Pro</span>
   </span>
@@ -192,7 +194,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 
 
 <figure class="product-showcase">
-  <img src="/products/dashboard2.PNG" alt="FieldZenPro field operations analytics and multi-crew dispatch overview" width="1366" height="594" loading="lazy" decoding="async" />
+  <img src="/products/dashboard2.PNG" alt="FieldZenPro field operations analytics and multi-crew dispatch overview" width="1366" height="610" loading="lazy" decoding="async" />
   <figcaption>Operations control view: monitor multi-crew utilization, job completion velocity, and schedule status across active teams.</figcaption>
 </figure>
 <h2>Field Operations Compliance and Documentation Requirements</h2>
@@ -228,31 +230,31 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
     <h2>Frequently Asked Questions</h2>
     <div class="faq-item">
       <details>
-        <summary>How does field operations management software differ from basic job scheduling? <span style="color:var(--primary);font-size:1.3rem;flex-shrink:0;">+</span></summary>
+        <summary>How does field operations management software differ from basic job scheduling?</summary>
         <p>Scheduling apps only assign time slots on a calendar. Field operations management software coordinates weekly workforce capacity, warehouse-to-van parts flow, regulatory safety compliance, technician utilization, and job-level gross margin from one system.</p>
       </details>
     </div>
     <div class="faq-item">
       <details>
-        <summary>How do operations managers balance recurring preventive maintenance with emergency jobs? <span style="color:var(--primary);font-size:1.3rem;flex-shrink:0;">+</span></summary>
+        <summary>How do operations managers balance recurring preventive maintenance with emergency jobs?</summary>
         <p>FieldZenPro lets ops leaders reserve 15–25% of daily regional technician capacity as emergency flex windows while auto-generating recurring contract visits into morning preventive blocks.</p>
       </details>
     </div>
     <div class="faq-item">
       <details>
-        <summary>Can field ops leaders audit compliance checklists and expired certifications automatically? <span style="color:var(--primary);font-size:1.3rem;flex-shrink:0;">+</span></summary>
+        <summary>Can field ops leaders audit compliance checklists and expired certifications automatically?</summary>
         <p>Yes. FieldZenPro tracks technician licenses, safety certificates, and mandatory jobsite inspection steps, blocking unqualified assignments and alerting managers 90, 60, and 30 days before credential expiration.</p>
       </details>
     </div>
     <div class="faq-item">
       <details>
-        <summary>How does FieldZenPro control drive time and non-billable windshield hours? <span style="color:var(--primary);font-size:1.3rem;flex-shrink:0;">+</span></summary>
+        <summary>How does FieldZenPro control drive time and non-billable windshield hours?</summary>
         <p>Geographic cluster routing groups nearby work orders sequentially, GPS geofencing records exact site arrival vs transit minutes, and van stock tracking eliminates mid-day parts house runs.</p>
       </details>
     </div>
     <div class="faq-item">
       <details>
-        <summary>What are FieldZenPro pricing tiers for growing field operations teams? <span style="color:var(--primary);font-size:1.3rem;flex-shrink:0;">+</span></summary>
+        <summary>What are FieldZenPro pricing tiers for growing field operations teams?</summary>
         <p>Basic costs $49.99/mo (up to 5 users), Pro costs $149.99/mo (up to 25 users), and Enterprise costs $249.99/mo for unlimited users—each backed by a 14-day free trial.</p>
       </details>
     </div>
@@ -261,8 +263,8 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
   <div class="sources-box" style="margin:2.25rem 0;padding:1.25rem 1.5rem;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #1e3a8a;border-radius:0 10px 10px 0;">
     <h3 style="margin:0 0 0.6rem;font-size:0.95rem;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.4px;">Industry References &amp; Standards</h3>
     <ul style="margin:0;padding-left:1.25rem;font-size:0.9rem;">
-      <li style="margin-bottom:0.35rem;"><a href="https://www.sba.gov/counseling/manage-your-business/#manage-your-finances" target="_blank" rel="noopener noreferrer">U.S. Small Business Administration &mdash; Financial &amp; Operations Guide</a></li>
-      <li style="margin-bottom:0.35rem;"><a href="https://www.nist.gov/cyberframework" target="_blank" rel="noopener noreferrer">NIST Framework for Resilient Cloud Operations</a></li>
+      <li style="margin-bottom:0.35rem;"><a href="https://www.sba.gov/business-guide/manage-your-business/manage-your-finances" target="_blank" rel="noopener noreferrer">U.S. Small Business Administration &mdash; Financial &amp; Operations Guide</a></li>
+      <li style="margin-bottom:0.35rem;"><a href="https://www.nist.gov/cyberframework" target="_blank" rel="noopener noreferrer">NIST Cybersecurity Framework</a></li>
     </ul>
   </div>
 <div class="related">

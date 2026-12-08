@@ -21,6 +21,31 @@ const utilitySet = new Set([
   'roadmap.html'
 ]);
 
+const expectedProductDims = new Map([
+  ['assets.PNG', [1351, 635]],
+  ['audit and logs.PNG', [1361, 614]],
+  ['billing.PNG', [1357, 613]],
+  ['categories.PNG', [1364, 635]],
+  ['checklist template builder.PNG', [1351, 622]],
+  ['contracts and amcs.PNG', [1362, 623]],
+  ['customers.PNG', [1366, 627]],
+  ['dashboard.PNG', [1366, 594]],
+  ['dashboard1.PNG', [1364, 631]],
+  ['dashboard2.PNG', [1366, 610]],
+  ['guide.PNG', [1366, 621]],
+  ['inventory.PNG', [1355, 615]],
+  ['invoices and billing.PNG', [1366, 622]],
+  ['my job.PNG', [1362, 624]],
+  ['payroll and compensation.PNG', [1360, 623]],
+  ['procurements.PNG', [1366, 628]],
+  ['products and services.PNG', [1361, 636]],
+  ['sales and quotes.PNG', [1356, 627]],
+  ['sites and location.PNG', [1366, 608]],
+  ['sync dashboard.PNG', [1361, 620]],
+  ['user and roles.PNG', [1363, 625]],
+  ['workorders.PNG', [1364, 625]]
+]);
+
 const spaRoutes = new Set([
   '/app',
   '/login',
@@ -166,9 +191,9 @@ if (vercel) {
       err(`vercel.json: X-Robots-Tag noindex rule accidentally matches SEO page ${p}`);
     }
   }
-  for (const probe of ['/app', '/app.html', '/login', '/signup', '/dashboard', '/job/123', '/customers/42', '/portal/invoices']) {
+  for (const probe of ['/app', '/app.html', '/login', '/signup', '/dashboard', '/job/123', '/customers/42', '/portal/invoices', '/designs', '/designs/design-1', '/designs/design-10']) {
     if (!noindexMatchers.some(rx => rx.test(probe))) {
-      err(`vercel.json: X-Robots-Tag noindex rule misses SPA route ${probe}`);
+      err(`vercel.json: X-Robots-Tag noindex rule misses protected/preview route ${probe}`);
     }
   }
   for (const assetProbe of ['/products/dashboard.PNG', '/products/workorders.PNG', '/assets/images/fieldzenpro-logo.png']) {
@@ -284,6 +309,59 @@ for (const file of allHtmlFiles) {
     if (/<p[^>]*>\s*\.\s*<\/p>/i.test(html)) {
       err(`${file}: dangling '.</p>' orphan paragraph`);
     }
+    if (/NIST Framework for Resilient Cloud Operations/i.test(html)) {
+      err(`${file}: mislabeled NIST citation (use NIST Cybersecurity Framework)`);
+    }
+    if (/sba\.gov\/counseling\/manage-your-business/i.test(html)) {
+      err(`${file}: stale SBA URL path (use /business-guide/manage-your-business/manage-your-finances)`);
+    }
+    if (/&#9961;/.test(html)) {
+      err(`${file}: Shinto shrine emoji &#9961; detected`);
+    }
+    if (/<span class="icon">\s*⭐\s*<\/span>/i.test(html)) {
+      err(`${file}: raw literal star emoji inside .icon (use &#11088;)`);
+    }
+    if (/Month-to-month[\s\S]{0,120}#dc2626/i.test(html) || /#dc2626[^>]*>&#10007;<\/span>\s*Month-to-month/i.test(html)) {
+      err(`${file}: inverted red X styling on Month-to-month row`);
+    }
+    if (/"@type"\s*:\s*"Article"/i.test(html) && /<meta[^>]+property=["']og:type["'][^>]+content=["']website["']/i.test(html)) {
+      err(`${file}: og:type="website" conflicts with Article schema`);
+    }
+    if (file !== 'index.html') {
+      const noCommentsNoScript = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
+      const bodySection = (noCommentsNoScript.match(/<body[^>]*>([\s\S]*)<\/body>/i) || [])[1] || '';
+      if (/\s--\s/.test(bodySection)) {
+        err(`${file}: raw '--' double-hyphen in visible body copy`);
+      }
+      if (/content\s*:\s*["']->\s*["']/i.test(html)) {
+        err(`${file}: raw '->' in CSS pseudo-element content`);
+      }
+      const noMediaStyle = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/gi) || []).join('\n').replace(/@media[^{]*\{(?:[^{}]*|\{[^{}]*\})*\}/gi, '');
+      if (/^\s*table\s*\{[^}]*\bdisplay\s*:\s*block\b/im.test(noMediaStyle)) {
+        err(`${file}: unconditional display:block on desktop table outside @media`);
+      }
+    }
+    for (const imgTag of html.matchAll(/<img\b([^>]*)>/gi)) {
+      const attrs = imgTag[1];
+      const srcM = attrs.match(/src=["']\/products\/([^"']+)["']/i);
+      if (srcM) {
+        const fname = decodeURIComponent(srcM[1]);
+        const expDims = expectedProductDims.get(fname);
+        if (expDims) {
+          const wM = attrs.match(/\bwidth=["'](\d+)["']/i);
+          const hM = attrs.match(/\bheight=["'](\d+)["']/i);
+          if (!wM || !hM || +wM[1] !== expDims[0] || +hM[1] !== expDims[1]) {
+            err(`${file}: /products/${fname} missing or wrong width/height (got ${wM ? wM[1] : '?'}x${hM ? hM[1] : '?'}, expected ${expDims[0]}x${expDims[1]})`);
+          }
+        }
+        if (/style=["'][^"']*max-width\s*:\s*100%/i.test(attrs) && !/height\s*:\s*auto/i.test(attrs) && !/\.product-showcase\s+img\s*\{[^}]*height\s*:\s*auto/i.test(html)) {
+          err(`${file}: /products/${fname} has max-width:100% without height:auto`);
+        }
+      }
+    }
+  }
+  if (/"cssSelector"\s*:\s*\[[^\]]*"h2"[^\]]*\]/i.test(html) && !/<h2\b/i.test(noScriptCss)) {
+    err(`${file}: SpeakableSpecification targets "h2" but document has no <h2>`);
   }
   // Structural container nesting & no editorial H2s stranded outside container or after CTA/Author Bio
   if (!isUtil && file !== 'index.html' && file !== 'blog.html' && file !== 'about.html' && !file.includes('calculator') && file !== 'free-field-service-templates.html') {
@@ -629,6 +707,56 @@ try {
 
 console.log(`=== FieldZenPro Strict SEO QA Linter ===`);
 console.log(`Checked ${allHtmlFiles.length} HTML files (${seoFiles.length} SEO, ${utilitySet.size} noindex utilities).`);
+
+// 8. Validate /designs preview prototypes (11 noindex files)
+const designsDir = path.join(pubDir, 'designs');
+if (fs.existsSync(designsDir)) {
+  const designFiles = fs.readdirSync(designsDir).filter(f => f.endsWith('.html')).sort();
+  if (designFiles.length < 11) {
+    err(`designs/: expected 11 HTML files (index + design-1..10), found ${designFiles.length}`);
+  }
+  const designPaths = new Set(['/designs', ...designFiles.map(f => f === 'index.html' ? '/designs' : '/designs/' + f.replace(/\.html$/, ''))]);
+  for (const df of designFiles) {
+    const dHtml = fs.readFileSync(path.join(designsDir, df), 'utf8');
+    if (!/<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex[^"']*nofollow/i.test(dHtml)) {
+      err(`designs/${df}: missing robots="noindex, nofollow" meta tag`);
+    }
+    if (/background-clip\s*:\s*text/i.test(dHtml)) {
+      err(`designs/${df}: banned gradient background-clip:text CSS`);
+    }
+    if (/(?:TechServe|RapidFix|EliteOps|ProFacility|ServicePro\+|FieldForce)/i.test(dHtml)) {
+      err(`designs/${df}: banned placeholder company name detected`);
+    }
+    if (/(?:ðŸ|â€|âœ|âš|\uFFFD)/.test(dHtml)) {
+      err(`designs/${df}: mojibake / replacement char detected`);
+    }
+    if (/[\u{1F300}-\u{1FAFF}]/u.test(dHtml.replace(/<script[\s\S]*?<\/script>/gi, ''))) {
+      err(`designs/${df}: emoji character detected outside script (use inline SVG icons only)`);
+    }
+    for (const sm of dHtml.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/gi)) {
+      if (!sm[1].trim()) continue;
+      try {
+        new Function(sm[1]);
+      } catch (e) {
+        err(`designs/${df}: inline <script> syntax error: ${e.message}`);
+      }
+    }
+    for (const hm of dHtml.matchAll(/href=["']([^"']+)["']/gi)) {
+      const h = hm[1].trim();
+      if (!h || h.startsWith('#') || h.startsWith('mailto:') || h.startsWith('http://') || h.startsWith('https://')) continue;
+      if (/\.(png|jpg|jpeg|svg|css|js|ico)$/i.test(h)) {
+        const disk = path.join(pubDir, decodeURIComponent(h.replace(/^\//, '')));
+        if (!fs.existsSync(disk)) err(`designs/${df}: missing static asset ${h}`);
+        continue;
+      }
+      const clean = h.split('#')[0].split('?')[0];
+      if (!validPaths.has(clean) && !spaRoutes.has(clean) && !designPaths.has(clean)) {
+        err(`designs/${df}: broken internal link ${h}`);
+      }
+    }
+  }
+  console.log(`Checked ${designFiles.length} light-theme prototype files in frontend/public/designs/.`);
+}
 if (warnings.length) {
   console.log(`\nWarnings (${warnings.length}):`);
   warnings.forEach(w => console.log('  [WARN] ' + w));

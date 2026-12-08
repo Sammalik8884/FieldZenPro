@@ -7,10 +7,11 @@
 <meta name="description" content="FieldZenPro security practices. Multi-tenant isolation, TLS encryption, role-based access controls, audit logs, and Azure Key Vault protection.">
   <title>Security | FieldZenPro</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{ --bg:#F8F9FA; --surface:#FFFFFF; --border:#DADCE0; --primary:#4285F4; --text:#202124; --muted:#5F6368; --accent:#34A853; }
+:root{ --bg:#F8F9FA; --surface:#FFFFFF; --border:#DADCE0; --primary:#1e3a8a; --text:#202124; --muted:#5F6368; --accent:#34A853; }
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
 body > nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:16px 2rem;background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
 .nav-links{display:flex;gap:1.5rem;align-items:center;}
@@ -27,7 +28,7 @@ body > nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:16px 2rem;bac
 .fzp-footer .footer-links a{color:#cbd5e1 !important;text-decoration:none;font-weight:500;font-size:0.86rem;}
 .fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
 .fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
-@media(max-width:768px){body>nav{padding:12px 1rem !important;}.header-logo{height:34px;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not([href="/blog"]){display:none !important;}}
+/* mobile nav rules at bottom */
 .nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
 .container{max-width:800px;margin: 140px auto 100px;padding: 0 2rem;}
 h1{font-size:2.5rem;font-weight:800;margin-bottom:1rem;color:var(--text);}
@@ -37,6 +38,7 @@ p, li{color:var(--muted);margin-bottom:1rem;}
 ul{margin-left:1.5rem;margin-bottom:1.5rem;}
 a{color:var(--primary);text-decoration:none;}
 a:hover{text-decoration:underline;}
+.container a:not(.cta-btn){text-decoration:underline;}
 
     .header-logo {
       height: 45px;
@@ -49,6 +51,7 @@ a:hover{text-decoration:underline;}
       align-items: center;
       text-decoration: none;
     }
+    @media(max-width:768px){body>nav{padding:12px 1rem !important;}.header-logo{height:32px !important;width:auto !important;}.nav-logo span{font-size:1.15rem !important;line-height:1.2 !important;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not([href="/blog"]){display:none !important;}.nav-cta{padding:0.4rem 0.8rem !important;font-size:0.82rem !important;white-space:nowrap !important;}}
     </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-H54SMK14ZK"></script>
@@ -80,7 +83,7 @@ a:hover{text-decoration:underline;}
 <body>
 <nav>
   <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
-  <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo">
+  <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="51" height="45">
   <span style="font-size: 24px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 0; background: none !important; -webkit-text-fill-color: initial !important;">
     <span style="color: #1e3a8a;">Field</span><span style="color: #f97316;">Zen</span><span style="color: #1e3a8a;">Pro</span>
   </span>
@@ -99,8 +102,10 @@ a:hover{text-decoration:underline;}
 
   <p>Security is not an afterthought at FieldZenPro — it's built into every layer of our platform. Here's how we keep your business data safe.</p>
 
+  <h2>Platform Security Controls</h2>
+
   <div class="security-card">
-    <h3>&#128272; Authentication & Access Control</h3>
+    <h3>&#128272; Authentication &amp; Access Control</h3>
     <ul>
       <li>JWT-based stateless authentication with short-lived tokens</li>
       <li>Role-based access control (Admin, Manager, Engineer, Technician, Customer)</li>
@@ -110,7 +115,7 @@ a:hover{text-decoration:underline;}
   </div>
 
   <div class="security-card">
-    <h3>&#128273; Secrets & Key Management</h3>
+    <h3>&#128273; Secrets &amp; Key Management</h3>
     <ul>
       <li>All secrets managed via <strong>Azure Key Vault</strong> — never stored in code or config files</li>
       <li>Digital signature keys for quotations are rotated and stored securely</li>
@@ -128,7 +133,7 @@ a:hover{text-decoration:underline;}
   </div>
 
   <div class="security-card">
-    <h3>&#128203; Audit & Compliance</h3>
+    <h3>&#128203; Audit &amp; Compliance</h3>
     <ul>
       <li>Immutable audit logs on every data-changing action — who, what, and when</li>
       <li>Full traceability from quote creation to invoice payment</li>

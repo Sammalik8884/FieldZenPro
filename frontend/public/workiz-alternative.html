@@ -45,7 +45,7 @@ p{margin-bottom:1rem;color:var(--muted);}
 .cta-section h2{color:#fff;margin-bottom:1rem;}
 .cta-btn{display:inline-block;background:#f97316;color:#fff;padding:1rem 2.5rem;border-radius:8px;text-decoration:none;font-weight:700;}
 footer{background:#202124;color:#9aa0a6;padding:2rem;text-align:center;font-size:0.85rem;}
-footer a{color:#8ab4f8;text-decoration:none;margin:0 0.5rem;}
+footer a{color:#8ab4f8;text-decoration:none;}
 @media(max-width:768px){.hero h1{font-size:2rem;}}
 
 .reason-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem;margin-top:1.5rem;}
@@ -60,7 +60,7 @@ h3{font-size:1.12rem;font-weight:700;margin-bottom:0.5rem;color:var(--text);}
 .btn{display:inline-block;background:var(--primary,#1e3a8a);color:#fff !important;font-weight:700;padding:0.85rem 1.85rem;border-radius:8px;text-decoration:none;}
 .related,.related-links{margin:2.5rem 0;padding-top:1.75rem;border-top:1px solid #dadce0;} .related h3,.related-links h3{font-size:1.05rem;font-weight:700;margin-bottom:0.85rem;color:#202124;} .related ul,.related-links ul{list-style:none;margin:0;padding:0;} .related li,.related-links li{margin-bottom:0.5rem;} .related a,.related-links a{color:#1e3a8a;text-decoration:none;font-weight:500;} .related a:hover,.related-links a:hover{text-decoration:underline;}
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
-@media(max-width:768px){body > nav{padding:12px 1rem !important;}.nav-links{gap:0.65rem !important;}.nav-links a:not([href="/blog"]):not(.nav-cta):not(.cta-btn):not(.btn-nav){display:none !important;}.nav-cta{padding:0.42rem 0.85rem !important;font-size:0.84rem !important;white-space:nowrap;}table,.comparison-table,.ctbl,.comp-table{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}.author-bio{flex-direction:column;}}
+@media(max-width:768px){body > nav{padding:10px 0.85rem !important;height:auto !important;min-height:60px !important;}.header-logo{height:32px !important;width:auto !important;}.nav-logo > span{font-size:1.15rem !important;}.nav-links{gap:0.65rem !important;}.nav-links a:not([href="/blog"]):not(.nav-cta):not(.cta-btn):not(.btn-nav){display:none !important;}.nav-cta,.btn-nav{padding:0.4rem 0.78rem !important;font-size:0.82rem !important;white-space:nowrap !important;}table,.comparison-table,.ctbl,.comp-table{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}.author-bio{flex-direction:column;}}
 
 .fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
 .fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
@@ -87,7 +87,7 @@ h3{font-size:1.12rem;font-weight:700;margin-bottom:0.5rem;color:var(--text);}
 </head>
 <body>
 <nav style="position:fixed;top:0;left:0;right:0;z-index:100;padding:0 2rem;height:68px;background:rgba(255,255,255,0.97);backdrop-filter:blur(20px);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
-  <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" style="height:36px;width:auto;display:block;object-fit:contain;"><span style="font-size:1.25rem;font-weight:900;letter-spacing:-0.4px;background:none !important;-webkit-text-fill-color:initial !important;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a>
+  <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="41" height="36" style="height:36px;width:auto;display:block;object-fit:contain;"><span style="font-size:1.25rem;font-weight:900;letter-spacing:-0.4px;background:none !important;-webkit-text-fill-color:initial !important;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a>
   <div class="nav-links" style="display:flex;gap:1.35rem;align-items:center;"><a href="/field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">FSM Software</a><a href="/best-field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Best FSM 2026</a><a href="/field-service-roi-calculator" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">ROI Calculator</a><a href="/blog" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Blog</a><a href="/signup" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Start Free Trial</a></div>
 </nav>
 <div class="hero">
@@ -204,8 +204,8 @@ h3{font-size:1.12rem;font-weight:700;margin-bottom:0.5rem;color:var(--text);}
   <div class="sources-box" style="margin:2.25rem 0;padding:1.25rem 1.5rem;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #1e3a8a;border-radius:0 10px 10px 0;">
     <h3 style="margin:0 0 0.6rem;font-size:0.95rem;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.4px;">Industry References &amp; Standards</h3>
     <ul style="margin:0;padding-left:1.25rem;font-size:0.9rem;">
-      <li style="margin-bottom:0.35rem;"><a href="https://www.sba.gov/counseling/manage-your-business/#manage-your-finances" target="_blank" rel="noopener noreferrer">U.S. Small Business Administration — Financial &amp; Operations Guide</a></li>
-      <li style="margin-bottom:0.35rem;"><a href="https://www.nist.gov/cyberframework" target="_blank" rel="noopener noreferrer">NIST Framework for Resilient Cloud Operations</a></li>
+      <li style="margin-bottom:0.35rem;"><a href="https://www.sba.gov/business-guide/manage-your-business/manage-your-finances" target="_blank" rel="noopener noreferrer">U.S. Small Business Administration — Financial &amp; Operations Guide</a></li>
+      <li style="margin-bottom:0.35rem;"><a href="https://www.nist.gov/cyberframework" target="_blank" rel="noopener noreferrer">NIST Cybersecurity Framework</a></li>
     </ul>
   </div>
 <div class="related" style="padding:1.5rem;background:#fff;border:1px solid #DADCE0;border-radius:10px;">

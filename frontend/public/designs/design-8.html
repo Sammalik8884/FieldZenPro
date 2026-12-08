@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Design 08: The Straight-Talk Contractor Ledger | FieldZenPro</title>
+<meta name="description" content="No sales calls. No 12-month contracts. No per-technician seat taxes. Inspect FieldZenPro dispatch ledgers, offline field worksheets, and customer invoices built for trade owners." />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --fzp-bg: #FAF7F2;
+    --fzp-surface: #FFFFFF;
+    --fzp-surface-alt: #F3EFE6;
+    --fzp-border: #E5E0D8;
+    --fzp-border-strong: #C5BDB0;
+    --fzp-ink: #111827;
+    --fzp-ink-muted: #374151;
+    --fzp-primary: #1E3A8A;
+    --fzp-primary-hover: #172E6E;
+    --fzp-primary-soft: #EFF6FF;
+    --fzp-highlight: #FEF3C7;
+    --fzp-highlight-border: #F59E0B;
+    --fzp-highlight-ink: #78350F;
+    --fzp-success: #15803D;
+    --fzp-success-bg: #ECFDF5;
+    --fzp-font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+    --fzp-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --fzp-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --fzp-radius-sm: 6px;
+    --fzp-radius-md: 10px;
+    --fzp-radius-lg: 12px;
+    --fzp-shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.05);
+    --fzp-shadow-md: 0 10px 28px rgba(17, 24, 39, 0.06);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: var(--fzp-font-sans);
+    background-color: var(--fzp-bg);
+    color: var(--fzp-ink);
+    font-size: 17px;
+    line-height: 1.7;
+    max-width: 100%;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .num, .tabular {
+    font-family: var(--fzp-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-text {
+    font-variant-numeric: tabular-nums;
+  }
+
+  a:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 3px solid var(--fzp-primary);
+    outline-offset: 2px;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    background: var(--fzp-ink);
+    color: #FFFFFF;
+    padding: 10px 16px;
+    border-radius: var(--fzp-radius-sm);
+    font-weight: 600;
+    z-index: 200;
+  }
+  .skip-link:focus {
+    left: 16px;
+  }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  /* NAVIGATION */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(250, 247, 242, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .nav-bar {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 24px;
+    min-height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  .brand img {
+    height: 36px;
+    width: auto;
+    display: block;
+  }
+
+  .brand-word {
+    font-family: var(--fzp-font-sans);
+    font-weight: 700;
+    font-size: 1.2rem;
+    letter-spacing: -0.02em;
+    color: var(--fzp-ink);
+  }
+
+  .brand-word .zen {
+    color: #C2410C;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 11px;
+    border-radius: var(--fzp-radius-sm);
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--fzp-ink-muted);
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .nav-links a:hover {
+    background-color: var(--fzp-surface-alt);
+    color: var(--fzp-ink);
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: var(--fzp-radius-sm);
+    font-size: 0.95rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background-color: var(--fzp-primary);
+    color: #FFFFFF;
+  }
+  .btn-primary:hover {
+    background-color: var(--fzp-primary-hover);
+  }
+
+  .btn-outline {
+    background-color: var(--fzp-surface);
+    border-color: var(--fzp-border-strong);
+    color: var(--fzp-ink);
+  }
+  .btn-outline:hover {
+    border-color: var(--fzp-ink);
+    background-color: var(--fzp-surface-alt);
+  }
+
+  .btn-lg {
+    min-height: 50px;
+    padding: 12px 24px;
+    font-size: 1rem;
+  }
+
+  .hamburger {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--fzp-radius-sm);
+    border: 1px solid var(--fzp-border-strong);
+    background: var(--fzp-surface);
+    color: var(--fzp-ink);
+  }
+
+  .mobile-drawer {
+    display: none;
+    background: var(--fzp-surface);
+    border-bottom: 1px solid var(--fzp-border);
+    padding: 16px 20px 20px;
+  }
+  .mobile-drawer.is-open {
+    display: block;
+  }
+  .mobile-drawer-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .mobile-drawer-list a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 46px;
+    padding: 0 12px;
+    border-radius: var(--fzp-radius-sm);
+    font-weight: 600;
+    color: var(--fzp-ink);
+    background: var(--fzp-bg);
+    border: 1px solid var(--fzp-border);
+  }
+  .mobile-drawer-ctas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* HERO MASTHEAD */
+  .masthead {
+    padding: 56px 0 48px;
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .masthead-inner {
+    max-width: 860px;
+  }
+
+  .highlighter-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--fzp-highlight);
+    border: 1px solid #FDE68A;
+    color: var(--fzp-highlight-ink);
+    padding: 5px 12px;
+    border-radius: var(--fzp-radius-sm);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-family: var(--fzp-font-serif);
+    font-weight: 600;
+    font-size: clamp(2.25rem, 4.7vw, 3.6rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    color: var(--fzp-ink);
+    margin-bottom: 20px;
+  }
+
+  .hero-copy {
+    font-size: 1.14rem;
+    line-height: 1.7;
+    color: var(--fzp-ink-muted);
+    margin-bottom: 22px;
+    max-width: 740px;
+  }
+
+  .straight-pledge {
+    display: inline-block;
+    background: var(--fzp-highlight);
+    padding: 6px 12px;
+    border-left: 3px solid var(--fzp-ink);
+    font-weight: 700;
+    color: var(--fzp-ink);
+    font-size: 1rem;
+    margin-bottom: 26px;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 34px;
+  }
+
+  .link-underline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 6px;
+    font-weight: 600;
+    color: var(--fzp-primary);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .ledger-facts-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    box-shadow: var(--fzp-shadow-sm);
+    overflow: hidden;
+  }
+
+  .fact-cell {
+    padding: 16px 18px;
+    border-right: 1px solid var(--fzp-border);
+  }
+
+  .fact-cell:last-child {
+    border-right: none;
+  }
+
+  .fact-val {
+    font-family: var(--fzp-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--fzp-ink);
+    margin-bottom: 3px;
+  }
+
+  .fact-lbl {
+    font-size: 0.85rem;
+    color: var(--fzp-ink-muted);
+  }
+
+  /* SECTION SHELL */
+  .section-block {
+    padding: 64px 0;
+  }
+
+  .section-block.bg-white {
+    background: var(--fzp-surface);
+    border-top: 1px solid var(--fzp-border);
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .section-head {
+    max-width: 760px;
+    margin-bottom: 32px;
+  }
+
+  .section-num {
+    font-family: var(--fzp-font-mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--fzp-primary);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .section-title {
+    font-family: var(--fzp-font-serif);
+    font-weight: 600;
+    font-size: clamp(1.85rem, 3.3vw, 2.55rem);
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    color: var(--fzp-ink);
+    margin-bottom: 10px;
+  }
+
+  .section-sub {
+    font-size: 1.05rem;
+    color: var(--fzp-ink-muted);
+  }
+
+  /* 3-VIEW REAL DOCUMENT & SCREEN SWITCHER */
+  .inspector-shell {
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-lg);
+    box-shadow: var(--fzp-shadow-md);
+    overflow: hidden;
+  }
+
+  .inspector-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: var(--fzp-surface-alt);
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .doc-tab-btn {
+    min-height: 58px;
+    padding: 12px 18px;
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--fzp-border);
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--fzp-ink-muted);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .doc-tab-btn:last-child {
+    border-right: none;
+  }
+
+  .doc-tab-btn:hover {
+    background: rgba(255, 255, 255, 0.55);
+    color: var(--fzp-ink);
+  }
+
+  .doc-tab-btn.is-active {
+    background: var(--fzp-surface);
+    color: var(--fzp-primary);
+    box-shadow: inset 0 -3px 0 var(--fzp-primary);
+  }
+
+  .doc-view {
+    display: none;
+    padding: 24px;
+  }
+
+  .doc-view.is-active {
+    display: block;
+  }
+
+  .view-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .view-title {
+    font-family: var(--fzp-font-serif);
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--fzp-ink);
+  }
+
+  .view-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mini-pill {
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: var(--fzp-radius-sm);
+    border: 1px solid var(--fzp-border-strong);
+    background: var(--fzp-bg);
+    color: var(--fzp-ink);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .mini-pill.is-active {
+    background: var(--fzp-primary);
+    border-color: var(--fzp-primary);
+    color: #FFFFFF;
+  }
+
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ledger-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 700px;
+    text-align: left;
+    font-size: 0.93rem;
+  }
+
+  .ledger-table th {
+    padding: 12px 14px;
+    background: var(--fzp-surface-alt);
+    border-bottom: 2px solid var(--fzp-border-strong);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fzp-ink-muted);
+  }
+
+  .ledger-table td {
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--fzp-border);
+    vertical-align: top;
+  }
+
+  .ledger-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .badge-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: var(--fzp-radius-sm);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .badge-active {
+    background: var(--fzp-primary-soft);
+    color: var(--fzp-primary);
+    border: 1px solid #BFDBFE;
+  }
+
+  .badge-done {
+    background: var(--fzp-success-bg);
+    color: var(--fzp-success);
+    border: 1px solid #BBF7D0;
+  }
+
+  .badge-note {
+    background: var(--fzp-highlight);
+    color: var(--fzp-highlight-ink);
+    border: 1px solid #FCD34D;
+  }
+
+  /* VIEW 2: FIELD MOBILE WORKSHEET */
+  .mobile-sim-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .phone-sheet {
+    border: 2px solid var(--fzp-ink);
+    border-radius: 16px;
+    background: var(--fzp-surface);
+    overflow: hidden;
+    max-width: 460px;
+  }
+
+  .phone-top {
+    padding: 12px 16px;
+    background: var(--fzp-bg);
+    border-bottom: 1px solid var(--fzp-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  .phone-body {
+    padding: 16px;
+    display: grid;
+    gap: 14px;
+  }
+
+  .checklist-box {
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-sm);
+    overflow: hidden;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    min-height: 46px;
+    border-bottom: 1px solid var(--fzp-border);
+    font-size: 0.92rem;
+    background: var(--fzp-surface);
+    cursor: pointer;
+  }
+
+  .check-item:last-child {
+    border-bottom: none;
+  }
+
+  .check-item input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--fzp-primary);
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .offline-panel {
+    background: var(--fzp-bg);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    padding: 20px;
+    display: grid;
+    gap: 14px;
+  }
+
+  .offline-status-banner {
+    padding: 12px 14px;
+    border-radius: var(--fzp-radius-sm);
+    font-size: 0.9rem;
+    font-weight: 600;
+    border: 1px solid #BBF7D0;
+    background: var(--fzp-success-bg);
+    color: var(--fzp-success);
+  }
+
+  .offline-status-banner.is-offline {
+    border-color: #FCD34D;
+    background: var(--fzp-highlight);
+    color: var(--fzp-highlight-ink);
+  }
+
+  /* VIEW 3: PAPER QUOTE / INVOICE PDF */
+  .paper-doc {
+    max-width: 780px;
+    margin: 0 auto;
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-sm);
+    background: #FFFFFF;
+    padding: 28px;
+    box-shadow: 0 4px 16px rgba(17, 24, 39, 0.05);
+  }
+
+  .paper-doc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--fzp-ink);
+    margin-bottom: 18px;
+  }
+
+  .paper-doc-head > div:last-child {
+    flex-shrink: 0;
+    text-align: right;
+  }
+
+  .paper-meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+    font-size: 0.92rem;
+  }
+
+  .paper-totals {
+    margin-top: 16px;
+    margin-left: auto;
+    max-width: 280px;
+    display: grid;
+    gap: 6px;
+    font-size: 0.94rem;
+  }
+
+  .paper-total-row {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .paper-total-grand {
+    border-top: 2px solid var(--fzp-ink);
+    padding-top: 8px;
+    margin-top: 4px;
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  /* COMPARISON LEDGER */
+  .comparison-card {
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-lg);
+    overflow: hidden;
+    box-shadow: var(--fzp-shadow-sm);
+  }
+
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 680px;
+    text-align: left;
+  }
+
+  .comparison-table th {
+    padding: 16px 18px;
+    background: var(--fzp-surface-alt);
+    border-bottom: 2px solid var(--fzp-border-strong);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .comparison-table td {
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--fzp-border);
+    vertical-align: top;
+    font-size: 0.95rem;
+  }
+
+  .comparison-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .col-fzp {
+    background: #F8FAFC;
+    font-weight: 600;
+    color: var(--fzp-ink);
+  }
+
+  .honest-callout {
+    margin-top: 22px;
+    background: var(--fzp-highlight);
+    border: 1px solid #FCD34D;
+    border-left: 4px solid var(--fzp-highlight-border);
+    border-radius: var(--fzp-radius-md);
+    padding: 18px 22px;
+    color: var(--fzp-ink);
+    font-size: 0.98rem;
+  }
+
+  /* 3-DAY ROLLOUT SCHEDULE */
+  .rollout-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .rollout-card {
+    background: var(--fzp-bg);
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-md);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .day-badge {
+    display: inline-block;
+    align-self: flex-start;
+    font-family: var(--fzp-font-mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: var(--fzp-radius-sm);
+    background: var(--fzp-ink);
+    color: #FFFFFF;
+  }
+
+  .rollout-card h3 {
+    font-family: var(--fzp-font-serif);
+    font-size: 1.38rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .rollout-steps {
+    list-style: none;
+    display: grid;
+    gap: 9px;
+    font-size: 0.94rem;
+    color: var(--fzp-ink-muted);
+  }
+
+  .rollout-steps li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .rollout-steps svg {
+    color: var(--fzp-primary);
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  /* FOUNDER ACCOUNTABILITY BOX */
+  .founder-box {
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border-strong);
+    border-left: 5px solid var(--fzp-primary);
+    border-radius: var(--fzp-radius-md);
+    padding: 32px;
+    box-shadow: var(--fzp-shadow-sm);
+  }
+
+  .founder-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .founder-name {
+    font-family: var(--fzp-font-serif);
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: var(--fzp-ink);
+  }
+
+  .founder-role {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--fzp-primary);
+  }
+
+  .founder-note {
+    font-size: 1.03rem;
+    color: var(--fzp-ink-muted);
+    margin-bottom: 16px;
+    max-width: 820px;
+  }
+
+  .founder-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .arch-tag {
+    font-family: var(--fzp-font-mono);
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: var(--fzp-radius-sm);
+    background: var(--fzp-bg);
+    border: 1px solid var(--fzp-border);
+    color: var(--fzp-ink);
+  }
+
+  /* 3-TIER PRICING */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .tier-card {
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-md);
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tier-card.is-popular {
+    border: 2px solid var(--fzp-primary);
+    box-shadow: var(--fzp-shadow-md);
+  }
+
+  .tier-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .tier-name {
+    font-family: var(--fzp-font-serif);
+    font-size: 1.4rem;
+    font-weight: 600;
+  }
+
+  .tier-pill {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: var(--fzp-radius-sm);
+    background: var(--fzp-primary-soft);
+    color: var(--fzp-primary);
+    border: 1px solid #BFDBFE;
+  }
+
+  .tier-price {
+    font-family: var(--fzp-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 2.3rem;
+    font-weight: 600;
+    line-height: 1.15;
+    margin-bottom: 4px;
+  }
+
+  .tier-bracket {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--fzp-primary);
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .tier-list {
+    list-style: none;
+    display: grid;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex: 1;
+    font-size: 0.93rem;
+    color: var(--fzp-ink-muted);
+  }
+
+  .tier-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .tier-list svg {
+    color: var(--fzp-primary);
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  /* FAQ ACCORDION */
+  .faq-list {
+    display: grid;
+    gap: 10px;
+    max-width: 840px;
+  }
+
+  .faq-item {
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-sm);
+  }
+
+  .faq-trigger {
+    width: 100%;
+    min-height: 56px;
+    padding: 16px 20px;
+    background: transparent;
+    border: none;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--fzp-ink);
+  }
+
+  .faq-trigger:hover {
+    background: var(--fzp-bg);
+  }
+
+  .faq-chevron {
+    flex-shrink: 0;
+    color: var(--fzp-primary);
+    transition: transform 0.2s ease;
+  }
+
+  .faq-trigger[aria-expanded="true"] .faq-chevron {
+    transform: rotate(180deg);
+  }
+
+  .faq-panel {
+    display: none;
+    padding: 14px 20px 18px;
+    border-top: 1px solid var(--fzp-border);
+    color: var(--fzp-ink-muted);
+    font-size: 0.97rem;
+  }
+
+  .faq-panel.is-open {
+    display: block;
+  }
+
+  /* FOOTER */
+  .site-footer {
+    background: var(--fzp-surface);
+    border-top: 1px solid var(--fzp-border);
+    padding: 44px 0 100px;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    margin-bottom: 28px;
+  }
+
+  .footer-col h3 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--fzp-ink);
+    margin-bottom: 10px;
+  }
+
+  .footer-col ul {
+    list-style: none;
+    display: grid;
+    gap: 7px;
+  }
+
+  .footer-col a {
+    font-size: 0.92rem;
+    color: var(--fzp-ink-muted);
+    display: inline-block;
+    padding: 4px 0;
+  }
+
+  .footer-col a:hover {
+    color: var(--fzp-primary);
+    text-decoration: underline;
+  }
+
+  .footer-bottom {
+    padding-top: 20px;
+    border-top: 1px solid var(--fzp-border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.88rem;
+    color: var(--fzp-ink-muted);
+  }
+
+  /* FLOATING CONCEPT SWITCHER */
+  .concept-switcher {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 95;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: 999px;
+    padding: 5px;
+    box-shadow: 0 8px 24px rgba(17, 24, 39, 0.12);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .switcher-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--fzp-ink);
+    white-space: nowrap;
+  }
+
+  .switcher-link:hover {
+    background: var(--fzp-surface-alt);
+  }
+
+  .switcher-current {
+    font-family: var(--fzp-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--fzp-primary);
+    background: var(--fzp-primary-soft);
+    padding: 6px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 960px) {
+    .ledger-facts-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fact-cell:nth-child(2) {
+      border-right: none;
+    }
+    .fact-cell:nth-child(1), .fact-cell:nth-child(2) {
+      border-bottom: 1px solid var(--fzp-border);
+    }
+    .inspector-tabs {
+      grid-template-columns: 1fr;
+    }
+    .doc-tab-btn {
+      border-right: none;
+      border-bottom: 1px solid var(--fzp-border);
+    }
+    .mobile-sim-grid, .rollout-grid, .pricing-grid {
+      grid-template-columns: 1fr;
+    }
+    .footer-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 840px) {
+    .nav-links, .nav-actions {
+      display: none;
+    }
+    .hamburger {
+      display: inline-flex;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .container {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    .nav-bar {
+      padding: 0 16px;
+    }
+    .masthead {
+      padding: 36px 0 38px;
+    }
+    .ledger-facts-strip {
+      grid-template-columns: 1fr;
+    }
+    .fact-cell {
+      border-right: none;
+      border-bottom: 1px solid var(--fzp-border);
+    }
+    .fact-cell:last-child {
+      border-bottom: none;
+    }
+    .doc-view {
+      padding: 16px;
+    }
+    .paper-doc {
+      padding: 18px;
+    }
+    .paper-doc-head {
+      flex-direction: column;
+    }
+    .paper-doc-head > div:last-child {
+      text-align: left !important;
+    }
+    .paper-meta-grid {
+      grid-template-columns: 1fr;
+    }
+    .founder-box {
+      padding: 20px;
+    }
+    .footer-grid {
+      grid-template-columns: 1fr;
+    }
+    .concept-switcher {
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      justify-content: space-between;
+      border-radius: var(--fzp-radius-md);
+    }
+    .switcher-link {
+      padding: 0 10px;
+      font-size: 0.8rem;
+    }
+  }
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<header class="site-header">
+  <nav class="nav-bar" aria-label="Primary Navigation">
+    <a href="/" class="brand">
+      <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" width="41" height="36" />
+      <span class="brand-word">Field<span class="zen">Zen</span>Pro</span>
+    </a>
+
+    <ul class="nav-links">
+      <li><a href="#inspector">Screen Inspector</a></li>
+      <li><a href="#ledger">Cost Ledger</a></li>
+      <li><a href="#rollout">3-Day Rollout</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">Straight Answers</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <a href="/login" class="btn btn-outline">Log in</a>
+      <a href="/signup" class="btn btn-primary">Start 14-Day Trial</a>
+    </div>
+
+    <button type="button" class="hamburger" id="menuToggle" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open navigation menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="4" y1="6" x2="20" y2="6"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="18" x2="20" y2="18"></line>
+      </svg>
+    </button>
+  </nav>
+
+  <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+    <ul class="mobile-drawer-list">
+      <li><a href="#inspector">3-View Screen Inspector</a></li>
+      <li><a href="#ledger">Unvarnished Cost Ledger</a></li>
+      <li><a href="#rollout">Day 1 / Day 2 / Day 3 Plan</a></li>
+      <li><a href="#founder">Founder Accountability</a></li>
+      <li><a href="#pricing">Flat Pricing ($49.99–$249.99)</a></li>
+      <li><a href="#faq">Straight-Answer FAQ</a></li>
+    </ul>
+    <div class="mobile-drawer-ctas">
+      <a href="/login" class="btn btn-outline">Log in</a>
+      <a href="/signup" class="btn btn-primary">Start Free Trial</a>
+    </div>
+  </div>
+</header>
+
+<main id="main-content">
+  <!-- HERO MASTHEAD -->
+  <section class="masthead">
+    <div class="container">
+      <div class="masthead-inner">
+        <div class="highlighter-tag">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          The Straight-Talk Contractor Ledger
+        </div>
+
+        <h1>Field service software without the 12-month lock-in, setup invoice, or per-tech tax.</h1>
+
+        <p class="hero-copy">
+          Most contractors don't want another "AI-powered growth platform" pitch. You want your dispatcher to know where every truck is during shift hours, your field crew to finish work orders offline in basements, and invoices to go out before dinner—without signing an $8,500 onboarding check.
+        </p>
+
+        <div class="straight-pledge">
+          No sales calls. No 12-month contracts. No per-technician seat taxes.
+        </div>
+
+        <div class="hero-actions">
+          <a href="/signup" class="btn btn-primary btn-lg">
+            Start 14-Day Free Trial (No Card)
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </a>
+          <a href="#inspector" class="link-underline">Inspect real screens &amp; PDFs below &darr;</a>
+        </div>
+      </div>
+
+      <div class="ledger-facts-strip">
+        <div class="fact-cell">
+          <div class="fact-val">$49.99–$249.99/mo</div>
+          <div class="fact-lbl">3 flat team brackets (5, 25, unlimited)</div>
+        </div>
+        <div class="fact-cell">
+          <div class="fact-val">$0.00 Setup</div>
+          <div class="fact-lbl">Guided CSV import included free</div>
+        </div>
+        <div class="fact-cell">
+          <div class="fact-val">IndexedDB PWA</div>
+          <div class="fact-lbl">Works offline in basements &amp; rural sites</div>
+        </div>
+        <div class="fact-cell">
+          <div class="fact-val">Weekly QB CSV</div>
+          <div class="fact-lbl">Clean QuickBooks-compatible exports</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE 3-VIEW DOCUMENT & SCREEN SWITCHER -->
+  <section class="section-block" id="inspector">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-num">Live Screen &amp; Document Inspector</span>
+        <h2 class="section-title">Inspect What Your Office, Field Crew, and Customers Actually Read</h2>
+        <p class="section-sub">Switch between the three core views below. Every number, checklist, and invoice layout mirrors real FieldZenPro records without cluttered dashboards.</p>
+      </div>
+
+      <div class="inspector-shell">
+        <div class="inspector-tabs" role="tablist" aria-label="FieldZenPro Screen Switcher">
+          <button type="button" class="doc-tab-btn is-active" role="tab" aria-selected="true" data-view="dispatch">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span>1. Office Dispatch Ledger</span>
+          </button>
+
+          <button type="button" class="doc-tab-btn" role="tab" aria-selected="false" data-view="worksheet">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+              <line x1="12" y1="18" x2="12.01" y2="18"></line>
+            </svg>
+            <span>2. Field Mobile Worksheet</span>
+          </button>
+
+          <button type="button" class="doc-tab-btn" role="tab" aria-selected="false" data-view="pdf">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="8" y1="13" x2="16" y2="13"></line>
+              <line x1="8" y1="17" x2="13" y2="17"></line>
+            </svg>
+            <span>3. Customer Branded Quote &amp; Invoice PDF</span>
+          </button>
+        </div>
+
+        <!-- VIEW 1: OFFICE DISPATCH LEDGER -->
+        <div class="doc-view is-active" id="view-dispatch" role="tabpanel">
+          <div class="view-toolbar">
+            <div>
+              <div class="view-title">Wednesday Active Dispatch Ledger</div>
+              <span style="font-size:0.88rem;color:var(--fzp-ink-muted);">Active-session GPS check-ins only (no off-clock surveillance)</span>
+            </div>
+            <div class="view-pills" role="group" aria-label="Filter dispatch rows">
+              <button type="button" class="mini-pill is-active" data-dispatch-filter="all">All Today (4)</button>
+              <button type="button" class="mini-pill" data-dispatch-filter="active">In Progress (2)</button>
+              <button type="button" class="mini-pill" data-dispatch-filter="done">Completed (2)</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Ticket &amp; Window</th>
+                  <th>Customer &amp; Site</th>
+                  <th>Assigned Crew</th>
+                  <th>Active-Session Check-In</th>
+                  <th>Parts &amp; Status</th>
+                </tr>
+              </thead>
+              <tbody id="dispatchBody">
+                <tr data-state="active">
+                  <td><strong class="num">#WO-4108</strong><br /><span class="num" style="font-size:0.82rem;color:var(--fzp-ink-muted);">08:00–10:00 AM</span></td>
+                  <td><strong>Oakridge Dental Clinic</strong><br /><span style="color:var(--fzp-ink-muted);font-size:0.86rem;">412 Maple Ave · RTU #2 No Cooling</span></td>
+                  <td>D. Kowalski<br /><span class="num" style="font-size:0.82rem;color:var(--fzp-ink-muted);">Van #02</span></td>
+                  <td class="num" style="font-size:0.85rem;">GPS Checked In · 08:14 AM</td>
+                  <td><span class="badge-status badge-active">In Progress</span><br /><span style="font-size:0.82rem;color:var(--fzp-ink-muted);">Van stock allocated</span></td>
+                </tr>
+                <tr data-state="active">
+                  <td><strong class="num">#WO-4109</strong><br /><span class="num" style="font-size:0.82rem;color:var(--fzp-ink-muted);">10:30–12:30 PM</span></td>
+                  <td><strong>H. Callahan Residence</strong><br /><span style="color:var(--fzp-ink-muted);font-size:0.86rem;">1904 Cedar Ln · Main PRV Replacement</span></td>
+                  <td>M. Alvarez<br /><span class="num" style="font-size:0.82rem;color:var(--fzp-ink-muted);">Van #07</span></td>
+                  <td class="num" style="font-size:0.85rem;">En Route · ETA 10:22 AM</td>
+                  <td><span class="badge-status badge-note">Basement Offline</span><br /><span style="font-size:0.82rem;color:var(--fzp-ink-muted);">Cached in IndexedDB</span></td>
+                </tr>
+                <tr data-state="done">
+                  <td><strong class="num">#WO-4106</strong><br /><span class="num" style="font-size:0.82rem;color:var(--fzp-ink-muted);">07:30–09:00 AM</span></td>
+                  <td><strong>Northside Bakery &amp; Deli</strong><br /><span style="color:var(--fzp-ink-muted);font-size:0.86rem;">88 Commerce St · Walk-In Evaporator</span></td>
+                  <td>R. Jenkins<br /><span class="num" style="font-size:0.82rem;color:var(--fzp-ink-muted);">Van #04</span></td>
+                  <td class="num" style="font-size:0.85rem;">Closed Out · 08:52 AM</td>
+                  <td><span class="badge-status badge-done">Invoiced · $486.00</span><br /><span style="font-size:0.82rem;color:var(--fzp-ink-muted);">Signed + 2 photos</span></td>
+                </tr>
+                <tr data-state="done">
+                  <td><strong class="num">#WO-4105</strong><br /><span class="num" style="font-size:0.82rem;color:var(--fzp-ink-muted);">07:00–08:30 AM</span></td>
+                  <td><strong>St. Mark Parish Hall</strong><br /><span style="color:var(--fzp-ink-muted);font-size:0.86rem;">210 Church Rd · Annual Boiler AMC</span></td>
+                  <td>T. Nguyen<br /><span class="num" style="font-size:0.82rem;color:var(--fzp-ink-muted);">Van #11</span></td>
+                  <td class="num" style="font-size:0.85rem;">Closed Out · 08:20 AM</td>
+                  <td><span class="badge-status badge-done">AMC Compliance Logged</span><br /><span style="font-size:0.82rem;color:var(--fzp-ink-muted);">Queued for Weekly CSV</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- VIEW 2: FIELD MOBILE WORKSHEET -->
+        <div class="doc-view" id="view-worksheet" role="tabpanel">
+          <div class="view-toolbar">
+            <div>
+              <div class="view-title">Technician Mobile PWA Worksheet (No App Store Required)</div>
+              <span style="font-size:0.88rem;color:var(--fzp-ink-muted);">Large readable tap targets built for gloved hands and bright daylight</span>
+            </div>
+            <button type="button" class="mini-pill" id="toggleOfflineBtn">Simulate Basement Offline Mode</button>
+          </div>
+
+          <div class="mobile-sim-grid">
+            <div class="phone-sheet">
+              <div class="phone-top">
+                <span class="num">WO #4108 · VAN #02</span>
+                <span id="pwaSyncChip" style="color:var(--fzp-success);">Online &middot; Synced</span>
+              </div>
+              <div class="phone-body">
+                <div>
+                  <strong style="font-size:1rem;display:block;">Oakridge Dental Clinic</strong>
+                  <span style="font-size:0.88rem;color:var(--fzp-ink-muted);">Equipment: Carrier 4-Ton Split Condenser (S/N 2821E44910)</span>
+                </div>
+
+                <div>
+                  <div style="font-size:0.82rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--fzp-ink-muted);margin-bottom:6px;">Inspection Checklist</div>
+                  <div class="checklist-box">
+                    <label class="check-item"><input type="checkbox" checked /> <span>Verify disconnect &amp; capacitor microfarads</span></label>
+                    <label class="check-item"><input type="checkbox" checked /> <span>Replace 45/5 &micro;F dual run capacitor (Van #02)</span></label>
+                    <label class="check-item"><input type="checkbox" id="interactiveCheckItem" /> <span>Confirm suction line temp &amp; delta-T (19&deg;F)</span></label>
+                  </div>
+                </div>
+
+                <div style="background:var(--fzp-bg);border:1px solid var(--fzp-border);border-radius:var(--fzp-radius-sm);padding:12px;font-size:0.88rem;">
+                  <div style="font-weight:700;margin-bottom:4px;">Parts Pulled from Van #02 Price Book</div>
+                  <div style="display:flex;justify-content:space-between;" class="num"><span>1x CAP-455-DUAL</span><span>$48.00</span></div>
+                  <div style="display:flex;justify-content:space-between;" class="num"><span>1x Diagnostic &amp; Labor</span><span>$165.00</span></div>
+                </div>
+
+                <div style="border-top:1px dashed var(--fzp-border-strong);padding-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:0.86rem;">
+                  <span>Customer E-Signature: <strong>Captured</strong></span>
+                  <span class="num" style="color:var(--fzp-ink-muted);">09:18 AM</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="offline-panel">
+              <h3 style="font-family:var(--fzp-font-serif);font-size:1.3rem;">How Offline-First IndexedDB Works</h3>
+              <div class="offline-status-banner" id="offlineStatusBanner">
+                Connection Live: All checklists, photos, and van parts synced to Azure backend.
+              </div>
+              <p style="font-size:0.95rem;color:var(--fzp-ink-muted);">
+                Click <strong>Simulate Basement Offline Mode</strong> above or toggle the third checklist box. In FieldZenPro's Progressive Web App, every checklist tick, equipment serial note, photo, and customer signature writes immediately to local browser IndexedDB—never hanging on a spinning loading wheel inside concrete boiler rooms.
+              </p>
+              <p style="font-size:0.95rem;color:var(--fzp-ink-muted);">
+                As soon as the technician walks back out to the driveway and picks up 1 bar of LTE, the background sync queue pushes all stored records cleanly and deducts van stock automatically.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: CUSTOMER BRANDED QUOTE & INVOICE PDF -->
+        <div class="doc-view" id="view-pdf" role="tabpanel">
+          <div class="view-toolbar">
+            <div>
+              <div class="view-title">Clean, Branded Customer Document Output</div>
+              <span style="font-size:0.88rem;color:var(--fzp-ink-muted);">Toggle between an itemized Quote and final Invoice ready for customer portal or Weekly QB CSV</span>
+            </div>
+            <div class="view-pills" role="group" aria-label="Switch PDF document mode">
+              <button type="button" class="mini-pill is-active" data-pdf-mode="invoice">Invoice #INV-2026-0892</button>
+              <button type="button" class="mini-pill" data-pdf-mode="quote">Quote #QT-2026-0314</button>
+            </div>
+          </div>
+
+          <div class="paper-doc">
+            <div class="paper-doc-head">
+              <div>
+                <div style="font-family:var(--fzp-font-serif);font-size:1.45rem;font-weight:600;color:var(--fzp-ink);">Your Company Name &amp; Logo</div>
+                <div style="font-size:0.86rem;color:var(--fzp-ink-muted);">Licensed Mechanical &amp; Trade Contractor · State Lic #MC-90412</div>
+              </div>
+              <div style="text-align:right;">
+                <div class="num" style="font-size:1.1rem;font-weight:600;color:var(--fzp-primary);" id="pdfDocNumber">INVOICE #INV-2026-0892</div>
+                <div class="num" style="font-size:0.84rem;color:var(--fzp-ink-muted);" id="pdfDocDate">Issued: Dec 08, 2026 · Net Due Upon Receipt</div>
+              </div>
+            </div>
+
+            <div class="paper-meta-grid">
+              <div>
+                <strong style="display:block;font-size:0.82rem;text-transform:uppercase;color:var(--fzp-ink-muted);">Bill To / Service Site</strong>
+                Oakridge Dental Clinic<br />
+                412 Maple Ave, Suite 100<br />
+                Work Order Ref: <span class="num">#WO-4108</span>
+              </div>
+              <div>
+                <strong style="display:block;font-size:0.82rem;text-transform:uppercase;color:var(--fzp-ink-muted);">Ledger &amp; Export Status</strong>
+                <span id="pdfLedgerLine">Portal Payment Link: Active (Stripe Ready)</span><br />
+                <span id="pdfCsvLine" class="num" style="font-size:0.85rem;">QB Export Batch: 2026-W49-QB.csv</span>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="ledger-table" style="min-width:520px;">
+                <thead>
+                  <tr>
+                    <th>Line Item / Price Book Code</th>
+                    <th>Qty</th>
+                    <th>Unit Price</th>
+                    <th style="text-align:right;">Line Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Diagnostic Service Call &amp; System Checkout</td>
+                    <td class="num">1</td>
+                    <td class="num">$95.00</td>
+                    <td class="num" style="text-align:right;">$95.00</td>
+                  </tr>
+                  <tr>
+                    <td>45/5 &micro;F Dual Run Capacitor (<span class="num">CAP-455-DUAL</span>)</td>
+                    <td class="num">1</td>
+                    <td class="num">$48.00</td>
+                    <td class="num" style="text-align:right;">$48.00</td>
+                  </tr>
+                  <tr>
+                    <td>2-Pole 40A Contactor &amp; Terminal Re-Termination</td>
+                    <td class="num">1</td>
+                    <td class="num">$145.00</td>
+                    <td class="num" style="text-align:right;">$145.00</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="paper-totals">
+              <div class="paper-total-row"><span>Subtotal</span><span class="num">$288.00</span></div>
+              <div class="paper-total-row"><span>Sales Tax (Parts 7.0%)</span><span class="num">$13.51</span></div>
+              <div class="paper-total-row paper-total-grand">
+                <span id="pdfGrandLabel">Total Due</span>
+                <span class="num">$301.51</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: THE UNVARNISHED COMPARISON LEDGER -->
+  <section class="section-block bg-white" id="ledger">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-num">Unvarnished Cost &amp; Contract Ledger</span>
+        <h2 class="section-title">Legacy Enterprise FSM vs. FieldZenPro Flat Brackets</h2>
+        <p class="section-sub">Compare real contract terms, setup timelines, and total 3-year software bills before booking anyone's sales demo.</p>
+      </div>
+
+      <div class="comparison-card">
+        <div class="table-scroll">
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th style="width:24%;">Contract / Operational Term</th>
+                <th style="width:38%;">Legacy Enterprise FSM (ServiceTitan / Legacy Suites)</th>
+                <th style="width:38%;background:#EFF6FF;color:#1E3A8A;">FieldZenPro (Straight-Talk Ledger)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Monthly Licensing</strong></td>
+                <td class="num">$250–$498+ per technician/mo<br /><span style="font-family:var(--fzp-font-sans);font-size:0.86rem;color:var(--fzp-ink-muted);">(10 techs = $2,500–$4,980+/mo)</span></td>
+                <td class="col-fzp num">$49.99 / $149.99 / $249.99 flat<br /><span style="font-family:var(--fzp-font-sans);font-size:0.86rem;color:var(--fzp-ink-muted);">(Up to 5, up to 25, or unlimited users)</span></td>
+              </tr>
+              <tr>
+                <td><strong>Setup &amp; Onboarding Fee</strong></td>
+                <td class="num">$2,000–$8,500+ upfront implementation invoice</td>
+                <td class="col-fzp num">$0.00 setup fee (free CSV migration guidance)</td>
+              </tr>
+              <tr>
+                <td><strong>Contract Lock-In</strong></td>
+                <td>12-to-36 month mandatory contracts with auto-renewal windows</td>
+                <td class="col-fzp">Month-to-month. Cancel anytime &amp; export all CSVs</td>
+              </tr>
+              <tr>
+                <td><strong>Go-Live Timeline</strong></td>
+                <td>12–16 weeks of consultants and workflow committees</td>
+                <td class="col-fzp">1–3 business days (same-day workspace creation)</td>
+              </tr>
+              <tr>
+                <td><strong>Offline Field Reliability</strong></td>
+                <td>Varies by module; heavy app overhead in dead zones</td>
+                <td class="col-fzp">Offline-first IndexedDB PWA on iOS, Android &amp; desktop</td>
+              </tr>
+              <tr>
+                <td><strong>Accounting Export</strong></td>
+                <td>Complex sync troubleshooting &amp; paid accounting tiers</td>
+                <td class="col-fzp">Clean weekly QuickBooks-compatible CSV exports built in</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="honest-callout">
+        <strong>Honest Fit Note — When FieldZenPro Is NOT For You:</strong> If you operate a 200-truck corporate franchise with a full-time in-house software administrator and need deep call-center marketing attribution trees, an enterprise suite may earn its overhead. If you run 2 to 60+ trucks and want dispatch, van stock, AMCs, payroll, and clean billing without an annual lock-in, FieldZenPro was engineered for your shop. <a href="/servicetitan-vs-fieldzenpro" style="color:var(--fzp-primary);font-weight:700;text-decoration:underline;">Read full ServiceTitan vs FieldZenPro breakdown &rarr;</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: CONCRETE DAY 1 / DAY 2 / DAY 3 ROLLOUT SCHEDULE -->
+  <section class="section-block" id="rollout">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-num">72-Hour Transition Schedule</span>
+        <h2 class="section-title">Concrete Day 1, Day 2, and Day 3 Rollout Plan</h2>
+        <p class="section-sub">No 16-week "discovery phase." Follow this realistic three-day schedule to move off spreadsheets or bloated legacy tools cleanly.</p>
+      </div>
+
+      <div class="rollout-grid">
+        <article class="rollout-card">
+          <span class="day-badge">DAY 01 · OFFICE &amp; DATA</span>
+          <h3>Import Customers, Sites &amp; User Roles</h3>
+          <ul class="rollout-steps">
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Create your 14-day free trial workspace in under 2 minutes with no credit card.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Upload your existing customer, site, and equipment spreadsheet via built-in CSV import.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Invite dispatchers and field crew under role-based permissions (Admin, Manager, Technician).</span>
+            </li>
+          </ul>
+        </article>
+
+        <article class="rollout-card">
+          <span class="day-badge">DAY 02 · TRUCKS &amp; PWA</span>
+          <h3>Load Price Book, Van Bins &amp; Crew Phones</h3>
+          <ul class="rollout-steps">
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Import flat-rate parts &amp; labor price book with wholesale cost and customer sell price.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Set central warehouse bins and per-truck minimum stock thresholds for core SKUs.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Pin FieldZenPro PWA onto crew iOS/Android home screens (15-minute run-through).</span>
+            </li>
+          </ul>
+        </article>
+
+        <article class="rollout-card">
+          <span class="day-badge">DAY 03 · LIVE BILLING</span>
+          <h3>Dispatch Jobs, Capture Signatures &amp; Export CSV</h3>
+          <ul class="rollout-steps">
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Run live work orders with active-session GPS check-ins, checklists, and e-signatures.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Issue customer invoices directly from closed work orders with Stripe portal payment links.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Verify your first weekly QuickBooks-compatible CSV export with your bookkeeper.</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: FOUNDER ACCOUNTABILITY BOX -->
+  <section class="section-block bg-white" id="founder">
+    <div class="container">
+      <div class="founder-box">
+        <div class="founder-header">
+          <div>
+            <div class="founder-name">Muhammad Usama</div>
+            <div class="founder-role">Founder &amp; Lead Architect, FieldZenPro</div>
+          </div>
+          <a href="/about" class="btn btn-outline">Read Full Story &amp; Architecture &rarr;</a>
+        </div>
+
+        <p class="founder-note">
+          "I built FieldZenPro after watching capable HVAC, plumbing, and electrical shops stuck between messy spreadsheets on one side and $3,500/month enterprise suites with 16-week onboarding contracts on the other. You shouldn't have to book a high-pressure sales call just to see a price or inspect a work order screen. We publish our exact pricing ($49.99, $149.99, $249.99/mo), build on clean multi-tenant .NET and Microsoft Azure isolation, and support owners directly by email at <a href="mailto:fieldzenpro@gmail.com" style="color:var(--fzp-primary);text-decoration:underline;font-weight:600;">fieldzenpro@gmail.com</a>."
+        </p>
+
+        <div class="founder-tags">
+          <span class="arch-tag">.NET &amp; Cloud ERP</span>
+          <span class="arch-tag">Microsoft Azure Multi-Tenant Isolation</span>
+          <span class="arch-tag">Offline-First IndexedDB PWA</span>
+          <span class="arch-tag">Immutable Audit Logs</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: 3-TIER PRICING -->
+  <section class="section-block" id="pricing">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-num">Published Flat Pricing</span>
+        <h2 class="section-title">Three Plain Brackets. Zero Per-Tech Surprises.</h2>
+        <p class="section-sub">Every tier starts with a 14-day free trial, requires zero credit card upfront, and bills month-to-month.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <article class="tier-card">
+          <div class="tier-head">
+            <h3 class="tier-name">Basic</h3>
+          </div>
+          <div class="tier-price">$49.99<span style="font-size:1rem;font-weight:500;color:var(--fzp-ink-muted);">/mo</span></div>
+          <div class="tier-bracket">Up to 5 active users</div>
+          <ul class="tier-list">
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>CRM, Sites &amp; Equipment History</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Work Orders, Quotes &amp; Invoicing</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Inventory, Van Stock &amp; Procurement</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Contracts &amp; AMCs + Customer Portal</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Weekly QuickBooks-Compatible CSV</span></li>
+          </ul>
+          <a href="/signup" class="btn btn-outline btn-lg">Start Basic Trial</a>
+        </article>
+
+        <article class="tier-card is-popular">
+          <div class="tier-head">
+            <h3 class="tier-name">Pro</h3>
+            <span class="tier-pill">Most Shops</span>
+          </div>
+          <div class="tier-price">$149.99<span style="font-size:1rem;font-weight:500;color:var(--fzp-ink-muted);">/mo</span></div>
+          <div class="tier-bracket">Up to 25 active users</div>
+          <ul class="tier-list">
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Everything in Basic for up to 25 seats</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Offline-First IndexedDB Mobile Sync</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>HR, Attendance &amp; Payroll Module</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Custom Checklist Form Builder</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Audit Logs &amp; Priority Onboarding</span></li>
+          </ul>
+          <a href="/signup" class="btn btn-primary btn-lg">Start Pro Trial</a>
+        </article>
+
+        <article class="tier-card">
+          <div class="tier-head">
+            <h3 class="tier-name">Enterprise</h3>
+          </div>
+          <div class="tier-price">$249.99<span style="font-size:1rem;font-weight:500;color:var(--fzp-ink-muted);">/mo</span></div>
+          <div class="tier-bracket">Unlimited active users (26+)</div>
+          <ul class="tier-list">
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Unlimited technicians, office &amp; managers</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Everything in Pro at one flat rate</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Multi-Zone Active-Session GPS Routing</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Guided CSV Migration &amp; Rollout Help</span></li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Role-Based Access &amp; Full Audit Trails</span></li>
+          </ul>
+          <a href="/signup" class="btn btn-outline btn-lg">Start Enterprise Trial</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: STRAIGHT-ANSWER FAQ ACCORDION -->
+  <section class="section-block bg-white" id="faq">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-num">Straight-Answer FAQ</span>
+        <h2 class="section-title">No Hedging. Clear Answers Before You Sign Up.</h2>
+      </div>
+
+      <div class="faq-list">
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="true" aria-controls="d8-faq-1" id="d8-btn-1">
+            <span>What happens to my customers and invoices if I cancel?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="faq-panel is-open" id="d8-faq-1" role="region" aria-labelledby="d8-btn-1">
+            It is your business data. You are month-to-month with zero cancellation penalties, and you can export your customer records, work history, and weekly QuickBooks-compatible CSV reports cleanly anytime before closing your workspace.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="d8-faq-2" id="d8-btn-2">
+            <span>How does QuickBooks integration actually work?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="faq-panel" id="d8-faq-2" role="region" aria-labelledby="d8-btn-2">
+            Instead of fragile two-way sync bridges that duplicate customers or scramble chart-of-accounts mappings, FieldZenPro generates structured weekly QuickBooks-compatible CSV exports covering completed invoices, tax lines, and job-level material COGS.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="d8-faq-3" id="d8-btn-3">
+            <span>Do my technicians have to buy specific tablets or install bloated native apps?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="faq-panel" id="d8-faq-3" role="region" aria-labelledby="d8-btn-3">
+            No. FieldZenPro runs as an installable Progressive Web App (PWA) on iOS Safari, Android Chrome, or desktop laptops. Technicians pin it straight to their phone home screen, and local IndexedDB keeps work orders usable offline in low-signal areas.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="d8-faq-4" id="d8-btn-4">
+            <span>Does GPS check-in track my technicians off the clock?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="faq-panel" id="d8-faq-4" role="region" aria-labelledby="d8-btn-4">
+            Never. FieldZenPro captures GPS check-ins only during active work sessions when a technician checks into or updates a job—respecting crew privacy outside working hours.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="d8-faq-5" id="d8-btn-5">
+            <span>What if we grow from 5 active users to 6 or 12?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="faq-panel" id="d8-faq-5" role="region" aria-labelledby="d8-btn-5">
+            You step cleanly from Basic ($49.99/mo for up to 5 users) to Pro ($149.99/mo for up to 25 users), or Enterprise ($249.99/mo for unlimited users 26+). No retroactive back-billing or contract renegotiations.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <a href="/" class="brand" style="margin-bottom:10px;">
+          <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" width="41" height="36" />
+          <span class="brand-word">Field<span class="zen">Zen</span>Pro</span>
+        </a>
+        <p style="font-size:0.92rem;color:var(--fzp-ink-muted);max-width:300px;margin-top:8px;">
+          Straight-talk field service management: dispatch, offline PWA work orders, truck stock, AMCs, and invoicing ($49.99–$249.99/mo).
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Compare Honest Costs</h3>
+        <ul>
+          <li><a href="/servicetitan-vs-fieldzenpro">ServiceTitan vs FieldZenPro</a></li>
+          <li><a href="/jobber-vs-fieldzenpro">Jobber vs FieldZenPro</a></li>
+          <li><a href="/housecall-pro-alternative">Housecall Pro Alternative</a></li>
+          <li><a href="/field-service-software-cost-calculator">Software Cost Calculator</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Platform Guides</h3>
+        <ul>
+          <li><a href="/field-service-management-software">Field Service Software</a></li>
+          <li><a href="/field-service-inventory-management">Van &amp; Warehouse Inventory</a></li>
+          <li><a href="/field-service-scheduling-software">Scheduling &amp; Dispatch</a></li>
+          <li><a href="/free-field-service-templates">Free Work Order Templates</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Company &amp; Policies</h3>
+        <ul>
+          <li><a href="/about">About &amp; Leadership</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/terms">Terms of Service</a></li>
+          <li><a href="/security">Security Architecture</a></li>
+          <li><a href="/gdpr">GDPR</a></li>
+          <li><a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; 2026 FieldZenPro. Built on .NET &amp; Microsoft Azure.</span>
+      <span>Design Concept 08 · Basecamp / Editorial Authority Light</span>
+    </div>
+  </div>
+</footer>
+
+<nav class="concept-switcher" aria-label="Design Concept Navigation">
+  <a href="/designs" class="switcher-link">All Designs</a>
+  <a href="/designs/design-7" class="switcher-link" aria-label="Previous concept: Design 07">&larr; Prev</a>
+  <span class="switcher-current">08 / 10</span>
+  <a href="/designs/design-9" class="switcher-link" aria-label="Next concept: Design 09">Next &rarr;</a>
+</nav>
+
+<script>
+(function () {
+  "use strict";
+
+  // 1. Mobile Navigation Drawer
+  var menuToggle = document.getElementById("menuToggle");
+  var mobileDrawer = document.getElementById("mobileDrawer");
+
+  function setDrawer(open) {
+    mobileDrawer.classList.toggle("is-open", open);
+    menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    mobileDrawer.setAttribute("aria-hidden", open ? "false" : "true");
+  }
+
+  menuToggle.addEventListener("click", function () {
+    setDrawer(!mobileDrawer.classList.contains("is-open"));
+  });
+
+  mobileDrawer.querySelectorAll("a").forEach(function (link) {
+    link.addEventListener("click", function () {
+      setDrawer(false);
+    });
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && mobileDrawer.classList.contains("is-open")) {
+      setDrawer(false);
+      menuToggle.focus();
+    }
+  });
+
+  // 2. 3-View Real Document & Screen Switcher
+  var tabButtons = document.querySelectorAll(".doc-tab-btn");
+  var docViews = document.querySelectorAll(".doc-view");
+
+  tabButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var target = btn.getAttribute("data-view");
+      tabButtons.forEach(function (b) {
+        b.classList.remove("is-active");
+        b.setAttribute("aria-selected", "false");
+      });
+      docViews.forEach(function (v) {
+        v.classList.remove("is-active");
+      });
+      btn.classList.add("is-active");
+      btn.setAttribute("aria-selected", "true");
+      var panel = document.getElementById("view-" + target);
+      if (panel) panel.classList.add("is-active");
+    });
+  });
+
+  // 2a. Dispatch Ledger Filter
+  var dispatchFilters = document.querySelectorAll("[data-dispatch-filter]");
+  var dispatchRows = document.querySelectorAll("#dispatchBody tr");
+
+  dispatchFilters.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      dispatchFilters.forEach(function (b) { b.classList.remove("is-active"); });
+      btn.classList.add("is-active");
+      var mode = btn.getAttribute("data-dispatch-filter");
+      dispatchRows.forEach(function (row) {
+        if (mode === "all" || row.getAttribute("data-state") === mode) {
+          row.style.display = "";
+        } else {
+          row.style.display = "none";
+        }
+      });
+    });
+  });
+
+  // 2b. Field Mobile Worksheet Offline IndexedDB Simulator
+  var toggleOfflineBtn = document.getElementById("toggleOfflineBtn");
+  var pwaSyncChip = document.getElementById("pwaSyncChip");
+  var offlineBanner = document.getElementById("offlineStatusBanner");
+  var isOffline = false;
+
+  toggleOfflineBtn.addEventListener("click", function () {
+    isOffline = !isOffline;
+    if (isOffline) {
+      toggleOfflineBtn.classList.add("is-active");
+      toggleOfflineBtn.textContent = "Reconnect & Sync Queue";
+      pwaSyncChip.textContent = "Offline \u00B7 IndexedDB Queue";
+      pwaSyncChip.style.color = "#B45309";
+      offlineBanner.classList.add("is-offline");
+      offlineBanner.textContent =
+        "Offline Mode Active: 1 Checklist + 1 Van Part Deduction + Customer Signature cached safely in IndexedDB.";
+    } else {
+      toggleOfflineBtn.classList.remove("is-active");
+      toggleOfflineBtn.textContent = "Simulate Basement Offline Mode";
+      pwaSyncChip.textContent = "Online \u00B7 Synced";
+      pwaSyncChip.style.color = "#15803D";
+      offlineBanner.classList.remove("is-offline");
+      offlineBanner.textContent =
+        "Connection Live: All checklists, photos, and van parts synced to Azure backend.";
+    }
+  });
+
+  // 2c. Customer PDF Mode Toggle (Invoice vs Quote)
+  var pdfButtons = document.querySelectorAll("[data-pdf-mode]");
+  var pdfDocNumber = document.getElementById("pdfDocNumber");
+  var pdfDocDate = document.getElementById("pdfDocDate");
+  var pdfLedgerLine = document.getElementById("pdfLedgerLine");
+  var pdfCsvLine = document.getElementById("pdfCsvLine");
+  var pdfGrandLabel = document.getElementById("pdfGrandLabel");
+
+  pdfButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      pdfButtons.forEach(function (b) { b.classList.remove("is-active"); });
+      btn.classList.add("is-active");
+      var mode = btn.getAttribute("data-pdf-mode");
+      if (mode === "quote") {
+        pdfDocNumber.textContent = "QUOTATION #QT-2026-0314";
+        pdfDocDate.textContent = "Prepared: Dec 08, 2026 \u00B7 Valid 14 Days";
+        pdfLedgerLine.textContent = "Customer Approval: Digital E-Signature Ready";
+        pdfCsvLine.textContent = "Converts 1-Click to Work Order #WO-4108";
+        pdfGrandLabel.textContent = "Quoted Estimate";
+      } else {
+        pdfDocNumber.textContent = "INVOICE #INV-2026-0892";
+        pdfDocDate.textContent = "Issued: Dec 08, 2026 \u00B7 Net Due Upon Receipt";
+        pdfLedgerLine.textContent = "Portal Payment Link: Active (Stripe Ready)";
+        pdfCsvLine.textContent = "QB Export Batch: 2026-W49-QB.csv";
+        pdfGrandLabel.textContent = "Total Due";
+      }
+    });
+  });
+
+  // 3. Accessible FAQ Accordion
+  var faqTriggers = document.querySelectorAll(".faq-trigger");
+  faqTriggers.forEach(function (trigger) {
+    trigger.addEventListener("click", function () {
+      var expanded = trigger.getAttribute("aria-expanded") === "true";
+      var panelId = trigger.getAttribute("aria-controls");
+      var panel = document.getElementById(panelId);
+
+      trigger.setAttribute("aria-expanded", expanded ? "false" : "true");
+      if (panel) {
+        panel.classList.toggle("is-open", !expanded);
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

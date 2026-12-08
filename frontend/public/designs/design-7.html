@@ -1,0 +1,2446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Design 07: Contractor Margin &amp; Recurring Revenue Engine | FieldZenPro</title>
+<meta name="description" content="Protect every dollar of van stock parts, recurring AMC revenue, and team margin with FieldZenPro — transparent $49.99–$249.99/mo brackets, offline PWA, and weekly QuickBooks CSV." />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --fzp-bg: #F6F8F6;
+    --fzp-surface: #FFFFFF;
+    --fzp-surface-alt: #EDF2EE;
+    --fzp-surface-mint: #EBF7EF;
+    --fzp-surface-amber: #FEF3C7;
+    --fzp-border: #D1DDD6;
+    --fzp-border-strong: #A6BDB0;
+    --fzp-ink: #0D2A1E;
+    --fzp-ink-muted: #284537;
+    --fzp-primary: #15803D;
+    --fzp-primary-hover: #126A32;
+    --fzp-primary-ink: #0F5C2B;
+    --fzp-accent: #B45309;
+    --fzp-accent-ink: #78350F;
+    --fzp-danger: #991B1B;
+    --fzp-danger-bg: #FEE2E2;
+    --fzp-font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+    --fzp-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --fzp-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --fzp-radius-sm: 6px;
+    --fzp-radius-md: 10px;
+    --fzp-radius-lg: 14px;
+    --fzp-shadow-sm: 0 2px 6px rgba(13, 42, 30, 0.04);
+    --fzp-shadow-md: 0 12px 32px rgba(13, 42, 30, 0.06);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: var(--fzp-font-sans);
+    background-color: var(--fzp-bg);
+    color: var(--fzp-ink);
+    font-size: 16.5px;
+    line-height: 1.65;
+    max-width: 100%;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .num, .tabular {
+    font-family: var(--fzp-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-text {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Focus accessibility */
+  a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--fzp-primary);
+    outline-offset: 2px;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    background: var(--fzp-ink);
+    color: #FFFFFF;
+    padding: 10px 16px;
+    border-radius: var(--fzp-radius-sm);
+    font-weight: 600;
+    z-index: 200;
+  }
+  .skip-link:focus {
+    left: 16px;
+  }
+
+  .container {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  /* NAVIGATION */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .nav-bar {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 24px;
+    min-height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  .brand img {
+    height: 36px;
+    width: auto;
+    display: block;
+  }
+
+  .brand-word {
+    font-family: var(--fzp-font-display);
+    font-weight: 800;
+    font-size: 1.28rem;
+    letter-spacing: -0.02em;
+    color: var(--fzp-ink);
+  }
+
+  .brand-word .zen {
+    color: var(--fzp-accent);
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--fzp-radius-sm);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--fzp-ink-muted);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .nav-links a:hover {
+    background-color: var(--fzp-surface-alt);
+    color: var(--fzp-ink);
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: var(--fzp-radius-sm);
+    font-size: 0.95rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background-color: var(--fzp-primary);
+    color: #FFFFFF;
+  }
+  .btn-primary:hover {
+    background-color: var(--fzp-primary-hover);
+  }
+
+  .btn-outline {
+    background-color: var(--fzp-surface);
+    border-color: var(--fzp-border-strong);
+    color: var(--fzp-ink);
+  }
+  .btn-outline:hover {
+    border-color: var(--fzp-ink);
+    background-color: var(--fzp-surface-alt);
+  }
+
+  .btn-lg {
+    min-height: 50px;
+    padding: 12px 22px;
+    font-size: 1rem;
+  }
+
+  .hamburger {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--fzp-radius-sm);
+    border: 1px solid var(--fzp-border-strong);
+    background: var(--fzp-surface);
+    color: var(--fzp-ink);
+  }
+
+  /* MOBILE DRAWER */
+  .mobile-drawer {
+    display: none;
+    background: var(--fzp-surface);
+    border-bottom: 1px solid var(--fzp-border);
+    padding: 16px 20px 20px;
+  }
+
+  .mobile-drawer.is-open {
+    display: block;
+  }
+
+  .mobile-drawer-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .mobile-drawer-list a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 46px;
+    padding: 0 12px;
+    border-radius: var(--fzp-radius-sm);
+    font-weight: 600;
+    color: var(--fzp-ink);
+    background: var(--fzp-bg);
+    border: 1px solid var(--fzp-border);
+  }
+
+  .mobile-drawer-ctas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* HERO + INTERACTIVE MARGIN WORKBENCH */
+  .hero-section {
+    padding: 36px 0 52px;
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+    gap: 36px;
+    align-items: start;
+  }
+
+  .eyebrow-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border);
+    color: var(--fzp-primary-ink);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin-bottom: 18px;
+  }
+
+  .eyebrow-pill svg {
+    color: var(--fzp-primary);
+    flex-shrink: 0;
+  }
+
+  h1 {
+    font-family: var(--fzp-font-display);
+    font-size: clamp(2.15rem, 3.8vw, 3.3rem);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: var(--fzp-ink);
+    margin-bottom: 18px;
+  }
+
+  .hero-lead {
+    font-size: 1.08rem;
+    line-height: 1.65;
+    color: var(--fzp-ink-muted);
+    margin-bottom: 24px;
+    max-width: 540px;
+  }
+
+  .hero-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .hero-proof-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 1px solid var(--fzp-border);
+  }
+
+  .proof-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--fzp-ink);
+  }
+
+  .proof-item svg {
+    color: var(--fzp-primary);
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  /* AMC & PARTS RECOVERY MODELER CARD */
+  .workbench-card {
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-lg);
+    box-shadow: var(--fzp-shadow-md);
+    overflow: hidden;
+  }
+
+  .workbench-head {
+    padding: 16px 22px;
+    background: var(--fzp-surface-alt);
+    border-bottom: 1px solid var(--fzp-border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .workbench-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .workbench-title {
+    font-family: var(--fzp-font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--fzp-ink);
+  }
+
+  .preset-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .preset-btn {
+    min-height: 36px;
+    padding: 6px 11px;
+    border-radius: var(--fzp-radius-sm);
+    border: 1px solid var(--fzp-border-strong);
+    background: var(--fzp-surface);
+    color: var(--fzp-ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: all 0.15s ease;
+  }
+
+  .preset-btn:hover {
+    border-color: var(--fzp-primary);
+  }
+
+  .preset-btn.is-active {
+    background: var(--fzp-ink);
+    color: #FFFFFF;
+    border-color: var(--fzp-ink);
+  }
+
+  .workbench-body {
+    padding: 18px 22px;
+    display: grid;
+    gap: 16px;
+  }
+
+  .slider-group {
+    display: grid;
+    gap: 12px;
+  }
+
+  .slider-row {
+    display: grid;
+    gap: 6px;
+  }
+
+  .slider-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .slider-label {
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--fzp-ink);
+  }
+
+  .slider-val {
+    font-family: var(--fzp-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.94rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: var(--fzp-radius-sm);
+    background: var(--fzp-surface-mint);
+    border: 1px solid var(--fzp-border);
+    color: var(--fzp-primary-ink);
+  }
+
+  .range-wrap {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--fzp-surface-alt);
+    border: 1px solid var(--fzp-border);
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--fzp-primary);
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 1px 4px rgba(13, 42, 30, 0.35);
+    cursor: pointer;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--fzp-primary);
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 1px 4px rgba(13, 42, 30, 0.35);
+    cursor: pointer;
+  }
+
+  .slider-bounds {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--fzp-ink-muted);
+    font-family: var(--fzp-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kpi-output-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .kpi-box {
+    background: var(--fzp-bg);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    padding: 14px;
+  }
+
+  .kpi-box.is-highlight {
+    background: var(--fzp-surface-mint);
+    border-color: var(--fzp-primary);
+  }
+
+  .kpi-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--fzp-ink-muted);
+    margin-bottom: 6px;
+  }
+
+  .kpi-figure {
+    font-family: var(--fzp-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--fzp-ink);
+    line-height: 1.2;
+  }
+
+  .kpi-box.is-highlight .kpi-figure {
+    color: var(--fzp-primary-ink);
+  }
+
+  .kpi-sub {
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: var(--fzp-ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .formula-note {
+    background: #FFFBEB;
+    border: 1px solid #FCD34D;
+    border-left: 4px solid var(--fzp-accent);
+    border-radius: var(--fzp-radius-sm);
+    padding: 12px 14px;
+    font-size: 0.86rem;
+    color: var(--fzp-accent-ink);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* WAREHOUSE-TO-VAN STOCK REORDER TABLE */
+  .reorder-panel {
+    margin-top: 32px;
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-lg);
+    box-shadow: var(--fzp-shadow-md);
+    overflow: hidden;
+  }
+
+  .reorder-header {
+    padding: 18px 22px;
+    background: var(--fzp-surface-alt);
+    border-bottom: 1px solid var(--fzp-border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .reorder-header h2 {
+    font-family: var(--fzp-font-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--fzp-ink);
+    margin: 0;
+  }
+
+  .reorder-header p {
+    font-size: 0.9rem;
+    color: var(--fzp-ink-muted);
+    margin-top: 2px;
+  }
+
+  .reorder-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .filter-chip {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: var(--fzp-radius-sm);
+    border: 1px solid var(--fzp-border-strong);
+    background: var(--fzp-surface);
+    color: var(--fzp-ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .filter-chip.is-active {
+    background: var(--fzp-ink);
+    color: #FFFFFF;
+    border-color: var(--fzp-ink);
+  }
+
+  .btn-restock-all {
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: var(--fzp-radius-sm);
+    border: 1px solid var(--fzp-primary);
+    background: var(--fzp-primary);
+    color: #FFFFFF;
+    font-size: 0.88rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-restock-all:hover {
+    background: var(--fzp-primary-hover);
+  }
+
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .stock-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+    text-align: left;
+    font-size: 0.94rem;
+  }
+
+  .stock-table th {
+    padding: 13px 18px;
+    background: var(--fzp-bg);
+    border-bottom: 1px solid var(--fzp-border);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fzp-ink-muted);
+  }
+
+  .stock-table td {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--fzp-border);
+    vertical-align: middle;
+  }
+
+  .stock-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .sku-code {
+    display: inline-block;
+    font-family: var(--fzp-font-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--fzp-ink-muted);
+    background: var(--fzp-surface-alt);
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-bottom: 3px;
+  }
+
+  .part-name {
+    font-weight: 600;
+    color: var(--fzp-ink);
+    display: block;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .status-low {
+    background: var(--fzp-danger-bg);
+    color: var(--fzp-danger);
+    border: 1px solid #FCA5A5;
+  }
+
+  .status-warn {
+    background: var(--fzp-surface-amber);
+    color: var(--fzp-accent-ink);
+    border: 1px solid #FCD34D;
+  }
+
+  .status-ok {
+    background: var(--fzp-surface-mint);
+    color: var(--fzp-primary-ink);
+    border: 1px solid #86EFAC;
+  }
+
+  .btn-po {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: var(--fzp-radius-sm);
+    border: 1px solid var(--fzp-accent);
+    background: #FFFBEB;
+    color: var(--fzp-accent-ink);
+    font-size: 0.86rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+
+  .btn-po:hover {
+    background: var(--fzp-surface-amber);
+  }
+
+  .po-draft-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: var(--fzp-radius-sm);
+    background: var(--fzp-surface-mint);
+    border: 1px solid var(--fzp-primary);
+    color: var(--fzp-primary-ink);
+    font-family: var(--fzp-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .reorder-footer {
+    padding: 14px 22px;
+    background: var(--fzp-bg);
+    border-top: 1px solid var(--fzp-border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.92rem;
+  }
+
+  .po-summary-text {
+    color: var(--fzp-ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn-reset-demo {
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: var(--fzp-radius-sm);
+    border: 1px solid var(--fzp-border-strong);
+    background: var(--fzp-surface);
+    color: var(--fzp-ink-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  /* SECTIONS COMMON */
+  .section-block {
+    padding: 68px 0;
+  }
+
+  .section-block.bg-white {
+    background: var(--fzp-surface);
+    border-top: 1px solid var(--fzp-border);
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .section-header {
+    max-width: 720px;
+    margin-bottom: 36px;
+  }
+
+  .section-kicker {
+    display: inline-block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--fzp-primary-ink);
+    margin-bottom: 10px;
+  }
+
+  .section-title {
+    font-family: var(--fzp-font-display);
+    font-size: clamp(1.75rem, 3vw, 2.45rem);
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: var(--fzp-ink);
+    margin-bottom: 12px;
+  }
+
+  .section-desc {
+    font-size: 1.05rem;
+    color: var(--fzp-ink-muted);
+  }
+
+  /* 3 PLACES PROFIT DISAPPEARS */
+  .leak-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+  }
+
+  .leak-card {
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-lg);
+    padding: 26px;
+    box-shadow: var(--fzp-shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .leak-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .leak-num {
+    font-family: var(--fzp-font-mono);
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: var(--fzp-radius-sm);
+    background: var(--fzp-surface-amber);
+    color: var(--fzp-accent-ink);
+    border: 1px solid #FCD34D;
+  }
+
+  .leak-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--fzp-radius-md);
+    background: var(--fzp-surface-mint);
+    color: var(--fzp-primary-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--fzp-border);
+  }
+
+  .leak-card h3 {
+    font-family: var(--fzp-font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--fzp-ink);
+    line-height: 1.25;
+  }
+
+  .leak-card p {
+    font-size: 0.96rem;
+    color: var(--fzp-ink-muted);
+  }
+
+  .leak-fix {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px dashed var(--fzp-border);
+    font-size: 0.9rem;
+    color: var(--fzp-ink);
+  }
+
+  .leak-fix strong {
+    color: var(--fzp-primary-ink);
+  }
+
+  /* END-TO-END PROCUREMENT FLOW */
+  .flow-rail {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .flow-step-btn {
+    text-align: left;
+    padding: 16px;
+    min-height: 92px;
+    border-radius: var(--fzp-radius-md);
+    border: 1px solid var(--fzp-border);
+    background: var(--fzp-bg);
+    color: var(--fzp-ink);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    transition: all 0.15s ease;
+  }
+
+  .flow-step-btn:hover {
+    border-color: var(--fzp-primary);
+    background: var(--fzp-surface);
+  }
+
+  .flow-step-btn.is-active {
+    background: var(--fzp-surface-mint);
+    border-color: var(--fzp-primary);
+    box-shadow: inset 0 0 0 1px var(--fzp-primary);
+  }
+
+  .flow-step-idx {
+    font-family: var(--fzp-font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--fzp-primary-ink);
+  }
+
+  .flow-step-title {
+    font-family: var(--fzp-font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .flow-detail-box {
+    background: var(--fzp-bg);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-lg);
+    padding: 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+  }
+
+  .flow-detail-box h3 {
+    font-family: var(--fzp-font-display);
+    font-size: 1.28rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .flow-detail-box p {
+    color: var(--fzp-ink-muted);
+    font-size: 0.98rem;
+  }
+
+  .flow-artifact-box {
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    padding: 16px;
+    display: grid;
+    gap: 8px;
+  }
+
+  .flow-artifact-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.88rem;
+    border-bottom: 1px solid var(--fzp-surface-alt);
+    padding-bottom: 6px;
+  }
+
+  .flow-artifact-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  /* TRADE VERTICAL DIRECTORY */
+  .trades-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .trade-card {
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    padding: 18px;
+    min-height: 112px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .trade-card:hover {
+    border-color: var(--fzp-primary);
+    box-shadow: var(--fzp-shadow-sm);
+  }
+
+  .trade-name {
+    font-family: var(--fzp-font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--fzp-ink);
+  }
+
+  .trade-focus {
+    font-size: 0.88rem;
+    color: var(--fzp-ink-muted);
+  }
+
+  .trade-link {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--fzp-primary-ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* PRICING */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+  }
+
+  .price-card {
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-lg);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .price-card.is-featured {
+    border: 2px solid var(--fzp-primary);
+    box-shadow: var(--fzp-shadow-md);
+  }
+
+  .plan-tag-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .plan-name {
+    font-family: var(--fzp-font-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--fzp-ink);
+  }
+
+  .plan-badge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--fzp-surface-mint);
+    color: var(--fzp-primary-ink);
+    border: 1px solid #86EFAC;
+  }
+
+  .plan-price-line {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .plan-amount {
+    font-family: var(--fzp-font-display);
+    font-variant-numeric: tabular-nums;
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--fzp-ink);
+    line-height: 1.1;
+  }
+
+  .plan-period {
+    font-size: 0.95rem;
+    color: var(--fzp-ink-muted);
+    font-weight: 600;
+  }
+
+  .plan-bracket {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--fzp-primary-ink);
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .plan-list {
+    list-style: none;
+    display: grid;
+    gap: 11px;
+    margin-bottom: 24px;
+    flex: 1;
+  }
+
+  .plan-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 0.94rem;
+    color: var(--fzp-ink-muted);
+  }
+
+  .plan-list svg {
+    color: var(--fzp-primary);
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  .pricing-guarantee {
+    margin-top: 24px;
+    background: var(--fzp-surface-alt);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.92rem;
+    color: var(--fzp-ink);
+  }
+
+  /* FAQ ACCORDION */
+  .faq-list {
+    display: grid;
+    gap: 12px;
+    max-width: 860px;
+  }
+
+  .faq-item {
+    background: var(--fzp-surface);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    overflow: hidden;
+  }
+
+  .faq-trigger {
+    width: 100%;
+    min-height: 56px;
+    padding: 16px 20px;
+    background: transparent;
+    border: none;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--fzp-ink);
+  }
+
+  .faq-trigger:hover {
+    background: var(--fzp-bg);
+  }
+
+  .faq-chevron {
+    flex-shrink: 0;
+    color: var(--fzp-primary-ink);
+    transition: transform 0.2s ease;
+  }
+
+  .faq-trigger[aria-expanded="true"] .faq-chevron {
+    transform: rotate(180deg);
+  }
+
+  .faq-panel {
+    display: none;
+    padding: 0 20px 18px;
+    color: var(--fzp-ink-muted);
+    font-size: 0.97rem;
+    border-top: 1px solid var(--fzp-surface-alt);
+    padding-top: 14px;
+  }
+
+  .faq-panel.is-open {
+    display: block;
+  }
+
+  /* FOOTER */
+  .site-footer {
+    background: var(--fzp-surface);
+    border-top: 1px solid var(--fzp-border);
+    padding: 48px 0 100px;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    margin-bottom: 32px;
+  }
+
+  .footer-col h3 {
+    font-family: var(--fzp-font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--fzp-ink);
+    margin-bottom: 12px;
+  }
+
+  .footer-col ul {
+    list-style: none;
+    display: grid;
+    gap: 8px;
+  }
+
+  .footer-col a {
+    font-size: 0.92rem;
+    color: var(--fzp-ink-muted);
+    display: inline-block;
+    padding: 4px 0;
+  }
+
+  .footer-col a:hover {
+    color: var(--fzp-primary-ink);
+    text-decoration: underline;
+  }
+
+  .footer-bottom {
+    padding-top: 22px;
+    border-top: 1px solid var(--fzp-border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.88rem;
+    color: var(--fzp-ink-muted);
+  }
+
+  /* FLOATING CONCEPT SWITCHER */
+  .concept-switcher {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 95;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: 999px;
+    padding: 5px;
+    box-shadow: 0 8px 24px rgba(13, 42, 30, 0.12);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .switcher-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--fzp-ink);
+    transition: background-color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .switcher-link:hover {
+    background: var(--fzp-surface-alt);
+  }
+
+  .switcher-current {
+    font-family: var(--fzp-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--fzp-primary-ink);
+    background: var(--fzp-surface-mint);
+    padding: 6px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 1040px) {
+    .hero-grid {
+      grid-template-columns: 1fr;
+    }
+    .flow-rail {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .flow-detail-box {
+      grid-template-columns: 1fr;
+    }
+    .trades-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .leak-grid, .pricing-grid {
+      grid-template-columns: 1fr;
+    }
+    .footer-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 860px) {
+    .nav-links, .nav-actions {
+      display: none;
+    }
+    .hamburger {
+      display: inline-flex;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .container {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    .nav-bar {
+      padding: 0 16px;
+    }
+    .hero-section {
+      padding: 32px 0 40px;
+    }
+    .hero-proof-grid {
+      grid-template-columns: 1fr;
+    }
+    .kpi-output-grid {
+      grid-template-columns: 1fr;
+    }
+    .flow-rail {
+      grid-template-columns: 1fr;
+    }
+    .trades-grid {
+      grid-template-columns: 1fr;
+    }
+    .footer-grid {
+      grid-template-columns: 1fr;
+    }
+    .concept-switcher {
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      justify-content: space-between;
+      border-radius: var(--fzp-radius-md);
+    }
+    .switcher-link {
+      padding: 0 10px;
+      font-size: 0.8rem;
+    }
+  }
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<header class="site-header">
+  <nav class="nav-bar" aria-label="Primary Navigation">
+    <a href="/" class="brand">
+      <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" width="41" height="36" />
+      <span class="brand-word">Field<span class="zen">Zen</span>Pro</span>
+    </a>
+
+    <ul class="nav-links">
+      <li><a href="#workbench">Margin Engine</a></li>
+      <li><a href="#profit-leaks">Margin Protection</a></li>
+      <li><a href="#procurement">Procurement Flow</a></li>
+      <li><a href="#trades">Trades</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <a href="/login" class="btn btn-outline">Log in</a>
+      <a href="/signup" class="btn btn-primary">Start 14-Day Trial</a>
+    </div>
+
+    <button type="button" class="hamburger" id="menuToggle" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open navigation menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="4" y1="6" x2="20" y2="6"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="18" x2="20" y2="18"></line>
+      </svg>
+    </button>
+  </nav>
+
+  <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+    <ul class="mobile-drawer-list">
+      <li><a href="#workbench">Margin &amp; AMC Workbench</a></li>
+      <li><a href="#profit-leaks">3 Places Profit Disappears</a></li>
+      <li><a href="#procurement">Procurement &amp; GRN Flow</a></li>
+      <li><a href="#trades">Trade Guides</a></li>
+      <li><a href="#pricing">Pricing ($49.99–$249.99)</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <div class="mobile-drawer-ctas">
+      <a href="/login" class="btn btn-outline">Log in</a>
+      <a href="/signup" class="btn btn-primary">Start Free Trial</a>
+    </div>
+  </div>
+</header>
+
+<main id="main-content">
+  <!-- HERO + INTERACTIVE MARGIN & AMC WORKBENCH -->
+  <section class="hero-section" id="workbench">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow-pill">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+              <polyline points="16 7 22 7 22 13"></polyline>
+            </svg>
+            Contractor Margin &amp; Recurring Revenue Engine
+          </div>
+
+          <h1>Protect every dollar of parts, recurring contract revenue, and team margin.</h1>
+
+          <p class="hero-lead">
+            Trade contractors rarely lose money from empty schedules—they lose 8% to 15% of gross margin on unbilled truck stock, missed maintenance contract renewals, and punitive per-seat software fees. FieldZenPro locks down van inventory, supplier POs, and recurring AMCs on flat team brackets.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="/signup" class="btn btn-primary btn-lg">
+              Start 14-Day Free Trial
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </a>
+            <a href="#pricing" class="btn btn-outline btn-lg">Compare Flat Tiers</a>
+          </div>
+
+          <div class="hero-proof-grid">
+            <div class="proof-item">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>$0 setup &amp; month-to-month</span>
+            </div>
+            <div class="proof-item">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>No card for 14-day trial</span>
+            </div>
+            <div class="proof-item">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Offline-first IndexedDB PWA</span>
+            </div>
+            <div class="proof-item">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Weekly QuickBooks CSV export</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE AMC & PARTS RECOVERY MODELER -->
+        <div class="workbench-card" aria-label="Service Contract and Parts Recovery Modeler">
+          <div class="workbench-head">
+            <div class="workbench-title-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+                <line x1="8" y1="6" x2="16" y2="6"></line>
+                <line x1="8" y1="10" x2="10" y2="10"></line>
+                <line x1="14" y1="10" x2="16" y2="10"></line>
+                <line x1="8" y1="14" x2="10" y2="14"></line>
+                <line x1="14" y1="14" x2="16" y2="14"></line>
+                <line x1="8" y1="18" x2="16" y2="18"></line>
+              </svg>
+              <span class="workbench-title">AMC &amp; Parts Recovery Modeler</span>
+            </div>
+            <div class="preset-group" role="group" aria-label="Shop size presets">
+              <button type="button" class="preset-btn" data-preset="small">5-Van Shop</button>
+              <button type="button" class="preset-btn is-active" data-preset="mid">12-Van Fleet</button>
+              <button type="button" class="preset-btn" data-preset="commercial">25+ Commercial</button>
+            </div>
+          </div>
+
+          <div class="workbench-body">
+            <div class="slider-group">
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label class="slider-label" for="amcCount">Active Maintenance Contracts (AMCs)</label>
+                  <span class="slider-val" id="amcCountOut">85 contracts</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="amcCount" min="10" max="300" step="5" value="85" />
+                </div>
+                <div class="slider-bounds"><span>10</span><span>150</span><span>300</span></div>
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label class="slider-label" for="amcFee">Monthly Contract Fee per Agreement</label>
+                  <span class="slider-val" id="amcFeeOut">$45 / mo</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="amcFee" min="25" max="150" step="5" value="45" />
+                </div>
+                <div class="slider-bounds"><span>$25</span><span>$85</span><span>$150</span></div>
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label class="slider-label" for="monthlyJobs">Completed Field Jobs per Month</label>
+                  <span class="slider-val" id="monthlyJobsOut">220 jobs</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="monthlyJobs" min="50" max="600" step="10" value="220" />
+                </div>
+                <div class="slider-bounds"><span>50</span><span>300</span><span>600</span></div>
+              </div>
+            </div>
+
+            <div class="kpi-output-grid" aria-live="polite">
+              <div class="kpi-box">
+                <div class="kpi-label">Annual AMC Baseline</div>
+                <div class="kpi-figure" id="annualAmcOut">$45,900</div>
+                <div class="kpi-sub" id="monthlyAmcSub">$3,825/mo predictable</div>
+              </div>
+
+              <div class="kpi-box">
+                <div class="kpi-label">Recovered Van Parts</div>
+                <div class="kpi-figure" id="recoveredPartsOut">$47,520</div>
+                <div class="kpi-sub" id="recoveredPartsSub">$3,960/mo @ $18/job avg</div>
+              </div>
+
+              <div class="kpi-box is-highlight">
+                <div class="kpi-label">Total Protected / Year</div>
+                <div class="kpi-figure" id="totalProtectedOut">$93,420</div>
+                <div class="kpi-sub" id="recommendedPlanSub">Fits Pro ($149.99/mo)</div>
+              </div>
+            </div>
+
+            <div class="formula-note">
+              <span><strong>Transparent math:</strong> (Active AMCs &times; Fee &times; 12) + (Monthly Jobs &times; $18 avg unbilled hardware recovered &times; 12).</span>
+              <a href="/field-service-roi-calculator" style="font-weight:700;text-decoration:underline;">Full ROI calculator &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE WAREHOUSE-TO-VAN STOCK REORDER TABLE -->
+      <div class="reorder-panel" aria-label="Live Warehouse to Van Stock Reorder Table">
+        <div class="reorder-header">
+          <div>
+            <h2>Live Warehouse-to-Van Stock Reorder Ledger</h2>
+            <p>Click <strong>Auto-Restock PO</strong> on any low-stock truck SKU to stage a draft supplier purchase order.</p>
+          </div>
+          <div class="reorder-controls">
+            <button type="button" class="filter-chip is-active" data-filter="all">All Vans (5)</button>
+            <button type="button" class="filter-chip" data-filter="low">Below Min Par (4)</button>
+            <button type="button" class="btn-restock-all" id="restockAllBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+              </svg>
+              Restock All Below Par
+            </button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="stock-table">
+            <thead>
+              <tr>
+                <th>SKU &amp; Part Description</th>
+                <th>Assigned Vehicle</th>
+                <th>On-Hand / Min Par</th>
+                <th>Cost / Sell Price</th>
+                <th>Status</th>
+                <th>Procurement Action</th>
+              </tr>
+            </thead>
+            <tbody id="stockTableBody">
+              <tr data-sku="CAP-455-DUAL" data-status="low" data-cost="9.40" data-sell="48.00" data-qty="5">
+                <td>
+                  <span class="sku-code">CAP-455-DUAL</span>
+                  <span class="part-name">45/5 &micro;F Dual Run Capacitor</span>
+                </td>
+                <td>Van #02 · Residential HVAC</td>
+                <td class="num">1 / 6 units</td>
+                <td class="num">$9.40 / $48.00</td>
+                <td><span class="status-pill status-low">Below Min (-5)</span></td>
+                <td class="action-cell">
+                  <button type="button" class="btn-po" data-action="create-po">Auto-Restock PO</button>
+                </td>
+              </tr>
+              <tr data-sku="CONT-2P40" data-status="low" data-cost="14.25" data-sell="65.00" data-qty="4">
+                <td>
+                  <span class="sku-code">CONT-2P40</span>
+                  <span class="part-name">2-Pole 40A 24V Contactor</span>
+                </td>
+                <td>Van #04 · Commercial PM</td>
+                <td class="num">1 / 5 units</td>
+                <td class="num">$14.25 / $65.00</td>
+                <td><span class="status-pill status-low">Below Min (-4)</span></td>
+                <td class="action-cell">
+                  <button type="button" class="btn-po" data-action="create-po">Auto-Restock PO</button>
+                </td>
+              </tr>
+              <tr data-sku="PRV-075-BR" data-status="warn" data-cost="46.00" data-sell="145.00" data-qty="2">
+                <td>
+                  <span class="sku-code">PRV-075-BR</span>
+                  <span class="part-name">3/4" Brass Pressure Reducing Valve</span>
+                </td>
+                <td>Van #07 · Plumbing Service</td>
+                <td class="num">2 / 4 units</td>
+                <td class="num">$46.00 / $145.00</td>
+                <td><span class="status-pill status-warn">Reorder Alert</span></td>
+                <td class="action-cell">
+                  <button type="button" class="btn-po" data-action="create-po">Auto-Restock PO</button>
+                </td>
+              </tr>
+              <tr data-sku="BRK-200-DF" data-status="low" data-cost="38.50" data-sell="118.00" data-qty="3">
+                <td>
+                  <span class="sku-code">BRK-200-DF</span>
+                  <span class="part-name">20A Dual-Function AFCI/GFCI Breaker</span>
+                </td>
+                <td>Van #11 · Electrical Diagnostics</td>
+                <td class="num">1 / 4 units</td>
+                <td class="num">$38.50 / $118.00</td>
+                <td><span class="status-pill status-low">Below Min (-3)</span></td>
+                <td class="action-cell">
+                  <button type="button" class="btn-po" data-action="create-po">Auto-Restock PO</button>
+                </td>
+              </tr>
+              <tr data-sku="IGN-SIL-04" data-status="ok" data-cost="21.00" data-sell="92.00" data-qty="0">
+                <td>
+                  <span class="sku-code">IGN-SIL-04</span>
+                  <span class="part-name">Silicon Nitride Hot Surface Ignitor</span>
+                </td>
+                <td>Central Warehouse Bin B-14</td>
+                <td class="num">12 / 8 units</td>
+                <td class="num">$21.00 / $92.00</td>
+                <td><span class="status-pill status-ok">Stocked at Par</span></td>
+                <td class="action-cell">
+                  <span class="num" style="font-size:0.84rem;color:var(--fzp-ink-muted);">Par met (no PO needed)</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="reorder-footer" aria-live="polite">
+          <div class="po-summary-text" id="poSummaryText">
+            Draft PO Queue: 0 items staged &middot; $0.00 wholesale cost
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="num" style="font-size:0.84rem;color:var(--fzp-ink-muted);" id="poMarginNote">Trigger any row above to stage PO #PO-2026-418</span>
+            <button type="button" class="btn-reset-demo" id="resetPoBtn">Reset Demo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: 3 PLACES CONTRACTOR PROFIT DISAPPEARS -->
+  <section class="section-block" id="profit-leaks">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-kicker">Margin Diagnostic</span>
+        <h2 class="section-title">3 Places Contractor Profit Disappears Every Month</h2>
+        <p class="section-desc">Revenue growth hides sloppy inventory and licensing overhead until tax time. FieldZenPro closes the three leaks built into legacy field operations.</p>
+      </div>
+
+      <div class="leak-grid">
+        <article class="leak-card">
+          <div class="leak-top">
+            <span class="leak-num">LEAK 01</span>
+            <div class="leak-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="3" width="15" height="13" rx="2"></rect>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                <circle cx="18.5" cy="18.5" r="2.5"></circle>
+              </svg>
+            </div>
+          </div>
+          <h3>Unbilled Van Stock Parts</h3>
+          <p>When technicians write notes on scratchpads or guess pricing from memory, small hardware—capacitors, contactors, fittings, seals—gets installed without reaching the invoice. Two missed $15 parts per truck daily adds up to $7,500+ in annual silent shrinkage per vehicle.</p>
+          <div class="leak-fix">
+            <strong>FieldZenPro control:</strong> Techs pick parts from your standardized digital price book inside the offline-first PWA; invoice sell price, job COGS, and truck quantity update together.
+          </div>
+        </article>
+
+        <article class="leak-card">
+          <div class="leak-top">
+            <span class="leak-num">LEAK 02</span>
+            <div class="leak-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+                <polyline points="9 16 11 18 15 14"></polyline>
+              </svg>
+            </div>
+          </div>
+          <h3>Missed Seasonal AMC Renewals</h3>
+          <p>Spring cooling and fall heating tune-ups stabilize payroll during shoulder seasons—yet contracts tracked in shared spreadsheets routinely lapse unbilled, forcing shops back onto expensive lead aggregators just to keep vans moving.</p>
+          <div class="leak-fix">
+            <strong>FieldZenPro control:</strong> Dedicated Contracts &amp; AMC module schedules recurring preventive work orders automatically, tracks SLA compliance certificates, and flags renewals early.
+          </div>
+        </article>
+
+        <article class="leak-card">
+          <div class="leak-top">
+            <span class="leak-num">LEAK 03</span>
+            <div class="leak-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="1" x2="12" y2="23"></line>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+              </svg>
+            </div>
+          </div>
+          <h3>Punitive Per-Seat SaaS Taxes</h3>
+          <p>Enterprise field service suites charge $250 to $498+ per technician every month on locked 12-month contracts. Hiring two summer helpers or an apprentice instantly adds $6,000+ a year in licensing overhead before they turn a wrench.</p>
+          <div class="leak-fix">
+            <strong>FieldZenPro control:</strong> Three predictable flat user brackets ($49.99 for 5 users, $149.99 for 25 users, $249.99 for unlimited users) with $0 setup and month-to-month flexibility.
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: END-TO-END PROCUREMENT & MARGIN CHAIN -->
+  <section class="section-block bg-white" id="procurement">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-kicker">End-to-End Material Accounting</span>
+        <h2 class="section-title">From Supplier Purchase Order to Weekly QuickBooks CSV</h2>
+        <p class="section-desc">Inspect each step of the inventory and cost chain built directly into FieldZenPro—select any stage below to see the exact operational handoff.</p>
+      </div>
+
+      <div class="flow-rail" role="tablist" aria-label="Procurement lifecycle stages">
+        <button type="button" class="flow-step-btn is-active" role="tab" aria-selected="true" data-stage="po">
+          <span class="flow-step-idx">01 · SUPPLIER PO</span>
+          <span class="flow-step-title">Draft &amp; Issue Purchase Order</span>
+        </button>
+        <button type="button" class="flow-step-btn" role="tab" aria-selected="false" data-stage="grn">
+          <span class="flow-step-idx">02 · WAREHOUSE GRN</span>
+          <span class="flow-step-title">Receive Goods &amp; Update Bins</span>
+        </button>
+        <button type="button" class="flow-step-btn" role="tab" aria-selected="false" data-stage="transfer">
+          <span class="flow-step-idx">03 · TRUCK TRANSFER</span>
+          <span class="flow-step-title">Load Vehicle Stock Profiles</span>
+        </button>
+        <button type="button" class="flow-step-btn" role="tab" aria-selected="false" data-stage="wo">
+          <span class="flow-step-idx">04 · WORK ORDER</span>
+          <span class="flow-step-title">Offline Consumption &amp; COGS</span>
+        </button>
+        <button type="button" class="flow-step-btn" role="tab" aria-selected="false" data-stage="invoice">
+          <span class="flow-step-idx">05 · INVOICE &amp; CSV</span>
+          <span class="flow-step-title">Bill Customer &amp; Export QB CSV</span>
+        </button>
+      </div>
+
+      <div class="flow-detail-box" id="flowDetailBox" aria-live="polite">
+        <div>
+          <h3 id="stageTitle">01 · Draft &amp; Issue Supplier Purchase Order</h3>
+          <p id="stageDesc">When warehouse bins or service vans fall below minimum par thresholds, parts managers generate a vendor Purchase Order directly from the Procurement console with supplier SKU, wholesale unit cost, and target receiving warehouse.</p>
+        </div>
+        <div class="flow-artifact-box" id="stageMetrics">
+          <div class="flow-artifact-row">
+            <span style="color:var(--fzp-ink-muted);">Record Created</span>
+            <span class="num" style="font-weight:600;">PO #PO-2026-418</span>
+          </div>
+          <div class="flow-artifact-row">
+            <span style="color:var(--fzp-ink-muted);">Ledger Action</span>
+            <span style="font-weight:600;">Locks agreed vendor unit cost</span>
+          </div>
+          <div class="flow-artifact-row">
+            <span style="color:var(--fzp-ink-muted);">Audit Trail</span>
+            <span style="font-weight:600;">Timestamped user &amp; vendor ID</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: TRADE VERTICAL DIRECTORY STRIP -->
+  <section class="section-block" id="trades">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-kicker">Trade Vertical Directory</span>
+        <h2 class="section-title">Configured for Parts-Heavy &amp; Recurring Maintenance Trades</h2>
+        <p class="section-desc">Explore dedicated FieldZenPro workflow guides tailored to your trade's equipment history, checklists, and van stock requirements.</p>
+      </div>
+
+      <div class="trades-grid">
+        <a href="/hvac-business-management-software" class="trade-card">
+          <div>
+            <div class="trade-name">HVAC Contractors</div>
+            <div class="trade-focus">Seasonal PM agreements, serialized condensers &amp; van parts.</div>
+          </div>
+          <span class="trade-link">HVAC guide &rarr;</span>
+        </a>
+
+        <a href="/plumbing-business-management-software" class="trade-card">
+          <div>
+            <div class="trade-name">Plumbing Shops</div>
+            <div class="trade-focus">Same-day dispatch, brass/valve truck stock &amp; flat-rate books.</div>
+          </div>
+          <span class="trade-link">Plumbing guide &rarr;</span>
+        </a>
+
+        <a href="/electrical-contractor-software" class="trade-card">
+          <div>
+            <div class="trade-name">Electrical Contractors</div>
+            <div class="trade-focus">Panel checklists, breaker inventory &amp; multi-tech routing.</div>
+          </div>
+          <span class="trade-link">Electrical guide &rarr;</span>
+        </a>
+
+        <a href="/appliance-repair-business-software" class="trade-card">
+          <div>
+            <div class="trade-name">Appliance Repair</div>
+            <div class="trade-focus">Model/serial warranty tracking &amp; special-order POs.</div>
+          </div>
+          <span class="trade-link">Appliance guide &rarr;</span>
+        </a>
+
+        <a href="/garage-door-software" class="trade-card">
+          <div>
+            <div class="trade-name">Garage Door Service</div>
+            <div class="trade-focus">Spring/opener specs, cycle alerts &amp; emergency dispatch.</div>
+          </div>
+          <span class="trade-link">Garage door guide &rarr;</span>
+        </a>
+
+        <a href="/fire-protection-software" class="trade-card">
+          <div>
+            <div class="trade-name">Fire Protection</div>
+            <div class="trade-focus">Inspection checklists, compliance certificates &amp; AMCs.</div>
+          </div>
+          <span class="trade-link">Fire protection guide &rarr;</span>
+        </a>
+
+        <a href="/generator-installation-software" class="trade-card">
+          <div>
+            <div class="trade-name">Generator Service</div>
+            <div class="trade-focus">Recurring load-bank PMs, serialized parts &amp; commissioning.</div>
+          </div>
+          <span class="trade-link">Generator guide &rarr;</span>
+        </a>
+
+        <a href="/field-service-inventory-management" class="trade-card">
+          <div>
+            <div class="trade-name">Van Inventory Control</div>
+            <div class="trade-focus">Warehouse bins, truck transfers &amp; job-level COGS.</div>
+          </div>
+          <span class="trade-link">Inventory guide &rarr;</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: 3-TIER TRANSPARENT PRICING -->
+  <section class="section-block bg-white" id="pricing">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-kicker">Transparent Flat-Bracket Pricing</span>
+        <h2 class="section-title">Scale Crew Headcount Without Per-Technician Penalties</h2>
+        <p class="section-desc">Every plan starts with a full-access 14-day free trial. Zero setup fees, no credit card upfront, and month-to-month billing.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <article class="price-card">
+          <div class="plan-tag-row">
+            <h3 class="plan-name">Basic</h3>
+          </div>
+          <div class="plan-price-line">
+            <span class="plan-amount">$49.99</span>
+            <span class="plan-period">/mo</span>
+          </div>
+          <div class="plan-bracket">Up to 5 active users included</div>
+          <ul class="plan-list">
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>CRM, Customer Sites &amp; Equipment History</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Work Orders, Quotes &amp; Invoicing</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Warehouse &amp; Truck Inventory + PO/GRN</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Contracts &amp; AMC Management</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Customer Self-Service Portal &amp; Weekly QB CSV</span>
+            </li>
+          </ul>
+          <a href="/signup" class="btn btn-outline btn-lg">Start 14-Day Basic Trial</a>
+        </article>
+
+        <article class="price-card is-featured">
+          <div class="plan-tag-row">
+            <h3 class="plan-name">Pro</h3>
+            <span class="plan-badge">Most Popular</span>
+          </div>
+          <div class="plan-price-line">
+            <span class="plan-amount">$149.99</span>
+            <span class="plan-period">/mo</span>
+          </div>
+          <div class="plan-bracket">Up to 25 active users included</div>
+          <ul class="plan-list">
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Everything in Basic across up to 25 seats</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Offline-First IndexedDB Mobile Sync PWA</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Custom Checklist Form Builder</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>HR, Attendance &amp; Payroll Calculation</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Immutable Audit Logs &amp; Priority Support</span>
+            </li>
+          </ul>
+          <a href="/signup" class="btn btn-primary btn-lg">Start 14-Day Pro Trial</a>
+        </article>
+
+        <article class="price-card">
+          <div class="plan-tag-row">
+            <h3 class="plan-name">Enterprise</h3>
+          </div>
+          <div class="plan-price-line">
+            <span class="plan-amount">$249.99</span>
+            <span class="plan-period">/mo</span>
+          </div>
+          <div class="plan-bracket">Unlimited active users (26+)</div>
+          <ul class="plan-list">
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Unlimited technicians, dispatchers &amp; admins</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Everything in Pro included at flat rate</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Multi-Zone Active-Session GPS Dispatch</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Guided CSV Migration &amp; Onboarding</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Dedicated Multi-Tenant Azure Isolation</span>
+            </li>
+          </ul>
+          <a href="/signup" class="btn btn-outline btn-lg">Start 14-Day Enterprise Trial</a>
+        </article>
+      </div>
+
+      <div class="pricing-guarantee">
+        <span><strong>Clear Terms:</strong> 14-day free trial &middot; No credit card required &middot; $0 setup fee &middot; Month-to-month (cancel &amp; export CSV anytime).</span>
+        <a href="/field-service-software-cost-calculator" style="color:var(--fzp-primary-ink);font-weight:700;text-decoration:underline;">Run 3-year software cost comparison &rarr;</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: FAQ ACCORDION -->
+  <section class="section-block" id="faq">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-kicker">Operational Answers</span>
+        <h2 class="section-title">Questions from Owners &amp; Parts Managers</h2>
+      </div>
+
+      <div class="faq-list">
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="true" aria-controls="faq-1" id="faq-btn-1">
+            <span>How does van stock deduction work when technicians are in zero-signal mechanical rooms?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="faq-panel is-open" id="faq-1" role="region" aria-labelledby="faq-btn-1">
+            FieldZenPro runs as an installable offline-first Progressive Web App backed by local IndexedDB storage. Your technicians open their assigned work order, pull parts from the cached digital price book, capture photos, and collect customer signatures without cellular service. Once connectivity returns, pending updates sync automatically to deduct van stock, record unit COGS, and ready the invoice.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-2" id="faq-btn-2">
+            <span>How does QuickBooks integration work?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="faq-panel" id="faq-2" role="region" aria-labelledby="faq-btn-2">
+            FieldZenPro produces structured weekly QuickBooks-compatible CSV exports summarizing completed invoices, tax amounts, and job-level material COGS. Your bookkeeper imports clean batches on Friday without messy third-party API sync conflicts or double manual entry.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-3" id="faq-btn-3">
+            <span>Do Annual Maintenance Contracts (AMCs) generate work orders automatically?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="faq-panel" id="faq-3" role="region" aria-labelledby="faq-btn-3">
+            Yes. When you create an AMC with recurring visit intervals, FieldZenPro tracks contract terms, generates scheduled preventive maintenance work orders, lets you download compliance certificates or contract PDFs, and notifies your office ahead of renewal dates.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-4" id="faq-btn-4">
+            <span>How does active-session GPS check-in protect technician privacy?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="faq-panel" id="faq-4" role="region" aria-labelledby="faq-btn-4">
+            FieldZenPro records GPS check-in coordinates only while technicians have an active work session open during their shift—giving dispatchers accurate ETA and arrival verification without off-hours background tracking.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-5" id="faq-btn-5">
+            <span>How long does migrating customers, price books, and warehouse stock take?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="faq-panel" id="faq-5" role="region" aria-labelledby="faq-btn-5">
+            Most 5-to-25 truck contractors go live within 1 to 3 business days using built-in CSV importers for customers, sites, and price books, supported at $0 extra fee during your 14-day trial.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <a href="/" class="brand" style="margin-bottom:10px;">
+          <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" width="41" height="36" />
+          <span class="brand-word">Field<span class="zen">Zen</span>Pro</span>
+        </a>
+        <p style="font-size:0.92rem;color:var(--fzp-ink-muted);max-width:300px;margin-top:8px;">
+          Contractor dispatch, van inventory, procurement, and recurring AMC software on predictable flat user brackets ($49.99–$249.99/mo).
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Operations &amp; Tools</h3>
+        <ul>
+          <li><a href="/field-service-management-software">Field Service Software</a></li>
+          <li><a href="/field-service-inventory-management">Van &amp; Warehouse Inventory</a></li>
+          <li><a href="/field-service-roi-calculator">FSM ROI Calculator</a></li>
+          <li><a href="/field-service-software-cost-calculator">Software Cost Calculator</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Comparisons &amp; Guides</h3>
+        <ul>
+          <li><a href="/servicetitan-vs-fieldzenpro">ServiceTitan vs FieldZenPro</a></li>
+          <li><a href="/jobber-vs-fieldzenpro">Jobber vs FieldZenPro</a></li>
+          <li><a href="/housecall-pro-alternative">Housecall Pro Alternative</a></li>
+          <li><a href="/free-field-service-templates">Free Work Order Templates</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Company &amp; Trust</h3>
+        <ul>
+          <li><a href="/about">About &amp; Founder</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/terms">Terms of Service</a></li>
+          <li><a href="/security">Security Architecture</a></li>
+          <li><a href="/gdpr">GDPR Compliance</a></li>
+          <li><a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; 2026 FieldZenPro. Built on .NET &amp; Microsoft Azure.</span>
+      <span>Design Concept 07 · Shopify B2B / Modern Trade Light</span>
+    </div>
+  </div>
+</footer>
+
+<nav class="concept-switcher" aria-label="Design Concept Navigation">
+  <a href="/designs" class="switcher-link">All Designs</a>
+  <a href="/designs/design-6" class="switcher-link" aria-label="Previous concept: Design 06">&larr; Prev</a>
+  <span class="switcher-current">07 / 10</span>
+  <a href="/designs/design-8" class="switcher-link" aria-label="Next concept: Design 08">Next &rarr;</a>
+</nav>
+
+<script>
+(function () {
+  "use strict";
+
+  // 1. Mobile Navigation Drawer
+  var menuToggle = document.getElementById("menuToggle");
+  var mobileDrawer = document.getElementById("mobileDrawer");
+
+  function setDrawer(open) {
+    mobileDrawer.classList.toggle("is-open", open);
+    menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    mobileDrawer.setAttribute("aria-hidden", open ? "false" : "true");
+  }
+
+  menuToggle.addEventListener("click", function () {
+    var isOpen = mobileDrawer.classList.contains("is-open");
+    setDrawer(!isOpen);
+  });
+
+  mobileDrawer.querySelectorAll("a").forEach(function (link) {
+    link.addEventListener("click", function () {
+      setDrawer(false);
+    });
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && mobileDrawer.classList.contains("is-open")) {
+      setDrawer(false);
+      menuToggle.focus();
+    }
+  });
+
+  // 2. AMC & Parts Recovery Modeler
+  var amcCountEl = document.getElementById("amcCount");
+  var amcFeeEl = document.getElementById("amcFee");
+  var monthlyJobsEl = document.getElementById("monthlyJobs");
+
+  var amcCountOut = document.getElementById("amcCountOut");
+  var amcFeeOut = document.getElementById("amcFeeOut");
+  var monthlyJobsOut = document.getElementById("monthlyJobsOut");
+
+  var annualAmcOut = document.getElementById("annualAmcOut");
+  var monthlyAmcSub = document.getElementById("monthlyAmcSub");
+  var recoveredPartsOut = document.getElementById("recoveredPartsOut");
+  var recoveredPartsSub = document.getElementById("recoveredPartsSub");
+  var totalProtectedOut = document.getElementById("totalProtectedOut");
+  var recommendedPlanSub = document.getElementById("recommendedPlanSub");
+  var presetButtons = document.querySelectorAll(".preset-btn");
+
+  var PARTS_RECOVERY_PER_JOB = 18;
+
+  function formatCurrency(val) {
+    return "$" + Math.round(val).toLocaleString("en-US");
+  }
+
+  function updateModeler() {
+    var contracts = Number(amcCountEl.value);
+    var fee = Number(amcFeeEl.value);
+    var jobs = Number(monthlyJobsEl.value);
+
+    amcCountOut.textContent = contracts + " contracts";
+    amcFeeOut.textContent = "$" + fee + " / mo";
+    monthlyJobsOut.textContent = jobs + " jobs";
+
+    var monthlyAmc = contracts * fee;
+    var annualAmc = monthlyAmc * 12;
+    var monthlyParts = jobs * PARTS_RECOVERY_PER_JOB;
+    var annualParts = monthlyParts * 12;
+    var combined = annualAmc + annualParts;
+
+    annualAmcOut.textContent = formatCurrency(annualAmc);
+    monthlyAmcSub.textContent = formatCurrency(monthlyAmc) + "/mo predictable";
+    recoveredPartsOut.textContent = formatCurrency(annualParts);
+    recoveredPartsSub.textContent = formatCurrency(monthlyParts) + "/mo @ $" + PARTS_RECOVERY_PER_JOB + "/job avg";
+    totalProtectedOut.textContent = formatCurrency(combined);
+
+    if (jobs <= 110) {
+      recommendedPlanSub.textContent = "Fits Basic ($49.99/mo · 5 users)";
+    } else if (jobs <= 360) {
+      recommendedPlanSub.textContent = "Fits Pro ($149.99/mo · 25 users)";
+    } else {
+      recommendedPlanSub.textContent = "Fits Enterprise ($249.99/mo · Unlimited)";
+    }
+  }
+
+  var presets = {
+    small: { contracts: 35, fee: 35, jobs: 90 },
+    mid: { contracts: 85, fee: 45, jobs: 220 },
+    commercial: { contracts: 210, fee: 75, jobs: 440 }
+  };
+
+  presetButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      presetButtons.forEach(function (b) { b.classList.remove("is-active"); });
+      btn.classList.add("is-active");
+      var p = presets[btn.getAttribute("data-preset")];
+      if (p) {
+        amcCountEl.value = p.contracts;
+        amcFeeEl.value = p.fee;
+        monthlyJobsEl.value = p.jobs;
+        updateModeler();
+      }
+    });
+  });
+
+  [amcCountEl, amcFeeEl, monthlyJobsEl].forEach(function (input) {
+    input.addEventListener("input", function () {
+      presetButtons.forEach(function (b) { b.classList.remove("is-active"); });
+      updateModeler();
+    });
+  });
+
+  updateModeler();
+
+  // 3. Live Warehouse-to-Van Stock Reorder Table
+  var stockBody = document.getElementById("stockTableBody");
+  var poSummaryText = document.getElementById("poSummaryText");
+  var poMarginNote = document.getElementById("poMarginNote");
+  var filterButtons = document.querySelectorAll(".filter-chip");
+  var restockAllBtn = document.getElementById("restockAllBtn");
+  var resetPoBtn = document.getElementById("resetPoBtn");
+  var poCounter = 418;
+
+  function updatePoSummary() {
+    var rows = stockBody.querySelectorAll("tr");
+    var stagedLines = 0;
+    var totalUnits = 0;
+    var totalWholesale = 0;
+    var totalRetail = 0;
+
+    rows.forEach(function (row) {
+      if (row.getAttribute("data-po-staged") === "true") {
+        stagedLines += 1;
+        var qty = Number(row.getAttribute("data-qty"));
+        var cost = Number(row.getAttribute("data-cost"));
+        var sell = Number(row.getAttribute("data-sell"));
+        totalUnits += qty;
+        totalWholesale += qty * cost;
+        totalRetail += qty * sell;
+      }
+    });
+
+    poSummaryText.textContent =
+      "Draft PO Queue: " + stagedLines + " SKU" + (stagedLines === 1 ? "" : "s") +
+      " (" + totalUnits + " units) \u00B7 $" + totalWholesale.toFixed(2) + " wholesale cost";
+
+    if (stagedLines > 0) {
+      poMarginNote.textContent = "Est. billed value once installed: $" + totalRetail.toFixed(2);
+    } else {
+      poMarginNote.textContent = "Trigger any row above to stage PO #PO-2026-418";
+    }
+  }
+
+  function stageRowPo(row) {
+    if (row.getAttribute("data-po-staged") === "true" || row.getAttribute("data-status") === "ok") {
+      return;
+    }
+    var qty = row.getAttribute("data-qty");
+    var actionCell = row.querySelector(".action-cell");
+    row.setAttribute("data-po-staged", "true");
+    actionCell.innerHTML =
+      '<span class="po-draft-badge">Draft PO #PO-2026-' + poCounter + ' &middot; +' + qty + ' units</span>';
+    updatePoSummary();
+  }
+
+  stockBody.addEventListener("click", function (e) {
+    var btn = e.target.closest('button[data-action="create-po"]');
+    if (!btn) return;
+    var row = btn.closest("tr");
+    stageRowPo(row);
+  });
+
+  restockAllBtn.addEventListener("click", function () {
+    stockBody.querySelectorAll("tr").forEach(function (row) {
+      stageRowPo(row);
+    });
+  });
+
+  resetPoBtn.addEventListener("click", function () {
+    stockBody.querySelectorAll("tr").forEach(function (row) {
+      row.removeAttribute("data-po-staged");
+      if (row.getAttribute("data-status") !== "ok") {
+        row.querySelector(".action-cell").innerHTML =
+          '<button type="button" class="btn-po" data-action="create-po">Auto-Restock PO</button>';
+      }
+    });
+    updatePoSummary();
+  });
+
+  filterButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      filterButtons.forEach(function (b) { b.classList.remove("is-active"); });
+      btn.classList.add("is-active");
+      var mode = btn.getAttribute("data-filter");
+      stockBody.querySelectorAll("tr").forEach(function (row) {
+        var st = row.getAttribute("data-status");
+        if (mode === "all" || st !== "ok") {
+          row.style.display = "";
+        } else {
+          row.style.display = "none";
+        }
+      });
+    });
+  });
+
+  // 4. End-to-End Procurement Stage Inspector
+  var stageData = {
+    po: {
+      title: "01 \u00B7 Draft & Issue Supplier Purchase Order",
+      desc: "When warehouse bins or service vans fall below minimum par thresholds, parts managers generate a vendor Purchase Order directly from the Procurement console with supplier SKU, wholesale unit cost, and target receiving warehouse.",
+      rows: [
+        ["Record Created", "PO #PO-2026-418"],
+        ["Ledger Action", "Locks agreed vendor unit cost"],
+        ["Audit Trail", "Timestamped user & vendor ID"]
+      ]
+    },
+    grn: {
+      title: "02 \u00B7 Warehouse Goods Received Note (GRN)",
+      desc: "When shipments land at your shop counter, receiving the PO in FieldZenPro records a Goods Received Note, automatically increments central bin stock, and flags any short-shipped items before vendor billing reconciliation.",
+      rows: [
+        ["Record Created", "GRN #GRN-0921"],
+        ["Stock Movement", "+14 units into Central Warehouse"],
+        ["Vendor Match", "Reconciles PO vs. packing slip"]
+      ]
+    },
+    transfer: {
+      title: "03 \u00B7 Warehouse-to-Van Stock Transfer",
+      desc: "Assign parts from central depot bins to individual service vehicles (Van #02, Van #04, Van #07). Every truck maintains its own live inventory count and minimum reorder threshold without paper clipboards.",
+      rows: [
+        ["Transfer Slip", "TRF-VAN02-114"],
+        ["Destination", "Van #02 \u00B7 D. Kowalski"],
+        ["Custody Log", "Full bin-to-truck ledger"]
+      ]
+    },
+    wo: {
+      title: "04 \u00B7 Work Order Consumption (Offline-First PWA)",
+      desc: "On the job site—even inside zero-signal basements—your technician selects installed parts from the digital price book. Upon sync, FieldZenPro deducts the exact van quantity and records actual wholesale COGS on the work order.",
+      rows: [
+        ["Work Order", "#WO-4108 \u00B7 Synced from IndexedDB"],
+        ["Van Deduction", "-1 CAP-455-DUAL (-$9.40 COGS)"],
+        ["Line Revenue", "+$48.00 billed via Price Book"]
+      ]
+    },
+    invoice: {
+      title: "05 \u00B7 Customer Invoice & Weekly QuickBooks CSV",
+      desc: "Completed labor, parts markup, and tax convert straight into a customer invoice with online Stripe payment link support—then compile into structured weekly QuickBooks-compatible CSV exports with job COGS intact.",
+      rows: [
+        ["Invoice Issued", "#INV-2026-0892 \u00B7 Net Margin 64%"],
+        ["Payment Portal", "Stripe link + customer AR status"],
+        ["Accounting Batch", "Weekly_QB_Export_2026W49.csv"]
+      ]
+    }
+  };
+
+  var flowBtns = document.querySelectorAll(".flow-step-btn");
+  var stageTitle = document.getElementById("stageTitle");
+  var stageDesc = document.getElementById("stageDesc");
+  var stageMetrics = document.getElementById("stageMetrics");
+
+  flowBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      flowBtns.forEach(function (b) {
+        b.classList.remove("is-active");
+        b.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("is-active");
+      btn.setAttribute("aria-selected", "true");
+
+      var key = btn.getAttribute("data-stage");
+      var info = stageData[key];
+      if (!info) return;
+
+      stageTitle.textContent = info.title;
+      stageDesc.textContent = info.desc;
+      stageMetrics.innerHTML = info.rows.map(function (r) {
+        return '<div class="flow-artifact-row"><span style="color:var(--fzp-ink-muted);">' +
+          r[0] + '</span><span class="num" style="font-weight:600;">' + r[1] + '</span></div>';
+      }).join("");
+    });
+  });
+
+  // 5. Accessible FAQ Accordion
+  var faqTriggers = document.querySelectorAll(".faq-trigger");
+  faqTriggers.forEach(function (trigger) {
+    trigger.addEventListener("click", function () {
+      var expanded = trigger.getAttribute("aria-expanded") === "true";
+      var panelId = trigger.getAttribute("aria-controls");
+      var panel = document.getElementById(panelId);
+
+      trigger.setAttribute("aria-expanded", expanded ? "false" : "true");
+      if (panel) {
+        panel.classList.toggle("is-open", !expanded);
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

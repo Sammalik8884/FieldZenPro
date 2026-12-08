@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>FieldZenPro — Warm Human Operations | Built for Real Trade Teams</title>
+  <meta name="description" content="Plain-English field service software built for the owner, dispatcher, technician, and bookkeeper—starting at $49.99/mo flat per bracket." />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --fzp-bg: #FAF8F5;
+      --fzp-surface: #FFFFFF;
+      --fzp-surface-subtle: #F3EFE8;
+      --fzp-border: #E7E5E4;
+      --fzp-border-strong: #D6D3D1;
+      --fzp-text: #1C1917;
+      --fzp-muted: #57534E;
+      --fzp-primary: #0F4C3A;
+      --fzp-primary-hover: #0B3A2C;
+      --fzp-primary-soft: #E9F3EF;
+      --fzp-accent: #C84B31;
+      --fzp-accent-hover: #AE3E27;
+      --fzp-accent-soft: #FBECE8;
+      --fzp-radius: 14px;
+      --fzp-shadow: 0 2px 4px rgba(28, 25, 23, 0.04), 0 14px 32px -8px rgba(28, 25, 23, 0.08);
+      --fzp-font-heading: 'Fraunces', Georgia, 'Times New Roman', serif;
+      --fzp-font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+    }
+
+    body {
+      font-family: var(--fzp-font-body);
+      font-size: 17px;
+      line-height: 1.65;
+      color: var(--fzp-text);
+      background-color: var(--fzp-bg);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input, a {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--fzp-primary);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* HEADER */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 120;
+      background: rgba(250, 248, 245, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--fzp-border);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 76px;
+      gap: 16px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      min-height: 44px;
+      flex-shrink: 0;
+    }
+
+    .brand-wordmark {
+      font-family: var(--fzp-font-body);
+      font-size: 1.32rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .desktop-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      list-style: none;
+    }
+
+    .desktop-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--fzp-muted);
+      text-decoration: none;
+      border-radius: 10px;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .desktop-nav a:hover {
+      color: var(--fzp-text);
+      background: var(--fzp-surface-subtle);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-lg {
+      min-height: 52px;
+      padding: 13px 26px;
+      font-size: 1rem;
+    }
+
+    .btn-terracotta {
+      background-color: var(--fzp-accent);
+      color: #FFFFFF;
+      border-color: var(--fzp-accent);
+    }
+
+    .btn-terracotta:hover {
+      background-color: var(--fzp-accent-hover);
+      border-color: var(--fzp-accent-hover);
+    }
+
+    .btn-forest {
+      background-color: var(--fzp-primary);
+      color: #FFFFFF;
+      border-color: var(--fzp-primary);
+    }
+
+    .btn-forest:hover {
+      background-color: var(--fzp-primary-hover);
+      border-color: var(--fzp-primary-hover);
+    }
+
+    .btn-outline {
+      background-color: var(--fzp-surface);
+      color: var(--fzp-text);
+      border-color: var(--fzp-border-strong);
+    }
+
+    .btn-outline:hover {
+      background-color: var(--fzp-surface-subtle);
+      border-color: var(--fzp-primary);
+      color: var(--fzp-primary);
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--fzp-border-strong);
+      border-radius: 10px;
+      background: var(--fzp-surface);
+      color: var(--fzp-text);
+      cursor: pointer;
+    }
+
+    .mobile-drawer {
+      display: none;
+      border-top: 1px solid var(--fzp-border);
+      background: var(--fzp-surface);
+      padding: 14px 24px 20px;
+    }
+
+    .mobile-drawer.open {
+      display: block;
+    }
+
+    .mobile-drawer ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+
+    .mobile-drawer a.mobile-nav-link {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 8px 12px;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--fzp-text);
+      text-decoration: none;
+      border-radius: 10px;
+    }
+
+    .mobile-drawer a.mobile-nav-link:hover {
+      background: var(--fzp-surface-subtle);
+    }
+
+    .mobile-drawer-ctas {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* HERO */
+    .hero-section {
+      padding: 56px 0 72px;
+    }
+
+    .hero-intro {
+      max-width: 820px;
+      margin: 0 auto 40px;
+      text-align: center;
+    }
+
+    .eyebrow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--fzp-surface);
+      border: 1px solid var(--fzp-border);
+      color: var(--fzp-primary);
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .hero-title {
+      font-family: var(--fzp-font-heading);
+      font-size: clamp(2.15rem, 4.3vw, 3.45rem);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--fzp-text);
+      margin-bottom: 20px;
+    }
+
+    .hero-sub {
+      font-size: 1.125rem;
+      color: var(--fzp-muted);
+      line-height: 1.65;
+      max-width: 680px;
+      margin: 0 auto 28px;
+    }
+
+    .hero-ctas {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .hero-reassure {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      list-style: none;
+      font-size: 0.9375rem;
+      color: var(--fzp-muted);
+    }
+
+    .hero-reassure li {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 500;
+      color: var(--fzp-text);
+    }
+
+    .hero-reassure svg {
+      color: var(--fzp-primary);
+      flex-shrink: 0;
+    }
+
+    /* ROLE SWITCHER CARD */
+    .role-centerpiece {
+      background: var(--fzp-surface);
+      border: 1px solid var(--fzp-border);
+      border-radius: 18px;
+      box-shadow: var(--fzp-shadow);
+      overflow: hidden;
+    }
+
+    .role-header-bar {
+      padding: 18px 24px;
+      background: var(--fzp-surface-subtle);
+      border-bottom: 1px solid var(--fzp-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .role-prompt-label {
+      font-family: var(--fzp-font-heading);
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--fzp-text);
+    }
+
+    .role-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .role-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--fzp-border-strong);
+      background: #FFFFFF;
+      color: var(--fzp-text);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .role-tab:hover {
+      border-color: var(--fzp-primary);
+      color: var(--fzp-primary);
+    }
+
+    .role-tab[aria-selected="true"] {
+      background: var(--fzp-primary);
+      border-color: var(--fzp-primary);
+      color: #FFFFFF;
+    }
+
+    .role-body {
+      padding: 28px;
+    }
+
+    .role-panel {
+      display: none;
+    }
+
+    .role-panel.active {
+      display: block;
+    }
+
+    .role-panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 20px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--fzp-border);
+    }
+
+    .role-panel-title {
+      font-family: var(--fzp-font-heading);
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--fzp-text);
+      margin-bottom: 4px;
+    }
+
+    .role-panel-sub {
+      color: var(--fzp-muted);
+      font-size: 0.98rem;
+      max-width: 640px;
+    }
+
+    .soft-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      background: var(--fzp-primary-soft);
+      color: var(--fzp-primary);
+      white-space: nowrap;
+    }
+
+    .soft-badge-warm {
+      background: var(--fzp-accent-soft);
+      color: #9A3412;
+    }
+
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-tile {
+      padding: 16px;
+      border: 1px solid var(--fzp-border);
+      border-radius: 12px;
+      background: var(--fzp-bg);
+    }
+
+    .kpi-tile-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--fzp-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-tile-val {
+      font-family: var(--fzp-font-heading);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--fzp-text);
+      line-height: 1.2;
+    }
+
+    .kpi-tile-note {
+      font-size: 0.8rem;
+      color: var(--fzp-primary);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .warm-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--fzp-border);
+      border-radius: 12px;
+      background: #FFFFFF;
+    }
+
+    .warm-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      min-width: 520px;
+      font-size: 0.9375rem;
+    }
+
+    .warm-table th {
+      padding: 12px 16px;
+      background: var(--fzp-surface-subtle);
+      border-bottom: 1px solid var(--fzp-border);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--fzp-muted);
+    }
+
+    .warm-table td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--fzp-border);
+      color: var(--fzp-text);
+    }
+
+    .warm-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .dispatch-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .crew-card {
+      border: 1px solid var(--fzp-border);
+      border-radius: 12px;
+      padding: 16px;
+      background: var(--fzp-bg);
+    }
+
+    .crew-name {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--fzp-text);
+      margin-bottom: 4px;
+    }
+
+    .crew-meta {
+      font-size: 0.875rem;
+      color: var(--fzp-muted);
+      margin-bottom: 10px;
+    }
+
+    .unassigned-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px;
+      border: 1px solid var(--fzp-border);
+      border-radius: 12px;
+      background: var(--fzp-surface-subtle);
+      flex-wrap: wrap;
+    }
+
+    .tech-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .tech-check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tech-check-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 48px;
+      padding: 10px 14px;
+      border: 1px solid var(--fzp-border);
+      border-radius: 10px;
+      background: var(--fzp-bg);
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .tech-check-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--fzp-primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sign-pad-box {
+      border: 1px dashed var(--fzp-border-strong);
+      border-radius: 12px;
+      padding: 20px;
+      background: var(--fzp-bg);
+      text-align: center;
+    }
+
+    .sign-preview {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #FFFFFF;
+      border: 1px solid var(--fzp-border);
+      border-radius: 10px;
+      margin: 12px 0;
+      padding: 12px;
+      font-size: 0.95rem;
+      color: var(--fzp-muted);
+    }
+
+    .sign-preview.signed {
+      font-family: var(--fzp-font-heading);
+      font-style: italic;
+      font-size: 1.2rem;
+      color: var(--fzp-primary);
+      border-color: var(--fzp-primary);
+      background: var(--fzp-primary-soft);
+    }
+
+    .csv-preview-box {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border: 1px solid var(--fzp-border);
+      border-radius: 12px;
+      background: var(--fzp-bg);
+    }
+
+    .csv-preview-box.open {
+      display: block;
+    }
+
+    /* SECTIONS GENERAL */
+    .section-pad {
+      padding: 76px 0;
+    }
+
+    .section-white {
+      background: #FFFFFF;
+      border-top: 1px solid var(--fzp-border);
+      border-bottom: 1px solid var(--fzp-border);
+    }
+
+    .section-kicker {
+      font-size: 0.875rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--fzp-primary);
+      margin-bottom: 10px;
+    }
+
+    .section-h2 {
+      font-family: var(--fzp-font-heading);
+      font-size: clamp(1.85rem, 3.2vw, 2.55rem);
+      font-weight: 600;
+      line-height: 1.18;
+      color: var(--fzp-text);
+      margin-bottom: 14px;
+    }
+
+    .section-lead {
+      font-size: 1.08rem;
+      color: var(--fzp-muted);
+      max-width: 680px;
+    }
+
+    /* TRADE PRESET EXPLORER */
+    .trade-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 28px;
+      margin-bottom: 24px;
+    }
+
+    .trade-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--fzp-border-strong);
+      background: #FFFFFF;
+      color: var(--fzp-text);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .trade-tab-btn:hover {
+      border-color: var(--fzp-primary);
+      color: var(--fzp-primary);
+    }
+
+    .trade-tab-btn[aria-selected="true"] {
+      background: var(--fzp-primary);
+      border-color: var(--fzp-primary);
+      color: #FFFFFF;
+    }
+
+    .preset-sheet {
+      background: #FFFFFF;
+      border: 1px solid var(--fzp-border);
+      border-radius: 16px;
+      box-shadow: var(--fzp-shadow);
+      overflow: hidden;
+    }
+
+    .preset-top {
+      padding: 20px 26px;
+      background: var(--fzp-surface-subtle);
+      border-bottom: 1px solid var(--fzp-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .preset-title {
+      font-family: var(--fzp-font-heading);
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--fzp-text);
+    }
+
+    .preset-cols {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+    }
+
+    .preset-col {
+      padding: 24px 26px;
+      border-right: 1px solid var(--fzp-border);
+    }
+
+    .preset-col:last-child {
+      border-right: none;
+    }
+
+    .preset-col h3 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--fzp-primary);
+      margin-bottom: 14px;
+    }
+
+    .preset-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .preset-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 0.95rem;
+      color: var(--fzp-text);
+    }
+
+    .preset-list li svg {
+      color: var(--fzp-primary);
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    .pricebook-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--fzp-border);
+      font-size: 0.9375rem;
+    }
+
+    .pricebook-row:last-child {
+      border-bottom: none;
+    }
+
+    .amc-card {
+      background: var(--fzp-bg);
+      border: 1px solid var(--fzp-border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    /* BEFORE / WITH COMPARISON */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      margin-top: 36px;
+    }
+
+    .compare-card {
+      border-radius: 16px;
+      padding: 30px;
+    }
+
+    .compare-before {
+      background: var(--fzp-surface-subtle);
+      border: 1px solid var(--fzp-border-strong);
+    }
+
+    .compare-after {
+      background: #FFFFFF;
+      border: 2px solid var(--fzp-primary);
+      box-shadow: var(--fzp-shadow);
+    }
+
+    .compare-card h3 {
+      font-family: var(--fzp-font-heading);
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .compare-sub {
+      font-size: 0.95rem;
+      color: var(--fzp-muted);
+      margin-bottom: 20px;
+    }
+
+    .compare-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .compare-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.98rem;
+      color: var(--fzp-text);
+    }
+
+    .compare-list li svg {
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    /* SECURITY STRIP */
+    .security-band {
+      padding: 36px 0;
+      background: #FFFFFF;
+      border-top: 1px solid var(--fzp-border);
+      border-bottom: 1px solid var(--fzp-border);
+    }
+
+    .security-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .security-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .sec-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--fzp-bg);
+      border: 1px solid var(--fzp-border);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--fzp-text);
+    }
+
+    .sec-pill svg {
+      color: var(--fzp-primary);
+      flex-shrink: 0;
+    }
+
+    /* PRICING */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+      margin-top: 38px;
+    }
+
+    .price-card {
+      background: #FFFFFF;
+      border: 1px solid var(--fzp-border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .price-card.popular {
+      border: 2px solid var(--fzp-primary);
+      box-shadow: var(--fzp-shadow);
+    }
+
+    .popular-pill {
+      position: absolute;
+      top: -14px;
+      left: 26px;
+      background: var(--fzp-primary);
+      color: #FFFFFF;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .tier-heading {
+      font-family: var(--fzp-font-heading);
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .tier-seats {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--fzp-primary);
+      margin-bottom: 18px;
+    }
+
+    .tier-amount {
+      font-family: var(--fzp-font-heading);
+      font-size: 2.75rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--fzp-text);
+      margin-bottom: 8px;
+    }
+
+    .tier-amount span {
+      font-family: var(--fzp-font-body);
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--fzp-muted);
+    }
+
+    .tier-subnote {
+      font-size: 0.9375rem;
+      color: var(--fzp-muted);
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--fzp-border);
+    }
+
+    .tier-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 28px;
+      flex: 1;
+    }
+
+    .tier-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.98rem;
+      color: var(--fzp-text);
+    }
+
+    .tier-features li svg {
+      color: var(--fzp-primary);
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    .pricing-promise {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--fzp-text);
+    }
+
+    /* FAQ */
+    .faq-stack {
+      max-width: 820px;
+      margin: 34px auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .faq-item {
+      background: #FFFFFF;
+      border: 1px solid var(--fzp-border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .faq-btn {
+      width: 100%;
+      min-height: 60px;
+      padding: 18px 22px;
+      background: transparent;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--fzp-text);
+      cursor: pointer;
+    }
+
+    .faq-btn:hover {
+      background: var(--fzp-surface-subtle);
+    }
+
+    .faq-btn svg {
+      flex-shrink: 0;
+      color: var(--fzp-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .faq-btn[aria-expanded="true"] svg {
+      transform: rotate(45deg);
+      color: var(--fzp-primary);
+    }
+
+    .faq-body {
+      display: none;
+      padding: 0 22px 20px;
+      font-size: 1rem;
+      color: var(--fzp-muted);
+      line-height: 1.7;
+    }
+
+    .faq-item.open .faq-body {
+      display: block;
+    }
+
+    /* WARM CTA BANNER */
+    .warm-cta-box {
+      background: #FFFFFF;
+      border: 1px solid var(--fzp-border);
+      border-radius: 18px;
+      padding: 48px 38px;
+      text-align: center;
+      box-shadow: var(--fzp-shadow);
+    }
+
+    .warm-cta-box h2 {
+      font-family: var(--fzp-font-heading);
+      font-size: clamp(1.75rem, 3vw, 2.35rem);
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .warm-cta-box p {
+      font-size: 1.08rem;
+      color: var(--fzp-muted);
+      max-width: 620px;
+      margin: 0 auto 26px;
+    }
+
+    /* FOOTER */
+    .site-footer {
+      border-top: 1px solid var(--fzp-border);
+      background: #FFFFFF;
+      padding: 56px 0 96px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr));
+      gap: 32px;
+      margin-bottom: 36px;
+    }
+
+    .footer-desc {
+      font-size: 0.94rem;
+      color: var(--fzp-muted);
+      margin-top: 12px;
+      max-width: 280px;
+    }
+
+    .footer-col h4 {
+      font-family: var(--fzp-font-heading);
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--fzp-text);
+      margin-bottom: 12px;
+    }
+
+    .footer-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .footer-col a {
+      display: inline-block;
+      padding: 2px 0;
+      font-size: 0.92rem;
+      color: var(--fzp-muted);
+      text-decoration: none;
+    }
+
+    .footer-col a:hover {
+      color: var(--fzp-primary);
+      text-decoration: underline;
+    }
+
+    .footer-bottom {
+      padding-top: 22px;
+      border-top: 1px solid var(--fzp-border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.88rem;
+      color: var(--fzp-muted);
+    }
+
+    /* FLOATING DESIGN SWITCHER */
+    .design-switcher {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 999;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid var(--fzp-border-strong);
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(28, 25, 23, 0.14);
+      max-width: calc(100vw - 24px);
+    }
+
+    .switcher-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--fzp-text);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .switcher-link:hover {
+      background: var(--fzp-surface-subtle);
+      color: var(--fzp-primary);
+    }
+
+    .switcher-link.switcher-center {
+      background: var(--fzp-primary-soft);
+      color: var(--fzp-primary);
+    }
+
+    .switcher-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--fzp-border);
+      flex-shrink: 0;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 1024px) {
+      .kpi-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .dispatch-cards,
+      .tech-split,
+      .preset-cols,
+      .compare-grid,
+      .pricing-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .preset-col {
+        border-right: none;
+        border-bottom: 1px solid var(--fzp-border);
+      }
+
+      .preset-col:last-child {
+        border-bottom: none;
+      }
+
+      .footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 860px) {
+      .desktop-nav,
+      .header-actions {
+        display: none;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 0 16px;
+      }
+
+      .hero-section {
+        padding: 36px 0 52px;
+      }
+
+      .section-pad {
+        padding: 52px 0;
+      }
+
+      .role-header-bar,
+      .role-body,
+      .preset-top,
+      .preset-col,
+      .compare-card,
+      .warm-cta-box {
+        padding: 20px 16px;
+      }
+
+      .kpi-grid-4,
+      .footer-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .design-switcher {
+        right: 12px;
+        bottom: 12px;
+        padding: 4px;
+      }
+
+      .switcher-link {
+        padding: 6px 9px;
+        font-size: 0.76rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-inner">
+        <a href="/" class="brand-link" aria-label="FieldZenPro Home">
+          <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" width="41" height="36" />
+          <span class="brand-wordmark"><span style="color:#1E3A8A;">Field</span><span style="color:#F97316;">Zen</span><span style="color:#1E3A8A;">Pro</span></span>
+        </a>
+
+        <nav aria-label="Primary Navigation">
+          <ul class="desktop-nav">
+            <li><a href="#team-seats">Team Views</a></li>
+            <li><a href="#trade-presets">Trade Presets</a></li>
+            <li><a href="#comparison">Why Switch</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+            <li><a href="#faq">Questions</a></li>
+            <li><a href="/free-field-service-templates">Free Templates</a></li>
+          </ul>
+        </nav>
+
+        <div class="header-actions">
+          <a href="/login" class="btn btn-outline">Sign In</a>
+          <a href="/signup" class="btn btn-terracotta">Try Free for 14 Days</a>
+        </div>
+
+        <button type="button" class="mobile-menu-btn" id="mobileMenuToggle" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer">
+      <ul>
+        <li><a href="#team-seats" class="mobile-nav-link">Team Views</a></li>
+        <li><a href="#trade-presets" class="mobile-nav-link">Trade Presets</a></li>
+        <li><a href="#comparison" class="mobile-nav-link">Why Switch</a></li>
+        <li><a href="#pricing" class="mobile-nav-link">Pricing</a></li>
+        <li><a href="#faq" class="mobile-nav-link">Questions</a></li>
+        <li><a href="/free-field-service-templates" class="mobile-nav-link">Free Templates</a></li>
+      </ul>
+      <div class="mobile-drawer-ctas">
+        <a href="/login" class="btn btn-outline">Sign In</a>
+        <a href="/signup" class="btn btn-terracotta">Try Free for 14 Days</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO + ROLE WORKSPACE SWITCHER -->
+    <section class="hero-section" id="team-seats">
+      <div class="container">
+        <div class="hero-intro">
+          <div class="eyebrow-pill">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>Built for Real Trade Businesses · Flat Monthly Pricing</span>
+          </div>
+          <h1 class="hero-title">Software built for the dispatcher, the truck, and the back office — without charging per seat.</h1>
+          <p class="hero-sub">
+            Give every person on your crew straightforward tools they will actually open and use. One flat monthly bracket covers schedules, offline checklists, parts stock, customer signatures, and clean accounting exports.
+          </p>
+          <div class="hero-ctas">
+            <a href="/signup" class="btn btn-lg btn-terracotta">
+              <span>Start 14-Day Free Trial</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </a>
+            <a href="/field-service-software-cost-calculator" class="btn btn-lg btn-outline">Compare Software Costs</a>
+          </div>
+          <ul class="hero-reassure">
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>14-day free trial</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>No credit card needed</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>$0 setup fee</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Month-to-month</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- INTERACTIVE ROLE CENTERPIECE -->
+        <div class="role-centerpiece" aria-label="Interactive Team Workspace Switcher">
+          <div class="role-header-bar">
+            <span class="role-prompt-label">Pick a Seat on Your Team:</span>
+            <div class="role-tabs" role="tablist" aria-label="Team roles">
+              <button type="button" class="role-tab" role="tab" id="role-tab-owner" aria-selected="true" aria-controls="role-panel-owner" data-role="owner">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 3v18h18"></path>
+                  <path d="M18 9l-5 5-4-4-3 3"></path>
+                </svg>
+                <span>Owner / GM</span>
+              </button>
+              <button type="button" class="role-tab" role="tab" id="role-tab-dispatcher" aria-selected="false" aria-controls="role-panel-dispatcher" data-role="dispatcher">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>Dispatcher</span>
+              </button>
+              <button type="button" class="role-tab" role="tab" id="role-tab-tech" aria-selected="false" aria-controls="role-panel-tech" data-role="tech">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="5" y="2" width="14" height="20" rx="2"></rect>
+                  <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+                <span>Field Technician</span>
+              </button>
+              <button type="button" class="role-tab" role="tab" id="role-tab-bookkeeper" aria-selected="false" aria-controls="role-panel-bookkeeper" data-role="bookkeeper">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="8" y1="13" x2="16" y2="13"></line>
+                  <line x1="8" y1="17" x2="16" y2="17"></line>
+                </svg>
+                <span>Bookkeeper</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="role-body">
+            <!-- ROLE 1: OWNER / GM -->
+            <div class="role-panel active" id="role-panel-owner" role="tabpanel" aria-labelledby="role-tab-owner">
+              <div class="role-panel-head">
+                <div>
+                  <h2 class="role-panel-title">Owner &amp; General Manager Snapshot</h2>
+                  <p class="role-panel-sub">Know your open accounts receivable, job profitability after parts and labor, and maintenance contract renewals at a glance.</p>
+                </div>
+                <span class="soft-badge">Sample Workspace Preview · Pro ($149.99/mo)</span>
+              </div>
+
+              <div class="kpi-grid-4">
+                <div class="kpi-tile">
+                  <div class="kpi-tile-label">Open AR Balance</div>
+                  <div class="kpi-tile-val tabular">$18,420.00</div>
+                  <div class="kpi-tile-note">6 Stripe links active</div>
+                </div>
+                <div class="kpi-tile">
+                  <div class="kpi-tile-label">Gross Job Margin</div>
+                  <div class="kpi-tile-val tabular">44.2%</div>
+                  <div class="kpi-tile-note">After labor &amp; van parts</div>
+                </div>
+                <div class="kpi-tile">
+                  <div class="kpi-tile-label">Active AMCs</div>
+                  <div class="kpi-tile-val tabular">68 Contracts</div>
+                  <div class="kpi-tile-note">4 renewals due in 30d</div>
+                </div>
+                <div class="kpi-tile">
+                  <div class="kpi-tile-label">Software Spend (18 Users)</div>
+                  <div class="kpi-tile-val tabular">$149.99/mo</div>
+                  <div class="kpi-tile-note">Zero per-seat fee</div>
+                </div>
+              </div>
+
+              <div class="warm-table-wrap">
+                <table class="warm-table">
+                  <thead>
+                    <tr>
+                      <th>Work Order</th>
+                      <th>Customer Site</th>
+                      <th style="text-align:right;">Parts &amp; Labor Cost</th>
+                      <th style="text-align:right;">Billed Total</th>
+                      <th style="text-align:right;">Job Margin</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>WO-4821</strong> · RTU PM</td>
+                      <td>Oakridge Medical Plaza · Bldg B</td>
+                      <td class="tabular" style="text-align:right;">$642.00</td>
+                      <td class="tabular" style="text-align:right;font-weight:700;">$1,180.00</td>
+                      <td class="tabular" style="text-align:right;color:var(--fzp-primary);font-weight:700;">45.6%</td>
+                    </tr>
+                    <tr>
+                      <td><strong>WO-4822</strong> · Main Jetting</td>
+                      <td>Northside Commercial Kitchen</td>
+                      <td class="tabular" style="text-align:right;">$485.00</td>
+                      <td class="tabular" style="text-align:right;font-weight:700;">$865.00</td>
+                      <td class="tabular" style="text-align:right;color:var(--fzp-primary);font-weight:700;">43.9%</td>
+                    </tr>
+                    <tr>
+                      <td><strong>WO-4823</strong> · 200A Panel</td>
+                      <td>Cedar Park Municipal Annex</td>
+                      <td class="tabular" style="text-align:right;">$1,280.00</td>
+                      <td class="tabular" style="text-align:right;font-weight:700;">$2,250.00</td>
+                      <td class="tabular" style="text-align:right;color:var(--fzp-primary);font-weight:700;">43.1%</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- ROLE 2: DISPATCHER -->
+            <div class="role-panel" id="role-panel-dispatcher" role="tabpanel" aria-labelledby="role-tab-dispatcher">
+              <div class="role-panel-head">
+                <div>
+                  <h2 class="role-panel-title">Dispatcher Crew &amp; Check-In Board</h2>
+                  <p class="role-panel-sub">See who is checked in on site via active-session GPS, verify van inventory before rolling, and assign urgent work without phone tag.</p>
+                </div>
+                <span class="soft-badge">Active-Session GPS Check-Ins</span>
+              </div>
+
+              <div class="dispatch-cards">
+                <div class="crew-card">
+                  <div class="crew-name">M. Alvarez · Van #04</div>
+                  <div class="crew-meta">HVAC Commercial · Oakridge Medical Plaza</div>
+                  <span class="soft-badge">Checked In · 08:14 AM</span>
+                </div>
+                <div class="crew-card">
+                  <div class="crew-name">D. Kowalski · Van #02</div>
+                  <div class="crew-meta">Master Plumber · Northside Kitchen</div>
+                  <span class="soft-badge soft-badge-warm">En Route · ETA 09:20 AM</span>
+                </div>
+                <div class="crew-card">
+                  <div class="crew-name">R. Chen · Van #07</div>
+                  <div class="crew-meta">Licensed Electrician · Warehouse Bay 3</div>
+                  <span class="soft-badge">Parts Staged (PO-914)</span>
+                </div>
+              </div>
+
+              <div class="unassigned-bar">
+                <div>
+                  <div style="font-weight:700;color:var(--fzp-text);">Incoming Request: WO-4829 — Walk-In Cooler Fan Motor Replacement</div>
+                  <div style="font-size:0.9rem;color:var(--fzp-muted);" id="dispatch-assign-status">Unassigned · Priority Window: Today 1:30 PM – 3:30 PM · Motor stocked in Main Warehouse</div>
+                </div>
+                <button type="button" class="btn btn-forest" id="btn-assign-crew">Assign to M. Alvarez (Van #04)</button>
+              </div>
+            </div>
+
+            <!-- ROLE 3: FIELD TECHNICIAN -->
+            <div class="role-panel" id="role-panel-tech" role="tabpanel" aria-labelledby="role-tab-tech">
+              <div class="role-panel-head">
+                <div>
+                  <h2 class="role-panel-title">Technician Offline Mobile PWA</h2>
+                  <p class="role-panel-sub">No bars in the mechanical basement? Checklists, truck parts, and customer signatures save straight to local IndexedDB and sync once back outside.</p>
+                </div>
+                <span class="soft-badge">Offline IndexedDB Storage Ready</span>
+              </div>
+
+              <div class="tech-split">
+                <div>
+                  <h3 style="font-size:1rem;font-weight:700;margin-bottom:10px;">WO-4821 Field Inspection Steps (Tap to test):</h3>
+                  <div class="tech-check-list" id="tech-checklist">
+                    <label class="tech-check-item">
+                      <input type="checkbox" checked />
+                      <span>Verify rooftop disconnect lockout &amp; voltage</span>
+                    </label>
+                    <label class="tech-check-item">
+                      <input type="checkbox" checked />
+                      <span>Swap 4x MERV-13 pleated filters from Van #04</span>
+                    </label>
+                    <label class="tech-check-item">
+                      <input type="checkbox" />
+                      <span>Flush condensate drain pan &amp; test float switch</span>
+                    </label>
+                    <label class="tech-check-item">
+                      <input type="checkbox" />
+                      <span>Log final compressor amp draw &amp; supply delta-T</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="sign-pad-box">
+                  <div style="font-weight:700;font-size:1rem;color:var(--fzp-text);">Customer Approval E-Sign</div>
+                  <div style="font-size:0.875rem;color:var(--fzp-muted);">Captured offline &amp; stamped on close</div>
+                  <div class="sign-preview" id="sign-preview-box">Waiting for customer signature</div>
+                  <button type="button" class="btn btn-forest" style="width:100%;" id="btn-capture-sign">Tap to Capture Customer E-Sign</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ROLE 4: BOOKKEEPER -->
+            <div class="role-panel" id="role-panel-bookkeeper" role="tabpanel" aria-labelledby="role-tab-bookkeeper">
+              <div class="role-panel-head">
+                <div>
+                  <h2 class="role-panel-title">Bookkeeper Clean Close &amp; Weekly QuickBooks CSV</h2>
+                  <p class="role-panel-sub">Stop deciphering grease-stained paper slips. Every paid Stripe link, sales tax line, and approved timecard exports in one clean weekly CSV batch.</p>
+                </div>
+                <span class="soft-badge">Weekly QuickBooks CSV Export</span>
+              </div>
+
+              <div class="unassigned-bar" style="margin-bottom:14px;">
+                <div>
+                  <div style="font-weight:700;color:var(--fzp-text);">Week 49 Close Batch: 14 Approved Invoices · 184.5 Payroll Hours</div>
+                  <div style="font-size:0.9rem;color:var(--fzp-muted);">Formatted with Invoice #, Customer, Service Date, Tax, Stripe Settlement, and Account Code.</div>
+                </div>
+                <button type="button" class="btn btn-terracotta" id="btn-preview-csv">Preview Weekly QB CSV</button>
+              </div>
+
+              <div class="csv-preview-box open" id="csv-preview-box">
+                <div class="warm-table-wrap">
+                  <table class="warm-table">
+                    <thead>
+                      <tr>
+                        <th>Invoice #</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Payment Method</th>
+                        <th style="text-align:right;">Net Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><strong>INV-4818</strong></td>
+                        <td>Valley View Dental Suites</td>
+                        <td class="tabular">2026-12-04</td>
+                        <td>Stripe Online Link</td>
+                        <td class="tabular" style="text-align:right;font-weight:700;">$940.00</td>
+                      </tr>
+                      <tr>
+                        <td><strong>INV-4819</strong></td>
+                        <td>Harbor Freight Storage East</td>
+                        <td class="tabular">2026-12-05</td>
+                        <td>Stripe ACH Settlement</td>
+                        <td class="tabular" style="text-align:right;font-weight:700;">$1,625.00</td>
+                      </tr>
+                      <tr>
+                        <td><strong>INV-4821</strong></td>
+                        <td>Oakridge Medical Plaza</td>
+                        <td class="tabular">2026-12-08</td>
+                        <td>Deposit Paid · Balance Due</td>
+                        <td class="tabular" style="text-align:right;font-weight:700;">$1,180.00</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRADE PRESET EXPLORER -->
+    <section class="section-pad section-white" id="trade-presets">
+      <div class="container">
+        <div class="section-kicker">Trade Preset Explorer</div>
+        <h2 class="section-h2">Ready on day one for the way your trade actually works.</h2>
+        <p class="section-lead">
+          Select your trade below to inspect a pre-configured job template—including field inspection checklists, flat-rate pricebook items, and preventive AMC maintenance cycles.
+        </p>
+
+        <div class="trade-tabs" role="tablist" aria-label="Trade presets">
+          <button type="button" class="trade-tab-btn" role="tab" aria-selected="true" data-trade="hvac">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+            <span>HVAC</span>
+          </button>
+          <button type="button" class="trade-tab-btn" role="tab" aria-selected="false" data-trade="plumbing">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
+            <span>Plumbing</span>
+          </button>
+          <button type="button" class="trade-tab-btn" role="tab" aria-selected="false" data-trade="electrical">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span>Electrical</span>
+          </button>
+          <button type="button" class="trade-tab-btn" role="tab" aria-selected="false" data-trade="cleaning">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18"></path><path d="M3 6h18"></path><path d="M3 18h18"></path></svg>
+            <span>Commercial Cleaning</span>
+          </button>
+          <button type="button" class="trade-tab-btn" role="tab" aria-selected="false" data-trade="fire">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span>Fire &amp; Safety</span>
+          </button>
+          <button type="button" class="trade-tab-btn" role="tab" aria-selected="false" data-trade="property">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Property Maintenance</span>
+          </button>
+        </div>
+
+        <div class="preset-sheet" aria-live="polite">
+          <div class="preset-top">
+            <div>
+              <div style="font-size:0.84rem;font-weight:700;color:var(--fzp-primary);text-transform:uppercase;letter-spacing:0.04em;">Pre-Built Operational Template</div>
+              <div class="preset-title" id="preset-heading">HVAC — Commercial Rooftop &amp; Split System Service</div>
+            </div>
+            <a href="/hvac-business-management-software" class="btn btn-outline" id="preset-guide-link">View HVAC Software Guide</a>
+          </div>
+
+          <div class="preset-cols">
+            <div class="preset-col">
+              <h3>1. Field Checklist Steps</h3>
+              <ul class="preset-list" id="preset-checklist"></ul>
+            </div>
+
+            <div class="preset-col">
+              <h3>2. Flat-Rate Pricebook Items</h3>
+              <div id="preset-pricebook"></div>
+            </div>
+
+            <div class="preset-col">
+              <h3>3. Preventative AMC Cadence</h3>
+              <div class="amc-card">
+                <div style="font-weight:700;font-size:1.05rem;color:var(--fzp-text);margin-bottom:6px;" id="preset-amc-title">Semi-Annual Spring / Fall PM</div>
+                <p style="font-size:0.93rem;color:var(--fzp-muted);margin-bottom:14px;" id="preset-amc-desc">Auto-generates pre-season cooling &amp; heating work orders 21 days prior with filter quantities pre-staged by van.</p>
+                <a href="/free-field-service-templates" style="font-weight:700;color:var(--fzp-primary);text-decoration:none;">Browse Free Job Templates &rarr;</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BEFORE VS WITH COMPARISON -->
+    <section class="section-pad" id="comparison">
+      <div class="container">
+        <div class="section-kicker">Calm Operational Relief</div>
+        <h2 class="section-h2">Leave late-night paperwork behind without overbuying enterprise bloat.</h2>
+        <p class="section-lead">
+          Here is what changes the first week your crews and office team work out of one shared ledger.
+        </p>
+
+        <div class="compare-grid">
+          <div class="compare-card compare-before">
+            <h3>Before FieldZenPro</h3>
+            <p class="compare-sub">Scattered spreadsheets, truck clipboards, and costly seat fees</p>
+            <ul class="compare-list">
+              <li>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9A3412" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                <span>Paper service slips sit on dashboards until Friday afternoon, delaying invoices by days.</span>
+              </li>
+              <li>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9A3412" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                <span>Technicians drive back to the supply house because nobody tracked what left Van #04.</span>
+              </li>
+              <li>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9A3412" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                <span>Per-user software bills jump $50 to $300 every month whenever you hire an apprentice or bookkeeper.</span>
+              </li>
+              <li>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9A3412" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                <span>Apps freeze in basements and rural zones, forcing crews to text notes back to the office.</span>
+              </li>
+              <li>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9A3412" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                <span>Bookkeepers spend Sunday evenings re-keying hours and totals into QuickBooks.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="compare-card compare-after">
+            <h3>With FieldZenPro</h3>
+            <p class="compare-sub">One shared ledger for every truck, dispatcher, and bookkeeper</p>
+            <ul class="compare-list">
+              <li>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F4C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Completed work orders turn directly into Stripe online payment links before the truck leaves the driveway.</span>
+              </li>
+              <li>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F4C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Warehouse and van inventory stays balanced with Purchase Orders (PO), Goods Receipt Notes (GRN), and low-stock alerts.</span>
+              </li>
+              <li>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F4C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Flat monthly bracket pricing ($49.99 / $149.99 / $249.99) lets your entire office and field roster log in at $0 extra per seat.</span>
+              </li>
+              <li>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F4C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Offline IndexedDB Mobile PWA stores checklists, parts, and e-signatures locally and syncs automatically when signal returns.</span>
+              </li>
+              <li>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F4C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Weekly QuickBooks-compatible CSV exports and verified payroll timecards hand your bookkeeper a clean close.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECURITY & ARCHITECTURE REASSURANCE STRIP -->
+    <section class="security-band" aria-label="Security and Cloud Reliability">
+      <div class="container">
+        <div class="security-flex">
+          <div class="security-pills">
+            <span class="sec-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              <span>Microsoft Azure</span>
+            </span>
+            <span class="sec-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <span>Azure Key Vault</span>
+            </span>
+            <span class="sec-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+              <span>TLS 1.2+</span>
+            </span>
+            <span class="sec-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+              <span>Offline IndexedDB PWA</span>
+            </span>
+            <span class="sec-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+              <span>Weekly QuickBooks CSV Export</span>
+            </span>
+          </div>
+          <a href="/security" style="font-weight:700;color:var(--fzp-primary);text-decoration:none;">Read Security Details &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- LARGE-PRINT PRICING -->
+    <section class="section-pad" id="pricing">
+      <div class="container">
+        <div class="section-kicker">Honest Bracket Pricing</div>
+        <h2 class="section-h2">Pick the size that fits your team today.</h2>
+        <p class="section-lead">
+          No per-user surprises, no surprise onboarding invoices, and no long-term contracts. Start any bracket free for 14 days.
+        </p>
+
+        <div class="pricing-grid">
+          <div class="price-card">
+            <h3 class="tier-heading">Basic</h3>
+            <div class="tier-seats">Up to 5 active users</div>
+            <div class="tier-amount tabular">$49.99<span>/month</span></div>
+            <div class="tier-subnote">Built for small crews and owner-operators</div>
+            <ul class="tier-features">
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Scheduling &amp; active-session GPS check-ins</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Offline IndexedDB mobile PWA on any phone</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Quotes with digital e-sign &amp; Customer Portal</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Stripe invoice links + weekly QuickBooks CSV export</span>
+              </li>
+            </ul>
+            <a href="/signup?plan=basic" class="btn btn-lg btn-outline">Start 14-Day Free Trial</a>
+          </div>
+
+          <div class="price-card popular">
+            <span class="popular-pill">Most Popular</span>
+            <h3 class="tier-heading">Pro</h3>
+            <div class="tier-seats">Up to 25 active users</div>
+            <div class="tier-amount tabular">$149.99<span>/month</span></div>
+            <div class="tier-subnote">For growing multi-truck trade teams</div>
+            <ul class="tier-features">
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Everything in Basic for up to 25 users</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Multi-location warehouse &amp; van inventory (PO / GRN)</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Recurring Maintenance Contracts (AMCs)</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>HR, timecards, payroll tracking &amp; audit logs</span>
+              </li>
+            </ul>
+            <a href="/signup?plan=pro" class="btn btn-lg btn-terracotta">Start Pro Trial</a>
+          </div>
+
+          <div class="price-card">
+            <h3 class="tier-heading">Enterprise</h3>
+            <div class="tier-seats">Unlimited active users (26+)</div>
+            <div class="tier-amount tabular">$249.99<span>/month</span></div>
+            <div class="tier-subnote">Scale crews freely without per-seat fees</div>
+            <ul class="tier-features">
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Unlimited technicians, dispatchers, &amp; office staff</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Full inventory, AMCs, payroll &amp; Customer Portal</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Immutable tenant audit trail &amp; Azure Key Vault security</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Priority onboarding &amp; spreadsheet import assistance</span>
+              </li>
+            </ul>
+            <a href="/signup?plan=enterprise" class="btn btn-lg btn-forest">Start Enterprise Trial</a>
+          </div>
+        </div>
+
+        <p class="pricing-promise">14-day free trial · No credit card required · Month-to-month · $0 setup fees</p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section-pad section-white" id="faq">
+      <div class="container">
+        <div class="section-kicker" style="text-align:center;">Plain-English Answers</div>
+        <h2 class="section-h2" style="text-align:center;">Questions trade owners ask before switching</h2>
+
+        <div class="faq-stack">
+          <div class="faq-item open">
+            <button type="button" class="faq-btn" aria-expanded="true">
+              <span>Do my techs need to learn complicated tech or download heavy apps?</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+            <div class="faq-body">
+              No. Technicians open one clean browser link and tap "Add to Home Screen" to install the Mobile PWA on iOS or Android. They only see today's jobs, clear checklist boxes, truck parts used, and a signature screen—and it keeps working offline in basements via IndexedDB.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-btn" aria-expanded="false">
+              <span>Really no per-seat charge if I add a part-time bookkeeper or helper?</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+            <div class="faq-body">
+              Yes. Your rate stays $49.99/mo up to 5 active users, $149.99/mo up to 25 active users, or $249.99/mo for unlimited users (26+). You never pay extra per dispatcher or office seat inside your bracket.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-btn" aria-expanded="false">
+              <span>How do we get invoice totals into QuickBooks each week?</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+            <div class="faq-body">
+              FieldZenPro creates invoices with online Stripe payment links so customers pay faster, and provides a weekly QuickBooks-compatible CSV export your bookkeeper can import cleanly with zero manual re-keying.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-btn" aria-expanded="false">
+              <span>How does GPS check-in work without draining my crew's phone batteries?</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+            <div class="faq-body">
+              FieldZenPro records active-session GPS check-ins when technicians start and complete jobs in the workspace, rather than running invasive 24/7 background tracking that drains batteries.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-btn" aria-expanded="false">
+              <span>Can we bring our existing customer list and pricebook over during the trial?</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+            <div class="faq-body">
+              Yes. You get full access to CSV imports, multi-location inventory, and free trade job templates during your 14-day free trial with $0 setup fees and no credit card upfront.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WARM CTA BANNER -->
+    <section class="section-pad">
+      <div class="container">
+        <div class="warm-cta-box">
+          <h2>Give your crew one steady system they can rely on.</h2>
+          <p>Start your 14-day free trial today with $0 setup fee, no credit card upfront, and pre-built templates for your exact trade.</p>
+          <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:12px;">
+            <a href="/signup" class="btn btn-lg btn-terracotta">Start 14-Day Free Trial</a>
+            <a href="/field-service-roi-calculator" class="btn btn-lg btn-outline">Calculate Your ROI</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="/" class="brand-link" aria-label="FieldZenPro Home">
+            <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" width="41" height="36" />
+            <span class="brand-wordmark"><span style="color:#1E3A8A;">Field</span><span style="color:#F97316;">Zen</span><span style="color:#1E3A8A;">Pro</span></span>
+          </a>
+          <p class="footer-desc">
+            Practical, flat-rate field service software built for trade owners, dispatchers, field technicians, and bookkeepers.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Guides</h4>
+          <ul>
+            <li><a href="/field-service-management-software">Field Service Software Guide</a></li>
+            <li><a href="/field-service-scheduling-software">Scheduling &amp; Dispatch</a></li>
+            <li><a href="/field-service-inventory-management">Warehouse &amp; Truck Stock</a></li>
+            <li><a href="/free-field-service-templates">Free Work Order Templates</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Trades</h4>
+          <ul>
+            <li><a href="/hvac-business-management-software">HVAC Software</a></li>
+            <li><a href="/plumbing-business-management-software">Plumbing Software</a></li>
+            <li><a href="/electrical-contractor-software">Electrical Contractors</a></li>
+            <li><a href="/cleaning-business-management-software">Cleaning Businesses</a></li>
+            <li><a href="/fire-protection-software">Fire &amp; Safety</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Tools &amp; Company</h4>
+          <ul>
+            <li><a href="/field-service-roi-calculator">ROI Calculator</a></li>
+            <li><a href="/field-service-software-cost-calculator">Software Cost Calculator</a></li>
+            <li><a href="/jobber-vs-fieldzenpro">Jobber vs FieldZenPro</a></li>
+            <li><a href="/about">About FieldZenPro</a></li>
+            <li><a href="/blog">Field Operations Blog</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Security &amp; Legal</h4>
+          <ul>
+            <li><a href="/security">Security Architecture</a></li>
+            <li><a href="/privacy">Privacy Policy</a></li>
+            <li><a href="/terms">Terms of Service</a></li>
+            <li><a href="/gdpr">GDPR Compliance</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 FieldZenPro. All rights reserved.</span>
+        <span>Microsoft Azure · Azure Key Vault · TLS 1.2+ · Offline IndexedDB PWA</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- DISCREET DESIGN SWITCHER -->
+  <nav class="design-switcher" aria-label="Design exploration switcher">
+    <a href="/designs/design-1" class="switcher-link" aria-label="Previous design: Design 1">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      <span>Design 1</span>
+    </a>
+    <span class="switcher-sep" aria-hidden="true"></span>
+    <a href="/designs" class="switcher-link switcher-center">All 10 Designs</a>
+    <span class="switcher-sep" aria-hidden="true"></span>
+    <a href="/designs/design-3" class="switcher-link" aria-label="Next design: Design 3">
+      <span>Design 3</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+    </a>
+  </nav>
+
+  <script>
+    (function () {
+      // Mobile menu toggle
+      var menuToggle = document.getElementById('mobileMenuToggle');
+      var mobileDrawer = document.getElementById('mobileDrawer');
+      if (menuToggle && mobileDrawer) {
+        menuToggle.addEventListener('click', function () {
+          var isOpen = mobileDrawer.classList.toggle('open');
+          menuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+        mobileDrawer.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            mobileDrawer.classList.remove('open');
+            menuToggle.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      // Role Switcher Tabs
+      var roleTabs = document.querySelectorAll('.role-tab');
+      var rolePanels = document.querySelectorAll('.role-panel');
+      roleTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var role = tab.getAttribute('data-role');
+          roleTabs.forEach(function (t) {
+            t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+          });
+          rolePanels.forEach(function (p) {
+            p.classList.toggle('active', p.id === 'role-panel-' + role);
+          });
+        });
+      });
+
+      // Dispatcher Assign Action
+      var assignBtn = document.getElementById('btn-assign-crew');
+      var assignStatus = document.getElementById('dispatch-assign-status');
+      var assigned = false;
+      if (assignBtn && assignStatus) {
+        assignBtn.addEventListener('click', function () {
+          assigned = !assigned;
+          if (assigned) {
+            assignStatus.textContent = 'Scheduled to M. Alvarez (Van #04) · Today 1:30 PM · Motor Reserved in Warehouse';
+            assignBtn.textContent = 'Assigned (Click to Undo)';
+          } else {
+            assignStatus.textContent = 'Unassigned · Priority Window: Today 1:30 PM – 3:30 PM · Motor stocked in Main Warehouse';
+            assignBtn.textContent = 'Assign to M. Alvarez (Van #04)';
+          }
+        });
+      }
+
+      // Field Tech E-Sign Preview
+      var signBtn = document.getElementById('btn-capture-sign');
+      var signBox = document.getElementById('sign-preview-box');
+      var isSigned = false;
+      if (signBtn && signBox) {
+        signBtn.addEventListener('click', function () {
+          isSigned = !isSigned;
+          if (isSigned) {
+            signBox.textContent = 'Signed by Facility Manager · Verified & Timestamped (Offline Sync Queued)';
+            signBox.classList.add('signed');
+            signBtn.textContent = 'Reset Signature Preview';
+          } else {
+            signBox.textContent = 'Waiting for customer signature';
+            signBox.classList.remove('signed');
+            signBtn.textContent = 'Tap to Capture Customer E-Sign';
+          }
+        });
+      }
+
+      // Bookkeeper CSV Preview Toggle
+      var csvBtn = document.getElementById('btn-preview-csv');
+      var csvBox = document.getElementById('csv-preview-box');
+      if (csvBtn && csvBox) {
+        csvBtn.addEventListener('click', function () {
+          var isOpen = csvBox.classList.toggle('open');
+          csvBtn.textContent = isOpen ? 'Hide Weekly QB CSV Preview' : 'Preview Weekly QB CSV';
+        });
+      }
+
+      // Trade Preset Explorer
+      var tradePresets = {
+        hvac: {
+          heading: 'HVAC — Commercial Rooftop & Split System Service',
+          guideUrl: '/hvac-business-management-software',
+          guideLabel: 'View HVAC Software Guide',
+          checklist: [
+            'Inspect condenser & evaporator coil fins and verify airflow',
+            'Record supply vs. return static pressure & temperature delta-T',
+            'Replace MERV-13 pleated filters from Van Stock bin',
+            'Flush condensate drain pan and test float safety switch'
+          ],
+          pricebook: [
+            { name: 'Rooftop Unit Seasonal Tune-Up', sku: 'HVAC-PM-101', price: '$245.00' },
+            { name: '24V Single-Pole Contactor Swap', sku: 'HVAC-EL-204', price: '$185.00' },
+            { name: 'Dual-Run Capacitor (Installed)', sku: 'HVAC-CAP-45', price: '$210.00' }
+          ],
+          amcTitle: 'Semi-Annual Spring / Fall PM',
+          amcDesc: 'Auto-generates pre-season cooling and heating work orders 21 days prior with filter sizes and quantities pre-allocated per building.'
+        },
+        plumbing: {
+          heading: 'Plumbing — Commercial Drain Clearing & Backflow Testing',
+          guideUrl: '/plumbing-business-management-software',
+          guideLabel: 'View Plumbing Software Guide',
+          checklist: [
+            'Verify water main shutoff valve access & static PSI reading',
+            'Perform fiber camera inspection of 4-inch main lateral',
+            'Hydro-jet grease build-up from rear cleanout access',
+            'Pressure-test new brass cleanout plug and inspect trap seals'
+          ],
+          pricebook: [
+            { name: 'Commercial Hydro-Jetting (Up to 100 ft)', sku: 'PLM-JET-300', price: '$620.00' },
+            { name: 'Fiber Sewer Camera Diagnostic', sku: 'PLM-CAM-110', price: '$185.00' },
+            { name: 'RPZ Backflow Annual Certification', sku: 'PLM-BF-220', price: '$165.00' }
+          ],
+          amcTitle: 'Quarterly Grease Trap & Annual Backflow AMC',
+          amcDesc: 'Schedules municipal compliance backflow testing and quarterly hydro-jet maintenance without manual calendar tracking.'
+        },
+        electrical: {
+          heading: 'Electrical — Panel Upgrades, Breakers & Commercial Lighting',
+          guideUrl: '/electrical-contractor-software',
+          guideLabel: 'View Electrical Software Guide',
+          checklist: [
+            'Confirm utility disconnect tagout & test zero-energy state',
+            'Inspect main lug torque specs and ground electrode bonding',
+            'Verify GFCI / AFCI trip thresholds on wet-location circuits',
+            'Label all branch circuits clearly inside updated panel schedule'
+          ],
+          pricebook: [
+            { name: '200A Main Breaker Panel Upgrade', sku: 'ELC-PNL-200', price: '$2,250.00' },
+            { name: 'Dedicated 20A Circuit Installation', sku: 'ELC-CIR-020', price: '$340.00' },
+            { name: 'LED High-Bay Ballast Bypass (Per Fixture)', sku: 'ELC-LED-085', price: '$115.00' }
+          ],
+          amcTitle: 'Annual Thermal Scan & Emergency Lighting Audit',
+          amcDesc: 'Generates annual infrared breaker inspection work orders and 90-minute exit/egress battery verification records.'
+        },
+        cleaning: {
+          heading: 'Commercial Cleaning — Multi-Site Janitorial & Floor Care',
+          guideUrl: '/cleaning-business-management-software',
+          guideLabel: 'View Cleaning Software Guide',
+          checklist: [
+            'Check active-session GPS arrival stamp at building entrance',
+            'Sanitize high-touch lobby, restroom, and breakroom surfaces',
+            'Restock paper consumables from site janitor closet inventory',
+            'Complete supervisor photo sign-off before alarm lockup'
+          ],
+          pricebook: [
+            { name: 'Nightly Suite Sanitization (Per 2,500 sq ft)', sku: 'CLN-STD-250', price: '$160.00' },
+            { name: 'VCT Floor Strip & 4-Coat Finish', sku: 'CLN-FLR-400', price: '$580.00' },
+            { name: 'Post-Construction Deep Detail Package', sku: 'CLN-CON-900', price: '$890.00' }
+          ],
+          amcTitle: 'Weekly Nightly Clean + Quarterly Carpet Extraction',
+          amcDesc: 'Keeps recurring nightly janitorial routes and seasonal floor-strip add-ons aligned under one monthly commercial billing agreement.'
+        },
+        fire: {
+          heading: 'Fire & Safety — Extinguishers, Alarms & Sprinkler Inspections',
+          guideUrl: '/fire-protection-software',
+          guideLabel: 'View Fire & Safety Guide',
+          checklist: [
+            'Inspect pressure gauge zone, tamper seal, and hydro-test date',
+            'Verify 6-year teardown tag status on ABC dry-chemical units',
+            'Test smoke/heat detector loop communication to panel',
+            'Record compliance deficiency notes & customer e-signature'
+          ],
+          pricebook: [
+            { name: '10 lb ABC Extinguisher Annual Tagging', sku: 'FIR-EXT-010', price: '$45.00' },
+            { name: '6-Year Extinguisher Maintenance Service', sku: 'FIR-MNT-006', price: '$88.00' },
+            { name: 'NFPA 72 Semi-Annual Alarm Test', sku: 'FIR-ALM-072', price: '$495.00' }
+          ],
+          amcTitle: 'Annual NFPA Compliance & Semi-Annual Alarm AMC',
+          amcDesc: 'Automatically queues annual extinguisher tagging and semi-annual fire alarm inspection schedules with immutable audit logs.'
+        },
+        property: {
+          heading: 'Property Maintenance — Multi-Unit Make-Ready & Repairs',
+          guideUrl: '/property-maintenance-software',
+          guideLabel: 'View Property Maintenance Guide',
+          checklist: [
+            'Walk unit turnover checklist across plumbing, hardware, and paint',
+            'Verify smoke/CO detector batteries and HVAC filter size',
+            'Deduct hardware locks and caulk tubes from maintenance truck',
+            'Send finished turnover report directly to Property Portal'
+          ],
+          pricebook: [
+            { name: 'Standard Apartment Turnover Inspection', sku: 'PRP-TRN-100', price: '$195.00' },
+            { name: 'Commercial Grade Lever Lockset Install', sku: 'PRP-LCK-040', price: '$145.00' },
+            { name: 'Under-Sink P-Trap & Angle Stop Swap', sku: 'PRP-PLM-075', price: '$175.00' }
+          ],
+          amcTitle: 'Monthly Common-Area Grounds & Seasonal Gutter AMC',
+          amcDesc: 'Coordinates recurring HOA common-area inspections, seasonal preventive maintenance, and tenant-approved portal work orders.'
+        }
+      };
+
+      var tradeBtns = document.querySelectorAll('.trade-tab-btn');
+      function renderTradePreset(tradeKey) {
+        var t = tradePresets[tradeKey];
+        if (!t) return;
+
+        tradeBtns.forEach(function (b) {
+          b.setAttribute('aria-selected', b.getAttribute('data-trade') === tradeKey ? 'true' : 'false');
+        });
+
+        document.getElementById('preset-heading').textContent = t.heading;
+        var guideLink = document.getElementById('preset-guide-link');
+        guideLink.href = t.guideUrl;
+        guideLink.textContent = t.guideLabel;
+
+        var checklistEl = document.getElementById('preset-checklist');
+        checklistEl.innerHTML = '';
+        t.checklist.forEach(function (step) {
+          var li = document.createElement('li');
+          li.innerHTML =
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+            '<span>' + step + '</span>';
+          checklistEl.appendChild(li);
+        });
+
+        var pbEl = document.getElementById('preset-pricebook');
+        pbEl.innerHTML = '';
+        t.pricebook.forEach(function (item) {
+          var row = document.createElement('div');
+          row.className = 'pricebook-row';
+          row.innerHTML =
+            '<div><div style="font-weight:600;color:var(--fzp-text);">' + item.name + '</div><div style="font-size:0.8rem;color:var(--fzp-muted);">SKU: ' + item.sku + '</div></div>' +
+            '<strong class="tabular" style="color:var(--fzp-primary);white-space:nowrap;">' + item.price + '</strong>';
+          pbEl.appendChild(row);
+        });
+
+        document.getElementById('preset-amc-title').textContent = t.amcTitle;
+        document.getElementById('preset-amc-desc').textContent = t.amcDesc;
+      }
+
+      tradeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          renderTradePreset(btn.getAttribute('data-trade'));
+        });
+      });
+      renderTradePreset('hvac');
+
+      // FAQ Accordion
+      var faqBtns = document.querySelectorAll('.faq-btn');
+      faqBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var item = btn.closest('.faq-item');
+          var wasOpen = item.classList.contains('open');
+          document.querySelectorAll('.faq-item').forEach(function (el) {
+            el.classList.remove('open');
+            var t = el.querySelector('.faq-btn');
+            if (t) t.setAttribute('aria-expanded', 'false');
+          });
+          if (!wasOpen) {
+            item.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -101,7 +101,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 .btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,0.2)}
 
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
-@media (max-width: 768px) { nav { padding: 12px 1rem !important; } .nav-links { gap: 0.75rem !important; } .nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav):not([href="/blog"]) { display: none; } .container, main, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; } .container, article { margin-top: 88px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
+@media (max-width: 768px) { nav { padding: 12px 1rem !important; } .header-logo { height: 32px !important; width: auto !important; } .nav-logo span { font-size: 1.15rem !important; line-height: 1.2 !important; } .nav-links { gap: 0.75rem !important; } .nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav):not([href="/blog"]) { display: none; } .nav-cta, .btn-nav { padding: 0.4rem 0.8rem !important; font-size: 0.82rem !important; white-space: nowrap !important; } .container, main, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; } .container, article { margin-top: 88px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
 
 .fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
 .fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
@@ -114,7 +114,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 <body>
 <nav>
   <a href="/" class="nav-logo" aria-label="FieldZenPro Home">
-    <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo">
+    <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="51" height="45">
     <span style="font-size:24px;font-weight:900;letter-spacing:-0.5px;">
       <span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span>
     </span>
@@ -197,10 +197,10 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
   <p>Every Level 1 and Level 2 standby generator must complete a monthly exercise test of at least 30 minutes duration under load. The test must verify: the generator starts within the required time (10 seconds for Level 1, 60 seconds for Level 2), the automatic transfer switch operates correctly, voltage and frequency stabilize within NFPA tolerances, and the unit runs under a minimum of 30% of rated kW output. If the monthly test cannot achieve 30% load from available building loads, a resistive load bank must be used. In FieldZenPro, these monthly PM visits are auto-generated for each contract unit, with mandatory fields for start time, transfer time, runtime duration, load percentage achieved, voltage and frequency readings, and technician signature.</p>
 
   <h3>Annual Requirements (NFPA 110 Section 8.4.2)</h3>
-  <p>Annual maintenance goes significantly deeper: a full load bank test at 100% of rated kW for a minimum of 2 hours, complete fluid services (engine oil, coolant, fuel filter, air filter), battery load test and replacement if failing, ATS maintenance (contact inspection, lubrication, operational test), and a comprehensive inspection of all mechanical, electrical, and exhaust components. The FieldZenPro annual PM work order template includes 47 distinct checklist items — each mandatory, each timestamped, each connected to the unit's equipment record — producing a compliance document that satisfies the most demanding facilities audit.</p>
+  <p>Annual maintenance goes significantly deeper: under NFPA 110 § 8.4.2, standby diesel generator sets that do not reach at least 30% of nameplate kW load (or manufacturer-recommended minimum exhaust temperature) during monthly exercises require an annual supplemental load-bank test — stepping up to 75% of nameplate kW for 1.5 hours total (distinct from the initial installation and commissioning 2-hour full-load acceptance test under NFPA 110 § 7.13.4.3) — alongside complete fluid services (engine oil, coolant, fuel filter, air filter), battery load test and replacement if failing, ATS maintenance (contact inspection, lubrication, operational test), and a comprehensive inspection of all mechanical, electrical, and exhaust components. The FieldZenPro annual PM work order template includes 47 distinct checklist items — each mandatory, each timestamped, each connected to the unit's equipment record — producing a compliance document that satisfies the most demanding facilities audit.</p>
 
   <h3>The Missed Visit Problem</h3>
-  <p>Generator service companies operating on manual scheduling lose between 15% and 25% of their PM contract revenue annually to missed visits — appointments that were not booked, not communicated to the technician, or not followed up when rescheduled. Beyond revenue loss, a missed NFPA 110 monthly exercise test creates a compliance gap that exposes the facilities operator to liability and the service contractor to contract termination. FieldZenPro's recurring job engine eliminates missed visits entirely: every PM appointment for every unit under contract is generated automatically, assigned to the responsible technician, and tracked through completion. If a visit is cancelled and not rescheduled within the compliance window, the system flags it for management review.</p>
+  <p>Generator service companies operating on manual scheduling lose between 15% and 25% of their PM contract revenue annually to missed visits — appointments that were not booked, not communicated to the technician, or not followed up when rescheduled. Beyond revenue loss, a missed NFPA 110 monthly exercise test creates a compliance gap that exposes the facilities operator to liability and the service contractor to contract termination. FieldZenPro's recurring job engine eliminates missed visits entirely: every PM appointment for every unit under contract is generated automatically, assigned to the responsible technician, and tracked through completion. If a visit is canceled and not rescheduled within the compliance window, the system flags it for management review.</p>
 
   <h2>Load Bank Testing: Documentation Requirements and Field Workflow</h2>
   <p>The load bank test is the most technically demanding and most extensively documented generator service activity. For facilities with critical power requirements — hospitals, data centers, broadcast facilities, financial trading floors — the load bank test report is a critical document reviewed by facilities managers, regulatory inspectors, and insurance underwriters. A poorly documented test that cannot prove what kW output was achieved at each load step, what the voltage and frequency readings were, and what the transfer switch operate time was, will not satisfy any of these stakeholders.</p>
@@ -212,7 +212,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 
   <h2>Generator Equipment Records: Tracking Every Unit by Serial Number</h2>
   <figure class="product-showcase">
-    <img src="/products/assets.PNG" alt="FieldZenPro equipment asset tracking screen showing generator serial numbers, sites, and service history" loading="lazy" decoding="async" />
+    <img src="/products/assets.PNG" alt="FieldZenPro equipment asset tracking screen showing generator serial numbers, sites, and service history" width="1351" height="635" loading="lazy" decoding="async" />
     <figcaption>Generator asset registry: track every unit and transfer switch by serial number, site location, and NFPA 110 maintenance history.</figcaption>
   </figure>
   <p>The foundation of effective generator service operations is a complete, accurate equipment database — every unit under service tracked with its full technical profile, maintenance history, and compliance status. Without this foundation, technicians arrive at service calls without the background information they need to work efficiently, and service managers cannot produce the compliance documentation that PM contracts require.</p>
@@ -275,10 +275,10 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
       <tr><td>Pre-start inspection</td><td>Fluid levels, battery voltage (≥12.4V), coolant, visual fuel check, exhaust clear</td><td>8.3.1</td></tr>
       <tr><td>First start — no load</td><td>Start time, oil pressure stabilization, voltage/frequency at no load, exhaust color</td><td>8.4.1</td></tr>
       <tr><td>Transfer switch test</td><td>Transfer operate time from utility loss to generator output (≤10 sec, Level 1)</td><td>8.4.8.2</td></tr>
-      <tr><td>Load bank — 25% step</td><td>Voltage, frequency, kW output, coolant temp after 15 min stabilization</td><td>8.4.2</td></tr>
-      <tr><td>Load bank — 50% step</td><td>Voltage, frequency, kW output, coolant temp, oil pressure</td><td>8.4.2</td></tr>
-      <tr><td>Load bank — 75% step</td><td>Voltage, frequency, kW output, coolant temp, oil pressure, exhaust color</td><td>8.4.2</td></tr>
-      <tr><td>Load bank — 100% step</td><td>Voltage, frequency, kW output, coolant temp, oil pressure, exhaust, 2-hour sustained run</td><td>8.4.2</td></tr>
+      <tr><td>Load bank — 25% step</td><td>Voltage, frequency, kW output, coolant temp after 15 min stabilization</td><td>7.13.4.3</td></tr>
+      <tr><td>Load bank — 50% step</td><td>Voltage, frequency, kW output, coolant temp, oil pressure</td><td>7.13.4.3</td></tr>
+      <tr><td>Load bank — 75% step</td><td>Voltage, frequency, kW output, coolant temp, oil pressure, exhaust color</td><td>7.13.4.3</td></tr>
+      <tr><td>Load bank — 100% step</td><td>Voltage, frequency, kW output, coolant temp, oil pressure, exhaust, 2-hour sustained run</td><td>7.13.4.3</td></tr>
       <tr><td>Retransfer to utility</td><td>Retransfer time, cooldown run duration (typically 5 min), final shutdown check</td><td>8.4.8.3</td></tr>
       <tr><td>Customer sign-off</td><td>Digital signature, PDF report emailed to facilities manager, system added to PM schedule</td><td>8.1.1</td></tr>
     </tbody>
@@ -348,7 +348,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
     <ul style="margin:0;padding-left:1.25rem;font-size:0.9rem;">
       <li style="margin-bottom:0.35rem;"><a href="https://www.nfpa.org/" target="_blank" rel="noopener noreferrer">NFPA 110 — Standard for Emergency and Standby Power Systems</a></li>
       <li style="margin-bottom:0.35rem;"><a href="https://www.epa.gov/stationary-engines-air-toxics" target="_blank" rel="noopener noreferrer">U.S. EPA — Stationary Engines &amp; RICE Compliance</a></li>
-      <li style="margin-bottom:0.35rem;"><a href="https://www.sba.gov/counseling/manage-your-business/#manage-your-finances" target="_blank" rel="noopener noreferrer">U.S. SBA — Small Business Financial &amp; Operations Management</a></li>
+      <li style="margin-bottom:0.35rem;"><a href="https://www.sba.gov/business-guide/manage-your-business/manage-your-finances" target="_blank" rel="noopener noreferrer">U.S. SBA — Small Business Financial &amp; Operations Management</a></li>
     </ul>
   </div>
 <div class="related">
@@ -356,7 +356,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
     <ul>
       <li><a href="/electrical-contractor-software">Electrical Contractor Software: Complete Field Service Guide</a></li>
       <li><a href="/field-service-management-software">Field Service Management Software: 2026 Platform Guide</a></li>
-      <li><a href="/field-service-dispatch-software">Field Service Dispatch Software: GPS Map & Emergency Routing</a></li>
+      <li><a href="/field-service-dispatch-software">Field Service Dispatch Software: GPS Map &amp; Emergency Routing</a></li>
       <li><a href="/field-service-scheduling-software">Technician Scheduling Software: Skills-Based Dispatch</a></li>
       
     <li><a href="/handyman-software">Handyman Business Software: Booking &amp; Billing</a></li><li><a href="/septic-service-software">Septic Service Software That Never Lets a Pump Schedule Slip</a></li><li><a href="/field-engineer-software">Field Engineer Software for Complex Work Orders, Asset History, and SLA Management</a></li></ul>

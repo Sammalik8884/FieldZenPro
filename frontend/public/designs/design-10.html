@@ -1,0 +1,2788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FieldZenPro — Flagship Design System &amp; Complete Product Theme (Design 10)</title>
+<meta name="description" content="FieldZenPro Flagship Design System and 5-module operations workspace: dispatch, offline mobile PWA, inventory, invoicing, Stripe links, and weekly QuickBooks CSV from $49.99/mo." />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --fzp-bg: #FFFFFF;
+    --fzp-slate: #F8FAFC;
+    --fzp-slate-100: #F1F5F9;
+    --fzp-border: #E2E8F0;
+    --fzp-border-strong: #CBD5E1;
+    --fzp-ink: #0F172A;
+    --fzp-ink-secondary: #334155;
+    --fzp-ink-muted: #475569;
+    --fzp-navy: #1E3A8A;
+    --fzp-navy-hover: #1E40AF;
+    --fzp-navy-soft: #EFF6FF;
+    --fzp-navy-border: #BFDBFE;
+    --fzp-orange: #F97316;
+    --fzp-orange-text: #9A3412;
+    --fzp-orange-soft: #FFF7ED;
+    --fzp-orange-border: #FED7AA;
+    --fzp-green: #15803D;
+    --fzp-green-dark: #14532D;
+    --fzp-green-soft: #DCFCE7;
+    --fzp-green-border: #BBF7D0;
+    --fzp-amber-text: #92400E;
+    --fzp-amber-soft: #FEF3C7;
+    --fzp-amber-border: #FDE68A;
+    --fzp-danger-text: #991B1B;
+    --fzp-danger-soft: #FEE2E2;
+    --fzp-radius-sm: 8px;
+    --fzp-radius-md: 12px;
+    --fzp-radius-lg: 16px;
+    --fzp-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --fzp-shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.05);
+    --fzp-shadow-md: 0 16px 36px rgba(15, 23, 42, 0.08);
+    --fzp-font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --fzp-font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --fzp-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --fzp-max: 1240px;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--fzp-font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--fzp-ink);
+    background-color: var(--fzp-bg);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--fzp-font-display);
+    color: var(--fzp-ink);
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+  }
+
+  .mono {
+    font-family: var(--fzp-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--fzp-navy);
+    outline-offset: 2px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: var(--fzp-max);
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  /* ── NAVIGATION ── */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 72px;
+    max-width: var(--fzp-max);
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  .brand-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-decoration: none;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  .brand-wordmark {
+    font-family: var(--fzp-font-display);
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .brand-wordmark .w-navy { color: var(--fzp-navy); }
+  .brand-wordmark .w-orange { color: var(--fzp-orange); }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.85rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--fzp-ink-secondary);
+    text-decoration: none;
+    border-radius: var(--fzp-radius-sm);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .nav-links a:hover {
+    color: var(--fzp-navy);
+    background-color: var(--fzp-slate);
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.625rem 1.25rem;
+    border-radius: var(--fzp-radius-sm);
+    font-family: var(--fzp-font-body);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background-color: var(--fzp-navy);
+    color: #FFFFFF;
+  }
+
+  .btn-primary:hover {
+    background-color: var(--fzp-navy-hover);
+  }
+
+  .btn-secondary {
+    background-color: #FFFFFF;
+    color: var(--fzp-ink);
+    border-color: var(--fzp-border-strong);
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--fzp-slate);
+    border-color: var(--fzp-ink-muted);
+  }
+
+  .btn-subtle {
+    background-color: var(--fzp-slate);
+    color: var(--fzp-ink);
+    border-color: var(--fzp-border);
+  }
+
+  .btn-subtle:hover {
+    background-color: var(--fzp-slate-100);
+  }
+
+  .btn-sm {
+    min-height: 44px;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.875rem;
+  }
+
+  .hamburger {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    background: #FFFFFF;
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-sm);
+    color: var(--fzp-ink);
+    cursor: pointer;
+  }
+
+  .mobile-drawer {
+    display: none;
+    position: fixed;
+    top: 73px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #FFFFFF;
+    z-index: 89;
+    padding: 1.25rem 1rem 2rem;
+    overflow-y: auto;
+    border-top: 1px solid var(--fzp-border);
+  }
+
+  .mobile-drawer.open {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .mobile-drawer a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 0.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--fzp-ink);
+    text-decoration: none;
+    border-radius: var(--fzp-radius-sm);
+    border-bottom: 1px solid var(--fzp-slate-100);
+  }
+
+  .mobile-drawer a:hover {
+    background-color: var(--fzp-slate);
+  }
+
+  .mobile-drawer-ctas {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+
+  .mobile-drawer-ctas .btn {
+    width: 100%;
+    border-bottom: none;
+  }
+
+  /* ── BADGES / PILLS ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .badge-scheduled {
+    background-color: var(--fzp-slate-100);
+    color: var(--fzp-ink-secondary);
+    border-color: var(--fzp-border-strong);
+  }
+
+  .badge-enroute {
+    background-color: var(--fzp-navy-soft);
+    color: var(--fzp-navy);
+    border-color: var(--fzp-navy-border);
+  }
+
+  .badge-completed {
+    background-color: var(--fzp-green-soft);
+    color: var(--fzp-green-dark);
+    border-color: var(--fzp-green-border);
+  }
+
+  .badge-paid {
+    background-color: var(--fzp-green-soft);
+    color: var(--fzp-green-dark);
+    border-color: var(--fzp-green-border);
+  }
+
+  .badge-offline {
+    background-color: var(--fzp-orange-soft);
+    color: var(--fzp-orange-text);
+    border-color: var(--fzp-orange-border);
+  }
+
+  .badge-amber {
+    background-color: var(--fzp-amber-soft);
+    color: var(--fzp-amber-text);
+    border-color: var(--fzp-amber-border);
+  }
+
+  /* ── HERO & FLAGSHIP WORKSPACE ── */
+  .hero-section {
+    padding: 4rem 0 4.5rem;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .hero-header {
+    max-width: 860px;
+    margin: 0 auto 2.75rem;
+    text-align: center;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.875rem;
+    border-radius: 999px;
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--fzp-ink-secondary);
+    box-shadow: var(--fzp-shadow-xs);
+    margin-bottom: 1.25rem;
+  }
+
+  .hero-header h1 {
+    font-size: clamp(2.15rem, 4.5vw, 3.6rem);
+    font-weight: 800;
+    margin-bottom: 1.15rem;
+  }
+
+  .hero-header h1 .brand-highlight {
+    color: var(--fzp-navy);
+  }
+
+  .hero-lead {
+    font-size: 1.0625rem;
+    color: var(--fzp-ink-secondary);
+    max-width: 700px;
+    margin: 0 auto 1.85rem;
+    line-height: 1.7;
+  }
+
+  .hero-ctas {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.875rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-proof-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    font-size: 0.875rem;
+    color: var(--fzp-ink-muted);
+    font-weight: 500;
+  }
+
+  .hero-proof-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  /* ── 5-MODULE APP WORKSPACE SHELL ── */
+  .app-shell {
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-lg);
+    box-shadow: var(--fzp-shadow-md);
+    overflow: hidden;
+  }
+
+  .app-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem;
+    background-color: var(--fzp-slate);
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .app-window-left {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    flex-wrap: wrap;
+  }
+
+  .window-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .window-dots span {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: var(--fzp-border-strong);
+  }
+
+  .tenant-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.75rem;
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-sm);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--fzp-ink);
+  }
+
+  .app-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-wrap: wrap;
+  }
+
+  .app-body {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    min-height: 540px;
+  }
+
+  .app-sidebar {
+    background-color: var(--fzp-slate);
+    border-right: 1px solid var(--fzp-border);
+    padding: 1rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .sidebar-section-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fzp-ink-muted);
+    padding: 0.25rem 0.75rem 0.5rem;
+  }
+
+  .app-nav-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--fzp-radius-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    text-align: left;
+    font-family: var(--fzp-font-body);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--fzp-ink-secondary);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .app-nav-btn:hover {
+    background-color: #FFFFFF;
+    color: var(--fzp-navy);
+    border-color: var(--fzp-border);
+  }
+
+  .app-nav-btn.active {
+    background-color: #FFFFFF;
+    color: var(--fzp-navy);
+    border-color: var(--fzp-border-strong);
+    box-shadow: var(--fzp-shadow-xs);
+    border-left: 3px solid var(--fzp-navy);
+  }
+
+  .sidebar-footer-card {
+    margin-top: auto;
+    padding: 0.875rem;
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-sm);
+    font-size: 0.8125rem;
+    color: var(--fzp-ink-secondary);
+  }
+
+  .app-main {
+    padding: 1.5rem;
+    background-color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+  }
+
+  .module-panel {
+    display: none;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .module-panel.active {
+    display: flex;
+  }
+
+  .module-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-bottom: 0.875rem;
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .module-head h3 {
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.875rem;
+  }
+
+  .kpi-card {
+    background-color: var(--fzp-slate);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .kpi-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--fzp-ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .kpi-val {
+    font-family: var(--fzp-font-display);
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--fzp-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kpi-sub {
+    font-size: 0.75rem;
+    color: var(--fzp-green);
+    font-weight: 600;
+  }
+
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+  }
+
+  .filter-pills {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .filter-btn {
+    min-height: 44px;
+    padding: 0.45rem 0.875rem;
+    border-radius: 999px;
+    border: 1px solid var(--fzp-border);
+    background-color: #FFFFFF;
+    color: var(--fzp-ink-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .filter-btn.active {
+    background-color: var(--fzp-navy);
+    border-color: var(--fzp-navy);
+    color: #FFFFFF;
+  }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+  }
+
+  .fzp-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 640px;
+    font-size: 0.875rem;
+  }
+
+  .fzp-table th {
+    text-align: left;
+    padding: 0.75rem 0.875rem;
+    background-color: var(--fzp-slate);
+    border-bottom: 1px solid var(--fzp-border);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--fzp-ink-muted);
+  }
+
+  .fzp-table td {
+    padding: 0.75rem 0.875rem;
+    border-bottom: 1px solid var(--fzp-border);
+    color: var(--fzp-ink);
+    vertical-align: middle;
+  }
+
+  .fzp-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .fzp-table tbody tr:hover {
+    background-color: var(--fzp-slate);
+  }
+
+  .text-right {
+    text-align: right;
+  }
+
+  /* Dispatch grid */
+  .dispatch-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 0.9fr;
+    gap: 1rem;
+  }
+
+  .tech-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .tech-card {
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    padding: 1rem;
+    background-color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .tech-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .cred-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .cred-tag {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.15rem 0.5rem;
+    border-radius: 6px;
+    background-color: var(--fzp-slate);
+    border: 1px solid var(--fzp-border);
+    color: var(--fzp-ink-secondary);
+  }
+
+  .queue-panel {
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    background-color: var(--fzp-slate);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .queue-item {
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-sm);
+    padding: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .dispatch-toast {
+    padding: 0.65rem 0.875rem;
+    border-radius: var(--fzp-radius-sm);
+    background-color: var(--fzp-green-soft);
+    border: 1px solid var(--fzp-green-border);
+    color: var(--fzp-green-dark);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    display: none;
+  }
+
+  .dispatch-toast.visible {
+    display: block;
+  }
+
+  /* PWA Tab */
+  .pwa-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .phone-card {
+    border: 2px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-lg);
+    padding: 1rem;
+    background-color: var(--fzp-slate);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .pwa-check-label {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem 0.75rem;
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-sm);
+    cursor: pointer;
+    min-height: 44px;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .pwa-check-label input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--fzp-green);
+  }
+
+  /* CSV preview */
+  .csv-box {
+    display: none;
+    padding: 0.875rem 1rem;
+    background-color: var(--fzp-slate);
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-sm);
+    font-family: var(--fzp-font-mono);
+    font-size: 0.75rem;
+    color: var(--fzp-ink);
+    overflow-x: auto;
+    white-space: pre;
+    line-height: 1.55;
+  }
+
+  .csv-box.visible {
+    display: block;
+  }
+
+  /* ── SECTIONS ── */
+  .section {
+    padding: 5rem 0;
+  }
+
+  .section-slate {
+    background-color: var(--fzp-slate);
+    border-top: 1px solid var(--fzp-border);
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .section-head {
+    max-width: 740px;
+    margin-bottom: 2.75rem;
+  }
+
+  .section-head.centered {
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+  }
+
+  .section-kicker {
+    display: inline-block;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fzp-orange-text);
+    margin-bottom: 0.5rem;
+  }
+
+  .section-head h2 {
+    font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+    font-weight: 800;
+    margin-bottom: 0.875rem;
+  }
+
+  .section-head p {
+    font-size: 1.0625rem;
+    color: var(--fzp-ink-secondary);
+  }
+
+  /* ── PILLARS & TRADES ── */
+  .pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
+
+  .pillar-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    padding: 1.75rem;
+    box-shadow: var(--fzp-shadow-xs);
+  }
+
+  .pillar-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--fzp-radius-sm);
+    background-color: var(--fzp-slate);
+    border: 1px solid var(--fzp-border);
+    color: var(--fzp-navy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+  }
+
+  .pillar-card h3 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .pillar-card p {
+    font-size: 0.9375rem;
+    color: var(--fzp-ink-secondary);
+  }
+
+  .trades-strip {
+    margin-top: 2.75rem;
+    padding: 1.75rem;
+    background-color: var(--fzp-slate);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-lg);
+  }
+
+  .trades-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.875rem;
+    margin-top: 1.25rem;
+  }
+
+  .trade-item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.75rem 1rem;
+    min-height: 48px;
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-sm);
+    text-decoration: none;
+    color: var(--fzp-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .trade-item:hover {
+    border-color: var(--fzp-navy);
+    color: var(--fzp-navy);
+  }
+
+  /* ── INTERACTIVE PLAN RECOMMENDER + PRICING ── */
+  .recommender-box {
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-lg);
+    padding: 1.75rem;
+    box-shadow: var(--fzp-shadow-sm);
+    margin-bottom: 2.25rem;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  .slider-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    margin: 1rem 0 0.75rem;
+  }
+
+  .stepper-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--fzp-radius-sm);
+    border: 1px solid var(--fzp-border-strong);
+    background-color: var(--fzp-slate);
+    color: var(--fzp-ink);
+    font-size: 1.125rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .stepper-btn:hover {
+    border-color: var(--fzp-navy);
+    color: var(--fzp-navy);
+  }
+
+  .range-slider {
+    width: 100%;
+    height: 8px;
+    accent-color: var(--fzp-navy);
+    cursor: pointer;
+  }
+
+  .rec-summary-card {
+    background-color: var(--fzp-navy-soft);
+    border: 1px solid var(--fzp-navy-border);
+    border-radius: var(--fzp-radius-md);
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    align-items: stretch;
+  }
+
+  .price-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-lg);
+    padding: 2rem 1.75rem;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .price-card.recommended {
+    border: 2px solid var(--fzp-navy);
+    box-shadow: var(--fzp-shadow-md);
+  }
+
+  .rec-pill {
+    display: none;
+    position: absolute;
+    top: -13px;
+    left: 1.75rem;
+    background-color: var(--fzp-navy);
+    color: #FFFFFF;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+  }
+
+  .price-card.recommended .rec-pill {
+    display: inline-block;
+  }
+
+  .plan-name {
+    font-family: var(--fzp-font-display);
+    font-size: 1.125rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .plan-price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    margin-bottom: 0.375rem;
+  }
+
+  .plan-amount {
+    font-family: var(--fzp-font-display);
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .plan-users {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--fzp-navy);
+    margin-bottom: 1.25rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .plan-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+    flex: 1;
+    font-size: 0.9375rem;
+    color: var(--fzp-ink-secondary);
+  }
+
+  .plan-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+
+  .plan-list svg {
+    flex-shrink: 0;
+    margin-top: 3px;
+    color: var(--fzp-green);
+  }
+
+  /* ── UNIFIED PRODUCT UI THEME SYSTEM BAND ── */
+  .ds-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+
+  .ds-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-lg);
+    padding: 1.5rem;
+    box-shadow: var(--fzp-shadow-xs);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .ds-card h3 {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+  }
+
+  .swatch {
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-sm);
+    overflow: hidden;
+    background-color: #FFFFFF;
+  }
+
+  .swatch-color {
+    height: 44px;
+    border-bottom: 1px solid var(--fzp-border);
+  }
+
+  .swatch-meta {
+    padding: 0.5rem 0.625rem;
+    font-size: 0.75rem;
+  }
+
+  .swatch-name {
+    font-weight: 700;
+    color: var(--fzp-ink);
+  }
+
+  .swatch-token {
+    font-family: var(--fzp-font-mono);
+    color: var(--fzp-ink-muted);
+    font-size: 0.7rem;
+    word-break: break-all;
+  }
+
+  .demo-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .demo-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--fzp-ink);
+  }
+
+  .demo-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.55rem 0.875rem;
+    font-family: var(--fzp-font-body);
+    font-size: 1rem;
+    color: var(--fzp-ink);
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-sm);
+  }
+
+  .demo-input:focus {
+    outline: none;
+    border-color: var(--fzp-navy);
+    box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.14);
+  }
+
+  .surface-diagram {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 0.75rem;
+    padding: 0.875rem;
+    background-color: var(--fzp-slate);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+  }
+
+  .surface-rail {
+    background-color: var(--fzp-slate);
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-sm);
+    padding: 0.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .surface-rail-bar {
+    height: 10px;
+    border-radius: 4px;
+    background-color: var(--fzp-border-strong);
+  }
+
+  .surface-rail-bar.active {
+    background-color: var(--fzp-navy);
+  }
+
+  .surface-canvas {
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-sm);
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  /* ── SECURITY & FAQ ── */
+  .security-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 3.5rem;
+  }
+
+  .sec-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    padding: 1.25rem;
+  }
+
+  .sec-card h4 {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    margin-top: 0.625rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .sec-card p {
+    font-size: 0.875rem;
+    color: var(--fzp-ink-secondary);
+  }
+
+  .faq-stack {
+    max-width: 820px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .faq-item {
+    background-color: #FFFFFF;
+    border: 1px solid var(--fzp-border);
+    border-radius: var(--fzp-radius-md);
+    overflow: hidden;
+  }
+
+  .faq-trigger {
+    width: 100%;
+    min-height: 56px;
+    padding: 1rem 1.25rem;
+    background: none;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    text-align: left;
+    font-family: var(--fzp-font-display);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--fzp-ink);
+    cursor: pointer;
+  }
+
+  .faq-trigger:hover {
+    color: var(--fzp-navy);
+  }
+
+  .faq-chevron {
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+    color: var(--fzp-ink-muted);
+  }
+
+  .faq-item.open .faq-chevron {
+    transform: rotate(180deg);
+    color: var(--fzp-navy);
+  }
+
+  .faq-panel {
+    display: none;
+    padding: 0 1.25rem 1.25rem;
+    font-size: 0.9375rem;
+    color: var(--fzp-ink-secondary);
+    line-height: 1.65;
+  }
+
+  .faq-item.open .faq-panel {
+    display: block;
+  }
+
+  /* ── FINAL CTA & FOOTER ── */
+  .cta-box {
+    background-color: var(--fzp-slate);
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: var(--fzp-radius-lg);
+    padding: 3.25rem 2rem;
+    text-align: center;
+  }
+
+  .cta-box h2 {
+    font-size: clamp(1.75rem, 3vw, 2.4rem);
+    margin-bottom: 0.875rem;
+  }
+
+  .cta-box p {
+    max-width: 620px;
+    margin: 0 auto 1.75rem;
+    color: var(--fzp-ink-secondary);
+    font-size: 1.0625rem;
+  }
+
+  .site-footer {
+    background-color: #FFFFFF;
+    border-top: 1px solid var(--fzp-border);
+    padding: 4rem 0 5.5rem;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+    gap: 2.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .footer-desc {
+    margin-top: 0.875rem;
+    font-size: 0.9375rem;
+    color: var(--fzp-ink-muted);
+    max-width: 320px;
+  }
+
+  .footer-col h4 {
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fzp-ink);
+    margin-bottom: 0.875rem;
+  }
+
+  .footer-col ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .footer-col a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.9375rem;
+    color: var(--fzp-ink-secondary);
+    text-decoration: none;
+  }
+
+  .footer-col a:hover {
+    color: var(--fzp-navy);
+    text-decoration: underline;
+  }
+
+  .footer-bottom {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--fzp-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.875rem;
+    color: var(--fzp-ink-muted);
+  }
+
+  /* ── FLOATING DESIGN SWITCHER ── */
+  .design-switcher {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 95;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.375rem;
+    background-color: rgba(255, 255, 255, 0.98);
+    border: 1px solid var(--fzp-border-strong);
+    border-radius: 999px;
+    box-shadow: var(--fzp-shadow-md);
+    max-width: calc(100vw - 24px);
+  }
+
+  .switcher-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-height: 44px;
+    padding: 0 0.875rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--fzp-ink);
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .switcher-link:hover {
+    background-color: var(--fzp-slate);
+    color: var(--fzp-navy);
+  }
+
+  .switcher-link.switcher-primary {
+    background-color: var(--fzp-navy);
+    color: #FFFFFF;
+  }
+
+  .switcher-link.switcher-primary:hover {
+    background-color: var(--fzp-navy-hover);
+  }
+
+  .switcher-badge {
+    font-family: var(--fzp-font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--fzp-ink-muted);
+    padding: 0 0.5rem;
+    white-space: nowrap;
+  }
+
+  /* ── RESPONSIVE BREAKPOINTS ── */
+  @media (max-width: 1024px) {
+    .nav-links {
+      display: none;
+    }
+    .hamburger {
+      display: inline-flex;
+    }
+    .app-body {
+      grid-template-columns: 1fr;
+    }
+    .app-sidebar {
+      border-right: none;
+      border-bottom: 1px solid var(--fzp-border);
+      flex-direction: row;
+      flex-wrap: wrap;
+      padding: 0.75rem;
+      gap: 0.45rem;
+    }
+    .sidebar-section-label,
+    .sidebar-footer-card {
+      display: none;
+    }
+    .app-nav-btn {
+      width: auto;
+      flex: 1 1 auto;
+      justify-content: center;
+      border-left: 1px solid var(--fzp-border);
+      border-color: var(--fzp-border);
+    }
+    .app-nav-btn.active {
+      border-left: 1px solid var(--fzp-navy);
+      border-color: var(--fzp-navy);
+      background-color: var(--fzp-navy-soft);
+    }
+    .kpi-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .dispatch-grid,
+    .pwa-split,
+    .pillars-grid,
+    .recommender-box,
+    .pricing-grid,
+    .ds-grid {
+      grid-template-columns: 1fr;
+    }
+    .trades-grid,
+    .security-strip {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .footer-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .container,
+    .nav-inner {
+      padding: 0 1rem;
+    }
+    .nav-actions .btn-secondary {
+      display: none;
+    }
+    .hero-section {
+      padding: 2.5rem 0 3rem;
+    }
+    .section {
+      padding: 3.5rem 0;
+    }
+    .app-main {
+      padding: 1rem;
+    }
+    .kpi-grid,
+    .swatch-grid,
+    .trades-grid,
+    .security-strip,
+    .footer-grid {
+      grid-template-columns: 1fr;
+    }
+    .app-nav-btn {
+      width: 100%;
+      justify-content: flex-start;
+    }
+    .design-switcher {
+      right: 12px;
+      bottom: 12px;
+      padding: 0.25rem;
+    }
+    .switcher-link {
+      padding: 0 0.65rem;
+      font-size: 0.75rem;
+    }
+    .switcher-badge {
+      display: none;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .nav-actions .btn-primary {
+      display: none;
+    }
+    .hero-ctas .btn {
+      width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="nav-inner">
+    <a href="/" class="brand-link" aria-label="FieldZenPro Home">
+      <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" width="41" height="36" />
+      <span class="brand-wordmark"><span class="w-navy">Field</span><span class="w-orange">Zen</span><span class="w-navy">Pro</span></span>
+    </a>
+
+    <nav aria-label="Primary Navigation">
+      <ul class="nav-links">
+        <li><a href="#workspace">Live Workspace</a></li>
+        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#design-system">UI Theme System</a></li>
+        <li><a href="#security">Security &amp; FAQ</a></li>
+      </ul>
+    </nav>
+
+    <div class="nav-actions">
+      <a href="/login" class="btn btn-secondary">Sign In</a>
+      <a href="/signup" class="btn btn-primary">Start Free Trial</a>
+      <button type="button" class="hamburger" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileDrawer">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="6" x2="20" y2="6" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="18" x2="20" y2="18" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+  <a href="#workspace" class="drawer-link">Live Workspace</a>
+  <a href="#architecture" class="drawer-link">Architecture</a>
+  <a href="#pricing" class="drawer-link">Pricing</a>
+  <a href="#design-system" class="drawer-link">UI Theme System</a>
+  <a href="#security" class="drawer-link">Security &amp; FAQ</a>
+  <div class="mobile-drawer-ctas">
+    <a href="/login" class="btn btn-secondary">Sign In</a>
+    <a href="/signup" class="btn btn-primary">Start 14-Day Free Trial</a>
+  </div>
+</div>
+
+<main>
+  <!-- EXECUTIVE HERO + 5-MODULE LIVE PRODUCT WORKSPACE -->
+  <section class="hero-section">
+    <div class="container">
+      <div class="hero-header">
+        <div class="eyebrow">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>
+          <span>Flagship Brand &amp; Product UI Edition</span>
+        </div>
+        <h1>One architectural operating system from <span class="brand-highlight">field check-in to settled invoice.</span></h1>
+        <p class="hero-lead">
+          Schedule certified crews with active-session GPS check-ins, run offline-first checklists in IndexedDB, manage warehouse and van inventory, and settle invoices online with weekly QuickBooks-compatible CSV exports.
+        </p>
+        <div class="hero-ctas">
+          <a href="/signup" class="btn btn-primary">Start 14-Day Free Trial</a>
+          <a href="#design-system" class="btn btn-secondary">Inspect Product UI System</a>
+        </div>
+        <div class="hero-proof-strip">
+          <span class="hero-proof-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+            Basic $49.99/mo · Pro $149.99/mo · Enterprise $249.99/mo
+          </span>
+          <span class="hero-proof-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+            14-day free trial, no credit card, $0 setup
+          </span>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE 5-MODULE APP WORKSPACE -->
+      <div class="app-shell" id="workspace" aria-label="Interactive 5-Module FieldZenPro Product Workspace">
+        <div class="app-topbar">
+          <div class="app-window-left">
+            <div class="window-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="tenant-pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+              <span>Apex Mechanical Services</span>
+              <span class="badge badge-scheduled">Sample Workspace</span>
+            </div>
+          </div>
+          <div class="app-topbar-right">
+            <span class="badge badge-completed">
+              <span class="badge-dot" style="background:#15803D;"></span>
+              IndexedDB Sync Ready
+            </span>
+            <span class="mono" style="font-size:0.75rem;color:var(--fzp-ink-muted);">app.fieldzenpro.com</span>
+          </div>
+        </div>
+
+        <div class="app-body">
+          <aside class="app-sidebar" role="tablist" aria-label="Workspace modules">
+            <div class="sidebar-section-label">Operations Modules</div>
+
+            <button type="button" class="app-nav-btn active" role="tab" aria-selected="true" data-module="mod-dashboard">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" /><rect x="14" y="3" width="7" height="5" /><rect x="14" y="12" width="7" height="9" /><rect x="3" y="16" width="7" height="5" /></svg>
+              <span>1. Command Dashboard</span>
+            </button>
+
+            <button type="button" class="app-nav-btn" role="tab" aria-selected="false" data-module="mod-dispatch">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+              <span>2. GPS &amp; Dispatch Board</span>
+            </button>
+
+            <button type="button" class="app-nav-btn" role="tab" aria-selected="false" data-module="mod-pwa">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" /><line x1="12" y1="18" x2="12.01" y2="18" /></svg>
+              <span>3. Offline Mobile PWA</span>
+            </button>
+
+            <button type="button" class="app-nav-btn" role="tab" aria-selected="false" data-module="mod-inventory">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /></svg>
+              <span>4. Inventory &amp; Procurement</span>
+            </button>
+
+            <button type="button" class="app-nav-btn" role="tab" aria-selected="false" data-module="mod-finance">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>
+              <span>5. Invoicing, AMCs &amp; Payroll</span>
+            </button>
+
+            <div class="sidebar-footer-card">
+              <div style="font-weight:700;color:var(--fzp-ink);margin-bottom:0.2rem;">Active Plan Preview</div>
+              <div>Pro Tier · 14 / 25 seats used</div>
+              <div class="mono" style="margin-top:0.25rem;color:var(--fzp-navy);font-weight:600;">$149.99 / mo</div>
+            </div>
+          </aside>
+
+          <div class="app-main">
+            <!-- MODULE 1: COMMAND DASHBOARD -->
+            <div class="module-panel active" id="mod-dashboard" role="tabpanel">
+              <div class="module-head">
+                <div>
+                  <h3>Command Dashboard</h3>
+                  <div style="font-size:0.875rem;color:var(--fzp-ink-muted);">Live work orders, field sync queue, and collection performance</div>
+                </div>
+                <span class="badge badge-enroute">18 Active Work Orders</span>
+              </div>
+
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <span class="kpi-label">Revenue MTD</span>
+                  <span class="kpi-val tabular">$148,420</span>
+                  <span class="kpi-sub">+14.2% vs prior 30d</span>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">Active Jobs</span>
+                  <span class="kpi-val tabular">18 Open · 6 En Route</span>
+                  <span class="kpi-sub" style="color:var(--fzp-navy);">3 priority windows today</span>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">Collection Rate</span>
+                  <span class="kpi-val tabular">94.2%</span>
+                  <span class="kpi-sub">1.8d avg Stripe payout</span>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">Offline Queue</span>
+                  <span class="kpi-val tabular">0 Pending</span>
+                  <span class="kpi-sub">All IndexedDB packets synced</span>
+                </div>
+              </div>
+
+              <div class="filter-bar">
+                <div style="font-weight:700;font-size:0.9375rem;">Active Work Orders</div>
+                <div class="filter-pills">
+                  <button type="button" class="filter-btn active" data-wo-filter="all">All (5)</button>
+                  <button type="button" class="filter-btn" data-wo-filter="enroute">En Route</button>
+                  <button type="button" class="filter-btn" data-wo-filter="scheduled">Scheduled</button>
+                  <button type="button" class="filter-btn" data-wo-filter="completed">Completed</button>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table class="fzp-table">
+                  <thead>
+                    <tr>
+                      <th>Work Order</th>
+                      <th>Customer &amp; Site</th>
+                      <th>Assigned Tech</th>
+                      <th>Status</th>
+                      <th class="text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody id="woTableBody">
+                    <tr data-status="enroute">
+                      <td class="mono" style="font-weight:600;">WO-4902</td>
+                      <td>
+                        <div style="font-weight:600;">Northside Medical Center</div>
+                        <div style="font-size:0.8125rem;color:var(--fzp-ink-muted);">Chiller Plant Loop B</div>
+                      </td>
+                      <td>Elena Morales</td>
+                      <td><span class="badge badge-enroute">En Route · ETA 11m</span></td>
+                      <td class="mono text-right" style="font-weight:600;">$1,840.00</td>
+                    </tr>
+                    <tr data-status="completed">
+                      <td class="mono" style="font-weight:600;">WO-4905</td>
+                      <td>
+                        <div style="font-weight:600;">Harbor Logistics Cold Storage</div>
+                        <div style="font-size:0.8125rem;color:var(--fzp-ink-muted);">Evaporator Fan #3</div>
+                      </td>
+                      <td>Devon Brooks</td>
+                      <td><span class="badge badge-completed">Completed</span></td>
+                      <td class="mono text-right" style="font-weight:600;">$3,420.00</td>
+                    </tr>
+                    <tr data-status="scheduled">
+                      <td class="mono" style="font-weight:600;">WO-4908</td>
+                      <td>
+                        <div style="font-weight:600;">Cedar Ridge Apartments</div>
+                        <div style="font-size:0.8125rem;color:var(--fzp-ink-muted);">Boiler Room Seasonal PM</div>
+                      </td>
+                      <td>Caleb Foster</td>
+                      <td><span class="badge badge-scheduled">Scheduled · 1:30 PM</span></td>
+                      <td class="mono text-right" style="font-weight:600;">$960.00</td>
+                    </tr>
+                    <tr data-status="completed">
+                      <td class="mono" style="font-weight:600;">WO-4911</td>
+                      <td>
+                        <div style="font-weight:600;">Summit Food Group</div>
+                        <div style="font-size:0.8125rem;color:var(--fzp-ink-muted);">Walk-In Compressor Seal</div>
+                      </td>
+                      <td>Devon Brooks</td>
+                      <td><span class="badge badge-paid">Paid · Stripe</span></td>
+                      <td class="mono text-right" style="font-weight:600;">$2,150.00</td>
+                    </tr>
+                    <tr data-status="enroute">
+                      <td class="mono" style="font-weight:600;">WO-4914</td>
+                      <td>
+                        <div style="font-weight:600;">Westgate Office Park</div>
+                        <div style="font-size:0.8125rem;color:var(--fzp-ink-muted);">VAV Zone Damper Calibration</div>
+                      </td>
+                      <td>Marcus Vance</td>
+                      <td><span class="badge badge-enroute">En Route · Van 04</span></td>
+                      <td class="mono text-right" style="font-weight:600;">$1,290.00</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- MODULE 2: GPS & DISPATCH BOARD -->
+            <div class="module-panel" id="mod-dispatch" role="tabpanel">
+              <div class="module-head">
+                <div>
+                  <h3>GPS &amp; Dispatch Board</h3>
+                  <div style="font-size:0.875rem;color:var(--fzp-ink-muted);">Active-session GPS site check-ins, certifications, and instant assignment</div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="resetDispatchBtn">Reset Dispatch Queue</button>
+              </div>
+
+              <div class="dispatch-toast" id="dispatchToast"></div>
+
+              <div class="dispatch-grid">
+                <div class="tech-cards">
+                  <div class="tech-card">
+                    <div class="tech-card-top">
+                      <div>
+                        <div style="font-weight:700;">Devon Brooks · Van 01</div>
+                        <div class="mono" style="font-size:0.75rem;color:var(--fzp-ink-muted);">Active Check-In: Harbor Logistics · 08:42 AM</div>
+                      </div>
+                      <span class="badge badge-completed">On Site</span>
+                    </div>
+                    <div class="cred-row">
+                      <span class="cred-tag">EPA 608</span>
+                      <span class="cred-tag">Master HVAC</span>
+                      <span class="cred-tag">Commercial Refrigeration</span>
+                    </div>
+                  </div>
+
+                  <div class="tech-card">
+                    <div class="tech-card-top">
+                      <div>
+                        <div style="font-weight:700;">Elena Morales · Van 02</div>
+                        <div class="mono" style="font-size:0.75rem;color:var(--fzp-ink-muted);">Active Session: En Route Northside Medical · 10:19 AM</div>
+                      </div>
+                      <span class="badge badge-enroute">En Route</span>
+                    </div>
+                    <div class="cred-row">
+                      <span class="cred-tag">Commercial Gas</span>
+                      <span class="cred-tag">Hydronic Boiler Cert</span>
+                    </div>
+                  </div>
+
+                  <div class="tech-card" id="calebCard">
+                    <div class="tech-card-top">
+                      <div>
+                        <div style="font-weight:700;">Caleb Foster · Van 03</div>
+                        <div class="mono" style="font-size:0.75rem;color:var(--fzp-ink-muted);" id="calebLocationText">Last Check-Out: Central Depot · 10:15 AM</div>
+                      </div>
+                      <span class="badge badge-scheduled" id="calebStatusBadge">Available</span>
+                    </div>
+                    <div class="cred-row">
+                      <span class="cred-tag">EPA 608</span>
+                      <span class="cred-tag">Controls Level 2</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="queue-panel">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+                    <span style="font-weight:700;font-size:0.9375rem;">Unassigned Queue</span>
+                    <span class="badge badge-amber" id="queueCountBadge">2 Waiting</span>
+                  </div>
+
+                  <div id="dispatchQueueList" style="display:flex;flex-direction:column;gap:0.625rem;">
+                    <div class="queue-item" data-wo="WO-4919">
+                      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem;">
+                        <span class="mono" style="font-weight:700;">WO-4919</span>
+                        <span class="badge badge-offline">High Priority</span>
+                      </div>
+                      <div style="font-weight:600;">Oakwood Elementary — Chiller PM</div>
+                      <div style="font-size:0.8125rem;color:var(--fzp-ink-muted);">Needs: EPA 608 · Est. 2.5 hrs</div>
+                    </div>
+
+                    <div class="queue-item" data-wo="WO-4920">
+                      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem;">
+                        <span class="mono" style="font-weight:700;">WO-4920</span>
+                        <span class="badge badge-scheduled">Standard</span>
+                      </div>
+                      <div style="font-weight:600;">Riverside Dental — Roof Unit Belt</div>
+                      <div style="font-size:0.8125rem;color:var(--fzp-ink-muted);">Needs: Master HVAC · Est. 1.5 hrs</div>
+                    </div>
+                  </div>
+
+                  <button type="button" class="btn btn-primary" id="assignNextBtn" style="width:100%;margin-top:auto;">
+                    Assign Next Tech
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- MODULE 3: OFFLINE MOBILE PWA -->
+            <div class="module-panel" id="mod-pwa" role="tabpanel">
+              <div class="module-head">
+                <div>
+                  <h3>Offline Mobile PWA</h3>
+                  <div style="font-size:0.875rem;color:var(--fzp-ink-muted);">IndexedDB local persistence for underground mechanical rooms and remote sites</div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="toggleOfflineBtn">Simulate Signal Drop</button>
+              </div>
+
+              <div class="pwa-split">
+                <div class="phone-card">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+                    <span class="mono" style="font-size:0.8125rem;font-weight:600;">WO-4905 · Harbor Logistics</span>
+                    <span class="badge badge-completed" id="pwaNetworkBadge">Online · Synced</span>
+                  </div>
+
+                  <div style="font-size:0.8125rem;color:var(--fzp-ink-secondary);padding:0.65rem 0.75rem;background:#FFFFFF;border:1px solid var(--fzp-border);border-radius:var(--fzp-radius-sm);">
+                    <strong>IndexedDB Cache:</strong> <span id="pwaCacheText">14 work orders &amp; 42 checklist schemas cached locally. 0 pending uploads.</span>
+                  </div>
+
+                  <label class="pwa-check-label">
+                    <input type="checkbox" class="pwa-step-cb" checked />
+                    <span>Verify suction line pressure (68 PSI)</span>
+                  </label>
+                  <label class="pwa-check-label">
+                    <input type="checkbox" class="pwa-step-cb" checked />
+                    <span>Inspect electrical contactor &amp; amps</span>
+                  </label>
+                  <label class="pwa-check-label">
+                    <input type="checkbox" class="pwa-step-cb" checked />
+                    <span>Capture stamped evaporator coil photo</span>
+                  </label>
+                </div>
+
+                <div class="tech-card" style="gap:0.875rem;">
+                  <div>
+                    <span class="badge badge-completed">Customer Sign-Off Captured</span>
+                    <h4 style="margin-top:0.5rem;font-size:1.05rem;">Digital Signature &amp; Audit Proof</h4>
+                    <p style="font-size:0.875rem;color:var(--fzp-ink-secondary);margin-top:0.25rem;">
+                      Signatures store alongside checklist answers and timestamps inside IndexedDB until connectivity resumes.
+                    </p>
+                  </div>
+
+                  <div style="padding:0.875rem;background:var(--fzp-slate);border:1px dashed var(--fzp-border-strong);border-radius:var(--fzp-radius-sm);display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+                    <svg width="150" height="34" viewBox="0 0 180 38" fill="none" stroke="#1E3A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Captured customer signature">
+                      <path d="M10 27 C20 10, 32 30, 44 17 C54 6, 62 28, 76 19 C90 10, 102 24, 120 15 C135 9, 152 22, 170 16" />
+                    </svg>
+                    <div class="mono" style="font-size:0.75rem;color:var(--fzp-ink-muted);">Signed: Facility Dir. · 10:22 AM</div>
+                  </div>
+
+                  <div style="font-size:0.8125rem;color:var(--fzp-ink-muted);">
+                    Zero data loss guarantee: conflicting edits are prevented via immutable work order timestamps.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- MODULE 4: INVENTORY & PROCUREMENT -->
+            <div class="module-panel" id="mod-inventory" role="tabpanel">
+              <div class="module-head">
+                <div>
+                  <h3>Inventory &amp; Procurement</h3>
+                  <div style="font-size:0.875rem;color:var(--fzp-ink-muted);">Main Warehouse + Van 01–04 stock levels, low-stock alerts, and GRN tracking</div>
+                </div>
+                <span class="badge badge-completed">PO-1042 Received via GRN</span>
+              </div>
+
+              <div class="table-wrap">
+                <table class="fzp-table">
+                  <thead>
+                    <tr>
+                      <th>SKU</th>
+                      <th>Part / Material</th>
+                      <th>Location</th>
+                      <th class="text-right">On Hand</th>
+                      <th>Stock Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono">CAP-455-DUAL</td>
+                      <td style="font-weight:600;">Dual Run Capacitor 45/5 µF 440V</td>
+                      <td>Main Warehouse</td>
+                      <td class="mono text-right">42 units</td>
+                      <td><span class="badge badge-completed">In Stock</span></td>
+                    </tr>
+                    <tr>
+                      <td class="mono">TXV-R410-KIT</td>
+                      <td style="font-weight:600;">TXV Expansion Valve Kit (3–5 Ton)</td>
+                      <td>Van 02 (E. Morales)</td>
+                      <td class="mono text-right">2 units</td>
+                      <td><span class="badge badge-amber">Low Stock (Min 4)</span></td>
+                    </tr>
+                    <tr>
+                      <td class="mono">REF-410A-25</td>
+                      <td style="font-weight:600;">R-410A Refrigerant Cylinder (25 lb)</td>
+                      <td>Van 04 (M. Vance)</td>
+                      <td class="mono text-right">1 cyl</td>
+                      <td><span class="badge badge-amber">Low Stock (Min 3)</span></td>
+                    </tr>
+                    <tr>
+                      <td class="mono">CON-30A-2P</td>
+                      <td style="font-weight:600;">Definite Purpose Contactor 30A 2-Pole</td>
+                      <td>Van 01 (D. Brooks)</td>
+                      <td class="mono text-right">9 units</td>
+                      <td><span class="badge badge-completed">In Stock</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0.875rem;">
+                <div class="kpi-card">
+                  <span class="kpi-label">PO-1042 · Johnstone Supply</span>
+                  <span style="font-weight:700;font-size:0.9375rem;">$4,280.00 · Received via GRN</span>
+                  <span style="font-size:0.8125rem;color:var(--fzp-green);font-weight:600;">Stock incremented Today 07:55 AM</span>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">PO-1046 · Carrier Parts</span>
+                  <span style="font-weight:700;font-size:0.9375rem;">$1,940.00 · Replenish Van 02 &amp; 04</span>
+                  <span style="font-size:0.8125rem;color:var(--fzp-navy);font-weight:600;">Expected dock delivery Tomorrow</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- MODULE 5: INVOICING, AMCs & PAYROLL -->
+            <div class="module-panel" id="mod-finance" role="tabpanel">
+              <div class="module-head">
+                <div>
+                  <h3>Invoicing, AMCs &amp; Payroll</h3>
+                  <div style="font-size:0.875rem;color:var(--fzp-ink-muted);">Stripe checkout links, 30-day AMC renewal alerts, crew hours, and Weekly QuickBooks CSV</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="toggleCsvBtn">Preview Weekly QB CSV</button>
+              </div>
+
+              <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
+                <div class="kpi-card">
+                  <span class="kpi-label">Stripe Invoices Settled</span>
+                  <span class="kpi-val tabular">$139,810</span>
+                  <span class="kpi-sub">94.2% paid online</span>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">AMC Renewals (30-Day)</span>
+                  <span class="kpi-val tabular">4 Contracts</span>
+                  <span class="kpi-sub" style="color:var(--fzp-amber-text);">$18,600 ARR due soon</span>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">Weekly Crew Hours</span>
+                  <span class="kpi-val tabular">115.5 hrs</span>
+                  <span class="kpi-sub" style="color:var(--fzp-navy);">Ready for payroll &amp; QB CSV</span>
+                </div>
+              </div>
+
+              <div class="csv-box" id="csvPreviewBox">Date,InvoiceNo,Customer,LineItem,Amount,Tax,PaymentStatus,StripeRef
+2026-12-07,INV-8812,Harbor Logistics Cold Storage,Evaporator Fan &amp; Labor,3420.00,273.60,Paid,ch_3Q9xFZP01
+2026-12-07,INV-8813,Summit Food Group,Walk-In Compressor Seal,2150.00,172.00,Paid,ch_3Q9xFZP02
+2026-12-08,INV-8814,Westgate Office Park,VAV Damper Calibration,1290.00,103.20,Pending_Link,plink_92FZP</div>
+
+              <div class="table-wrap">
+                <table class="fzp-table">
+                  <thead>
+                    <tr>
+                      <th>Record</th>
+                      <th>Account / Technician</th>
+                      <th>Detail</th>
+                      <th>Status</th>
+                      <th class="text-right">Value / Hours</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono">INV-8812</td>
+                      <td style="font-weight:600;">Harbor Logistics Cold Storage</td>
+                      <td>Hosted Stripe Link Settled</td>
+                      <td><span class="badge badge-paid">Paid</span></td>
+                      <td class="mono text-right" style="font-weight:600;">$3,420.00</td>
+                    </tr>
+                    <tr>
+                      <td class="mono">INV-8814</td>
+                      <td style="font-weight:600;">Westgate Office Park</td>
+                      <td>Stripe Payment Link Sent</td>
+                      <td><span class="badge badge-enroute">Link Active</span></td>
+                      <td class="mono text-right" style="font-weight:600;">$1,290.00</td>
+                    </tr>
+                    <tr>
+                      <td class="mono">AMC-304</td>
+                      <td style="font-weight:600;">Cedar Ridge Property Mgmt</td>
+                      <td>Quarterly HVAC Maintenance</td>
+                      <td><span class="badge badge-amber">Renews in 14d</span></td>
+                      <td class="mono text-right" style="font-weight:600;">$6,400.00/yr</td>
+                    </tr>
+                    <tr>
+                      <td class="mono">PAY-W49</td>
+                      <td style="font-weight:600;">Devon Brooks · Elena Morales · Caleb Foster</td>
+                      <td>Verified Shift &amp; Job Hours Log</td>
+                      <td><span class="badge badge-completed">Approved</span></td>
+                      <td class="mono text-right" style="font-weight:600;">115.5 hrs</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- UNIFIED OPERATIONS ARCHITECTURE + SUPPORTED TRADES -->
+  <section class="section" id="architecture">
+    <div class="container">
+      <div class="section-head centered">
+        <span class="section-kicker">Unified Operations Architecture</span>
+        <h2>Three tightly connected pillars — zero duplicate entry.</h2>
+        <p>Every work order flows cleanly from the field technician's mobile device to dispatch control, warehouse stock, and your weekly accounting export.</p>
+      </div>
+
+      <div class="pillars-grid">
+        <div class="pillar-card">
+          <div class="pillar-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" /><line x1="12" y1="18" x2="12.01" y2="18" /></svg>
+          </div>
+          <h3>1. Field Execution</h3>
+          <p>Offline-first IndexedDB PWA with custom trade checklists, stamped photo requirements, customer signatures, and active-session GPS check-ins when starting or finishing a job.</p>
+        </div>
+
+        <div class="pillar-card">
+          <div class="pillar-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /></svg>
+          </div>
+          <h3>2. Office Dispatch &amp; Inventory</h3>
+          <p>Assign technicians by certification, monitor multi-site equipment assets, control warehouse and van stock levels, and receive purchase orders through structured GRN verification.</p>
+        </div>
+
+        <div class="pillar-card">
+          <div class="pillar-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
+          </div>
+          <h3>3. Financial Ledger &amp; Weekly QB CSV</h3>
+          <p>Convert approved quotes into work orders and Stripe-payable invoices, manage recurring AMC renewals, track technician hours, and download weekly QuickBooks-compatible CSV batches.</p>
+        </div>
+      </div>
+
+      <div class="trades-strip">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+          <h3 style="font-size:1.15rem;">Built for specialized commercial and residential service trades</h3>
+          <span class="mono" style="font-size:0.8125rem;color:var(--fzp-ink-muted);">Shared core · Custom checklists</span>
+        </div>
+        <div class="trades-grid">
+          <a href="/hvac-business-management-software" class="trade-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" /></svg>
+            <span>HVAC &amp; Mechanical</span>
+          </a>
+          <a href="/plumbing-business-management-software" class="trade-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" /></svg>
+            <span>Plumbing &amp; Pipefitting</span>
+          </a>
+          <a href="/electrical-contractor-software" class="trade-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>
+            <span>Electrical Contractors</span>
+          </a>
+          <a href="/cleaning-business-management-software" class="trade-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+            <span>Commercial Cleaning</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE PLAN & COST RECOMMENDER + PRICING -->
+  <section class="section section-slate" id="pricing">
+    <div class="container">
+      <div class="section-head centered">
+        <span class="section-kicker">Pricing &amp; Bracket Estimator</span>
+        <h2>Predictable pricing scaled cleanly by team bracket.</h2>
+        <p>Move the slider to match your active team size — FieldZenPro highlights the exact monthly tier with no per-feature surprises.</p>
+      </div>
+
+      <div class="recommender-box">
+        <div>
+          <label for="teamSizeSlider" style="font-family:var(--fzp-font-display);font-size:1.125rem;font-weight:700;display:block;">
+            Active team members: <span id="teamSizeCount" class="mono" style="color:var(--fzp-navy);">12 users</span>
+          </label>
+          <p style="font-size:0.875rem;color:var(--fzp-ink-muted);margin-top:0.25rem;">Include dispatchers, office managers, and field technicians who sign in.</p>
+
+          <div class="slider-controls">
+            <button type="button" class="stepper-btn" id="decUsersBtn" aria-label="Decrease team size">-</button>
+            <input type="range" id="teamSizeSlider" class="range-slider" min="1" max="40" value="12" aria-label="Number of active users" />
+            <button type="button" class="stepper-btn" id="incUsersBtn" aria-label="Increase team size">+</button>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--fzp-ink-muted);" class="mono">
+            <span>1 user (Basic)</span>
+            <span>6–25 users (Pro)</span>
+            <span>26–40+ (Enterprise)</span>
+          </div>
+        </div>
+
+        <div class="rec-summary-card">
+          <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--fzp-navy);">Recommended Bracket</div>
+          <div style="font-family:var(--fzp-font-display);font-size:1.5rem;font-weight:800;" id="recPlanHeadline">Pro — $149.99/mo</div>
+          <div style="font-size:0.9375rem;color:var(--fzp-ink-secondary);" id="recPlanSub">Covers up to 25 active users · ~$12.50 per user/mo at 12 seats</div>
+          <div style="font-size:0.8125rem;color:var(--fzp-green-dark);font-weight:600;">14-day free trial · No card required · $0 setup</div>
+        </div>
+      </div>
+
+      <div class="pricing-grid">
+        <div class="price-card" id="tier-basic">
+          <span class="rec-pill">Matches Your Team</span>
+          <div class="plan-name">Basic</div>
+          <div class="plan-price-row">
+            <span class="plan-amount">$49.99</span>
+            <span style="color:var(--fzp-ink-muted);font-weight:500;">/mo</span>
+          </div>
+          <div class="plan-users">Up to 5 active users</div>
+          <ul class="plan-list">
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>CRM, Customers, Sites &amp; Assets</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Work Orders, Quotations &amp; Scheduling</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Invoicing, Stripe Links &amp; Customer Portal</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Inventory, Warehouses &amp; Procurement</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Weekly QuickBooks CSV Export</li>
+          </ul>
+          <a href="/signup" class="btn btn-secondary" style="width:100%;">Start Basic Trial</a>
+        </div>
+
+        <div class="price-card recommended" id="tier-pro">
+          <span class="rec-pill">Matches Your Team</span>
+          <div class="plan-name">Pro</div>
+          <div class="plan-price-row">
+            <span class="plan-amount">$149.99</span>
+            <span style="color:var(--fzp-ink-muted);font-weight:500;">/mo</span>
+          </div>
+          <div class="plan-users">Up to 25 active users</div>
+          <ul class="plan-list">
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Everything in Basic</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Checklist Form Builder &amp; Photo Gates</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Offline-First IndexedDB Mobile Sync</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>HR &amp; Payroll Time Tracking</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Audit Logs &amp; Priority Support</li>
+          </ul>
+          <a href="/signup" class="btn btn-primary" style="width:100%;">Start Pro Trial</a>
+        </div>
+
+        <div class="price-card" id="tier-enterprise">
+          <span class="rec-pill">Matches Your Team</span>
+          <div class="plan-name">Enterprise</div>
+          <div class="plan-price-row">
+            <span class="plan-amount">$249.99</span>
+            <span style="color:var(--fzp-ink-muted);font-weight:500;">/mo</span>
+          </div>
+          <div class="plan-users">Unlimited active users (26+)</div>
+          <ul class="plan-list">
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Everything in Pro</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Unlimited Technicians &amp; Office Users</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Multi-Zone Dispatch &amp; Active GPS Routing</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Dedicated Onboarding &amp; Data Migration</li>
+            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Priority Live Chat &amp; Phone Support</li>
+          </ul>
+          <a href="/signup" class="btn btn-secondary" style="width:100%;">Start Enterprise Trial</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEDICATED UNIFIED FIELDZENPRO PRODUCT UI THEME SYSTEM PREVIEW -->
+  <section class="section" id="design-system">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-kicker">Unified Product UI Theme System</span>
+        <h2>One shared light design system across fieldzenpro.com and the live web app.</h2>
+        <p>Built on deterministic CSS custom properties (<span class="mono">--fzp-*</span>), high-contrast architectural white and cool slate surfaces, accessible tap targets, and tabular typography.</p>
+      </div>
+
+      <div class="ds-grid">
+        <!-- Token Swatches -->
+        <div class="ds-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+            <h3>Core Brand &amp; Surface Tokens</h3>
+            <span class="mono" style="font-size:0.75rem;color:var(--fzp-ink-muted);">:root --fzp-*</span>
+          </div>
+          <div class="swatch-grid">
+            <div class="swatch">
+              <div class="swatch-color" style="background:#FFFFFF;"></div>
+              <div class="swatch-meta">
+                <div class="swatch-name">Canvas White</div>
+                <div class="swatch-token">--fzp-bg · #FFFFFF</div>
+              </div>
+            </div>
+            <div class="swatch">
+              <div class="swatch-color" style="background:#F8FAFC;"></div>
+              <div class="swatch-meta">
+                <div class="swatch-name">Cool Slate</div>
+                <div class="swatch-token">--fzp-slate · #F8FAFC</div>
+              </div>
+            </div>
+            <div class="swatch">
+              <div class="swatch-color" style="background:#1E3A8A;"></div>
+              <div class="swatch-meta">
+                <div class="swatch-name">Brand Navy</div>
+                <div class="swatch-token">--fzp-navy · #1E3A8A</div>
+              </div>
+            </div>
+            <div class="swatch">
+              <div class="swatch-color" style="background:#F97316;"></div>
+              <div class="swatch-meta">
+                <div class="swatch-name">Zen Orange</div>
+                <div class="swatch-token">--fzp-orange · #F97316</div>
+              </div>
+            </div>
+            <div class="swatch">
+              <div class="swatch-color" style="background:#15803D;"></div>
+              <div class="swatch-meta">
+                <div class="swatch-name">Verified Green</div>
+                <div class="swatch-token">--fzp-green · #15803D</div>
+              </div>
+            </div>
+            <div class="swatch">
+              <div class="swatch-color" style="background:#0F172A;"></div>
+              <div class="swatch-meta">
+                <div class="swatch-name">Primary Ink</div>
+                <div class="swatch-token">--fzp-ink · #0F172A</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Light Sidebar + Card Surface Rules -->
+        <div class="ds-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+            <h3>Light Sidebar &amp; Card Surface Rules</h3>
+            <span class="badge badge-scheduled">1px Hairline Borders</span>
+          </div>
+          <p style="font-size:0.875rem;color:var(--fzp-ink-secondary);">
+            Persistent navigation stays anchored on <span class="mono">#F8FAFC</span> while active work surfaces sit on <span class="mono">#FFFFFF</span> cards framed by <span class="mono">1px solid #E2E8F0</span>.
+          </p>
+          <div class="surface-diagram">
+            <div class="surface-rail">
+              <div class="surface-rail-bar active"></div>
+              <div class="surface-rail-bar"></div>
+              <div class="surface-rail-bar"></div>
+              <div class="surface-rail-bar"></div>
+            </div>
+            <div class="surface-canvas">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:0.75rem;font-weight:700;">Workspace Surface (#FFFFFF)</span>
+                <span class="mono" style="font-size:0.7rem;color:var(--fzp-navy);">radius: 12px</span>
+              </div>
+              <div style="height:26px;background:var(--fzp-slate);border:1px solid var(--fzp-border);border-radius:6px;"></div>
+              <div style="height:26px;background:var(--fzp-slate);border:1px solid var(--fzp-border);border-radius:6px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Button Hierarchy & Accessible Inputs -->
+        <div class="ds-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+            <h3>Button Hierarchy &amp; Accessible Inputs</h3>
+            <span class="mono" style="font-size:0.75rem;color:var(--fzp-ink-muted);">min-height: 44px</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.625rem;">
+            <button type="button" class="btn btn-primary">Primary Action</button>
+            <button type="button" class="btn btn-secondary">Secondary Outline</button>
+            <button type="button" class="btn btn-subtle">Subtle Slate</button>
+          </div>
+          <div class="demo-form-group">
+            <label for="dsDemoInput" class="demo-label">Equipment Serial / Work Order Reference</label>
+            <input type="text" id="dsDemoInput" class="demo-input" value="TRN-99420-RTU04" />
+            <span style="font-size:0.8125rem;color:var(--fzp-ink-muted);">16px input prevents iOS zoom; 2px #1E3A8A focus ring meets WCAG contrast.</span>
+          </div>
+        </div>
+
+        <!-- Status Badges & Tabular Table Styling -->
+        <div class="ds-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+            <h3>Canonical Badges &amp; Tabular Tables</h3>
+            <span class="mono" style="font-size:0.75rem;color:var(--fzp-ink-muted);">tabular-nums</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+            <span class="badge badge-scheduled">Scheduled</span>
+            <span class="badge badge-enroute">En Route</span>
+            <span class="badge badge-completed">Completed</span>
+            <span class="badge badge-paid">Paid</span>
+            <span class="badge badge-offline">Offline Cached</span>
+          </div>
+          <div class="table-wrap">
+            <table class="fzp-table" style="min-width:100%;">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Status</th>
+                  <th class="text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">WO-4902</td>
+                  <td><span class="badge badge-enroute">En Route</span></td>
+                  <td class="mono text-right">$1,840.00</td>
+                </tr>
+                <tr>
+                  <td class="mono">INV-8812</td>
+                  <td><span class="badge badge-paid">Paid</span></td>
+                  <td class="mono text-right">$3,420.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECURITY & FAQ -->
+  <section class="section section-slate" id="security">
+    <div class="container">
+      <div class="section-head centered">
+        <span class="section-kicker">Security &amp; Answers</span>
+        <h2>Enterprise security controls engineered into every tenant.</h2>
+        <p>Every workspace enforces strict isolation, encrypted transport, and traceable history.</p>
+      </div>
+
+      <div class="security-strip">
+        <div class="sec-card">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+          <h4>Azure Key Vault</h4>
+          <p>Application secrets and signing keys are stored inside Azure Key Vault with zero plaintext exposure.</p>
+        </div>
+        <div class="sec-card">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
+          <h4>Multi-Tenant Isolation</h4>
+          <p>Strict tenant-scoped query filtering guarantees zero data bleed across customer organizations.</p>
+        </div>
+        <div class="sec-card">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /></svg>
+          <h4>Immutable Audit Logs</h4>
+          <p>Work order assignments, checklist approvals, invoice edits, and role changes write permanent audit entries.</p>
+        </div>
+        <div class="sec-card">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
+          <h4>TLS 1.2+ &amp; JWT RBAC</h4>
+          <p>Role-based permissions isolate Admin, Manager, Engineer, Technician, and Customer Portal sessions.</p>
+        </div>
+      </div>
+
+      <div class="faq-stack">
+        <div class="faq-item open">
+          <button type="button" class="faq-trigger" aria-expanded="true">
+            <span>What is included in the 14-day free trial?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+          </button>
+          <div class="faq-panel">
+            Every plan includes a full 14-day free trial with no credit card required and $0 setup fees. You can invite technicians, configure checklists, test offline mobile sync, and generate sample invoices before choosing month-to-month billing.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false">
+            <span>How does QuickBooks CSV export work alongside Stripe invoicing?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+          </button>
+          <div class="faq-panel">
+            FieldZenPro creates itemized invoices with hosted Stripe payment links so customers pay online immediately. For accounting reconciliation, the Weekly Report page exports structured QuickBooks-compatible CSV batches ready for weekly import.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false">
+            <span>How does active-session GPS check-in differ from 24/7 background tracking?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+          </button>
+          <div class="faq-panel">
+            FieldZenPro logs GPS coordinates strictly during active work order check-ins, job execution, and check-outs. Technicians do not experience constant off-hours battery drain or intrusive background location polling.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false">
+            <span>Can technicians run checklists and upload photos when offline?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+          </button>
+          <div class="faq-panel">
+            Yes. The offline-first PWA caches work orders, checklist schemas, and customer details inside IndexedDB. Completed steps, notes, photos, and signatures sync automatically when connectivity returns.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false">
+            <span>Can we upgrade or downgrade brackets as headcount changes?</span>
+            <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+          </button>
+          <div class="faq-panel">
+            Yes. Switch cleanly between Basic ($49.99/mo for up to 5 users), Pro ($149.99/mo for up to 25 users), and Enterprise ($249.99/mo for 26+ unlimited users) on a flexible month-to-month cycle.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DECISIVE CTA -->
+  <section class="section">
+    <div class="container">
+      <div class="cta-box">
+        <h2>Bring every dispatch, van part, checklist, and invoice into one light architectural system.</h2>
+        <p>Start your 14-day free trial with full module access, zero setup fee, and month-to-month flexibility.</p>
+        <div class="hero-ctas" style="margin-bottom:0;">
+          <a href="/signup" class="btn btn-primary">Start 14-Day Free Trial</a>
+          <a href="/login" class="btn btn-secondary">Sign In to Existing Workspace</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <a href="/" class="brand-link" aria-label="FieldZenPro Home">
+          <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" width="41" height="36" />
+          <span class="brand-wordmark"><span class="w-navy">Field</span><span class="w-orange">Zen</span><span class="w-navy">Pro</span></span>
+        </a>
+        <p class="footer-desc">Field service ERP built for dispatch, offline mobile checklists, warehouse and van inventory, online invoicing, and weekly QuickBooks CSV export.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Workspace</h4>
+        <ul>
+          <li><a href="#workspace">Command Dashboard</a></li>
+          <li><a href="#architecture">Operations Architecture</a></li>
+          <li><a href="#pricing">Pricing Recommender</a></li>
+          <li><a href="#design-system">Product UI Theme System</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Industries</h4>
+        <ul>
+          <li><a href="/hvac-business-management-software">HVAC Software</a></li>
+          <li><a href="/plumbing-business-management-software">Plumbing Software</a></li>
+          <li><a href="/electrical-contractor-software">Electrical Software</a></li>
+          <li><a href="/cleaning-business-management-software">Cleaning Software</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company &amp; Trust</h4>
+        <ul>
+          <li><a href="/about">About FieldZenPro</a></li>
+          <li><a href="/security">Security Architecture</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/terms">Terms of Service</a></li>
+          <li><a href="/gdpr">GDPR Compliance</a></li>
+          <li><a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 FieldZenPro. All rights reserved.</span>
+      <span>Design 10 · Flagship Design System &amp; Complete Product Theme</span>
+    </div>
+  </div>
+</footer>
+
+<nav class="design-switcher" aria-label="Design gallery switcher">
+  <a href="/designs/design-9" class="switcher-link" aria-label="Previous design: Design 09">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+    <span>Prev</span>
+  </a>
+  <span class="switcher-badge">10 / 10</span>
+  <a href="/designs" class="switcher-link">All Designs</a>
+  <a href="/designs/design-1" class="switcher-link switcher-primary" aria-label="Next design: Design 01">
+    <span>Next</span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+  </a>
+</nav>
+
+<script>
+(function () {
+  /* ── Mobile Drawer ── */
+  var menuToggle = document.getElementById('menuToggle');
+  var mobileDrawer = document.getElementById('mobileDrawer');
+  var drawerLinks = document.querySelectorAll('.drawer-link');
+
+  function setMenu(open) {
+    mobileDrawer.classList.toggle('open', open);
+    mobileDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+    menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+
+  menuToggle.addEventListener('click', function () {
+    setMenu(!mobileDrawer.classList.contains('open'));
+  });
+
+  drawerLinks.forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && mobileDrawer.classList.contains('open')) {
+      setMenu(false);
+    }
+  });
+
+  /* ── 5-Module Workspace Navigation ── */
+  var navButtons = document.querySelectorAll('.app-nav-btn');
+  var modulePanels = document.querySelectorAll('.module-panel');
+
+  navButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var targetId = btn.dataset.module;
+      navButtons.forEach(function (b) {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
+      modulePanels.forEach(function (p) {
+        p.classList.remove('active');
+      });
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+      var targetPanel = document.getElementById(targetId);
+      if (targetPanel) targetPanel.classList.add('active');
+    });
+  });
+
+  /* ── Module 1: Work Order Filter ── */
+  var woFilterBtns = document.querySelectorAll('[data-wo-filter]');
+  var woRows = document.querySelectorAll('#woTableBody tr');
+
+  woFilterBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var filter = btn.dataset.woFilter;
+      woFilterBtns.forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      woRows.forEach(function (row) {
+        row.style.display = (filter === 'all' || row.dataset.status === filter) ? '' : 'none';
+      });
+    });
+  });
+
+  /* ── Module 2: GPS & Dispatch Interactive Queue ── */
+  var assignNextBtn = document.getElementById('assignNextBtn');
+  var resetDispatchBtn = document.getElementById('resetDispatchBtn');
+  var dispatchQueueList = document.getElementById('dispatchQueueList');
+  var queueCountBadge = document.getElementById('queueCountBadge');
+  var dispatchToast = document.getElementById('dispatchToast');
+  var calebLocationText = document.getElementById('calebLocationText');
+  var calebStatusBadge = document.getElementById('calebStatusBadge');
+
+  var initialQueueHtml = dispatchQueueList.innerHTML;
+
+  function updateQueueUI() {
+    var remaining = dispatchQueueList.querySelectorAll('.queue-item').length;
+    queueCountBadge.textContent = remaining + ' Waiting';
+    queueCountBadge.className = remaining > 0 ? 'badge badge-amber' : 'badge badge-completed';
+    assignNextBtn.disabled = remaining === 0;
+    assignNextBtn.style.opacity = remaining === 0 ? '0.55' : '1';
+    assignNextBtn.textContent = remaining === 0 ? 'Queue Cleared' : 'Assign Next Tech';
+  }
+
+  assignNextBtn.addEventListener('click', function () {
+    var firstItem = dispatchQueueList.querySelector('.queue-item');
+    if (!firstItem) return;
+    var woId = firstItem.dataset.wo;
+    firstItem.remove();
+    calebLocationText.textContent = 'Assigned ' + woId + ' · En Route · Active Session Started';
+    calebStatusBadge.className = 'badge badge-enroute';
+    calebStatusBadge.textContent = 'Dispatched';
+    dispatchToast.textContent = 'Dispatched ' + woId + ' to Caleb Foster (Van 03). Active-session route push sent.';
+    dispatchToast.classList.add('visible');
+    updateQueueUI();
+  });
+
+  resetDispatchBtn.addEventListener('click', function () {
+    dispatchQueueList.innerHTML = initialQueueHtml;
+    calebLocationText.textContent = 'Last Check-Out: Central Depot · 10:15 AM';
+    calebStatusBadge.className = 'badge badge-scheduled';
+    calebStatusBadge.textContent = 'Available';
+    dispatchToast.classList.remove('visible');
+    updateQueueUI();
+  });
+
+  /* ── Module 3: Offline PWA Toggle ── */
+  var toggleOfflineBtn = document.getElementById('toggleOfflineBtn');
+  var pwaNetworkBadge = document.getElementById('pwaNetworkBadge');
+  var pwaCacheText = document.getElementById('pwaCacheText');
+  var pwaStepBoxes = document.querySelectorAll('.pwa-step-cb');
+  var isOfflineDemo = false;
+
+  function renderPwaState() {
+    var checked = 0;
+    pwaStepBoxes.forEach(function (c) { if (c.checked) checked += 1; });
+    if (isOfflineDemo) {
+      pwaNetworkBadge.className = 'badge badge-offline';
+      pwaNetworkBadge.textContent = 'Offline · Cached';
+      pwaCacheText.textContent = 'No cellular signal. ' + checked + ' checklist items & photo proof queued safely in IndexedDB.';
+      toggleOfflineBtn.textContent = 'Restore Connection';
+    } else {
+      pwaNetworkBadge.className = 'badge badge-completed';
+      pwaNetworkBadge.textContent = 'Online · Synced';
+      pwaCacheText.textContent = '14 work orders & 42 checklist schemas cached locally. 0 pending uploads.';
+      toggleOfflineBtn.textContent = 'Simulate Signal Drop';
+    }
+  }
+
+  toggleOfflineBtn.addEventListener('click', function () {
+    isOfflineDemo = !isOfflineDemo;
+    renderPwaState();
+  });
+
+  pwaStepBoxes.forEach(function (cb) {
+    cb.addEventListener('change', renderPwaState);
+  });
+
+  /* ── Module 5: QuickBooks CSV Preview ── */
+  var toggleCsvBtn = document.getElementById('toggleCsvBtn');
+  var csvPreviewBox = document.getElementById('csvPreviewBox');
+
+  toggleCsvBtn.addEventListener('click', function () {
+    var shown = csvPreviewBox.classList.toggle('visible');
+    toggleCsvBtn.textContent = shown ? 'Hide QB CSV Preview' : 'Preview Weekly QB CSV';
+  });
+
+  /* ── Interactive Plan & Cost Recommender ── */
+  var slider = document.getElementById('teamSizeSlider');
+  var teamSizeCount = document.getElementById('teamSizeCount');
+  var recPlanHeadline = document.getElementById('recPlanHeadline');
+  var recPlanSub = document.getElementById('recPlanSub');
+  var decUsersBtn = document.getElementById('decUsersBtn');
+  var incUsersBtn = document.getElementById('incUsersBtn');
+  var tierBasic = document.getElementById('tier-basic');
+  var tierPro = document.getElementById('tier-pro');
+  var tierEnterprise = document.getElementById('tier-enterprise');
+
+  function updatePlanRecommender() {
+    var users = parseInt(slider.value, 10);
+    teamSizeCount.textContent = users + (users === 1 ? ' user' : ' users');
+
+    tierBasic.classList.remove('recommended');
+    tierPro.classList.remove('recommended');
+    tierEnterprise.classList.remove('recommended');
+
+    if (users <= 5) {
+      var perBasic = (49.99 / users).toFixed(2);
+      recPlanHeadline.textContent = 'Basic — $49.99/mo';
+      recPlanSub.textContent = 'Covers up to 5 active users · ~$' + perBasic + ' per user/mo at ' + users + (users === 1 ? ' seat' : ' seats');
+      tierBasic.classList.add('recommended');
+    } else if (users <= 25) {
+      var perPro = (149.99 / users).toFixed(2);
+      recPlanHeadline.textContent = 'Pro — $149.99/mo';
+      recPlanSub.textContent = 'Covers up to 25 active users · ~$' + perPro + ' per user/mo at ' + users + ' seats';
+      tierPro.classList.add('recommended');
+    } else {
+      var perEnt = (249.99 / users).toFixed(2);
+      recPlanHeadline.textContent = 'Enterprise — $249.99/mo';
+      recPlanSub.textContent = 'Unlimited active users (26+) · ~$' + perEnt + ' per user/mo at ' + users + ' seats';
+      tierEnterprise.classList.add('recommended');
+    }
+  }
+
+  slider.addEventListener('input', updatePlanRecommender);
+  decUsersBtn.addEventListener('click', function () {
+    slider.value = Math.max(1, parseInt(slider.value, 10) - 1);
+    updatePlanRecommender();
+  });
+  incUsersBtn.addEventListener('click', function () {
+    slider.value = Math.min(40, parseInt(slider.value, 10) + 1);
+    updatePlanRecommender();
+  });
+  updatePlanRecommender();
+
+  /* ── FAQ Accordion ── */
+  var faqTriggers = document.querySelectorAll('.faq-trigger');
+  faqTriggers.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var item = btn.closest('.faq-item');
+      var isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item').forEach(function (other) {
+        other.classList.remove('open');
+        other.querySelector('.faq-trigger').setAttribute('aria-expanded', 'false');
+      });
+      if (!isOpen) {
+        item.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

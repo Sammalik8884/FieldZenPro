@@ -37,7 +37,7 @@ body > nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;bac
 .toc li{margin:0.3rem 0;}
 .toc a{color:var(--primary);text-decoration:none;font-size:0.95rem;}
 .toc a:hover{text-decoration:underline;}
-section{padding:3rem 0;}
+section{padding:3rem 0;} section[id]{scroll-margin-top:96px;}
 .section-header{border-left:4px solid var(--accent);padding-left:1rem;margin-bottom:2rem;}
 .section-header h2{font-size:1.7rem;font-weight:700;margin-bottom:0.25rem;}
 .section-header p{color:var(--muted);margin:0;}
@@ -57,7 +57,7 @@ h2{font-size:1.7rem;font-weight:700;margin-bottom:1rem;}
 .cta-btn{display:inline-block;background:#f97316;color:#fff;padding:1rem 2.5rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:1.05rem;}
 /* old footer CSS removed */
 /* old footer link CSS removed */
-@media(max-width:768px){body>nav{padding:10px 1rem !important;height:auto !important;min-height:60px;flex-wrap:wrap;gap:0.5rem;}.nav-links{gap:0.55rem 0.75rem !important;flex-wrap:wrap;}.nav-links a{font-size:0.82rem !important;}.nav-links a.nav-hide-mobile{display:none;}.hero{margin-top:86px;padding:5.25rem 0 3rem;}.hero h1{font-size:1.9rem;}.stats-grid{grid-template-columns:1fr;}.top-stats{grid-template-columns:1fr 1fr;}.author-bio{flex-direction:column;}}
+@media(max-width:768px){body>nav{padding:10px 0.85rem !important;height:auto !important;min-height:60px;flex-wrap:nowrap;gap:0.5rem;}.header-logo{height:32px !important;width:auto !important;}.nav-logo span{font-size:1.15rem !important;line-height:1.2 !important;}.nav-links{gap:0.65rem !important;flex-wrap:nowrap;}.nav-links a{font-size:0.82rem !important;white-space:nowrap;}.nav-links a.nav-hide-mobile{display:none;}.nav-cta,.btn-nav{padding:0.4rem 0.8rem !important;font-size:0.82rem !important;white-space:nowrap !important;}.hero{margin-top:60px;padding:4.5rem 0 3rem;}.hero h1{font-size:1.9rem;}.stats-grid{grid-template-columns:1fr;}.top-stats{grid-template-columns:1fr 1fr;}.author-bio{flex-direction:column;}}
 
 .btn{display:inline-block;background:var(--primary,#1e3a8a);color:#fff !important;font-weight:700;padding:0.85rem 1.85rem;border-radius:8px;text-decoration:none;}
 .author-bio{display:flex;align-items:flex-start;gap:1rem;margin:2.5rem 0;padding:1.5rem;background:#fff;border:1px solid #dadce0;border-radius:12px;} .bio-avatar{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#1e3a8a,#34a853);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.1rem;flex-shrink:0;} .bio-text .name{font-weight:800;font-size:1rem;color:#202124;} .bio-text .role{font-size:0.83rem;color:#1e3a8a;font-weight:700;margin:0.15rem 0 0.45rem;} .bio-text p{font-size:0.88rem;color:#5f6368;margin:0;line-height:1.6;}
@@ -87,8 +87,8 @@ h2{font-size:1.7rem;font-weight:700;margin-bottom:1rem;}
 </head>
 <body>
 <nav style="position:fixed;top:0;left:0;right:0;z-index:100;padding:0 2rem;height:68px;background:rgba(255,255,255,0.97);backdrop-filter:blur(20px);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
-  <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" style="height:36px;width:auto;display:block;object-fit:contain;"><span style="font-size:1.25rem;font-weight:900;letter-spacing:-0.4px;background:none !important;-webkit-text-fill-color:initial !important;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a>
-  <div class="nav-links" style="display:flex;gap:1.35rem;align-items:center;"><a href="/field-service-management-software" class="nav-hide-mobile" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">FSM Software</a><a href="/best-field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Compare</a><a href="/field-service-roi-calculator" class="nav-hide-mobile" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">ROI Calculator</a><a href="/blog" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Blog</a><a href="/signup" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Start Free Trial</a></div>
+  <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="41" height="36" style="height:36px;width:auto;display:block;object-fit:contain;"><span style="font-size:1.25rem;font-weight:900;letter-spacing:-0.4px;background:none !important;-webkit-text-fill-color:initial !important;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a>
+  <div class="nav-links" style="display:flex;gap:1.35rem;align-items:center;"><a href="/field-service-management-software" class="nav-hide-mobile" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">FSM Software</a><a href="/best-field-service-management-software" class="nav-hide-mobile" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Compare</a><a href="/field-service-roi-calculator" class="nav-hide-mobile" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">ROI Calculator</a><a href="/blog" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Blog</a><a href="/signup" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Start Free Trial</a></div>
 </nav>
 
 <div class="hero">
@@ -122,7 +122,7 @@ h2{font-size:1.7rem;font-weight:700;margin-bottom:1rem;}
 <section id="market">
   <div class="container">
     <figure class="product-showcase">
-      <img src="/products/dashboard1.PNG" alt="FieldZenPro KPI operations dashboard showing work order status, technician utilization, and revenue metrics" loading="lazy" decoding="async" />
+      <img src="/products/dashboard1.PNG" alt="FieldZenPro KPI operations dashboard showing work order status, technician utilization, and revenue metrics" width="1364" height="631" loading="lazy" decoding="async" />
       <figcaption>FieldZenPro operations KPI dashboard: monitor job completion volume, active dispatch statuses, and invoice turnaround in real time.</figcaption>
     </figure>
     <div class="section-header">
@@ -139,7 +139,7 @@ h2{font-size:1.7rem;font-weight:700;margin-bottom:1rem;}
       <div class="stat-card"><div class="stat-num">78%</div><div class="stat-body"><h3>Large companies (10+ techs) using dedicated FSM</h3><p>78% of field service companies with 10 or more technicians now use dedicated FSM software — up from 54% in 2021.</p><span class="source-badge">Gartner, 2024</span></div></div>
       <div class="stat-card"><div class="stat-num">31%</div><div class="stat-body"><h3>Small companies (1&ndash;5 techs) using FSM software</h3><p>Only 31% of companies with 1-5 technicians use dedicated FSM software, representing a major untapped market segment.</p><span class="source-badge">Aberdeen Group, 2025</span></div></div>
       <div class="stat-card"><div class="stat-num">24%</div><div class="stat-body"><h3>HVAC sector share of FSM purchases</h3><p>HVAC companies represent 24% of all FSM software purchases, making it the single largest industry vertical by software adoption.</p><span class="source-badge">MarketsandMarkets, 2024</span></div></div>
-      <div class="stat-card"><div class="stat-num">38%</div><div class="stat-body"><h3>Plumbing + electrical combined FSM market share</h3><p>Plumbing and electrical contractors combined represent 38% of the FSM software market by company count, second only to HVAC.</p><span class="source-badge">IDC, 2024</span></div></div>
+      <div class="stat-card"><div class="stat-num">38%</div><div class="stat-body"><h3>Plumbing + electrical combined FSM market share</h3><p>Plumbing and electrical contractors combined represent 38% of the FSM software market by company count, individually trailing only HVAC.</p><span class="source-badge">IDC, 2024</span></div></div>
       <div class="stat-card"><div class="stat-num">24.1%</div><div class="stat-body"><h3>Commercial facility maintenance outsourcing growth</h3><p>Commercial property owners increasingly outsource multi-site HVAC, electrical, and preventive maintenance contracts to trade service firms with digital SLA reporting.</p><span class="source-badge">Industry FSM Benchmark, 2025</span></div></div>
       <div class="stat-card"><div class="stat-num">42%</div><div class="stat-body"><h3>Contractors reporting skilled technician shortages</h3><p>Persistent trades labor shortages drive contractors to adopt automated dispatch and route optimization to maximize completed calls per technician.</p><span class="source-badge">Industry Workforce Benchmark, 2025</span></div></div>
     </div>
@@ -235,8 +235,8 @@ h2{font-size:1.7rem;font-weight:700;margin-bottom:1rem;}
 <div class="sources-box" style="margin:2.25rem 0;padding:1.25rem 1.5rem;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #1e3a8a;border-radius:0 10px 10px 0;">
     <h3 style="margin:0 0 0.6rem;font-size:0.95rem;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.4px;">Industry References &amp; Standards</h3>
     <ul style="margin:0;padding-left:1.25rem;font-size:0.9rem;">
-      <li style="margin-bottom:0.35rem;"><a href="https://www.sba.gov/counseling/manage-your-business/#manage-your-finances" target="_blank" rel="noopener noreferrer">U.S. Small Business Administration — Financial & Operations Guide</a></li>
-      <li style="margin-bottom:0.35rem;"><a href="https://www.nist.gov/cyberframework" target="_blank" rel="noopener noreferrer">NIST Framework for Resilient Cloud Operations</a></li>
+      <li style="margin-bottom:0.35rem;"><a href="https://www.sba.gov/business-guide/manage-your-business/manage-your-finances" target="_blank" rel="noopener noreferrer">U.S. Small Business Administration — Financial &amp; Operations Guide</a></li>
+      <li style="margin-bottom:0.35rem;"><a href="https://www.nist.gov/cyberframework" target="_blank" rel="noopener noreferrer">NIST Cybersecurity Framework</a></li>
     </ul>
   </div>
 

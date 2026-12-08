@@ -97,7 +97,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 .btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,0.2)}
 
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
-@media (max-width: 768px) { nav { padding: 12px 1rem !important; } .nav-links { gap: 0.75rem !important; } .nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav):not([href="/blog"]) { display: none; } .container, main, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; } .container, article { margin-top: 88px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
+@media (max-width: 768px) { nav { padding: 12px 1rem !important; } .header-logo { height: 32px !important; width: auto !important; } .nav-logo span { font-size: 1.15rem !important; line-height: 1.2 !important; } .nav-links { gap: 0.75rem !important; } .nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav):not([href="/blog"]) { display: none; } .nav-cta, .btn-nav { padding: 0.4rem 0.8rem !important; font-size: 0.82rem !important; white-space: nowrap !important; } .container, main, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; } .container, article { margin-top: 88px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
 
 .fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
 .fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
@@ -114,7 +114,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 <body>
 <nav>
   <a href="/" class="nav-logo" aria-label="FieldZenPro Home">
-    <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo">
+    <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="51" height="45">
     <span style="font-size:24px;font-weight:900;letter-spacing:-0.5px;">
       <span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span>
     </span>
@@ -228,7 +228,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 
   <p>The compliance risk is not abstract. An inspection performed by an unlicensed inspector in a state that requires licensing can be challenged legally, creating liability for both the inspector and the inspection company. An inspector whose license has lapsed — even by a week — may be unable to legally perform inspections in that state, creating scheduling gaps that damage the firm's reputation with referring agents who expect reliable availability.</p>
 
-  <p>FieldZenPro addresses this with a dedicated inspector licensing module. Each inspector's profile includes their license number, license type (state home inspector license, InterNACHI certification, ASHI certification), expiry date, and CE credits required and completed per license period. The scheduling system enforces a rule that an inspector cannot be assigned to an inspection in a state where they do not hold a valid current license. Sixty days before any license expiry, the inspector and their manager receive an automated alert. Thirty days before expiry, escalating alerts continue until the renewal is confirmed in the system.</p>
+  <p>FieldZenPro addresses this with a dedicated inspector licensing module. Each inspector's profile includes their license number, license type (state home inspector license, InterNACHI certification, ASHI certification), expiry date, and CE credits required and completed per license period. The scheduling system enforces a rule that an inspector cannot be assigned to an inspection in a state where they do not hold a valid current license. Ninety days before any license expiry, the inspector and their manager receive an automated alert. Thirty days before expiry, escalating alerts continue until the renewal is confirmed in the system.</p>
 
   <h3>InterNACHI and ASHI Certification Tracking</h3>
   <p>Beyond state licensing, many home inspectors hold professional certifications from the International Association of Certified Home Inspectors (InterNACHI) or the American Society of Home Inspectors (ASHI). These certifications require annual CE credit completion — 24 CE hours per year for InterNACHI, and continued education requirements for ASHI membership in good standing. FieldZenPro tracks these certification renewals alongside state licenses, giving multi-inspector firm managers a single dashboard view of every inspector's full compliance status at any point in time.</p>
@@ -261,7 +261,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
   </table>
 
   <div class="highlight-box">
-    <p><strong>Workflow Scenario (Multi-State Inspection Firm):</strong> Managing multi-state inspector licenses and continuing education deadlines on spreadsheets risks sudden cancellations when a credential quietly expires. Automated 90/30/7-day expiry notifications catch renewals months before field assignments are disrupted.</p>
+    <p><strong>Workflow Scenario (Multi-State Inspection Firm):</strong> Managing multi-state inspector licenses and continuing education deadlines on spreadsheets risks sudden cancellations when a credential quietly expires. Automated 90- and 30-day expiry notifications catch renewals months before field assignments are disrupted.</p>
   </div>
 
   <h2>Add-On Services and Specialist Inspection Scheduling</h2>

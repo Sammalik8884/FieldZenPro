@@ -7,6 +7,7 @@
 <meta name="description" content="FieldZenPro product changelog. See what's new — feature releases, improvements, and bug fixes updated regularly.">
   <title>Changelog | FieldZenPro</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -22,7 +23,7 @@ body > nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:16px 2rem;bac
 .fzp-footer .footer-links a{color:#cbd5e1 !important;text-decoration:none;font-weight:500;font-size:0.86rem;}
 .fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
 .fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
-@media(max-width:768px){body>nav{padding:12px 1rem !important;}.header-logo{height:34px;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not([href="/blog"]){display:none !important;}}
+/* mobile nav rules at bottom */
 .nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
 .container{max-width:800px;margin:140px auto 100px;padding:0 2rem;}
 h1{font-size:2.5rem;font-weight:800;margin-bottom:.5rem;}
@@ -44,12 +45,14 @@ a{color:var(--primary);text-decoration:none;}
       width: auto;
       display: block;
       object-fit: contain;
+      background:#f8fafc;padding:4px 7px;border-radius:8px;
     }
     .nav-logo {
       display: flex;
       align-items: center;
       text-decoration: none;
     }
+    @media(max-width:768px){body>nav{padding:12px 1rem !important;}.header-logo{height:32px !important;width:auto !important;}.nav-logo span{font-size:1.15rem !important;line-height:1.2 !important;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not([href="/blog"]){display:none !important;}.nav-cta{padding:0.4rem 0.8rem !important;font-size:0.82rem !important;white-space:nowrap !important;}}
     </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-H54SMK14ZK"></script>
@@ -81,7 +84,7 @@ a{color:var(--primary);text-decoration:none;}
 <body>
 <nav>
   <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
-  <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo">
+  <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="51" height="45">
   <span style="font-size: 24px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 0; background: none !important; -webkit-text-fill-color: initial !important;">
     <span style="color: #60a5fa;">Field</span><span style="color: #f97316;">Zen</span><span style="color: #60a5fa;">Pro</span>
   </span>
@@ -99,7 +102,7 @@ a{color:var(--primary);text-decoration:none;}
 
   <div class="release">
     <div class="release-header">
-      <span class="version">v2.1.0</span>
+      <h2 class="version">v2.1.0</h2>
       <span class="version-badge major">Feature Release</span>
       <span class="release-date">December 2026</span>
     </div>
@@ -113,7 +116,7 @@ a{color:var(--primary);text-decoration:none;}
 
   <div class="release">
     <div class="release-header">
-      <span class="version">v2.0.0</span>
+      <h2 class="version">v2.0.0</h2>
       <span class="version-badge major">Major Release</span>
       <span class="release-date">March 2026</span>
     </div>
@@ -133,22 +136,22 @@ a{color:var(--primary);text-decoration:none;}
 
   <div class="release">
     <div class="release-header">
-      <span class="version">v1.5.0</span>
+      <h2 class="version">v1.5.0</h2>
       <span class="version-badge">Feature Update</span>
       <span class="release-date">February 2026</span>
     </div>
     <ul class="change-list">
-      <li>HR & Payroll module with attendance and pay slip generation</li>
+      <li>HR &amp; Payroll module with attendance and pay slip generation</li>
       <li>Audit logs with full change history and user tracking</li>
       <li>Procurement module with purchase orders and GRN workflow</li>
       <li>Email notifications for quotations and work order assignments</li>
-      <li>Contract & AMC management with auto work order generation</li>
+      <li>Contract &amp; AMC management with auto work order generation</li>
     </ul>
   </div>
 
   <div class="release">
     <div class="release-header">
-      <span class="version">v1.0.0</span>
+      <h2 class="version">v1.0.0</h2>
       <span class="version-badge">Initial Release</span>
       <span class="release-date">January 2026</span>
     </div>

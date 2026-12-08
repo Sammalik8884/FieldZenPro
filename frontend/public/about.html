@@ -30,6 +30,7 @@ a:hover{text-decoration:underline;}
 .value-card{background:#fff;padding:1.5rem;border-radius:8px;border:1px solid var(--border);}
 .value-card h3{margin-bottom:0.5rem;font-size:1rem;color:var(--text);}
 .leader-card{background:#fff;border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:10px;padding:1.5rem;margin:1.25rem 0 2rem;display:flex;flex-direction:column;gap:0.65rem;}
+#leadership{scroll-margin-top:96px;}
 .leader-card .leader-role{font-size:0.9rem;font-weight:600;color:var(--primary);margin-bottom:0.25rem;}
 .leader-meta{display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.25rem;}
 .leader-tag{background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;border-radius:999px;padding:0.2rem 0.7rem;font-size:0.78rem;font-weight:600;}
@@ -48,7 +49,7 @@ a:hover{text-decoration:underline;}
 .fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
 .fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
 .cta-box p,.cta-section p,.cta-sub{color:rgba(255,255,255,0.92) !important;}
-@media(max-width:768px){body>nav{padding:10px 1rem;flex-wrap:wrap;gap:0.5rem;}.header-logo{height:34px;}.nav-logo span{font-size:1.15rem !important;}.nav-links{gap:0.55rem 0.75rem;flex-wrap:wrap;}.nav-links a{font-size:0.82rem;}.nav-links a.nav-hide-mobile{display:none;}.container,main,article{padding-left:1.1rem !important;padding-right:1.1rem !important;}.container,article{margin-top:108px !important;}h1{font-size:1.75rem !important;line-height:1.25 !important;}h2{font-size:1.35rem !important;}table,.comparison-table,.ctbl{display:block !important;width:100% !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;}.cta-box{padding:1.75rem 1.25rem !important;}.author-bio{flex-direction:column !important;}.stat-grid,.feature-grid,.values-grid{grid-template-columns:1fr !important;}}
+@media(max-width:768px){body>nav{padding:10px 0.85rem !important;flex-wrap:nowrap;gap:0.5rem;min-height:58px;}.header-logo{height:32px !important;width:auto !important;}.nav-logo span{font-size:1.15rem !important;line-height:1.2 !important;}.nav-links{gap:0.65rem;flex-wrap:nowrap;}.nav-links a{font-size:0.82rem;white-space:nowrap;}.nav-links a.nav-hide-mobile{display:none;}.nav-cta,.btn-nav{padding:0.4rem 0.8rem !important;font-size:0.82rem !important;white-space:nowrap !important;}.container,main,article,.about-extra{padding-left:1.1rem !important;padding-right:1.1rem !important;}.container,article{margin-top:108px !important;}h1{font-size:1.75rem !important;line-height:1.25 !important;}h2{font-size:1.35rem !important;}table,.comparison-table,.ctbl{display:block !important;width:100% !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;}.cta-box{padding:1.75rem 1.25rem !important;}.author-bio{flex-direction:column !important;}.stat-grid,.feature-grid,.values-grid{grid-template-columns:1fr !important;}}
 </style>
 <link rel="canonical" href="https://fieldzenpro.com/about" />
 <meta property="og:title" content="About FieldZenPro | Built for Field Service Contractors" />
@@ -79,14 +80,14 @@ a:hover{text-decoration:underline;}
 <body>
 <nav>
   <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;">
-    <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo">
+    <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="51" height="45">
     <span style="font-size:24px;font-weight:900;letter-spacing:-0.5px;">
       <span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span>
     </span>
   </a>
   <div class="nav-links">
     <a href="/field-service-management-software" class="nav-hide-mobile">FSM Software</a>
-    <a href="/best-field-service-management-software">Compare</a>
+    <a href="/best-field-service-management-software" class="nav-hide-mobile">Compare</a>
     <a href="/field-service-roi-calculator" class="nav-hide-mobile">ROI Calculator</a>
     <a href="/blog">Blog</a>
     <a href="/signup" class="nav-cta">Start Free Trial</a>
@@ -98,7 +99,7 @@ a:hover{text-decoration:underline;}
 
   
 <figure class="product-showcase">
-  <img src="/products/customers.PNG" alt="FieldZenPro field service CRM customer directory and service site history" width="1366" height="627" loading="lazy" decoding="async" />
+  <img src="/products/customers.PNG" alt="FieldZenPro field service CRM customer directory and service site history" width="1366" height="627" loading="eager" decoding="async" />
   <figcaption>Field service CRM: full customer site history, equipment notes, and job records organized by account.</figcaption>
 </figure>
 
@@ -161,7 +162,7 @@ a:hover{text-decoration:underline;}
   <p><a href="/signup" style="background:#f97316;color:#fff;padding:0.85rem 2rem;border-radius:8px;text-decoration:none;font-weight:700;display:inline-block;margin-top:0.5rem;">Start Free Trial &#8594;</a></p>
 </div>
 
-  <section style="max-width:860px;margin:0 auto 2.5rem;padding:0 2rem;">
+  <section class="about-extra" style="max-width:860px;margin:0 auto 2.5rem;padding:0 2rem;">
     <h2>How We Compare to Alternatives</h2>
     <p>Service companies evaluating FieldZenPro typically compare it against three alternatives. Here is an honest breakdown:</p>
     <ul>

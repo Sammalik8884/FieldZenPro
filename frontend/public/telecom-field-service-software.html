@@ -44,7 +44,7 @@ a{color:var(--primary);}
 .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;text-align:center}
 .stat-card .num{font-size:1.9rem;font-weight:800;color:var(--primary);display:block;line-height:1}
 .stat-card .label{font-size:0.8rem;color:var(--muted);margin-top:0.35rem;display:block;line-height:1.4}
-table{width:100%;border-collapse:collapse;font-size:0.93rem;margin:1.75rem 0;overflow-x:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:0.93rem;margin:1.75rem 0}
 th{background:var(--primary);color:#fff;padding:0.7rem 1rem;text-align:left;white-space:nowrap}
 td{padding:0.7rem 1rem;border-bottom:1px solid var(--border)}
 tr:nth-child(even) td{background:#f8f9fa}
@@ -67,9 +67,11 @@ tr:last-child td{border-bottom:none}
 .faq-section{margin:3.5rem 0 2rem}
 .faq-section h2{margin-top:0}
 .faq-item{border:1px solid var(--border);border-radius:10px;margin-bottom:0.75rem;overflow:hidden}
-details summary{padding:1rem 1.25rem;cursor:pointer;font-weight:600;font-size:0.97rem;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center;background:var(--surface)}
-details summary::-webkit-details-marker{display:none}
-details[open] summary{border-bottom:1px solid var(--border)}
+.faq-item summary{padding:1rem 1.25rem;cursor:pointer;font-weight:600;font-size:0.97rem;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center;background:var(--surface)}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:'+';font-size:1.3rem;color:var(--primary);margin-left:1rem;flex-shrink:0}
+.faq-item details[open] summary{border-bottom:1px solid var(--border)}
+.faq-item details[open] summary::after{content:'−'}
 details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.95rem;line-height:1.7}
 .author-bio{display:flex;align-items:flex-start;gap:1rem;margin:3rem 0;padding:1.5rem;background:var(--surface);border:1px solid var(--border);border-radius:12px}
 .bio-avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;flex-shrink:0}
@@ -101,7 +103,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
     }
     
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
-@media (max-width: 768px) { body > nav { padding: 12px 1rem !important; } .nav-links { gap: 0.75rem !important; } .nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav):not([href="/blog"]) { display: none !important; } .container, main, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; } .container, article { margin-top: 88px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
+@media (max-width: 768px) { body > nav { padding: 12px 1rem !important; } .header-logo { height: 32px !important; width: auto !important; } .nav-logo span { font-size: 1.15rem !important; line-height: 1.2 !important; } .nav-links { gap: 0.75rem !important; } .nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav):not([href="/blog"]) { display: none !important; } .nav-cta { padding: 0.4rem 0.8rem !important; font-size: 0.82rem !important; white-space: nowrap !important; } .container, main, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; } .container, article { margin-top: 88px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
 
 .fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
 .fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
@@ -124,7 +126,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 <meta name="twitter:description" content="Telecom &amp; ISP contractor software for 4-hour SLA countdown timers, serialized CPE MAC tracking, tower badge enforcement &amp; subcontractor scheduling." />
 <meta name="twitter:image" content="https://fieldzenpro.com/og-image.png" />
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Telecom Field Service Software: Manage Installs, Outages & Maintenance","description":"Telecom field service software for scheduling installations, managing cable runs, tracking equipment & invoicing clients. Built for ISPs, cable & telecom contractors.","url":"https://fieldzenpro.com/telecom-field-service-software","image":"https://fieldzenpro.com/og-image.png","author":{"@type":"Person","name":"Muhammad Usama","url":"https://fieldzenpro.com/about"},"publisher":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com","logo":{"@type":"ImageObject","url":"https://fieldzenpro.com/assets/images/fieldzenpro-logo.png"}},"datePublished":"2026-03-01","dateModified":"2026-12-06","mainEntityOfPage":{"@type":"WebPage","@id":"https://fieldzenpro.com/telecom-field-service-software"}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"Field Service Software","item":"https://fieldzenpro.com/field-service-management-software"},{"@type":"ListItem","position":3,"name":"Telecom Field Service Software: Manage Installs, Outages & Maintenance","item":"https://fieldzenpro.com/telecom-field-service-software"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"Field Service Software","item":"https://fieldzenpro.com/field-service-management-software"},{"@type":"ListItem","position":3,"name":"Telecom Field Service Software","item":"https://fieldzenpro.com/telecom-field-service-software"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FieldZenPro","description":"Telecom field service software for scheduling installations, managing cable runs, tracking equipment & invoicing clients. Built for ISPs, cable & telecom contractors.","url":"https://fieldzenpro.com/telecom-field-service-software","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","offers":{"@type":"Offer","price":"49.99","priceCurrency":"USD","description":"14-day free trial; Basic $49.99/mo (up to 5 active users), Pro $149.99/mo (up to 25 active users), Enterprise $249.99/mo (unlimited active users)"},"featureList":"Scheduling, Dispatch, Work Orders, Invoicing, Inventory, CRM, Payroll, Offline Mobile PWA","publisher":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How does telecom field service software prevent SLA breach penalties?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro attaches contractual response and resolution countdown timers directly to every priority ticket, alerting dispatchers at amber thresholds and escalating unacknowledged Priority-1 outages to on-call managers before penalties trigger."}},{"@type":"Question","name":"Can FieldZenPro track serialized CPE equipment from warehouse to installation?","acceptedAnswer":{"@type":"Answer","text":"Yes. Field crews log ONT, modem, router, and splice closure serial numbers and MAC addresses by truck bin and tie each unit to the customer premise record upon service activation, curbing equipment shrinkage."}},{"@type":"Question","name":"Does FieldZenPro enforce tower climbing and carrier safety certifications?","acceptedAnswer":{"@type":"Answer","text":"Yes. Job templates can require OSHA fall protection, tower climbing credentials, or carrier badges so expired or uncertified technicians are filtered out before dispatch."}},{"@type":"Question","name":"Can fiber and cable installers complete work orders offline in vaults or remote areas?","acceptedAnswer":{"@type":"Answer","text":"Yes. Site survey checklists, fiber splice notes, signal test logs, installation photos, and customer activation sign-offs work offline and sync automatically once the device reconnects."}},{"@type":"Question","name":"How does pricing work for telecom contractors scaling across subcontractors?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro uses predictable monthly plans: Basic at $49.99/mo (up to 5 users), Pro at $149.99/mo (up to 25 users), and Enterprise at $249.99/mo with unlimited internal and subcontractor seats."}}]}</script>
 
@@ -134,7 +136,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 <body>
 <nav>
   <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
-  <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo">
+  <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="51" height="45">
   <span style="font-size: 24px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 0; background: none !important; -webkit-text-fill-color: initial !important;">
     <span style="color: #1e3a8a;">Field</span><span style="color: #f97316;">Zen</span><span style="color: #1e3a8a;">Pro</span>
   </span>
@@ -151,7 +153,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
   <span class="breadcrumb"><a href="/">Home</a> › <a href="/field-service-management-software">Field Service Software</a> › Telecom Field Service Software</span>
   <span class="post-tag">&#128225; Telecom Software</span>
 
-  <h1>Telecom Field Service Software: Manage Installs, Outages & Maintenance</h1>
+  <h1>Telecom Field Service Software: Manage Installs, Outages &amp; Maintenance</h1>
 
   <div class="author-meta">
     <div class="author-avatar">MU</div>
@@ -242,31 +244,31 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
     <h2>Frequently Asked Questions</h2>
     <div class="faq-item">
       <details>
-        <summary>How does telecom field service software prevent SLA breach penalties? <span style="color:var(--primary);font-size:1.3rem;flex-shrink:0;">+</span></summary>
+        <summary>How does telecom field service software prevent SLA breach penalties?</summary>
         <p>FieldZenPro attaches contractual response and resolution countdown timers directly to every priority ticket, alerting dispatchers at amber thresholds and escalating unacknowledged Priority-1 outages to on-call managers before penalties trigger.</p>
       </details>
     </div>
     <div class="faq-item">
       <details>
-        <summary>Can FieldZenPro track serialized CPE equipment from warehouse to installation? <span style="color:var(--primary);font-size:1.3rem;flex-shrink:0;">+</span></summary>
+        <summary>Can FieldZenPro track serialized CPE equipment from warehouse to installation?</summary>
         <p>Yes. Field crews log ONT, modem, router, and splice closure serial numbers and MAC addresses by truck bin and tie each unit to the customer premise record upon service activation, curbing equipment shrinkage.</p>
       </details>
     </div>
     <div class="faq-item">
       <details>
-        <summary>Does FieldZenPro enforce tower climbing and carrier safety certifications? <span style="color:var(--primary);font-size:1.3rem;flex-shrink:0;">+</span></summary>
+        <summary>Does FieldZenPro enforce tower climbing and carrier safety certifications?</summary>
         <p>Yes. Job templates can require OSHA fall protection, tower climbing credentials, or carrier badges so expired or uncertified technicians are filtered out before dispatch.</p>
       </details>
     </div>
     <div class="faq-item">
       <details>
-        <summary>Can fiber and cable installers complete work orders offline in vaults or remote areas? <span style="color:var(--primary);font-size:1.3rem;flex-shrink:0;">+</span></summary>
+        <summary>Can fiber and cable installers complete work orders offline in vaults or remote areas?</summary>
         <p>Yes. Site survey checklists, fiber splice notes, signal test logs, installation photos, and customer activation sign-offs work offline and sync automatically once the device reconnects.</p>
       </details>
     </div>
     <div class="faq-item">
       <details>
-        <summary>How does pricing work for telecom contractors scaling across subcontractors? <span style="color:var(--primary);font-size:1.3rem;flex-shrink:0;">+</span></summary>
+        <summary>How does pricing work for telecom contractors scaling across subcontractors?</summary>
         <p>FieldZenPro uses predictable monthly plans: Basic at $49.99/mo (up to 5 users), Pro at $149.99/mo (up to 25 users), and Enterprise at $249.99/mo with unlimited internal and subcontractor seats.</p>
       </details>
     </div>
@@ -276,7 +278,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
     <h3 style="margin:0 0 0.6rem;font-size:0.95rem;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.4px;">Industry References &amp; Standards</h3>
     <ul style="margin:0;padding-left:1.25rem;font-size:0.9rem;">
       <li style="margin-bottom:0.35rem;"><a href="https://www.osha.gov/telecommunications" target="_blank" rel="noopener noreferrer">U.S. OSHA — Telecommunications Safety &amp; Tower Fall Protection Standards</a></li>
-      <li style="margin-bottom:0.35rem;"><a href="https://www.nist.gov/cyberframework" target="_blank" rel="noopener noreferrer">NIST Cybersecurity Framework for Cloud & Operational Systems</a></li>
+      <li style="margin-bottom:0.35rem;"><a href="https://www.nist.gov/cyberframework" target="_blank" rel="noopener noreferrer">NIST Cybersecurity Framework for Cloud &amp; Operational Systems</a></li>
     </ul>
   </div>
 <div class="related">

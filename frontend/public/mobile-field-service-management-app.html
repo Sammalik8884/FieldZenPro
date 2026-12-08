@@ -109,7 +109,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 .badge-fail{background:rgba(234,67,53,0.1);color:#ea4335}
 
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
-@media (max-width: 768px) { nav { padding: 10px 1rem !important; flex-wrap: wrap; gap: 0.5rem; } .header-logo { height: 34px; } .nav-links { gap: 0.65rem 0.9rem !important; flex-wrap: wrap; } .nav-links a { font-size: 0.85rem; } .nav-cta { padding: 0.38rem 0.85rem; } .container, main, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; } .container, article { margin-top: 108px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
+@media (max-width: 768px) { body > nav { padding: 12px 1rem !important; height: auto !important; min-height: 58px !important; flex-wrap: nowrap !important; gap: 0.5rem !important; } .header-logo { height: 32px !important; width: auto !important; } .nav-logo { gap: 8px !important; } .nav-logo img { height: 32px !important; width: auto !important; } .nav-logo span { font-size: 1.15rem !important; line-height: 1.2 !important; } .nav-links { gap: 0.65rem !important; flex-wrap: nowrap !important; } .nav-links a { font-size: 0.85rem !important; white-space: nowrap !important; } .nav-links a:not([href="/blog"]):not(.nav-cta):not(.cta-btn):not(.btn-nav) { display: none !important; } .nav-cta, .btn-nav { padding: 0.4rem 0.8rem !important; font-size: 0.82rem !important; white-space: nowrap !important; } main, .container, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; margin-top: 84px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
 
 .fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
 .fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
@@ -122,7 +122,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 <body>
 <nav>
   <a href="/" class="nav-logo" aria-label="FieldZenPro Home">
-    <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo">
+    <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="51" height="45">
     <span style="font-size:24px;font-weight:900;letter-spacing:-0.5px;background:none !important;-webkit-text-fill-color:initial !important;">
       <span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span>
     </span>
@@ -158,7 +158,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
     <h3>&#9889; Key Takeaways</h3>
     <ul>
       <li>78% of field service companies now require a mobile app for technicians — up from 31% in 2020</li>
-      <li>Offline capability is the #1 differentiator: apps requiring internet fail in 40% of field service locations</li>
+      <li>Offline capability is the single biggest differentiator: apps requiring internet fail in 40% of field service locations</li>
       <li>Technicians using mobile apps complete 35% more jobs per day vs. paper-based colleagues</li>
       <li>On-site mobile invoicing reduces invoice-to-payment from 38 days to under 8 days</li>
       <li>Customer satisfaction scores improve by an average of 0.7/5.0 within 90 days of mobile app deployment</li>
@@ -171,7 +171,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 
   <h2>Why Mobile Is Now the Primary Interface for Field Service Operations</h2>
   <p>The shift of field service management from office-based software to mobile-primary platforms is not a trend — it is a completed transition. The technician in the field is where value is created in a field service business. Every minute a technician spends driving to the office to collect paper work orders, calling the dispatcher for pricing information, writing up job notes in a van at the end of the day, or waiting for an office admin to generate an invoice is a minute of billable capacity lost. When the primary software interface for technicians is a mobile app rather than a desktop system, all of this friction disappears.</p>
-  <p>The data on mobile field service adoption is unambiguous. According to Field Service Management research published in 2025, 78% of field service companies now require a mobile app as part of their standard technician workflow — up from 31% in 2020. Companies with mobile-equipped technicians complete an average of 35% more jobs per day per technician than those using paper-based processes. And customer satisfaction scores for field service businesses with mobile-enabled technicians are consistently 22–28% higher than for paper-based competitors, driven by automated arrival notifications, professional digital documentation, and same-day invoicing that paper processes cannot deliver.</p>
+  <p>The data on mobile field service adoption is unambiguous. According to field service industry benchmarks, 78% of field service companies now require a mobile app as part of their standard technician workflow — up from 31% in 2020. Companies with mobile-equipped technicians complete an average of 35% more jobs per day per technician than those using paper-based processes. And customer satisfaction scores for field service businesses with mobile-enabled technicians are consistently 22–28% higher than for paper-based competitors, driven by automated arrival notifications, professional digital documentation, and same-day invoicing that paper processes cannot deliver.</p>
   <p>The mobile field service app is not a nice-to-have peripheral feature of a field service platform. It is the operational core around which everything else must be designed — because the technician's phone is where the business's most important work either gets done correctly and documented completely, or gets done approximately and documented inadequately.</p>
 
   <div class="stat-grid">
@@ -183,7 +183,7 @@ details p{padding:0.9rem 1.25rem 1.1rem;color:var(--muted);margin:0;font-size:0.
 
   
 <figure class="product-showcase">
-  <img src="/products/my%20job.PNG" alt="FieldZenPro My Jobs mobile PWA view displaying assigned daily work orders, customer details, and arrival check-in controls" loading="lazy" decoding="async" />
+  <img src="/products/my%20job.PNG" alt="FieldZenPro My Jobs mobile PWA view displaying assigned daily work orders, customer details, and arrival check-in controls" width="1362" height="624" loading="lazy" decoding="async" />
   <figcaption>FieldZenPro My Jobs mobile PWA: review daily work orders, complete checklists, capture photos, and queue updates offline in IndexedDB.</figcaption>
 </figure>
 <h2>The Offline Test: The Single Most Important Evaluation Criterion</h2>

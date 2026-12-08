@@ -20,6 +20,7 @@ body > nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0.75rem 2rem;
 h1{font-size:2.5rem;font-weight:800;margin-bottom:1rem;color:var(--text);line-height:1.2;}
 .last-updated{color:var(--muted);font-size:0.9rem;margin-bottom:3rem;display:block;}
 h2{font-size:1.5rem;font-weight:700;margin:2.5rem 0 1rem;color:var(--text);}
+h2[id]{scroll-margin-top:96px;}
 h3{font-size:1.08rem;font-weight:700;margin:1.35rem 0 0.55rem;color:var(--text);}
 p, li{color:var(--muted);margin-bottom:1rem;}
 ul, ol{margin-left:1.5rem;margin-bottom:1.5rem;}
@@ -71,7 +72,7 @@ article{max-width:860px;margin:110px auto 80px;padding:0 2rem;}
 .fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
 .fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
 .cta-section p,.cta-sub{color:rgba(255,255,255,0.92) !important;}
-@media(max-width:768px){body>nav{padding:10px 1rem;flex-wrap:wrap;gap:0.5rem;}.header-logo{height:34px;}.nav-logo span{font-size:1.15rem !important;}.nav-links{gap:0.55rem 0.75rem;flex-wrap:wrap;}.nav-links a{font-size:0.82rem;}.nav-links a.nav-hide-mobile{display:none;}.container,main,article{padding-left:1.1rem !important;padding-right:1.1rem !important;}.container,article{margin-top:104px !important;}h1{font-size:1.75rem !important;line-height:1.25 !important;}h2{font-size:1.35rem !important;}table,.comparison-table,.ctbl{display:block !important;width:100% !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;}.cta-box{padding:1.75rem 1.25rem !important;}.author-bio{flex-direction:column !important;}.stat-grid,.feature-grid,.values-grid{grid-template-columns:1fr !important;}}
+@media(max-width:768px){body>nav{padding:10px 0.85rem !important;flex-wrap:nowrap;gap:0.5rem;min-height:58px;}.header-logo{height:32px !important;width:auto !important;}.nav-logo span{font-size:1.15rem !important;line-height:1.2 !important;}.nav-links{gap:0.65rem;flex-wrap:nowrap;}.nav-links a{font-size:0.82rem;white-space:nowrap;}.nav-links a.nav-hide-mobile{display:none;}.nav-links .cta-btn,.nav-cta,.btn-nav{padding:0.4rem 0.8rem !important;font-size:0.82rem !important;white-space:nowrap !important;}.container,main,article{padding-left:1.1rem !important;padding-right:1.1rem !important;}.container,article{margin-top:104px !important;}h1{font-size:1.75rem !important;line-height:1.25 !important;}h2{font-size:1.35rem !important;}table,.comparison-table,.ctbl{display:block !important;width:100% !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;}.cta-box{padding:1.75rem 1.25rem !important;}.author-bio{flex-direction:column !important;}.stat-grid,.feature-grid,.values-grid{grid-template-columns:1fr !important;}}
 </style>
 
 <!-- Google tag (gtag.js) -->
@@ -100,20 +101,20 @@ article{max-width:860px;margin:110px auto 80px;padding:0 2rem;}
 
   <link rel="icon" type="image/png" href="/favicon.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FieldZenPro","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","description":"FieldZenPro is a field service management software for scheduling, dispatching, GPS tracking, work orders and invoicing for service businesses.","url":"https://fieldzenpro.com","offers":{"@type":"Offer","price":"49.99","priceCurrency":"USD","description":"14-day free trial; Basic $49.99/mo (up to 5 users), Pro $149.99/mo (up to 25 users), Enterprise $249.99/mo (unlimited users)"},"publisher":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com"}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the best facilities management software in 2026?","acceptedAnswer":{"@type":"Answer","text":"The best FM software in 2026 depends on your company size and needs. For small to mid-size field service companies, FieldZenPro offers the best combination of work orders, scheduling, inventory, invoicing, and payroll in one platform. Enterprise users may also consider Archibus or Planon for large building portfolios."}},{"@type":"Question","name":"How much does facilities management software cost?","acceptedAnswer":{"@type":"Answer","text":"FM software pricing ranges widely. Basic tools start at $29/month per user. Full-featured platforms like FieldZenPro typically start at $49.99/month (up to 5 users), $149.99/month (up to 25 users), and $249.99/month (unlimited users), while enterprise legacy platforms can cost $1,000+ per month. Many vendors offer free trials so you can test before committing."}},{"@type":"Question","name":"What is the difference between CAFM and CMMS?","acceptedAnswer":{"@type":"Answer","text":"CAFM (Computer-Aided Facility Management) focuses on space, asset, and real estate management for building owners. CMMS (Computerized Maintenance Management System) focuses on maintenance scheduling and work orders for maintenance teams. FSM (Field Service Management) software like FieldZenPro covers field technician operations, work orders, and billing."}},{"@type":"Question","name":"Can small businesses use facilities management software?","acceptedAnswer":{"@type":"Answer","text":"Absolutely. Many FM software platforms including FieldZenPro are specifically designed for small businesses with 1–50 technicians. They offer simple onboarding, installable offline-first mobile PWAs, and predictable pricing — without the complexity of enterprise-grade systems."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the best facilities management software in 2026?","acceptedAnswer":{"@type":"Answer","text":"The best FM software in 2026 depends on your company size and needs. For small to mid-size field service companies, FieldZenPro offers the best combination of work orders, scheduling, inventory, invoicing, and payroll in one platform. Enterprise users may also consider Archibus or Planon for large building portfolios."}},{"@type":"Question","name":"How much does facilities management software cost?","acceptedAnswer":{"@type":"Answer","text":"FM software pricing ranges widely. Entry-level tools start around $7–$29/month per user. Full-featured platforms like FieldZenPro typically start at $49.99/month (up to 5 users), $149.99/month (up to 25 users), and $249.99/month (unlimited users), while enterprise legacy platforms can cost $1,000+ per month. Many vendors offer free trials so you can test before committing."}},{"@type":"Question","name":"What is the difference between CAFM and CMMS?","acceptedAnswer":{"@type":"Answer","text":"CAFM (Computer-Aided Facility Management) focuses on space, asset, and real estate management for building owners. CMMS (Computerized Maintenance Management System) focuses on maintenance scheduling and work orders for maintenance teams. FSM (Field Service Management) software like FieldZenPro covers field technician operations, work orders, and billing."}},{"@type":"Question","name":"Can small businesses use facilities management software?","acceptedAnswer":{"@type":"Answer","text":"Absolutely. Many FM software platforms including FieldZenPro are specifically designed for small businesses with 1–50 technicians. They offer simple onboarding, installable offline-first mobile PWAs, and predictable pricing — without the complexity of enterprise-grade systems."}}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://fieldzenpro.com/blog-best-fm-software-2026","speakable":{"@type":"SpeakableSpecification","cssSelector":[".intro-answer",".post-tag","h1","h2"]}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"FSM Software","item":"https://fieldzenpro.com/field-service-management-software"},{"@type":"ListItem","position":3,"name":"10 Best Facilities Management Software in 2026","item":"https://fieldzenpro.com/blog-best-fm-software-2026"}]}</script>
 </head>
 <body>
 <nav>
   <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
-  <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo">
+  <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="51" height="45">
   <span style="font-size: 24px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 0; background: none !important; -webkit-text-fill-color: initial !important;">
     <span style="color: #1e3a8a;">Field</span><span style="color: #f97316;">Zen</span><span style="color: #1e3a8a;">Pro</span>
   </span>
 </a>
   <div class="nav-links">
-    <a href="/best-field-service-management-software">Compare</a>
+    <a href="/best-field-service-management-software" class="nav-hide-mobile">Compare</a>
     <a href="/blog">Blog</a>
     <a href="/about" class="nav-hide-mobile">About</a>
     <a href="/signup" class="cta-btn">Start Free Trial</a>
@@ -156,7 +157,7 @@ article{max-width:860px;margin:110px auto 80px;padding:0 2rem;}
   </div>
 
   <h2 id="comparison">Quick Comparison Table</h2>
-  <img src="/products/sites%20and%20location.PNG" alt="FieldZenPro Sites and Customer Locations Management Screen" style="max-width:100%; border-radius:12px; margin: 2rem 0; box-shadow: 0 10px 30px rgba(0,0,0,0.1);"  loading="lazy"  width="1364" height="625" decoding="async" />
+  <img src="/products/sites%20and%20location.PNG" alt="FieldZenPro Sites and Customer Locations Management Screen" style="max-width:100%;height:auto;display:block;border-radius:12px;margin:2rem 0;box-shadow:0 10px 30px rgba(0,0,0,0.1);" loading="lazy" width="1366" height="608" decoding="async" />
 
   <table class="comparison-table">
     <thead>
@@ -322,7 +323,7 @@ article{max-width:860px;margin:110px auto 80px;padding:0 2rem;}
         <summary style="padding:1rem 1.25rem;cursor:pointer;font-weight:600;font-size:1rem;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center;">
           How much does facilities management software cost? <span style="color:var(--primary);font-size:1.2rem;margin-left:0.5rem;">+</span>
         </summary>
-        <p style="padding:0 1.25rem 1rem;color:var(--muted);margin:0;font-size:0.95rem;">FM software pricing ranges widely. Basic tools start at $29/month per user. Full-featured platforms like FieldZenPro typically start at $49.99/month (up to 5 users), $149.99/month (up to 25 users), and $249.99/month (unlimited users), while enterprise legacy platforms can cost $1,000+ per month. Many vendors offer free trials so you can test before committing.</p>
+        <p style="padding:0 1.25rem 1rem;color:var(--muted);margin:0;font-size:0.95rem;">FM software pricing ranges widely. Entry-level tools start around $7–$29/month per user. Full-featured platforms like FieldZenPro typically start at $49.99/month (up to 5 users), $149.99/month (up to 25 users), and $249.99/month (unlimited users), while enterprise legacy platforms can cost $1,000+ per month. Many vendors offer free trials so you can test before committing.</p>
       </details>
     </div>
     <div class="faq-item" style="border:1px solid var(--border);border-radius:8px;margin-bottom:1rem;overflow:hidden;">
@@ -346,8 +347,8 @@ article{max-width:860px;margin:110px auto 80px;padding:0 2rem;}
   <div class="sources-box" style="margin:2.25rem 0;padding:1.25rem 1.5rem;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #1e3a8a;border-radius:0 10px 10px 0;">
     <h3 style="margin:0 0 0.6rem;font-size:0.95rem;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.4px;">Industry References &amp; Standards</h3>
     <ul style="margin:0;padding-left:1.25rem;font-size:0.9rem;">
-      <li style="margin-bottom:0.35rem;"><a href="https://www.sba.gov/counseling/manage-your-business/#manage-your-finances" target="_blank" rel="noopener noreferrer">U.S. Small Business Administration — Financial & Operations Guide</a></li>
-      <li style="margin-bottom:0.35rem;"><a href="https://www.nist.gov/cyberframework" target="_blank" rel="noopener noreferrer">NIST Framework for Resilient Cloud Operations</a></li>
+      <li style="margin-bottom:0.35rem;"><a href="https://www.sba.gov/business-guide/manage-your-business/manage-your-finances" target="_blank" rel="noopener noreferrer">U.S. Small Business Administration — Financial &amp; Operations Guide</a></li>
+      <li style="margin-bottom:0.35rem;"><a href="https://www.nist.gov/cyberframework" target="_blank" rel="noopener noreferrer">NIST Cybersecurity Framework</a></li>
     </ul>
   </div>
 <section class="related">

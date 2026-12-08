@@ -25,7 +25,7 @@ body > nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;bac
 .container{max-width:980px;margin:0 auto;padding:0 1.5rem;}
 .hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);color:#fff;padding:6.5rem 0 3.75rem;text-align:center;margin-top:64px;}
 .hero h1{font-size:2.4rem;font-weight:800;margin-bottom:0.75rem;line-height:1.2;}
-.hero p{color:rgba(255,255,255,0.92);font-size:1.05rem;opacity:1;max-width:620px;margin:0 auto 1.5rem;}
+.hero p{color:rgba(255,255,255,0.92) !important;font-size:1.05rem;opacity:1;max-width:620px;margin:0 auto 1.5rem;}
 .badges{display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;}
 .badge{background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:20px;padding:0.35rem 0.9rem;font-size:0.85rem;font-weight:600;}
 section{padding:3.5rem 0;}
@@ -40,7 +40,7 @@ p{margin-bottom:1rem;color:var(--muted);}
 .t-card p{font-size:0.85rem;margin:0 0 0.75rem;}
 .t-tag{display:inline-block;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:0.2rem 0.6rem;font-size:0.75rem;color:var(--muted);}
 .view-btn{display:inline-block;margin-top:0.75rem;background:var(--primary);color:#fff;padding:0.4rem 1rem;border-radius:6px;font-size:0.85rem;font-weight:600;text-decoration:none;}
-.tmpl-section{background:var(--white);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.07);padding:2.5rem;margin-bottom:2rem;scroll-margin-top:80px;}
+.tmpl-section{background:var(--white);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.07);padding:2.5rem;margin-bottom:2rem;scroll-margin-top:96px;}
 .tmpl-section h2{font-size:1.4rem;border-bottom:2px solid var(--bg);padding-bottom:0.75rem;margin-bottom:1rem;}
 .doc{border:1px solid var(--border);border-radius:8px;overflow:hidden;margin:1.5rem 0;font-size:0.88rem;}
 .doc-hdr{background:#f0f4ff;padding:1rem 1.5rem;border-bottom:1px solid var(--border);}
@@ -58,7 +58,7 @@ p{margin-bottom:1rem;color:var(--muted);}
 .copy-btn.done{background:var(--green);}
 .how-list{list-style:none;padding:0;margin-top:1rem;}
 .how-list li{padding:0.35rem 0;color:var(--muted);font-size:0.95rem;}
-.how-list li::before{content:"-> ";color:var(--primary);font-weight:700;}
+.how-list li::before{content:"\2192 ";color:var(--primary);font-weight:700;}
 .comp-table{width:100%;border-collapse:collapse;margin:1.5rem 0;background:var(--white);border-radius:8px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,0.07);}
 .comp-table th{background:var(--primary);color:#fff;padding:0.8rem 1rem;text-align:left;font-size:0.9rem;}
 .comp-table td{padding:0.75rem 1rem;border-bottom:1px solid #f0f0f0;font-size:0.9rem;}
@@ -72,7 +72,7 @@ p{margin-bottom:1rem;color:var(--muted);}
 .cta-btn{display:inline-block;background:#f97316;color:#fff;padding:1rem 2.5rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:1.05rem;}
 /* old footer CSS removed */
 /* old footer link CSS removed */
-@media(max-width:768px){body>nav{padding:10px 1rem !important;height:auto !important;min-height:60px;flex-wrap:wrap;gap:0.5rem;}.nav-links{gap:0.55rem 0.75rem !important;flex-wrap:wrap;}.nav-links a{font-size:0.82rem !important;}.nav-links a.nav-hide-mobile{display:none;}.hero{margin-top:86px;padding:5.25rem 0 3rem;}.hero h1{font-size:1.9rem;}.template-grid,.row2{grid-template-columns:1fr;}table,.comparison-table,.ctbl{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}}
+@media(max-width:768px){body>nav{padding:10px 0.85rem !important;height:auto !important;min-height:60px;flex-wrap:nowrap;gap:0.5rem;}.header-logo{height:32px !important;width:auto !important;}.nav-logo span{font-size:1.15rem !important;line-height:1.2 !important;}.nav-links{gap:0.65rem !important;flex-wrap:nowrap;}.nav-links a{font-size:0.82rem !important;white-space:nowrap;}.nav-links a.nav-hide-mobile{display:none;}.nav-cta,.btn-nav{padding:0.4rem 0.8rem !important;font-size:0.82rem !important;white-space:nowrap !important;}.hero{margin-top:60px;padding:4.75rem 0 3rem;}.hero h1{font-size:1.9rem;}.tmpl-section{padding:1.35rem;}.template-grid,.row2{grid-template-columns:1fr;}table,.comparison-table,.ctbl{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}}
 
 .btn{display:inline-block;background:var(--primary,#1e3a8a);color:#fff !important;font-weight:700;padding:0.85rem 1.85rem;border-radius:8px;text-decoration:none;}
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
@@ -86,7 +86,6 @@ p{margin-bottom:1rem;color:var(--muted);}
 .cta-box p,.cta-section p,.cta-sub{color:rgba(255,255,255,0.92) !important;}
 /* mobile nav rules consolidated above */
 
-.hero p{color:rgba(255,255,255,0.92) !important;}
 .hero-sub,.trial-note{color:rgba(255,255,255,0.9) !important;}
 .hero-badge{display:inline-block;background:rgba(249,115,22,0.18);color:#fed7aa;border:1px solid rgba(249,115,22,0.45);padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;margin-bottom:1rem;}
 </style>
@@ -102,8 +101,8 @@ p{margin-bottom:1rem;color:var(--muted);}
 </head>
 <body>
 <nav style="position:fixed;top:0;left:0;right:0;z-index:100;padding:0 2rem;height:68px;background:rgba(255,255,255,0.97);backdrop-filter:blur(20px);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
-  <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" style="height:36px;width:auto;display:block;object-fit:contain;"><span style="font-size:1.25rem;font-weight:900;letter-spacing:-0.4px;background:none !important;-webkit-text-fill-color:initial !important;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a>
-  <div class="nav-links" style="display:flex;gap:1.35rem;align-items:center;"><a href="/field-service-management-software" class="nav-hide-mobile" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">FSM Software</a><a href="/best-field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Compare</a><a href="/field-service-roi-calculator" class="nav-hide-mobile" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">ROI Calculator</a><a href="/blog" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Blog</a><a href="/signup" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Start Free Trial</a></div>
+  <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="41" height="36" style="height:36px;width:auto;display:block;object-fit:contain;"><span style="font-size:1.25rem;font-weight:900;letter-spacing:-0.4px;background:none !important;-webkit-text-fill-color:initial !important;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a>
+  <div class="nav-links" style="display:flex;gap:1.35rem;align-items:center;"><a href="/field-service-management-software" class="nav-hide-mobile" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">FSM Software</a><a href="/best-field-service-management-software" class="nav-hide-mobile" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Compare</a><a href="/field-service-roi-calculator" class="nav-hide-mobile" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">ROI Calculator</a><a href="/blog" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Blog</a><a href="/signup" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Start Free Trial</a></div>
 </nav>
 
 <div class="hero">
@@ -144,7 +143,7 @@ p{margin-bottom:1rem;color:var(--muted);}
   <div class="container">
 
     <figure class="product-showcase">
-      <img src="/products/workorders.PNG" alt="FieldZenPro digital work orders board showing active jobs, checklists, and billing statuses" loading="lazy" decoding="async" />
+      <img src="/products/workorders.PNG" alt="FieldZenPro digital work orders board showing active jobs, checklists, and billing statuses" width="1364" height="625" loading="lazy" decoding="async" />
       <figcaption>FieldZenPro digital work orders: manage assignments, checklists, photos, and invoices without paper templates.</figcaption>
     </figure>
     <div class="tmpl-section" id="work-order">

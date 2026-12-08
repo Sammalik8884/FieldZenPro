@@ -1,0 +1,2531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>FieldZenPro — Institutional Dispatch &amp; Governance | Enterprise Field Operations</title>
+  <meta name="description" content="Enterprise field service governance with multi-crew dispatch scheduling, 5-role RBAC permissions, multi-site AMC contracts, offline-first PWA, and Azure security." />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --fzp-bg: #F9FAFB;
+      --fzp-surface: #FFFFFF;
+      --fzp-surface-subtle: #F4F5F7;
+      --fzp-surface-raised: #FAFBFC;
+      --fzp-border: #DFE1E6;
+      --fzp-border-strong: #C1C7D0;
+      --fzp-ink: #172B4D;
+      --fzp-ink-secondary: #344563;
+      --fzp-ink-muted: #42526E;
+      --fzp-blue: #0052CC;
+      --fzp-blue-hover: #0747A6;
+      --fzp-blue-tint: #DEEBFF;
+      --fzp-blue-border: #B3D4FF;
+      --fzp-green: #00875A;
+      --fzp-green-ink: #006644;
+      --fzp-green-tint: #E3FCEF;
+      --fzp-green-border: #ABF5D1;
+      --fzp-amber: #7F4000;
+      --fzp-amber-tint: #FFFAE6;
+      --fzp-amber-border: #FFE380;
+      --fzp-red: #AE2A19;
+      --fzp-red-tint: #FFEBE6;
+      --fzp-red-border: #FFBDAD;
+      --fzp-radius-sm: 4px;
+      --fzp-radius-md: 6px;
+      --fzp-radius-lg: 8px;
+      --fzp-shadow-sm: 0 1px 2px rgba(9, 30, 66, 0.06);
+      --fzp-shadow-md: 0 4px 12px rgba(9, 30, 66, 0.08), 0 0 1px rgba(9, 30, 66, 0.16);
+      --fzp-font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --fzp-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+      --fzp-container: 1220px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+    }
+
+    body {
+      font-family: var(--fzp-font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--fzp-ink);
+      background-color: var(--fzp-bg);
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--fzp-font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--fzp-blue);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--fzp-container);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      background: var(--fzp-surface);
+      border-bottom: 1px solid var(--fzp-border);
+    }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 68px;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 1.1875rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--fzp-ink);
+    }
+
+    .brand-tag {
+      padding: 2px 8px;
+      border-radius: var(--fzp-radius-sm);
+      background: var(--fzp-surface-subtle);
+      border: 1px solid var(--fzp-border);
+      font-family: var(--fzp-font-mono);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--fzp-ink-muted);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      list-style: none;
+      gap: 2px;
+    }
+
+    .nav-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--fzp-radius-sm);
+      text-decoration: none;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--fzp-ink-secondary);
+    }
+
+    .nav-links a:hover {
+      background: var(--fzp-surface-subtle);
+      color: var(--fzp-blue);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--fzp-radius-sm);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--fzp-blue);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--fzp-blue-hover);
+    }
+
+    .btn-secondary {
+      background: var(--fzp-surface);
+      color: var(--fzp-ink);
+      border-color: var(--fzp-border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--fzp-surface-subtle);
+    }
+
+    .btn-urgent {
+      background: var(--fzp-red-tint);
+      color: var(--fzp-red);
+      border-color: var(--fzp-red-border);
+    }
+
+    .btn-urgent:hover {
+      background: #FFD7CE;
+    }
+
+    .btn-urgent.is-done {
+      background: var(--fzp-green-tint);
+      color: var(--fzp-green-ink);
+      border-color: var(--fzp-green-border);
+    }
+
+    .btn-lg {
+      min-height: 48px;
+      padding: 12px 22px;
+    }
+
+    .hamburger-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--fzp-radius-sm);
+      border: 1px solid var(--fzp-border-strong);
+      background: var(--fzp-surface);
+      color: var(--fzp-ink);
+    }
+
+    .mobile-drawer {
+      display: none;
+      border-top: 1px solid var(--fzp-border);
+      background: var(--fzp-surface);
+      padding: 12px 16px 20px;
+    }
+
+    .mobile-drawer.is-open {
+      display: block;
+    }
+
+    .mobile-drawer ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .mobile-drawer li a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: var(--fzp-radius-sm);
+      text-decoration: none;
+      font-weight: 500;
+      color: var(--fzp-ink);
+    }
+
+    .mobile-drawer li a:hover {
+      background: var(--fzp-surface-subtle);
+    }
+
+    .mobile-drawer-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--fzp-border);
+    }
+
+    /* Hero Section */
+    .hero-section {
+      padding: 52px 0 64px;
+      border-bottom: 1px solid var(--fzp-border);
+      background: var(--fzp-bg);
+    }
+
+    .hero-header {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 32px;
+      align-items: end;
+      margin-bottom: 36px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: var(--fzp-radius-sm);
+      background: var(--fzp-blue-tint);
+      border: 1px solid var(--fzp-blue-border);
+      color: var(--fzp-blue);
+      font-family: var(--fzp-font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .hero-title {
+      font-size: clamp(2rem, 4vw, 3.125rem);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      color: var(--fzp-ink);
+      margin-bottom: 16px;
+    }
+
+    .hero-lead {
+      font-size: 1.0625rem;
+      line-height: 1.65;
+      color: var(--fzp-ink-secondary);
+      max-width: 680px;
+    }
+
+    .hero-action-panel {
+      background: var(--fzp-surface);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-lg);
+      padding: 20px;
+      box-shadow: var(--fzp-shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hero-action-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hero-assurance-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--fzp-border);
+      font-size: 0.875rem;
+      color: var(--fzp-ink-muted);
+    }
+
+    .hero-assurance-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-assurance-list svg {
+      color: var(--fzp-green-ink);
+      flex-shrink: 0;
+    }
+
+    /* Interactive Multi-Crew Dispatch Gantt Schedule */
+    .dispatch-panel {
+      background: var(--fzp-surface);
+      border: 1px solid var(--fzp-border-strong);
+      border-radius: var(--fzp-radius-lg);
+      box-shadow: var(--fzp-shadow-md);
+      overflow: hidden;
+    }
+
+    .dispatch-toolbar {
+      padding: 14px 20px;
+      background: var(--fzp-surface-subtle);
+      border-bottom: 1px solid var(--fzp-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .dispatch-toolbar-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dispatch-board-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--fzp-ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dispatch-board-sub {
+      font-family: var(--fzp-font-mono);
+      font-size: 0.78rem;
+      color: var(--fzp-ink-muted);
+    }
+
+    .dispatch-toolbar-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Mobile tech filter strip (shown on narrow viewports) */
+    .tech-mobile-tabs {
+      display: none;
+      padding: 10px 14px;
+      background: var(--fzp-surface-raised);
+      border-bottom: 1px solid var(--fzp-border);
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tech-tab-btn {
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: var(--fzp-radius-sm);
+      border: 1px solid var(--fzp-border-strong);
+      background: var(--fzp-surface);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--fzp-ink-secondary);
+    }
+
+    .tech-tab-btn[aria-pressed="true"] {
+      background: var(--fzp-blue);
+      border-color: var(--fzp-blue);
+      color: #FFFFFF;
+    }
+
+    /* Gantt Grid: Time Axis + 4 Technician Columns */
+    .gantt-grid {
+      display: grid;
+      grid-template-columns: 82px repeat(4, minmax(0, 1fr));
+      border-bottom: 1px solid var(--fzp-border);
+    }
+
+    .gantt-time-col {
+      background: var(--fzp-surface-raised);
+      border-right: 1px solid var(--fzp-border);
+    }
+
+    .gantt-col-head {
+      min-height: 68px;
+      padding: 12px;
+      border-bottom: 1px solid var(--fzp-border);
+      background: var(--fzp-surface-raised);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .gantt-tech-col {
+      border-right: 1px solid var(--fzp-border);
+      transition: background-color 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gantt-tech-col:last-child {
+      border-right: none;
+    }
+
+    .gantt-tech-col.is-qualified {
+      background: #F3FCF7;
+    }
+
+    .gantt-tech-col.is-qualified .gantt-col-head {
+      background: var(--fzp-green-tint);
+      border-bottom-color: var(--fzp-green-border);
+    }
+
+    .gantt-tech-col.is-dimmed {
+      opacity: 0.65;
+    }
+
+    .tech-name {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--fzp-ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .tech-cert {
+      font-family: var(--fzp-font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--fzp-ink-muted);
+    }
+
+    .qual-badge {
+      display: none;
+      padding: 2px 6px;
+      border-radius: var(--fzp-radius-sm);
+      background: var(--fzp-green-ink);
+      color: #FFFFFF;
+      font-family: var(--fzp-font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .gantt-tech-col.is-qualified .qual-badge {
+      display: inline-block;
+    }
+
+    /* 18 half-hour slots (8:00 AM to 5:00 PM) at 26px each = 468px timeline */
+    .time-slots-ruler {
+      display: grid;
+      grid-template-rows: repeat(9, 52px);
+    }
+
+    .time-hour-cell {
+      padding: 6px 10px 0 0;
+      text-align: right;
+      font-family: var(--fzp-font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--fzp-ink-muted);
+      border-bottom: 1px dashed var(--fzp-border);
+    }
+
+    .time-hour-cell:last-child {
+      border-bottom: none;
+    }
+
+    .tech-lane {
+      position: relative;
+      display: grid;
+      grid-template-rows: repeat(36, 13px); /* 36 quarter-hours = 9 hours (8am-5pm) = 468px */
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 51px,
+        #EBECF0 51px,
+        #EBECF0 52px
+      );
+      padding: 0 8px;
+    }
+
+    .job-block {
+      width: 100%;
+      margin: 2px 0;
+      padding: 7px 10px;
+      border-radius: var(--fzp-radius-sm);
+      border: 1px solid var(--fzp-blue-border);
+      border-left: 3px solid var(--fzp-blue);
+      background: #F4F8FF;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .job-block:hover {
+      background: var(--fzp-blue-tint);
+      box-shadow: var(--fzp-shadow-sm);
+    }
+
+    .job-block.is-selected {
+      background: var(--fzp-blue-tint);
+      border-color: var(--fzp-blue);
+      box-shadow: inset 0 0 0 1px var(--fzp-blue);
+    }
+
+    .job-block.status-done {
+      border-color: var(--fzp-green-border);
+      border-left-color: var(--fzp-green);
+      background: #F3FCF7;
+    }
+
+    .job-block.status-done.is-selected {
+      background: var(--fzp-green-tint);
+      box-shadow: inset 0 0 0 1px var(--fzp-green-ink);
+    }
+
+    .job-block.status-urgent {
+      border-color: var(--fzp-red-border);
+      border-left: 4px solid var(--fzp-red);
+      background: var(--fzp-red-tint);
+    }
+
+    .job-block.status-urgent.is-selected {
+      box-shadow: inset 0 0 0 1px var(--fzp-red);
+    }
+
+    .open-window-marker {
+      margin: 2px 0;
+      padding: 6px 10px;
+      border-radius: var(--fzp-radius-sm);
+      border: 1px dashed var(--fzp-green-ink);
+      background: rgba(227, 252, 239, 0.55);
+      color: var(--fzp-green-ink);
+      font-family: var(--fzp-font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .job-block-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-family: var(--fzp-font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--fzp-ink-muted);
+    }
+
+    .job-block-title {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--fzp-ink);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .job-block-site {
+      font-size: 0.75rem;
+      color: var(--fzp-ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Inspector Bar */
+    .inspector-bar {
+      padding: 16px 20px;
+      background: var(--fzp-surface-subtle);
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .inspector-cell {
+      background: var(--fzp-surface);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-sm);
+      padding: 10px 14px;
+      min-height: 66px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .inspector-k {
+      font-family: var(--fzp-font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--fzp-ink-muted);
+      margin-bottom: 2px;
+    }
+
+    .inspector-v {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--fzp-ink);
+    }
+
+    .inspector-sub {
+      font-size: 0.78rem;
+      color: var(--fzp-ink-muted);
+    }
+
+    /* General Sections */
+    .section-block {
+      padding: 72px 0;
+      border-bottom: 1px solid var(--fzp-border);
+    }
+
+    .section-white {
+      background: var(--fzp-surface);
+    }
+
+    .section-head {
+      max-width: 740px;
+      margin-bottom: 36px;
+    }
+
+    .section-head.centered {
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+    }
+
+    .section-kicker {
+      font-family: var(--fzp-font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--fzp-blue);
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--fzp-ink);
+      margin-bottom: 12px;
+    }
+
+    .section-desc {
+      font-size: 1.03125rem;
+      color: var(--fzp-ink-secondary);
+      line-height: 1.65;
+    }
+
+    /* 5-Role RBAC Permissions Matrix */
+    .rbac-filter-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .rbac-filter-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--fzp-ink-muted);
+      margin-right: 4px;
+    }
+
+    .rbac-pill {
+      min-height: 44px;
+      padding: 6px 14px;
+      border-radius: var(--fzp-radius-sm);
+      border: 1px solid var(--fzp-border-strong);
+      background: var(--fzp-surface);
+      color: var(--fzp-ink-secondary);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .rbac-pill[aria-pressed="true"] {
+      background: var(--fzp-blue);
+      border-color: var(--fzp-blue);
+      color: #FFFFFF;
+    }
+
+    .rbac-table-wrap {
+      background: var(--fzp-surface);
+      border: 1px solid var(--fzp-border-strong);
+      border-radius: var(--fzp-radius-lg);
+      box-shadow: var(--fzp-shadow-sm);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .rbac-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      font-size: 0.9rem;
+    }
+
+    .rbac-table th,
+    .rbac-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--fzp-border);
+      border-right: 1px solid var(--fzp-border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .rbac-table th:last-child,
+    .rbac-table td:last-child {
+      border-right: none;
+    }
+
+    .rbac-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .rbac-table thead th {
+      background: var(--fzp-surface-subtle);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--fzp-ink);
+    }
+
+    .rbac-table td.is-highlighted,
+    .rbac-table th.is-highlighted {
+      background: var(--fzp-blue-tint);
+    }
+
+    .rbac-mod-name {
+      font-weight: 700;
+      color: var(--fzp-ink);
+      display: block;
+    }
+
+    .rbac-mod-route {
+      font-family: var(--fzp-font-mono);
+      font-size: 0.75rem;
+      color: var(--fzp-ink-muted);
+    }
+
+    .perm-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: var(--fzp-radius-sm);
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .perm-full {
+      background: var(--fzp-green-tint);
+      color: var(--fzp-green-ink);
+      border: 1px solid var(--fzp-green-border);
+    }
+
+    .perm-scoped {
+      background: var(--fzp-blue-tint);
+      color: var(--fzp-blue);
+      border: 1px solid var(--fzp-blue-border);
+    }
+
+    .perm-none {
+      background: var(--fzp-surface-subtle);
+      color: var(--fzp-ink-muted);
+      border: 1px solid var(--fzp-border);
+    }
+
+    .rbac-summary-bar {
+      margin-top: 14px;
+      padding: 12px 16px;
+      background: var(--fzp-surface-subtle);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-md);
+      font-size: 0.9375rem;
+      color: var(--fzp-ink-secondary);
+    }
+
+    /* Multi-Site AMC Contract Engine */
+    .amc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .amc-feature-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .amc-feature-card {
+      background: var(--fzp-surface);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-md);
+      padding: 18px 20px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .amc-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--fzp-radius-sm);
+      background: var(--fzp-blue-tint);
+      color: var(--fzp-blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .amc-feature-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--fzp-ink);
+      margin-bottom: 4px;
+    }
+
+    .amc-feature-card p {
+      font-size: 0.9375rem;
+      color: var(--fzp-ink-secondary);
+    }
+
+    .amc-ledger-panel {
+      background: var(--fzp-surface);
+      border: 1px solid var(--fzp-border-strong);
+      border-radius: var(--fzp-radius-lg);
+      box-shadow: var(--fzp-shadow-md);
+      overflow: hidden;
+    }
+
+    .amc-ledger-head {
+      padding: 16px 20px;
+      background: var(--fzp-surface-subtle);
+      border-bottom: 1px solid var(--fzp-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .amc-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--fzp-border);
+    }
+
+    .amc-kpi {
+      padding: 14px 18px;
+      border-right: 1px solid var(--fzp-border);
+    }
+
+    .amc-kpi:last-child {
+      border-right: none;
+    }
+
+    .amc-kpi-num {
+      font-size: 1.375rem;
+      font-weight: 700;
+      color: var(--fzp-ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .amc-kpi-label {
+      font-size: 0.78rem;
+      color: var(--fzp-ink-muted);
+    }
+
+    .amc-site-rows {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .amc-site-row {
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--fzp-bg);
+    }
+
+    .amc-site-name {
+      font-weight: 700;
+      font-size: 0.9375rem;
+      color: var(--fzp-ink);
+    }
+
+    .amc-site-meta {
+      font-family: var(--fzp-font-mono);
+      font-size: 0.78rem;
+      color: var(--fzp-ink-muted);
+    }
+
+    /* Security Architecture Grid */
+    .security-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .security-card {
+      background: var(--fzp-surface);
+      border: 1px solid var(--fzp-border-strong);
+      border-radius: var(--fzp-radius-lg);
+      padding: 24px;
+      box-shadow: var(--fzp-shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sec-tag {
+      font-family: var(--fzp-font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: var(--fzp-radius-sm);
+      background: var(--fzp-green-tint);
+      color: var(--fzp-green-ink);
+      border: 1px solid var(--fzp-green-border);
+    }
+
+    .security-card h3 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--fzp-ink);
+    }
+
+    .security-card p {
+      font-size: 0.9375rem;
+      color: var(--fzp-ink-secondary);
+    }
+
+    /* Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .price-card {
+      background: var(--fzp-surface);
+      border: 1px solid var(--fzp-border-strong);
+      border-radius: var(--fzp-radius-lg);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--fzp-shadow-sm);
+    }
+
+    .price-card.featured {
+      border: 2px solid var(--fzp-blue);
+      box-shadow: var(--fzp-shadow-md);
+    }
+
+    .plan-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .plan-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--fzp-ink);
+    }
+
+    .plan-badge {
+      padding: 3px 8px;
+      border-radius: var(--fzp-radius-sm);
+      background: var(--fzp-blue-tint);
+      color: var(--fzp-blue);
+      border: 1px solid var(--fzp-blue-border);
+      font-family: var(--fzp-font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .plan-price {
+      font-size: 2.375rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--fzp-ink);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .plan-price span {
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--fzp-ink-muted);
+    }
+
+    .plan-cap {
+      margin: 12px 0 18px;
+      padding: 8px 12px;
+      border-radius: var(--fzp-radius-sm);
+      background: var(--fzp-surface-subtle);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--fzp-ink);
+    }
+
+    .plan-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex: 1;
+    }
+
+    .plan-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.9375rem;
+      color: var(--fzp-ink-secondary);
+    }
+
+    .plan-features svg {
+      color: var(--fzp-green-ink);
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    .pricing-footnote {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 0.9375rem;
+      color: var(--fzp-ink-muted);
+    }
+
+    /* FAQ */
+    .faq-list {
+      max-width: 840px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .faq-item {
+      background: var(--fzp-surface);
+      border: 1px solid var(--fzp-border-strong);
+      border-radius: var(--fzp-radius-md);
+      overflow: hidden;
+    }
+
+    .faq-trigger {
+      width: 100%;
+      min-height: 54px;
+      padding: 14px 18px;
+      background: transparent;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--fzp-ink);
+    }
+
+    .faq-trigger:hover {
+      background: var(--fzp-surface-raised);
+    }
+
+    .faq-icon {
+      flex-shrink: 0;
+      color: var(--fzp-ink-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .faq-trigger[aria-expanded="true"] .faq-icon {
+      transform: rotate(45deg);
+      color: var(--fzp-blue);
+    }
+
+    .faq-panel {
+      display: none;
+      padding: 0 18px 16px;
+      font-size: 0.9375rem;
+      color: var(--fzp-ink-secondary);
+      line-height: 1.65;
+    }
+
+    .faq-panel.is-open {
+      display: block;
+    }
+
+    /* CTA Banner */
+    .cta-section {
+      padding: 64px 0;
+    }
+
+    .cta-card {
+      background: var(--fzp-surface);
+      border: 1px solid var(--fzp-border-strong);
+      border-left: 5px solid var(--fzp-blue);
+      border-radius: var(--fzp-radius-lg);
+      padding: 40px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 24px;
+      box-shadow: var(--fzp-shadow-md);
+    }
+
+    .cta-card h2 {
+      font-size: clamp(1.5rem, 2.8vw, 2.125rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--fzp-ink);
+      margin-bottom: 8px;
+    }
+
+    .cta-card p {
+      max-width: 600px;
+      color: var(--fzp-ink-secondary);
+    }
+
+    .cta-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Multi-Column Footer */
+    .site-footer {
+      background: var(--fzp-surface);
+      border-top: 1px solid var(--fzp-border);
+      padding: 52px 0 96px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr;
+      gap: 28px;
+      margin-bottom: 36px;
+    }
+
+    .footer-desc {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: var(--fzp-ink-muted);
+      max-width: 280px;
+    }
+
+    .footer-col h3 {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--fzp-ink);
+      margin-bottom: 10px;
+    }
+
+    .footer-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .footer-col a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      font-size: 0.9rem;
+      color: var(--fzp-ink-muted);
+      text-decoration: none;
+    }
+
+    .footer-col a:hover {
+      color: var(--fzp-blue);
+      text-decoration: underline;
+    }
+
+    .footer-bottom {
+      padding-top: 20px;
+      border-top: 1px solid var(--fzp-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.875rem;
+      color: var(--fzp-ink-muted);
+    }
+
+    /* Bottom-Right Floating Switcher */
+    .design-switcher {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 95;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--fzp-border-strong);
+      border-radius: 8px;
+      box-shadow: 0 10px 26px rgba(9, 30, 66, 0.16);
+      max-width: calc(100vw - 24px);
+    }
+
+    .switcher-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-decoration: none;
+      color: var(--fzp-ink);
+    }
+
+    .switcher-link:hover {
+      background: var(--fzp-surface-subtle);
+    }
+
+    .switcher-link.center {
+      background: var(--fzp-blue-tint);
+      color: var(--fzp-blue);
+      border: 1px solid var(--fzp-blue-border);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1080px) {
+      .hero-header,
+      .amc-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .inspector-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .footer-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 920px) {
+      .nav-links,
+      .nav-actions .btn-secondary {
+        display: none;
+      }
+
+      .hamburger-btn {
+        display: inline-flex;
+      }
+
+      /* Mobile Gantt: stack technician columns cleanly so 360px viewports never scroll sideways */
+      .tech-mobile-tabs {
+        display: flex;
+      }
+
+      .gantt-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .gantt-time-col {
+        display: none;
+      }
+
+      .gantt-tech-col {
+        border-right: none;
+        border-bottom: 1px solid var(--fzp-border);
+      }
+
+      .gantt-tech-col.mobile-hidden {
+        display: none;
+      }
+
+      .tech-lane {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+        background-image: none;
+      }
+
+      .job-block,
+      .open-window-marker {
+        grid-row: auto !important;
+        min-height: 58px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 16px;
+      }
+
+      .hero-section {
+        padding: 32px 0 44px;
+      }
+
+      .section-block {
+        padding: 48px 0;
+      }
+
+      .inspector-bar,
+      .security-grid,
+      .amc-kpis,
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .amc-kpi {
+        border-right: none;
+        border-bottom: 1px solid var(--fzp-border);
+      }
+
+      .amc-kpi:last-child {
+        border-bottom: none;
+      }
+
+      .nav-actions .btn-primary {
+        padding: 8px 12px;
+        font-size: 0.875rem;
+      }
+
+      .brand-tag {
+        display: none;
+      }
+
+      .cta-card {
+        padding: 24px 18px;
+      }
+
+      .design-switcher {
+        right: 12px;
+        bottom: 12px;
+      }
+
+      .switcher-link {
+        padding: 0 10px;
+        font-size: 0.78rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <nav class="nav-bar" aria-label="Primary Navigation">
+        <a href="/" class="brand-group" aria-label="FieldZenPro Home">
+          <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" width="41" height="36" />
+          <span class="brand-name">FieldZenPro</span>
+          <span class="brand-tag">OPERATIONS</span>
+        </a>
+
+        <ul class="nav-links">
+          <li><a href="#dispatch-board">Dispatch Board</a></li>
+          <li><a href="#rbac-matrix">RBAC Matrix</a></li>
+          <li><a href="#amc-engine">AMC Contracts</a></li>
+          <li><a href="#security">Security</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+        </ul>
+
+        <div class="nav-actions">
+          <a href="/login" class="btn btn-secondary">Sign In</a>
+          <a href="/signup" class="btn btn-primary">Start Free Trial</a>
+          <button
+            type="button"
+            class="hamburger-btn"
+            id="hamburgerBtn"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mobileDrawer"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer">
+      <ul>
+        <li><a href="#dispatch-board" class="drawer-link">Multi-Crew Dispatch Board</a></li>
+        <li><a href="#rbac-matrix" class="drawer-link">5-Role RBAC Matrix</a></li>
+        <li><a href="#amc-engine" class="drawer-link">Multi-Site AMC Engine</a></li>
+        <li><a href="#security" class="drawer-link">Azure Security</a></li>
+        <li><a href="#pricing" class="drawer-link">Transparent Pricing</a></li>
+        <li><a href="#faq" class="drawer-link">FAQ</a></li>
+      </ul>
+      <div class="mobile-drawer-actions">
+        <a href="/login" class="btn btn-secondary">Sign In</a>
+        <a href="/signup" class="btn btn-primary">Start 14-Day Free Trial</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO + INTERACTIVE MULTI-CREW DISPATCH GANTT -->
+    <section class="hero-section" id="dispatch-board">
+      <div class="container">
+        <div class="hero-header">
+          <div>
+            <div class="eyebrow">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+              Institutional Dispatch &amp; Governance
+            </div>
+            <h1 class="hero-title">Govern every crew schedule, trade certification, and contract SLA from one command ledger.</h1>
+            <p class="hero-lead">
+              Built for commercial service directors who need deterministic dispatch rules, 5-role access governance, recurring multi-site AMC automation, and offline-first technician execution across dead-zone mechanical rooms.
+            </p>
+          </div>
+
+          <div class="hero-action-panel">
+            <div class="hero-action-btns">
+              <a href="/signup" class="btn btn-primary btn-lg">Start 14-Day Free Trial</a>
+              <a href="#rbac-matrix" class="btn btn-secondary btn-lg">Inspect 5-Role RBAC Matrix</a>
+            </div>
+            <ul class="hero-assurance-list">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Plans from $49.99/mo · $0 setup · No card</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Weekly QuickBooks CSV &amp; Stripe links</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Interactive Multi-Crew Dispatch Gantt Schedule (8:00 AM - 5:00 PM) -->
+        <div class="dispatch-panel" aria-label="Interactive Multi-Crew Dispatch Schedule">
+          <div class="dispatch-toolbar">
+            <div class="dispatch-toolbar-left">
+              <div class="dispatch-board-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0052CC" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                Multi-Crew Dispatch Board · 8:00 AM – 5:00 PM
+              </div>
+              <div class="dispatch-board-sub" id="boardStatusMsg">Click any work order block to inspect portal &amp; checklist telemetry, or trigger urgent dispatch.</div>
+            </div>
+
+            <div class="dispatch-toolbar-actions">
+              <button type="button" class="btn btn-urgent" id="urgentDispatchBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                + Urgent Dispatch: Roof Leak RTU Diagnostics
+              </button>
+              <button type="button" class="btn btn-secondary" id="resetBoardBtn" hidden>Reset Schedule</button>
+            </div>
+          </div>
+
+          <!-- Responsive Technician Filter Tabs on Mobile -->
+          <div class="tech-mobile-tabs" role="group" aria-label="Filter dispatch technician column on mobile">
+            <button type="button" class="tech-tab-btn" data-tech-filter="all" aria-pressed="true">All 4 Crews</button>
+            <button type="button" class="tech-tab-btn" data-tech-filter="david" aria-pressed="false">David M.</button>
+            <button type="button" class="tech-tab-btn" data-tech-filter="rachel" aria-pressed="false">Rachel T.</button>
+            <button type="button" class="tech-tab-btn" data-tech-filter="carlos" aria-pressed="false">Carlos V.</button>
+            <button type="button" class="tech-tab-btn" data-tech-filter="hannah" aria-pressed="false">Hannah K.</button>
+          </div>
+
+          <div class="gantt-grid">
+            <!-- Left Time Ruler: 8:00 AM to 5:00 PM -->
+            <div class="gantt-time-col" aria-hidden="true">
+              <div class="gantt-col-head">
+                <span class="tech-cert">SHIFT AXIS</span>
+                <span class="tech-name">08:00–17:00</span>
+              </div>
+              <div class="time-slots-ruler">
+                <div class="time-hour-cell">8:00 AM</div>
+                <div class="time-hour-cell">9:00 AM</div>
+                <div class="time-hour-cell">10:00 AM</div>
+                <div class="time-hour-cell">11:00 AM</div>
+                <div class="time-hour-cell">12:00 PM</div>
+                <div class="time-hour-cell">1:00 PM</div>
+                <div class="time-hour-cell">2:00 PM</div>
+                <div class="time-hour-cell">3:00 PM</div>
+                <div class="time-hour-cell">4:00 PM</div>
+              </div>
+            </div>
+
+            <!-- Column 1: David M. · EPA 608 / Commercial -->
+            <div class="gantt-tech-col" id="col-david" data-tech-col="david">
+              <div class="gantt-col-head">
+                <div class="tech-name">
+                  <span>David M.</span>
+                  <span class="qual-badge">EPA 608 MATCH</span>
+                </div>
+                <span class="tech-cert">EPA 608 / Commercial</span>
+              </div>
+              <div class="tech-lane" id="lane-david">
+                <button
+                  type="button"
+                  class="job-block status-done is-selected"
+                  style="grid-row: 1 / 11;"
+                  data-wo="WO-4102"
+                  data-title="Chiller Compressor Check"
+                  data-site="St. Jude Outpatient Clinic · Roof Bldg C"
+                  data-portal="Portal Updated · Completion PDF Live"
+                  data-checklist="8 / 8 Steps Verified (Offline Synced)"
+                  data-eta="08:00 AM – 10:30 AM · Completed"
+                >
+                  <div class="job-block-top"><span>WO-4102</span><span>08:00–10:30</span></div>
+                  <div class="job-block-title">Chiller Compressor Check</div>
+                  <div class="job-block-site">St. Jude Outpatient Clinic</div>
+                </button>
+
+                <div class="open-window-marker" id="davidOpenWindow" style="grid-row: 11 / 17;">
+                  OPEN WINDOW · 10:30 AM – 12:00 PM
+                </div>
+
+                <button
+                  type="button"
+                  class="job-block"
+                  style="grid-row: 19 / 29;"
+                  data-wo="WO-4108"
+                  data-title="VRF Heat Recovery PM"
+                  data-site="Northgate Lab Facility · Suite 100"
+                  data-portal="Customer Portal ETA Scheduled (12:30 PM)"
+                  data-checklist="0 / 12 Steps · Pre-Loaded Offline"
+                  data-eta="12:30 PM – 03:00 PM · Scheduled"
+                >
+                  <div class="job-block-top"><span>WO-4108</span><span>12:30–15:00</span></div>
+                  <div class="job-block-title">VRF Heat Recovery PM</div>
+                  <div class="job-block-site">Northgate Lab Facility</div>
+                </button>
+
+                <button
+                  type="button"
+                  class="job-block"
+                  style="grid-row: 30 / 36;"
+                  data-wo="WO-4114"
+                  data-title="Economizer Damper Audit"
+                  data-site="Summit Office Tower · Mechanical 12F"
+                  data-portal="Portal Notification Queued"
+                  data-checklist="0 / 6 Steps · AMC Quarterly"
+                  data-eta="03:15 PM – 04:45 PM · Scheduled"
+                >
+                  <div class="job-block-top"><span>WO-4114</span><span>15:15–16:45</span></div>
+                  <div class="job-block-title">Economizer Damper Audit</div>
+                  <div class="job-block-site">Summit Office Tower</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Column 2: Rachel T. · Master Electrical -->
+            <div class="gantt-tech-col" id="col-rachel" data-tech-col="rachel">
+              <div class="gantt-col-head">
+                <div class="tech-name"><span>Rachel T.</span></div>
+                <span class="tech-cert">Master Electrical</span>
+              </div>
+              <div class="tech-lane">
+                <button
+                  type="button"
+                  class="job-block status-done"
+                  style="grid-row: 1 / 13;"
+                  data-wo="WO-4103"
+                  data-title="480V Switchgear Thermography"
+                  data-site="Metro Cold Storage · Vault B"
+                  data-portal="Signed Report Published in Portal"
+                  data-checklist="10 / 10 Steps Verified · Active Check-In"
+                  data-eta="08:00 AM – 11:00 AM · Completed"
+                >
+                  <div class="job-block-top"><span>WO-4103</span><span>08:00–11:00</span></div>
+                  <div class="job-block-title">480V Switchgear Thermography</div>
+                  <div class="job-block-site">Metro Cold Storage</div>
+                </button>
+
+                <button
+                  type="button"
+                  class="job-block"
+                  style="grid-row: 15 / 25;"
+                  data-wo="WO-4109"
+                  data-title="Backup Generator Transfer Test"
+                  data-site="Cedar Grove Care Center"
+                  data-portal="Live Check-In Shared · In Progress"
+                  data-checklist="5 / 9 Steps Complete"
+                  data-eta="11:30 AM – 02:00 PM · Active Session"
+                >
+                  <div class="job-block-top"><span>WO-4109</span><span>11:30–14:00</span></div>
+                  <div class="job-block-title">Generator Transfer Test</div>
+                  <div class="job-block-site">Cedar Grove Care Center</div>
+                </button>
+
+                <button
+                  type="button"
+                  class="job-block"
+                  style="grid-row: 27 / 35;"
+                  data-wo="WO-4115"
+                  data-title="Panel Load Balance &amp; GFCI Audit"
+                  data-site="Bayside Logistics Hub · Dock 4"
+                  data-portal="Portal Window Confirmed (2:30 PM)"
+                  data-checklist="0 / 7 Steps · Scheduled"
+                  data-eta="02:30 PM – 04:30 PM · Scheduled"
+                >
+                  <div class="job-block-top"><span>WO-4115</span><span>14:30–16:30</span></div>
+                  <div class="job-block-title">Panel Load Balance Audit</div>
+                  <div class="job-block-site">Bayside Logistics Hub</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Column 3: Carlos V. · Service Plumbing -->
+            <div class="gantt-tech-col" id="col-carlos" data-tech-col="carlos">
+              <div class="gantt-col-head">
+                <div class="tech-name"><span>Carlos V.</span></div>
+                <span class="tech-cert">Service Plumbing</span>
+              </div>
+              <div class="tech-lane">
+                <button
+                  type="button"
+                  class="job-block status-done"
+                  style="grid-row: 3 / 13;"
+                  data-wo="WO-4104"
+                  data-title="Backflow Preventer Certification"
+                  data-site="Cascade Food Hall · Main Meter"
+                  data-portal="Certificate Uploaded &amp; Emailed"
+                  data-checklist="6 / 6 Steps Verified"
+                  data-eta="08:30 AM – 11:00 AM · Completed"
+                >
+                  <div class="job-block-top"><span>WO-4104</span><span>08:30–11:00</span></div>
+                  <div class="job-block-title">Backflow Certification</div>
+                  <div class="job-block-site">Cascade Food Hall</div>
+                </button>
+
+                <button
+                  type="button"
+                  class="job-block"
+                  style="grid-row: 15 / 23;"
+                  data-wo="WO-4110"
+                  data-title="Booster Pump Seal Rebuild"
+                  data-site="Meridian Apartments · Basement"
+                  data-portal="Active Offline Session · Portal Synced"
+                  data-checklist="4 / 7 Steps (IndexedDB Local)"
+                  data-eta="11:30 AM – 01:30 PM · In Field"
+                >
+                  <div class="job-block-top"><span>WO-4110</span><span>11:30–13:30</span></div>
+                  <div class="job-block-title">Booster Pump Seal Rebuild</div>
+                  <div class="job-block-site">Meridian Apartments</div>
+                </button>
+
+                <button
+                  type="button"
+                  class="job-block"
+                  style="grid-row: 25 / 35;"
+                  data-wo="WO-4116"
+                  data-title="Commercial Grease Line Jetting"
+                  data-site="Westside Commissary Kitchen"
+                  data-portal="Portal Reminder Sent"
+                  data-checklist="0 / 5 Steps · Scheduled"
+                  data-eta="02:00 PM – 04:30 PM · Scheduled"
+                >
+                  <div class="job-block-top"><span>WO-4116</span><span>14:00–16:30</span></div>
+                  <div class="job-block-title">Grease Line Jetting</div>
+                  <div class="job-block-site">Westside Commissary</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Column 4: Hannah K. · PM & Inspection -->
+            <div class="gantt-tech-col" id="col-hannah" data-tech-col="hannah">
+              <div class="gantt-col-head">
+                <div class="tech-name"><span>Hannah K.</span></div>
+                <span class="tech-cert">PM &amp; Inspection</span>
+              </div>
+              <div class="tech-lane">
+                <button
+                  type="button"
+                  class="job-block status-done"
+                  style="grid-row: 1 / 9;"
+                  data-wo="WO-4105"
+                  data-title="Quarterly Air Handler Filter PM"
+                  data-site="Alder Creek Plaza · Penthouse"
+                  data-portal="AMC PM Logged in Customer Portal"
+                  data-checklist="9 / 9 Steps Verified"
+                  data-eta="08:00 AM – 10:00 AM · Completed"
+                >
+                  <div class="job-block-top"><span>WO-4105</span><span>08:00–10:00</span></div>
+                  <div class="job-block-title">Air Handler Filter PM</div>
+                  <div class="job-block-site">Alder Creek Plaza</div>
+                </button>
+
+                <button
+                  type="button"
+                  class="job-block"
+                  style="grid-row: 10 / 19;"
+                  data-wo="WO-4111"
+                  data-title="Fire Damper Quarterly Inspection"
+                  data-site="Oakridge Annex · Floors 1–4"
+                  data-portal="Active Session Check-In 10:12 AM"
+                  data-checklist="7 / 14 Steps In Progress"
+                  data-eta="10:15 AM – 12:30 PM · In Progress"
+                >
+                  <div class="job-block-top"><span>WO-4111</span><span>10:15–12:30</span></div>
+                  <div class="job-block-title">Fire Damper Inspection</div>
+                  <div class="job-block-site">Oakridge Annex</div>
+                </button>
+
+                <button
+                  type="button"
+                  class="job-block"
+                  style="grid-row: 21 / 28;"
+                  data-wo="WO-4117"
+                  data-title="Cooling Tower Water Chem Check"
+                  data-site="Harbor Plaza East · Plant 2"
+                  data-portal="Portal Window Confirmed (1:00 PM)"
+                  data-checklist="0 / 8 Steps · Scheduled"
+                  data-eta="01:00 PM – 02:45 PM · Scheduled"
+                >
+                  <div class="job-block-top"><span>WO-4117</span><span>13:00–14:45</span></div>
+                  <div class="job-block-title">Cooling Tower Chem Check</div>
+                  <div class="job-block-site">Harbor Plaza East</div>
+                </button>
+
+                <button
+                  type="button"
+                  class="job-block"
+                  style="grid-row: 29 / 35;"
+                  data-wo="WO-4119"
+                  data-title="AMC Renewal Asset Walkthrough"
+                  data-site="Riverbend Outpatient Clinic"
+                  data-portal="Portal Invite Sent to Site Lead"
+                  data-checklist="0 / 5 Steps · Scheduled"
+                  data-eta="03:00 PM – 04:30 PM · Scheduled"
+                >
+                  <div class="job-block-top"><span>WO-4119</span><span>15:00–16:30</span></div>
+                  <div class="job-block-title">AMC Asset Walkthrough</div>
+                  <div class="job-block-site">Riverbend Clinic</div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inspector Bar -->
+          <div class="inspector-bar" id="inspectorBar" aria-live="polite">
+            <div class="inspector-cell">
+              <div class="inspector-k">Selected Work Order</div>
+              <div class="inspector-v" id="inspWo">WO-4102 · Chiller Compressor Check</div>
+              <div class="inspector-sub" id="inspEta">08:00 AM – 10:30 AM · Completed</div>
+            </div>
+            <div class="inspector-cell">
+              <div class="inspector-k">Job Site</div>
+              <div class="inspector-v" id="inspSite">St. Jude Outpatient Clinic · Roof Bldg C</div>
+            </div>
+            <div class="inspector-cell">
+              <div class="inspector-k">Customer Portal Status</div>
+              <div class="inspector-v" id="inspPortal">Portal Updated · Completion PDF Live</div>
+            </div>
+            <div class="inspector-cell">
+              <div class="inspector-k">Checklist &amp; Sync State</div>
+              <div class="inspector-v" id="inspChecklist">8 / 8 Steps Verified (Offline Synced)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5-ROLE RBAC PERMISSIONS MATRIX TABLE -->
+    <section class="section-block section-white" id="rbac-matrix">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Role-Based Access Control</div>
+          <h2 class="section-title">5-Role RBAC Permissions Matrix</h2>
+          <p class="section-desc">
+            Every route and API endpoint in FieldZenPro enforces strict role boundaries. Technicians never access payroll or invoicing ledgers; customers only view their own quotes, jobs, and Stripe payment portal.
+          </p>
+        </div>
+
+        <div class="rbac-filter-row" role="group" aria-label="Highlight permissions by role">
+          <span class="rbac-filter-label">Inspect Role Scope:</span>
+          <button type="button" class="rbac-pill" data-role="all" aria-pressed="true">All 5 Roles</button>
+          <button type="button" class="rbac-pill" data-role="admin" aria-pressed="false">Admin</button>
+          <button type="button" class="rbac-pill" data-role="manager" aria-pressed="false">Manager</button>
+          <button type="button" class="rbac-pill" data-role="engineer" aria-pressed="false">Engineer</button>
+          <button type="button" class="rbac-pill" data-role="technician" aria-pressed="false">Technician</button>
+          <button type="button" class="rbac-pill" data-role="customer" aria-pressed="false">Customer Portal</button>
+        </div>
+
+        <div class="rbac-table-wrap">
+          <table class="rbac-table" id="rbacTable">
+            <thead>
+              <tr>
+                <th>Module &amp; Route Boundary</th>
+                <th data-col="admin">Admin</th>
+                <th data-col="manager">Manager</th>
+                <th data-col="engineer">Engineer</th>
+                <th data-col="technician">Technician</th>
+                <th data-col="customer">Customer Portal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <span class="rbac-mod-name">View Invoices &amp; Payments</span>
+                  <span class="rbac-mod-route">/invoices · /portal/invoices</span>
+                </td>
+                <td data-col="admin"><span class="perm-badge perm-full">Full Ledger &amp; CSV</span></td>
+                <td data-col="manager"><span class="perm-badge perm-full">Full Ledger &amp; CSV</span></td>
+                <td data-col="engineer"><span class="perm-badge perm-none">Restricted</span></td>
+                <td data-col="technician"><span class="perm-badge perm-none">Restricted</span></td>
+                <td data-col="customer"><span class="perm-badge perm-scoped">Own Invoices + Pay</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="rbac-mod-name">Approve Quotes</span>
+                  <span class="rbac-mod-route">/quotations · /portal</span>
+                </td>
+                <td data-col="admin"><span class="perm-badge perm-full">Create &amp; Approve</span></td>
+                <td data-col="manager"><span class="perm-badge perm-full">Create &amp; Approve</span></td>
+                <td data-col="engineer"><span class="perm-badge perm-scoped">Draft &amp; Scope</span></td>
+                <td data-col="technician"><span class="perm-badge perm-none">Restricted</span></td>
+                <td data-col="customer"><span class="perm-badge perm-scoped">Approve Own Quote</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="rbac-mod-name">Dispatch Queue</span>
+                  <span class="rbac-mod-route">/work-orders · /my-jobs</span>
+                </td>
+                <td data-col="admin"><span class="perm-badge perm-full">All Crews &amp; Routes</span></td>
+                <td data-col="manager"><span class="perm-badge perm-full">All Crews &amp; Routes</span></td>
+                <td data-col="engineer"><span class="perm-badge perm-scoped">Assigned Scope Only</span></td>
+                <td data-col="technician"><span class="perm-badge perm-scoped">Own Assigned Queue</span></td>
+                <td data-col="customer"><span class="perm-badge perm-scoped">Live ETA Status Only</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="rbac-mod-name">Payroll / Audit Logs</span>
+                  <span class="rbac-mod-route">/payroll · /audit-logs</span>
+                </td>
+                <td data-col="admin"><span class="perm-badge perm-full">Full Governance</span></td>
+                <td data-col="manager"><span class="perm-badge perm-full">Plan-Gated Full</span></td>
+                <td data-col="engineer"><span class="perm-badge perm-none">Restricted</span></td>
+                <td data-col="technician"><span class="perm-badge perm-none">Restricted</span></td>
+                <td data-col="customer"><span class="perm-badge perm-none">Restricted</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="rbac-mod-name">Offline PWA</span>
+                  <span class="rbac-mod-route">/job/:id · IndexedDB Sync</span>
+                </td>
+                <td data-col="admin"><span class="perm-badge perm-full">Full + Sync Monitor</span></td>
+                <td data-col="manager"><span class="perm-badge perm-full">Full + Sync Monitor</span></td>
+                <td data-col="engineer"><span class="perm-badge perm-scoped">Field Execution</span></td>
+                <td data-col="technician"><span class="perm-badge perm-full">Offline-First Queue</span></td>
+                <td data-col="customer"><span class="perm-badge perm-scoped">Signed PDF View</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="rbac-summary-bar" id="rbacSummaryBar" aria-live="polite">
+          <strong>All 5 Roles Displayed:</strong> Select any role pill above to inspect its exact governance scope across billing, dispatch, payroll/audit logs, and offline PWA tools.
+        </div>
+      </div>
+    </section>
+
+    <!-- MULTI-SITE AMC CONTRACT ENGINE -->
+    <section class="section-block" id="amc-engine">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Recurring Commercial Revenue</div>
+          <h2 class="section-title">Multi-Site AMC Contract Engine</h2>
+          <p class="section-desc">
+            Manage Annual Maintenance Contracts across multi-building customer portfolios with automated recurring work order generation, asset serialization, and renewal alerts.
+          </p>
+        </div>
+
+        <div class="amc-grid">
+          <div class="amc-feature-list">
+            <div class="amc-feature-card">
+              <div class="amc-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              </div>
+              <div>
+                <h3>Automated PM Work Order Generation</h3>
+                <p>Define monthly, quarterly, or annual visit cadences once—FieldZenPro creates scheduled work orders automatically with required checklists attached.</p>
+              </div>
+            </div>
+
+            <div class="amc-feature-card">
+              <div class="amc-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              </div>
+              <div>
+                <h3>Customer -&gt; Sites -&gt; Asset Hierarchy</h3>
+                <p>Link every service visit directly to a specific commercial site and asset serial tag so engineers inspect complete service history before arriving.</p>
+              </div>
+            </div>
+
+            <div class="amc-feature-card">
+              <div class="amc-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+              </div>
+              <div>
+                <h3>SLA Tracking &amp; Renewal Reminders</h3>
+                <p>Track contract coverage windows, notify facility managers via the self-service portal, and queue renewals before multi-site agreements lapse.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="amc-ledger-panel">
+            <div class="amc-ledger-head">
+              <div>
+                <div class="mono" style="font-size:0.8125rem;font-weight:600;color:var(--fzp-ink);">AMC-2026-019 · Harborview Medical Group</div>
+                <div style="font-size:0.8125rem;color:var(--fzp-ink-muted);">Quarterly Preventive Maintenance · Auto-Renewal Active</div>
+              </div>
+              <span class="sec-tag">ACTIVE SLA</span>
+            </div>
+            <div class="amc-kpis">
+              <div class="amc-kpi">
+                <div class="amc-kpi-num">6 Sites</div>
+                <div class="amc-kpi-label">Covered Facilities</div>
+              </div>
+              <div class="amc-kpi">
+                <div class="amc-kpi-num">24 Units</div>
+                <div class="amc-kpi-label">Tagged RTU Assets</div>
+              </div>
+              <div class="amc-kpi">
+                <div class="amc-kpi-num">4 hrs</div>
+                <div class="amc-kpi-label">Emergency SLA Target</div>
+              </div>
+            </div>
+            <div class="amc-site-rows">
+              <div class="amc-site-row">
+                <div>
+                  <div class="amc-site-name">Site 01 · Harborview Main Wing</div>
+                  <div class="amc-site-meta">8 Assets · Next PM Auto-Scheduled Dec 18</div>
+                </div>
+                <span class="perm-badge perm-full">Compliant</span>
+              </div>
+              <div class="amc-site-row">
+                <div>
+                  <div class="amc-site-name">Site 02 · Harborview Wing B (Rooftop)</div>
+                  <div class="amc-site-meta">6 Assets · EPA 608 Assigned</div>
+                </div>
+                <span class="perm-badge perm-scoped">Active Dispatch</span>
+              </div>
+              <div class="amc-site-row">
+                <div>
+                  <div class="amc-site-name">Site 03 · Northgate Diagnostics Annex</div>
+                  <div class="amc-site-meta">10 Assets · Portal Certificate Published</div>
+                </div>
+                <span class="perm-badge perm-full">Compliant</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ENTERPRISE AZURE SECURITY & COMPLIANCE ARCHITECTURE -->
+    <section class="section-block section-white" id="security">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Infrastructure &amp; Compliance</div>
+          <h2 class="section-title">Enterprise Azure Security &amp; Compliance Architecture</h2>
+          <p class="section-desc">
+            Hosted on Microsoft Azure with strict multi-tenant separation, Key Vault secret governance, and verifiable audit trails on operational state transitions.
+          </p>
+        </div>
+
+        <div class="security-grid">
+          <article class="security-card">
+            <div class="sec-head">
+              <h3>Multi-Tenant Data Isolation</h3>
+              <span class="sec-tag">TENANT SCOPED</span>
+            </div>
+            <p>Tenant claims are validated on every API request and database query so one service organization can never access another organization's customers, pricing, or invoices.</p>
+          </article>
+
+          <article class="security-card">
+            <div class="sec-head">
+              <h3>Azure Key Vault &amp; TLS 1.2+</h3>
+              <span class="sec-tag">ENCRYPTED</span>
+            </div>
+            <p>Application secrets and signing keys are stored in Azure Key Vault—never in source code—with HTTPS and TLS 1.2+ enforced across every endpoint.</p>
+          </article>
+
+          <article class="security-card">
+            <div class="sec-head">
+              <h3>Stateless JWT &amp; RBAC Route Guards</h3>
+              <span class="sec-tag">5-ROLE AUTH</span>
+            </div>
+            <p>Short-lived JWT tokens power both client route protection and backend authorization across Admin, Manager, Engineer, Technician, and Customer Portal sessions.</p>
+          </article>
+
+          <article class="security-card">
+            <div class="sec-head">
+              <h3>Immutable Audit Logs &amp; SQL Backups</h3>
+              <span class="sec-tag">POINT-IN-TIME</span>
+            </div>
+            <p>Sensitive work order, billing, and user role changes write timestamped audit records backed by automated Azure SQL point-in-time recovery.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSPARENT PRICING -->
+    <section class="section-block" id="pricing">
+      <div class="container">
+        <div class="section-head centered">
+          <div class="section-kicker">Enterprise Predictability</div>
+          <h2 class="section-title">Flat monthly tiers built for growing crews</h2>
+          <p class="section-desc">
+            14-day free trial with no credit card required, $0 setup fee, and month-to-month flexibility across every tier.
+          </p>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="price-card">
+            <div class="plan-top">
+              <h3 class="plan-name">Basic</h3>
+            </div>
+            <div class="plan-price">$49.99<span>/mo</span></div>
+            <div class="plan-cap">Up to 5 active users</div>
+            <ul class="plan-features">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>CRM, Customers, Sites &amp; Work Orders</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Invoicing, Stripe Links &amp; Customer Portal</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Inventory, Procurement &amp; AMC Contracts</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Active-session GPS check-ins &amp; email support</span></li>
+            </ul>
+            <a href="/signup" class="btn btn-secondary btn-lg">Start Basic Trial</a>
+          </article>
+
+          <article class="price-card featured">
+            <div class="plan-top">
+              <h3 class="plan-name">Pro</h3>
+              <span class="plan-badge">GOVERNANCE STANDARD</span>
+            </div>
+            <div class="plan-price">$149.99<span>/mo</span></div>
+            <div class="plan-cap">Up to 25 active users</div>
+            <ul class="plan-features">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Everything in Basic + HR &amp; Payroll</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Checklist Form Builder &amp; Audit Logs</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Offline-first IndexedDB PWA &amp; Sync Dashboard</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Weekly QuickBooks-compatible CSV reports</span></li>
+            </ul>
+            <a href="/signup" class="btn btn-primary btn-lg">Start Pro Trial</a>
+          </article>
+
+          <article class="price-card">
+            <div class="plan-top">
+              <h3 class="plan-name">Enterprise</h3>
+            </div>
+            <div class="plan-price">$249.99<span>/mo</span></div>
+            <div class="plan-cap">Unlimited active users (26+)</div>
+            <ul class="plan-features">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Everything in Pro with unlimited seats</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Dedicated onboarding &amp; CSV migration</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Multi-zone dispatch &amp; route CSV export</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Priority live chat &amp; phone support</span></li>
+            </ul>
+            <a href="/signup" class="btn btn-secondary btn-lg">Start Enterprise Trial</a>
+          </article>
+        </div>
+
+        <p class="pricing-footnote">All tiers include a 14-day free trial · No credit card required · $0 setup fees · Cancel anytime.</p>
+      </div>
+    </section>
+
+    <!-- FAQ ACCORDION -->
+    <section class="section-block section-white" id="faq">
+      <div class="container">
+        <div class="section-head centered">
+          <div class="section-kicker">Governance FAQ</div>
+          <h2 class="section-title">Operational &amp; Security Questions</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>How strictly are the 5 RBAC roles enforced across web and mobile?</span>
+              <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+            <div class="faq-panel">
+              Roles are enforced both in UI route guards and on every backend API endpoint via JWT claims. Technicians cannot reach invoicing, payroll, or admin audit logs, while Customer Portal accounts are strictly isolated to their own jobs and invoices.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>How does offline-first IndexedDB sync work during multi-tech dispatch?</span>
+              <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+            <div class="faq-panel">
+              Technicians cache assigned work orders, checklists, and site asset records locally in browser IndexedDB. Field edits and photos queue reliably while offline and synchronize automatically to Azure when signal resumes, visible in the Sync Dashboard.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Does FieldZenPro track technician locations continuously off the clock?</span>
+              <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+            <div class="faq-panel">
+              No. GPS check-ins operate strictly during active work-order sessions when a technician checks into or updates a scheduled job, preserving mobile battery and crew privacy outside active jobs.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>How does QuickBooks bookkeeping reconciliation work?</span>
+              <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+            <div class="faq-panel">
+              Alongside Stripe online payment links on invoices, FieldZenPro generates weekly QuickBooks-compatible CSV reports (downloadable on demand or sent via HTML email) separating Materials from Labor &amp; Flat Rate Services.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>What happens when our team grows past 25 active users?</span>
+              <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+            <div class="faq-panel">
+              You simply upgrade to the flat $249.99/mo Enterprise tier, which unlocks unlimited active users (26+) with no per-seat penalty, keeping predictable fixed software spend as you add technicians.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="cta-section">
+      <div class="container">
+        <div class="cta-card">
+          <div>
+            <h2>Bring institutional clarity to your field dispatch today.</h2>
+            <p>Launch a 14-day free trial with multi-crew scheduling, 5-role RBAC governance, and zero setup charges.</p>
+          </div>
+          <div class="cta-btns">
+            <a href="/signup" class="btn btn-primary btn-lg">Start 14-Day Free Trial</a>
+            <a href="/designs/design-5" class="btn btn-secondary btn-lg">Compare Design 05: Cash Velocity</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="/" class="brand-group" aria-label="FieldZenPro Home">
+            <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" width="41" height="36" />
+            <span class="brand-name">FieldZenPro</span>
+          </a>
+          <p class="footer-desc">
+            Institutional field service dispatch, multi-site AMC governance, offline-first PWA checklists, and Azure-secured operations.
+          </p>
+        </div>
+        <div class="footer-col">
+          <h3>Operations</h3>
+          <ul>
+            <li><a href="/field-service-scheduling-software">Scheduling &amp; Dispatch</a></li>
+            <li><a href="/field-service-work-order-software">Work Orders</a></li>
+            <li><a href="/field-service-inventory-management">Inventory Control</a></li>
+            <li><a href="/field-service-invoicing-software">Invoicing &amp; Stripe</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Governance</h3>
+          <ul>
+            <li><a href="/security">Azure Security</a></li>
+            <li><a href="/about">About FieldZenPro</a></li>
+            <li><a href="/roadmap">Product Roadmap</a></li>
+            <li><a href="mailto:fieldzenpro@gmail.com">Contact Operations</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Access</h3>
+          <ul>
+            <li><a href="/signup">Start 14-Day Trial</a></li>
+            <li><a href="/login">Sign In to App</a></li>
+            <li><a href="/designs">Design Gallery</a></li>
+            <li><a href="/field-service-management-software">Platform Overview</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Legal</h3>
+          <ul>
+            <li><a href="/privacy">Privacy Policy</a></li>
+            <li><a href="/terms">Terms of Service</a></li>
+            <li><a href="/changelog">Changelog</a></li>
+            <li><a href="/blog">Documentation Blog</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 FieldZenPro. All rights reserved.</span>
+        <span class="mono">DESIGN 06 · INSTITUTIONAL DISPATCH &amp; GOVERNANCE</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Bottom-Right Floating Design Switcher -->
+  <nav class="design-switcher" aria-label="Design gallery navigation">
+    <a href="/designs/design-5" class="switcher-link" aria-label="Previous design: Design 5">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      <span>Prev</span>
+    </a>
+    <a href="/designs" class="switcher-link center">06 · Index</a>
+    <a href="/designs/design-7" class="switcher-link" aria-label="Next design: Design 7">
+      <span>Next</span>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+    </a>
+  </nav>
+
+  <script>
+    (function () {
+      // Mobile Drawer
+      var hamburgerBtn = document.getElementById('hamburgerBtn');
+      var mobileDrawer = document.getElementById('mobileDrawer');
+      if (hamburgerBtn && mobileDrawer) {
+        hamburgerBtn.addEventListener('click', function () {
+          var isOpen = mobileDrawer.classList.toggle('is-open');
+          hamburgerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+        document.querySelectorAll('.drawer-link').forEach(function (a) {
+          a.addEventListener('click', function () {
+            mobileDrawer.classList.remove('is-open');
+            hamburgerBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      // Dispatch Gantt Block Inspector
+      var inspWo = document.getElementById('inspWo');
+      var inspEta = document.getElementById('inspEta');
+      var inspSite = document.getElementById('inspSite');
+      var inspPortal = document.getElementById('inspPortal');
+      var inspChecklist = document.getElementById('inspChecklist');
+
+      function selectJobBlock(block) {
+        document.querySelectorAll('.job-block').forEach(function (b) {
+          b.classList.remove('is-selected');
+        });
+        block.classList.add('is-selected');
+        inspWo.textContent = block.getAttribute('data-wo') + ' · ' + block.getAttribute('data-title');
+        inspEta.textContent = block.getAttribute('data-eta');
+        inspSite.textContent = block.getAttribute('data-site');
+        inspPortal.textContent = block.getAttribute('data-portal');
+        inspChecklist.textContent = block.getAttribute('data-checklist');
+      }
+
+      document.querySelectorAll('.job-block').forEach(function (block) {
+        block.addEventListener('click', function () {
+          selectJobBlock(block);
+        });
+      });
+
+      // Mobile technician filter buttons
+      var techFilterBtns = document.querySelectorAll('.tech-tab-btn');
+      var techCols = document.querySelectorAll('[data-tech-col]');
+      function setMobileTechFilter(target) {
+        techFilterBtns.forEach(function (b) {
+          b.setAttribute('aria-pressed', b.getAttribute('data-tech-filter') === target ? 'true' : 'false');
+        });
+        techCols.forEach(function (col) {
+          if (target === 'all' || col.getAttribute('data-tech-col') === target) {
+            col.classList.remove('mobile-hidden');
+          } else {
+            col.classList.add('mobile-hidden');
+          }
+        });
+      }
+      techFilterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMobileTechFilter(btn.getAttribute('data-tech-filter'));
+        });
+      });
+
+      // Urgent Dispatch Button Logic
+      var urgentBtn = document.getElementById('urgentDispatchBtn');
+      var resetBtn = document.getElementById('resetBoardBtn');
+      var colDavid = document.getElementById('col-david');
+      var laneDavid = document.getElementById('lane-david');
+      var davidOpen = document.getElementById('davidOpenWindow');
+      var boardStatusMsg = document.getElementById('boardStatusMsg');
+      var urgentInserted = false;
+
+      urgentBtn.addEventListener('click', function () {
+        if (urgentInserted) return;
+        urgentInserted = true;
+
+        // Highlight qualified EPA 608 tech column & dim non-EPA columns
+        colDavid.classList.add('is-qualified');
+        ['col-rachel', 'col-carlos', 'col-hannah'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.add('is-dimmed');
+        });
+
+        // Replace open window marker with urgent job block
+        if (davidOpen) davidOpen.hidden = true;
+
+        var urgentBlock = document.createElement('button');
+        urgentBlock.type = 'button';
+        urgentBlock.id = 'urgentBlock';
+        urgentBlock.className = 'job-block status-urgent';
+        urgentBlock.style.gridRow = '11 / 17';
+        urgentBlock.setAttribute('data-wo', 'WO-4199');
+        urgentBlock.setAttribute('data-title', 'Roof Leak RTU Diagnostics (URGENT)');
+        urgentBlock.setAttribute('data-site', 'Harborview Medical Wing B · RTU-4');
+        urgentBlock.setAttribute('data-portal', 'Priority ETA Alert Sent (10:42 AM · 12 min drive)');
+        urgentBlock.setAttribute('data-checklist', 'EPA 608 Lockout Pre-Loaded (Offline PWA Ready)');
+        urgentBlock.setAttribute('data-eta', '10:30 AM – 12:00 PM · Instant ETA 10:42 AM');
+        urgentBlock.innerHTML =
+          '<div class="job-block-top"><span>WO-4199 · URGENT</span><span>ETA 10:42 AM</span></div>' +
+          '<div class="job-block-title">Roof Leak RTU Diagnostics</div>' +
+          '<div class="job-block-site">Harborview Medical Wing B</div>';
+
+        urgentBlock.addEventListener('click', function () {
+          selectJobBlock(urgentBlock);
+        });
+
+        laneDavid.insertBefore(urgentBlock, davidOpen);
+        selectJobBlock(urgentBlock);
+
+        // If mobile filter hid David, reveal David
+        setMobileTechFilter('all');
+
+        urgentBtn.classList.add('is-done');
+        urgentBtn.innerHTML =
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+          'Dispatched to David M. (EPA 608 · ETA 10:42 AM)';
+        resetBtn.hidden = false;
+        boardStatusMsg.textContent = 'Matched EPA 608 certification on David M. and inserted WO-4199 into first open slot (10:30 AM – 12:00 PM).';
+      });
+
+      resetBtn.addEventListener('click', function () {
+        urgentInserted = false;
+        colDavid.classList.remove('is-qualified');
+        ['col-rachel', 'col-carlos', 'col-hannah'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.remove('is-dimmed');
+        });
+        var existingUrgent = document.getElementById('urgentBlock');
+        if (existingUrgent) existingUrgent.remove();
+        if (davidOpen) davidOpen.hidden = false;
+
+        var firstJob = laneDavid.querySelector('.job-block');
+        if (firstJob) selectJobBlock(firstJob);
+
+        urgentBtn.classList.remove('is-done');
+        urgentBtn.innerHTML =
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>' +
+          '+ Urgent Dispatch: Roof Leak RTU Diagnostics';
+        resetBtn.hidden = true;
+        boardStatusMsg.textContent = 'Click any work order block to inspect portal & checklist telemetry, or trigger urgent dispatch.';
+      });
+
+      // RBAC Role Highlight Pills
+      var roleSummaries = {
+        all: '<strong>All 5 Roles Displayed:</strong> Select any role pill above to inspect its exact governance scope across billing, dispatch, payroll/audit logs, and offline PWA tools.',
+        admin: '<strong>Admin Role:</strong> Complete organization governance across invoicing, CSV exports, quote approvals, crew dispatch, payroll, immutable audit logs, and offline sync monitoring.',
+        manager: '<strong>Manager Role:</strong> Full operational oversight across all crews, CRM, quotes, invoices, AMC contracts, and plan-gated payroll/audit log modules.',
+        engineer: '<strong>Engineer Role:</strong> Scoped to product/catalog estimating, creating quotes &amp; AMC workflows, and executing assigned field jobs—restricted from payroll, audit logs, and billing ledgers.',
+        technician: '<strong>Technician Role:</strong> Focused field execution via /my-jobs and offline-first IndexedDB PWA checklists—zero access to company invoices, payroll, or admin dispatch queues.',
+        customer: '<strong>Customer Portal Role:</strong> Isolated self-service portal (/portal) limited strictly to viewing own scheduled job ETAs, approving quotes, downloading signed PDFs, and paying invoices via Stripe.'
+      };
+
+      var rbacPills = document.querySelectorAll('.rbac-pill');
+      var rbacSummary = document.getElementById('rbacSummaryBar');
+      rbacPills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          var role = pill.getAttribute('data-role');
+          rbacPills.forEach(function (p) {
+            p.setAttribute('aria-pressed', p === pill ? 'true' : 'false');
+          });
+          document.querySelectorAll('#rbacTable [data-col]').forEach(function (cell) {
+            if (role !== 'all' && cell.getAttribute('data-col') === role) {
+              cell.classList.add('is-highlighted');
+            } else {
+              cell.classList.remove('is-highlighted');
+            }
+          });
+          rbacSummary.innerHTML = roleSummaries[role] || roleSummaries.all;
+        });
+      });
+
+      // FAQ Accordion
+      document.querySelectorAll('.faq-trigger').forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+          var expanded = trigger.getAttribute('aria-expanded') === 'true';
+          document.querySelectorAll('.faq-trigger').forEach(function (other) {
+            other.setAttribute('aria-expanded', 'false');
+            if (other.nextElementSibling) other.nextElementSibling.classList.remove('is-open');
+          });
+          if (!expanded) {
+            trigger.setAttribute('aria-expanded', 'true');
+            if (trigger.nextElementSibling) trigger.nextElementSibling.classList.add('is-open');
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

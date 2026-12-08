@@ -1,0 +1,2430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>FieldZenPro — The Unified Compound ERP (Design 04)</title>
+  <meta name="description" content="Replace 6 fragmented contractor subscriptions with one unified field service ERP starting at $49.99/mo. Interactive stack savings calculator and 9-module explorer." />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --fzp-bg-canvas: #FCFBF9;
+      --fzp-bg-surface: #FFFFFF;
+      --fzp-bg-tinted: #F5F2EC;
+      --fzp-bg-subtle: #FAF8F5;
+      --fzp-border: #E7E5E4;
+      --fzp-border-strong: #D6D3D1;
+      --fzp-ink-primary: #1C1917;
+      --fzp-ink-secondary: #44403C;
+      --fzp-ink-muted: #57534E;
+      --fzp-navy: #1E3A8A;
+      --fzp-navy-hover: #172E6E;
+      --fzp-navy-tint: #EFF6FF;
+      --fzp-navy-border: #BFDBFE;
+      --fzp-orange: #EA580C;
+      --fzp-orange-ink: #9A3412;
+      --fzp-orange-tint: #FFF7ED;
+      --fzp-orange-border: #FED7AA;
+      --fzp-green: #15803D;
+      --fzp-green-tint: #F0FDF4;
+      --fzp-green-border: #BBF7D0;
+      --fzp-shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.04);
+      --fzp-shadow-md: 0 12px 32px rgba(28, 25, 23, 0.06), 0 1px 4px rgba(28, 25, 23, 0.04);
+      --fzp-radius-sm: 8px;
+      --fzp-radius-md: 12px;
+      --fzp-radius-lg: 16px;
+      --fzp-radius-xl: 22px;
+      --fzp-font-display: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      --fzp-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --fzp-container: 1220px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: var(--fzp-font-sans);
+      font-size: 16.5px;
+      line-height: 1.62;
+      color: var(--fzp-ink-primary);
+      background-color: var(--fzp-bg-canvas);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    h1, h2, h3, h4, .display-font {
+      font-family: var(--fzp-font-display);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    a {
+      color: var(--fzp-navy);
+      text-decoration: none;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--fzp-navy);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--fzp-container);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(252, 251, 249, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--fzp-border);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 74px;
+      gap: 16px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      color: var(--fzp-ink-primary);
+      font-family: var(--fzp-font-display);
+      font-weight: 800;
+      font-size: 1.18rem;
+      letter-spacing: -0.025em;
+      flex-shrink: 0;
+    }
+
+    .brand-link img {
+      display: block;
+      width: 41px;
+      height: 36px;
+      object-fit: contain;
+    }
+
+    .desktop-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .desktop-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 13px;
+      font-size: 0.93rem;
+      font-weight: 500;
+      color: var(--fzp-ink-secondary);
+      border-radius: var(--fzp-radius-sm);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .desktop-nav a:hover {
+      background-color: var(--fzp-bg-tinted);
+      color: var(--fzp-ink-primary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 10px;
+      font-family: var(--fzp-font-sans);
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      text-align: center;
+    }
+
+    .btn-lg {
+      min-height: 48px;
+      padding: 0 24px;
+      font-size: 1rem;
+      border-radius: 11px;
+    }
+
+    .btn-primary {
+      background-color: var(--fzp-navy);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--fzp-navy-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--fzp-bg-surface);
+      color: var(--fzp-ink-primary);
+      border-color: var(--fzp-border-strong);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--fzp-bg-tinted);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--fzp-ink-secondary);
+    }
+
+    .btn-ghost:hover {
+      background-color: var(--fzp-bg-tinted);
+      color: var(--fzp-ink-primary);
+    }
+
+    .hamburger-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--fzp-radius-sm);
+      border: 1px solid var(--fzp-border-strong);
+      background-color: var(--fzp-bg-surface);
+      color: var(--fzp-ink-primary);
+      cursor: pointer;
+    }
+
+    .mobile-drawer {
+      display: none;
+      border-top: 1px solid var(--fzp-border);
+      background-color: var(--fzp-bg-surface);
+      padding: 16px 24px 24px;
+    }
+
+    .mobile-drawer.is-open {
+      display: block;
+    }
+
+    .mobile-drawer-links {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+
+    .mobile-drawer-links a {
+      display: flex;
+      align-items: center;
+      min-height: 46px;
+      padding: 0 12px;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--fzp-ink-primary);
+      border-radius: var(--fzp-radius-sm);
+    }
+
+    .mobile-drawer-links a:hover {
+      background-color: var(--fzp-bg-tinted);
+    }
+
+    .mobile-drawer-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--fzp-border);
+    }
+
+    /* Hero + Stack Consolidation Showcase */
+    .hero-section {
+      padding: 56px 0 80px;
+    }
+
+    .hero-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+      gap: 40px;
+      align-items: start;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background-color: var(--fzp-orange-tint);
+      border: 1px solid var(--fzp-orange-border);
+      color: var(--fzp-orange-ink);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      margin-bottom: 20px;
+    }
+
+    .hero-eyebrow-bar {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background-color: var(--fzp-orange);
+      flex-shrink: 0;
+    }
+
+    .hero-copy h1 {
+      font-size: clamp(2.15rem, 4.1vw, 3.45rem);
+      font-weight: 800;
+      letter-spacing: -0.032em;
+      line-height: 1.07;
+      color: var(--fzp-ink-primary);
+      margin-bottom: 20px;
+    }
+
+    .hero-copy .lead {
+      font-size: 1.08rem;
+      line-height: 1.62;
+      color: var(--fzp-ink-secondary);
+      margin-bottom: 28px;
+      max-width: 560px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .hero-proof-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      max-width: 520px;
+      padding-top: 20px;
+      border-top: 1px solid var(--fzp-border);
+    }
+
+    .proof-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--fzp-ink-secondary);
+      font-weight: 500;
+    }
+
+    .proof-item svg {
+      color: var(--fzp-navy);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* Stack Consolidation Calculator Card */
+    .calc-card {
+      background-color: var(--fzp-bg-surface);
+      border: 1px solid var(--fzp-border);
+      border-top: 3px solid var(--fzp-orange);
+      border-radius: var(--fzp-radius-xl);
+      padding: 24px;
+      box-shadow: var(--fzp-shadow-md);
+    }
+
+    .calc-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--fzp-border);
+      margin-bottom: 18px;
+    }
+
+    .calc-title {
+      font-family: var(--fzp-font-display);
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--fzp-ink-primary);
+    }
+
+    .calc-sub {
+      font-size: 0.84rem;
+      color: var(--fzp-ink-muted);
+    }
+
+    .team-size-block {
+      margin-bottom: 18px;
+    }
+
+    .block-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--fzp-ink-secondary);
+      margin-bottom: 8px;
+    }
+
+    .team-pills {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .team-pill-btn {
+      min-height: 46px;
+      padding: 8px 10px;
+      border-radius: var(--fzp-radius-sm);
+      border: 1px solid var(--fzp-border-strong);
+      background-color: var(--fzp-bg-canvas);
+      color: var(--fzp-ink-primary);
+      font-family: var(--fzp-font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.25;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .team-pill-btn:hover {
+      background-color: var(--fzp-bg-tinted);
+    }
+
+    .team-pill-btn[aria-pressed="true"] {
+      background-color: var(--fzp-navy);
+      border-color: var(--fzp-navy);
+      color: #FFFFFF;
+    }
+
+    .team-pill-btn span.sub {
+      font-size: 0.74rem;
+      font-weight: 500;
+      opacity: 0.88;
+    }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .tool-toggle {
+      min-height: 54px;
+      padding: 9px 12px;
+      border-radius: var(--fzp-radius-sm);
+      border: 1px solid var(--fzp-border);
+      background-color: var(--fzp-bg-canvas);
+      color: var(--fzp-ink-primary);
+      font-family: var(--fzp-font-sans);
+      font-size: 0.84rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .tool-toggle:hover {
+      border-color: var(--fzp-navy);
+    }
+
+    .tool-toggle[aria-pressed="true"] {
+      background-color: var(--fzp-navy-tint);
+      border-color: var(--fzp-navy-border);
+    }
+
+    .tool-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 1.75px solid var(--fzp-border-strong);
+      background-color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #FFFFFF;
+    }
+
+    .tool-toggle[aria-pressed="true"] .tool-check {
+      background-color: var(--fzp-navy);
+      border-color: var(--fzp-navy);
+    }
+
+    .tool-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tool-name {
+      display: block;
+      font-weight: 600;
+      color: var(--fzp-ink-primary);
+      line-height: 1.25;
+    }
+
+    .tool-cost {
+      display: block;
+      font-size: 0.77rem;
+      color: var(--fzp-ink-muted);
+    }
+
+    .calc-summary-box {
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-md);
+      background-color: var(--fzp-bg-subtle);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .calc-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.92rem;
+    }
+
+    .calc-row-label {
+      color: var(--fzp-ink-secondary);
+    }
+
+    .calc-row-value {
+      font-weight: 700;
+      color: var(--fzp-ink-primary);
+    }
+
+    .calc-savings-banner {
+      margin-top: 4px;
+      padding: 14px 16px;
+      border-radius: var(--fzp-radius-sm);
+      background-color: var(--fzp-green-tint);
+      border: 1px solid var(--fzp-green-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .savings-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--fzp-green);
+    }
+
+    .savings-amount {
+      font-family: var(--fzp-font-display);
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--fzp-green);
+    }
+
+    .calc-footer-note {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--fzp-ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 12px;
+    }
+
+    .calc-footer-links {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .calc-footer-note a,
+    .preview-triggers a,
+    .included-strip a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 6px;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+
+    /* Section Styling */
+    .section {
+      padding: 84px 0;
+      border-top: 1px solid var(--fzp-border);
+    }
+
+    .section-white {
+      background-color: var(--fzp-bg-surface);
+    }
+
+    .section-head {
+      max-width: 720px;
+      margin-bottom: 40px;
+    }
+
+    .section-head.is-centered {
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+    }
+
+    .section-kicker {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--fzp-orange-ink);
+      margin-bottom: 10px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      color: var(--fzp-ink-primary);
+      margin-bottom: 12px;
+    }
+
+    .section-head p {
+      font-size: 1.04rem;
+      color: var(--fzp-ink-secondary);
+    }
+
+    /* Interactive 9-Module Vertical Explorer */
+    .explorer-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .module-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background-color: var(--fzp-bg-canvas);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-lg);
+      padding: 10px;
+    }
+
+    .module-tab-btn {
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 14px;
+      border-radius: var(--fzp-radius-sm);
+      border: 1px solid transparent;
+      background-color: transparent;
+      color: var(--fzp-ink-secondary);
+      font-family: var(--fzp-font-sans);
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .module-tab-btn:hover {
+      background-color: var(--fzp-bg-tinted);
+      color: var(--fzp-ink-primary);
+    }
+
+    .module-tab-btn[aria-selected="true"] {
+      background-color: var(--fzp-bg-surface);
+      border-color: var(--fzp-navy);
+      color: var(--fzp-navy);
+      box-shadow: var(--fzp-shadow-sm);
+    }
+
+    .module-num {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--fzp-ink-muted);
+      width: 20px;
+      flex-shrink: 0;
+    }
+
+    .module-tab-btn[aria-selected="true"] .module-num {
+      color: var(--fzp-orange-ink);
+    }
+
+    .module-preview {
+      background-color: var(--fzp-bg-surface);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-xl);
+      box-shadow: var(--fzp-shadow-md);
+      overflow: hidden;
+    }
+
+    .preview-bar {
+      background-color: var(--fzp-bg-subtle);
+      border-bottom: 1px solid var(--fzp-border);
+      padding: 14px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .preview-route {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--fzp-ink-muted);
+      background: #FFFFFF;
+      border: 1px solid var(--fzp-border);
+      border-radius: 6px;
+      padding: 4px 10px;
+    }
+
+    .preview-tier-pill {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--fzp-navy);
+      background-color: var(--fzp-navy-tint);
+      border: 1px solid var(--fzp-navy-border);
+      border-radius: 999px;
+      padding: 4px 11px;
+    }
+
+    .preview-content {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .preview-header h3 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--fzp-ink-primary);
+      margin-bottom: 6px;
+    }
+
+    .preview-header p {
+      font-size: 0.96rem;
+      color: var(--fzp-ink-secondary);
+    }
+
+    .preview-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .preview-kpi-card {
+      background-color: var(--fzp-bg-canvas);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-md);
+      padding: 14px 16px;
+    }
+
+    .preview-kpi-label {
+      font-size: 0.78rem;
+      color: var(--fzp-ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .preview-kpi-val {
+      font-family: var(--fzp-font-display);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--fzp-ink-primary);
+    }
+
+    .preview-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-md);
+    }
+
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 520px;
+      font-size: 0.88rem;
+    }
+
+    .preview-table th {
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--fzp-ink-muted);
+      background-color: var(--fzp-bg-subtle);
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--fzp-border);
+    }
+
+    .preview-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--fzp-border);
+      color: var(--fzp-ink-primary);
+    }
+
+    .preview-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .preview-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-navy {
+      background-color: var(--fzp-navy-tint);
+      color: var(--fzp-navy);
+      border: 1px solid var(--fzp-navy-border);
+    }
+
+    .badge-green {
+      background-color: var(--fzp-green-tint);
+      color: var(--fzp-green);
+      border: 1px solid var(--fzp-green-border);
+    }
+
+    .badge-orange {
+      background-color: var(--fzp-orange-tint);
+      color: var(--fzp-orange-ink);
+      border: 1px solid var(--fzp-orange-border);
+    }
+
+    .preview-triggers {
+      background-color: var(--fzp-bg-tinted);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    /* Warehouse -> Van -> Invoice Reconciliation Flow Diagram */
+    .flow-diagram {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr) 36px minmax(0, 1fr) 36px minmax(0, 1fr);
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .flow-node {
+      background-color: var(--fzp-bg-surface);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-lg);
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--fzp-shadow-sm);
+    }
+
+    .flow-step-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fzp-orange-ink);
+    }
+
+    .flow-node h3 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--fzp-ink-primary);
+      margin-bottom: 6px;
+    }
+
+    .flow-node p {
+      font-size: 0.88rem;
+      color: var(--fzp-ink-secondary);
+      line-height: 1.5;
+    }
+
+    .flow-ledger-chip {
+      background-color: var(--fzp-bg-canvas);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-sm);
+      padding: 9px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--fzp-navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .flow-connector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--fzp-orange);
+    }
+
+    .flow-connector .arrow-down {
+      display: none;
+    }
+
+    /* Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .price-card {
+      background-color: var(--fzp-bg-canvas);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-lg);
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 22px;
+    }
+
+    .price-card.is-recommended {
+      background-color: var(--fzp-bg-surface);
+      border: 2px solid var(--fzp-navy);
+      box-shadow: var(--fzp-shadow-md);
+    }
+
+    .price-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .price-tier {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--fzp-ink-primary);
+    }
+
+    .price-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background-color: var(--fzp-orange-tint);
+      color: var(--fzp-orange-ink);
+      border: 1px solid var(--fzp-orange-border);
+    }
+
+    .price-figure {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .price-num {
+      font-family: var(--fzp-font-display);
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--fzp-ink-primary);
+    }
+
+    .price-users {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--fzp-navy);
+      margin-bottom: 12px;
+    }
+
+    .price-summary {
+      font-size: 0.92rem;
+      color: var(--fzp-ink-secondary);
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--fzp-border);
+      margin-bottom: 16px;
+    }
+
+    .price-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .price-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 0.91rem;
+      color: var(--fzp-ink-secondary);
+      line-height: 1.45;
+    }
+
+    .price-features svg {
+      color: var(--fzp-green);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .included-strip {
+      margin-top: 28px;
+      background-color: var(--fzp-bg-tinted);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-md);
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+      font-size: 0.9rem;
+      color: var(--fzp-ink-secondary);
+    }
+
+    /* FAQ Accordion */
+    .faq-list {
+      max-width: 840px;
+      margin: 0 auto;
+      background-color: var(--fzp-bg-surface);
+      border: 1px solid var(--fzp-border);
+      border-radius: var(--fzp-radius-lg);
+      overflow: hidden;
+    }
+
+    .faq-item {
+      border-bottom: 1px solid var(--fzp-border);
+    }
+
+    .faq-item:last-child {
+      border-bottom: none;
+    }
+
+    .faq-trigger {
+      width: 100%;
+      min-height: 58px;
+      padding: 16px 22px;
+      background: transparent;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      font-family: var(--fzp-font-display);
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--fzp-ink-primary);
+      cursor: pointer;
+    }
+
+    .faq-trigger:hover {
+      background-color: var(--fzp-bg-subtle);
+    }
+
+    .faq-chevron {
+      flex-shrink: 0;
+      color: var(--fzp-ink-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .faq-trigger[aria-expanded="true"] .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    .faq-panel {
+      display: none;
+      padding: 0 22px 18px;
+      font-size: 0.95rem;
+      color: var(--fzp-ink-secondary);
+      line-height: 1.65;
+    }
+
+    .faq-panel.is-open {
+      display: block;
+    }
+
+    /* Closing CTA */
+    .cta-panel {
+      background-color: var(--fzp-bg-surface);
+      border: 1px solid var(--fzp-border);
+      border-top: 3px solid var(--fzp-navy);
+      border-radius: var(--fzp-radius-xl);
+      padding: 48px 32px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: var(--fzp-shadow-sm);
+    }
+
+    .cta-panel h2 {
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--fzp-ink-primary);
+      margin-bottom: 8px;
+    }
+
+    .cta-panel p {
+      max-width: 560px;
+      color: var(--fzp-ink-secondary);
+    }
+
+    .cta-panel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* Footer */
+    .site-footer {
+      background-color: var(--fzp-bg-surface);
+      border-top: 1px solid var(--fzp-border);
+      padding: 56px 0 96px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr));
+      gap: 36px;
+      margin-bottom: 36px;
+    }
+
+    .footer-desc {
+      margin-top: 14px;
+      font-size: 0.91rem;
+      color: var(--fzp-ink-muted);
+      max-width: 310px;
+      line-height: 1.6;
+    }
+
+    .footer-col h3 {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fzp-ink-primary);
+      margin-bottom: 12px;
+    }
+
+    .footer-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .footer-col a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      font-size: 0.91rem;
+      color: var(--fzp-ink-secondary);
+    }
+
+    .footer-col a:hover {
+      color: var(--fzp-navy);
+      text-decoration: underline;
+    }
+
+    .footer-bottom {
+      padding-top: 24px;
+      border-top: 1px solid var(--fzp-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.86rem;
+      color: var(--fzp-ink-muted);
+    }
+
+    /* Floating Bottom-Right Switcher */
+    .design-switcher {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 70;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--fzp-border-strong);
+      box-shadow: 0 8px 24px rgba(28, 25, 23, 0.12);
+      font-size: 0.82rem;
+      font-weight: 600;
+      max-width: calc(100vw - 32px);
+    }
+
+    .design-switcher a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      color: var(--fzp-ink-primary);
+      white-space: nowrap;
+    }
+
+    .design-switcher a:hover {
+      background-color: var(--fzp-bg-tinted);
+      color: var(--fzp-navy);
+    }
+
+    .switcher-current {
+      font-family: var(--fzp-font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--fzp-ink-muted);
+      padding: 0 8px;
+      white-space: nowrap;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1060px) {
+      .hero-split {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 32px;
+      }
+
+      .explorer-shell {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .module-rail {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 8px;
+      }
+
+      .module-tab-btn {
+        width: auto;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .flow-diagram {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      .flow-connector {
+        padding: 4px 0;
+      }
+
+      .flow-connector .arrow-right {
+        display: none;
+      }
+
+      .flow-connector .arrow-down {
+        display: block;
+      }
+
+      .pricing-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .desktop-nav,
+      .header-actions {
+        display: none;
+      }
+
+      .hamburger-btn {
+        display: inline-flex;
+      }
+
+      .footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 16px;
+      }
+
+      .hero-section {
+        padding: 36px 0 56px;
+      }
+
+      .hero-proof-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .calc-card {
+        padding: 18px 16px;
+      }
+
+      .team-pills {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .tools-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .preview-content {
+        padding: 16px;
+      }
+
+      .preview-kpis {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .section {
+        padding: 56px 0;
+      }
+
+      .cta-panel {
+        padding: 32px 18px;
+      }
+
+      .footer-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+      }
+
+      .design-switcher {
+        right: 12px;
+        bottom: 12px;
+        padding: 3px;
+      }
+
+      .design-switcher a {
+        padding: 0 10px;
+        font-size: 0.78rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-link" aria-label="FieldZenPro Home">
+        <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" width="41" height="36" />
+        <span>FieldZenPro</span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Primary Navigation">
+        <a href="#consolidation">Stack Calculator</a>
+        <a href="#erp-explorer">9 ERP Modules</a>
+        <a href="#flow-diagram">Reconciliation</a>
+        <a href="#pricing">Pricing</a>
+        <a href="/field-service-roi-calculator">ROI Calculator</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="/login" class="btn btn-ghost">Log In</a>
+        <a href="/signup" class="btn btn-primary">Start 14-Day Free Trial</a>
+      </div>
+
+      <button
+        type="button"
+        class="hamburger-btn"
+        id="mobileMenuBtn"
+        aria-expanded="false"
+        aria-controls="mobileDrawer"
+        aria-label="Open navigation menu"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="17" x2="20" y2="17" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer" hidden>
+      <nav class="mobile-drawer-links" aria-label="Mobile Navigation">
+        <a href="#consolidation">Stack Savings Calculator</a>
+        <a href="#erp-explorer">9 ERP Modules</a>
+        <a href="#flow-diagram">Warehouse to Invoice Flow</a>
+        <a href="#pricing">Flat-Band Pricing</a>
+        <a href="#faq">Common Questions</a>
+        <a href="/field-service-software-cost-calculator">Cost Calculator</a>
+        <a href="/free-field-service-templates">Free Templates</a>
+      </nav>
+      <div class="mobile-drawer-actions">
+        <a href="/signup" class="btn btn-primary btn-lg">Start 14-Day Free Trial</a>
+        <a href="/login" class="btn btn-secondary btn-lg">Log In to Workspace</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero + Interactive Stack Consolidation Calculator -->
+    <section class="hero-section" id="consolidation">
+      <div class="container">
+        <div class="hero-split">
+          <div class="hero-copy">
+            <div class="hero-eyebrow">
+              <span class="hero-eyebrow-bar" aria-hidden="true"></span>
+              <span>The Unified Compound ERP · Built for 5–50+ Person Contractors</span>
+            </div>
+            <h1>Stop paying five SaaS vendors to run one service business.</h1>
+            <p class="lead">
+              Most growing contractors outgrow patched-together scheduling apps, inventory spreadsheets, e-sign subscriptions, and manual payroll prep. FieldZenPro unifies all nine field operations into one shared ledger from <span class="tabular">$49.99/mo</span>.
+            </p>
+            <div class="hero-actions">
+              <a href="/signup" class="btn btn-primary btn-lg">Start 14-Day Free Trial</a>
+              <a href="#erp-explorer" class="btn btn-secondary btn-lg">Explore All 9 Modules</a>
+            </div>
+            <div class="hero-proof-grid">
+              <div class="proof-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                <span>14-day free trial, no credit card</span>
+              </div>
+              <div class="proof-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                <span>$0 setup &amp; month-to-month terms</span>
+              </div>
+              <div class="proof-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                <span>Offline IndexedDB Mobile PWA</span>
+              </div>
+              <div class="proof-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                <span>Stripe links + weekly QuickBooks CSV</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Stack Consolidation Calculator -->
+          <div class="calc-card" role="region" aria-labelledby="stack-calc-heading">
+            <div class="calc-header">
+              <div>
+                <h2 class="calc-title" id="stack-calc-heading">Stack Consolidation Calculator</h2>
+                <p class="calc-sub">Select your crew band and click the separate tools you currently pay for.</p>
+              </div>
+            </div>
+
+            <div class="team-size-block">
+              <div class="block-label">
+                <span>1. Select Active Team Size</span>
+                <span id="selectedPlanLabel" style="color:var(--fzp-navy);">Pro Tier · up to 25 users</span>
+              </div>
+              <div class="team-pills" role="group" aria-label="Team Size Selector">
+                <button type="button" class="team-pill-btn tabular" data-team="5" data-plan-name="Basic" data-plan-price="49.99" data-plan-cap="up to 5 users" aria-pressed="false">
+                  <span>5 Users</span>
+                  <span class="sub">Basic ($49.99/mo)</span>
+                </button>
+                <button type="button" class="team-pill-btn tabular" data-team="15" data-plan-name="Pro" data-plan-price="149.99" data-plan-cap="up to 25 users" aria-pressed="true">
+                  <span>15 Users</span>
+                  <span class="sub">Pro ($149.99/mo)</span>
+                </button>
+                <button type="button" class="team-pill-btn tabular" data-team="35" data-plan-name="Enterprise" data-plan-price="249.99" data-plan-cap="unlimited 26+" aria-pressed="false">
+                  <span>35 Users</span>
+                  <span class="sub">Enterprise ($249.99/mo)</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="block-label">
+                <span>2. Toggle Software Tools Replaced by FieldZenPro</span>
+                <span class="tabular" id="toolsCountLabel">6 tools selected</span>
+              </div>
+
+              <div class="tools-grid">
+                <button type="button" class="tool-toggle" data-cost="149" aria-pressed="true">
+                  <span class="tool-check" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                  </span>
+                  <span class="tool-meta">
+                    <span class="tool-name">Scheduling App</span>
+                    <span class="tool-cost tabular">~$149/mo</span>
+                  </span>
+                </button>
+
+                <button type="button" class="tool-toggle" data-cost="120" aria-pressed="true">
+                  <span class="tool-check" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                  </span>
+                  <span class="tool-meta">
+                    <span class="tool-name">Timecards &amp; Payroll Prep</span>
+                    <span class="tool-cost tabular">~$120/mo</span>
+                  </span>
+                </button>
+
+                <button type="button" class="tool-toggle" data-cost="75" aria-pressed="true">
+                  <span class="tool-check" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                  </span>
+                  <span class="tool-meta">
+                    <span class="tool-name">Inventory Add-on</span>
+                    <span class="tool-cost tabular">~$75/mo</span>
+                  </span>
+                </button>
+
+                <button type="button" class="tool-toggle" data-cost="49" aria-pressed="true">
+                  <span class="tool-check" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                  </span>
+                  <span class="tool-meta">
+                    <span class="tool-name">Quotes &amp; e-Sign Tool</span>
+                    <span class="tool-cost tabular">~$49/mo</span>
+                  </span>
+                </button>
+
+                <button type="button" class="tool-toggle" data-cost="59" aria-pressed="true">
+                  <span class="tool-check" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                  </span>
+                  <span class="tool-meta">
+                    <span class="tool-name">SMS / Email Reminders</span>
+                    <span class="tool-cost tabular">~$59/mo</span>
+                  </span>
+                </button>
+
+                <button type="button" class="tool-toggle" data-cost="65" aria-pressed="true">
+                  <span class="tool-check" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                  </span>
+                  <span class="tool-meta">
+                    <span class="tool-name">AMC Contract Tracker</span>
+                    <span class="tool-cost tabular">~$65/mo</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div class="calc-summary-box">
+              <div class="calc-row">
+                <span class="calc-row-label">Current Fragmented SaaS Stack</span>
+                <span class="calc-row-value tabular" id="replacedMonthlyOut">$517.00/mo</span>
+              </div>
+              <div class="calc-row">
+                <span class="calc-row-label" id="fzpPlanRowLabel">FieldZenPro Pro (up to 25 users)</span>
+                <span class="calc-row-value tabular" id="fzpPlanPriceOut" style="color:var(--fzp-navy);">$149.99/mo</span>
+              </div>
+
+              <div class="calc-savings-banner">
+                <div>
+                  <div class="savings-label" id="savingsBannerLabel">Estimated Annual Software Savings</div>
+                  <div style="font-size:0.79rem;color:var(--fzp-ink-secondary);" id="savingsSubNote">6 separate subscriptions replaced by 1 compound ERP</div>
+                </div>
+                <div class="savings-amount tabular" id="annualSavingsOut">$4,404.12/yr</div>
+              </div>
+            </div>
+
+            <div class="calc-footer-note">
+              <span>Includes 14-day free trial &amp; $0 setup fee.</span>
+              <span class="calc-footer-links">
+                <a href="/field-service-software-cost-calculator">Full Cost Calculator</a>
+                <span aria-hidden="true">&middot;</span>
+                <a href="/field-service-roi-calculator">ROI Calculator</a>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 9-Module Vertical Explorer -->
+    <section class="section section-white" id="erp-explorer">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Interactive 9-Module ERP Explorer</div>
+          <h2>Nine operational modules sharing one data model.</h2>
+          <p>Select any module in the left rail to inspect live sample workspace records and how each action updates downstream inventory, payroll, and billing.</p>
+        </div>
+
+        <div class="explorer-shell">
+          <div class="module-rail" role="tablist" aria-label="FieldZenPro ERP Modules">
+            <button type="button" class="module-tab-btn" role="tab" aria-selected="true" data-module="crm">
+              <span class="module-num">01</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /></svg>
+              <span>CRM &amp; Sites</span>
+            </button>
+
+            <button type="button" class="module-tab-btn" role="tab" aria-selected="false" data-module="workorders">
+              <span class="module-num">02</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="2" /><path d="m9 14 2 2 4-4" /></svg>
+              <span>Work Orders &amp; Checklists</span>
+            </button>
+
+            <button type="button" class="module-tab-btn" role="tab" aria-selected="false" data-module="scheduling">
+              <span class="module-num">03</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+              <span>Scheduling &amp; GPS Map</span>
+            </button>
+
+            <button type="button" class="module-tab-btn" role="tab" aria-selected="false" data-module="inventory">
+              <span class="module-num">04</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.3 7 8.7 5 8.7-5" /><path d="M12 22V12" /></svg>
+              <span>Inventory &amp; Warehouses</span>
+            </button>
+
+            <button type="button" class="module-tab-btn" role="tab" aria-selected="false" data-module="procurement">
+              <span class="module-num">05</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></svg>
+              <span>Procurement &amp; GRN</span>
+            </button>
+
+            <button type="button" class="module-tab-btn" role="tab" aria-selected="false" data-module="quotations">
+              <span class="module-num">06</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
+              <span>Quotations &amp; E-Sign</span>
+            </button>
+
+            <button type="button" class="module-tab-btn" role="tab" aria-selected="false" data-module="invoicing">
+              <span class="module-num">07</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>
+              <span>Invoicing &amp; AR</span>
+            </button>
+
+            <button type="button" class="module-tab-btn" role="tab" aria-selected="false" data-module="contracts">
+              <span class="module-num">08</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>
+              <span>Contracts &amp; AMCs</span>
+            </button>
+
+            <button type="button" class="module-tab-btn" role="tab" aria-selected="false" data-module="payroll">
+              <span class="module-num">09</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+              <span>HR &amp; Payroll Tracking</span>
+            </button>
+          </div>
+
+          <!-- Right Preview Window -->
+          <div class="module-preview" role="tabpanel" id="modulePreviewPanel" aria-live="polite">
+            <div class="preview-bar">
+              <span class="preview-route" id="modRoute">app.fieldzenpro.com/customers</span>
+              <span class="preview-tier-pill" id="modTier">Included in Basic, Pro &amp; Enterprise</span>
+            </div>
+
+            <div class="preview-content">
+              <div class="preview-header">
+                <h3 id="modTitle">CRM &amp; Multi-Site History</h3>
+                <p id="modDesc">Organize commercial accounts, multiple service locations, installed equipment serials, and complete site visit histories without duplicate spreadsheets.</p>
+              </div>
+
+              <div class="preview-kpis" id="modKpis"></div>
+
+              <div class="preview-table-wrap">
+                <table class="preview-table">
+                  <thead id="modTableHead"></thead>
+                  <tbody id="modTableBody"></tbody>
+                </table>
+              </div>
+
+              <div class="preview-triggers">
+                <div>
+                  <strong style="color:var(--fzp-ink-primary);">Connected ERP Handshake:</strong>
+                  <span id="modTriggerText" style="color:var(--fzp-ink-secondary);">Links site assets directly into Work Orders, AMC schedules, and Quotations.</span>
+                </div>
+                <a href="/signup" style="font-weight:700;white-space:nowrap;text-decoration:none;">Test in 14-Day Trial &rarr;</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Warehouse -> Van -> Invoice Reconciliation Flow Diagram -->
+    <section class="section" id="flow-diagram">
+      <div class="container">
+        <div class="section-head is-centered">
+          <div class="section-kicker">End-to-End Material &amp; Revenue Integrity</div>
+          <h2>Warehouse &rarr; Van &rarr; Invoice reconciliation without manual re-entry.</h2>
+          <p>When parts, field work orders, and billing live inside separate apps, unbilled truck stock quietly erodes margins. Here is how one FieldZenPro ledger closes the loop.</p>
+        </div>
+
+        <div class="flow-diagram">
+          <!-- Stage 1 -->
+          <div class="flow-node">
+            <div>
+              <div class="flow-step-tag">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></svg>
+                <span>Stage 01 · Depot</span>
+              </div>
+              <h3>PO &amp; GRN Receiving</h3>
+              <p>Purchase order approved and received via Goods Received Note (GRN) directly into Main Warehouse bin locations with unit cost recorded.</p>
+            </div>
+            <div class="flow-ledger-chip tabular">
+              <span>GRN-309 · Main Depot</span>
+              <span>+20 Units</span>
+            </div>
+          </div>
+
+          <div class="flow-connector" aria-hidden="true">
+            <svg class="arrow-right" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+            <svg class="arrow-down" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19" /><polyline points="5 12 12 19 19 12" /></svg>
+          </div>
+
+          <!-- Stage 2 -->
+          <div class="flow-node">
+            <div>
+              <div class="flow-step-tag">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.3 7 8.7 5 8.7-5" /><path d="M12 22V12" /></svg>
+                <span>Stage 02 · Truck</span>
+              </div>
+              <h3>Van Stock Transfer</h3>
+              <p>Stock transfers allocate exact quantities from Main Warehouse to Van #04, syncing parts balance locally into the technician's offline PWA.</p>
+            </div>
+            <div class="flow-ledger-chip tabular">
+              <span>Van #04 Stock</span>
+              <span>4 Units Loaded</span>
+            </div>
+          </div>
+
+          <div class="flow-connector" aria-hidden="true">
+            <svg class="arrow-right" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+            <svg class="arrow-down" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19" /><polyline points="5 12 12 19 19 12" /></svg>
+          </div>
+
+          <!-- Stage 3 -->
+          <div class="flow-node">
+            <div>
+              <div class="flow-step-tag">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="2" /><path d="m9 14 2 2 4-4" /></svg>
+                <span>Stage 03 · Field</span>
+              </div>
+              <h3>Work Order Consumption</h3>
+              <p>Technician logs installed part &amp; labor hours on site (online or offline via IndexedDB), captures sign-off, and deducts Van #04 inventory.</p>
+            </div>
+            <div class="flow-ledger-chip tabular">
+              <span>WO-4082 Consumed</span>
+              <span>-1 Unit (Van #04)</span>
+            </div>
+          </div>
+
+          <div class="flow-connector" aria-hidden="true">
+            <svg class="arrow-right" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+            <svg class="arrow-down" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19" /><polyline points="5 12 12 19 19 12" /></svg>
+          </div>
+
+          <!-- Stage 4 -->
+          <div class="flow-node">
+            <div>
+              <div class="flow-step-tag">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>
+                <span>Stage 04 · Ledger</span>
+              </div>
+              <h3>Invoice, Stripe &amp; QB CSV</h3>
+              <p>Consumed parts + hours convert into an invoice with a hosted Stripe payment link and export cleanly in weekly QuickBooks CSV batches.</p>
+            </div>
+            <div class="flow-ledger-chip tabular">
+              <span>INV-8821 Paid</span>
+              <span>QB CSV Ready</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-Tier Pricing -->
+    <section class="section section-white" id="pricing">
+      <div class="container">
+        <div class="section-head is-centered">
+          <div class="section-kicker">Transparent Compound ERP Pricing</div>
+          <h2>Replace your entire software stack at one predictable band.</h2>
+          <p>14-day free trial with full platform onboarding support. No credit card required, $0 setup fees, and cancel anytime.</p>
+        </div>
+
+        <div class="pricing-grid">
+          <!-- Basic -->
+          <article class="price-card">
+            <div>
+              <div class="price-head-row">
+                <h3 class="price-tier">Basic</h3>
+              </div>
+              <div class="price-figure">
+                <span class="price-num tabular">$49.99</span>
+                <span style="color:var(--fzp-ink-muted);">/month</span>
+              </div>
+              <div class="price-users">Up to 5 active users</div>
+              <p class="price-summary">Ideal for small service teams consolidating scheduling, offline mobile jobs, quotes, and Stripe invoicing.</p>
+              <ul class="price-features">
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>CRM, customer sites &amp; service history</span>
+                </li>
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>Offline IndexedDB Mobile PWA (iOS &amp; Android)</span>
+                </li>
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>Active-session GPS check-ins &amp; dispatch</span>
+                </li>
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>Quotations with digital customer e-sign</span>
+                </li>
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>Stripe payment links + weekly QuickBooks CSV</span>
+                </li>
+              </ul>
+            </div>
+            <a href="/signup" class="btn btn-secondary btn-lg" style="width:100%;">Start 14-Day Free Trial</a>
+          </article>
+
+          <!-- Pro -->
+          <article class="price-card is-recommended">
+            <div>
+              <div class="price-head-row">
+                <h3 class="price-tier">Pro</h3>
+                <span class="price-badge">Best Value · 6–25 Users</span>
+              </div>
+              <div class="price-figure">
+                <span class="price-num tabular">$149.99</span>
+                <span style="color:var(--fzp-ink-muted);">/month</span>
+              </div>
+              <div class="price-users">Up to 25 active users</div>
+              <p class="price-summary">Full 9-module compound ERP connecting warehouse procurement, van stock, recurring AMCs, and payroll prep.</p>
+              <ul class="price-features">
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>Everything in Basic for up to 25 active users</span>
+                </li>
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>Multi-warehouse &amp; van stock transfers</span>
+                </li>
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>Vendor Purchase Orders &amp; GRN receiving</span>
+                </li>
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>Contracts &amp; AMCs with recurring schedules</span>
+                </li>
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>HR &amp; payroll tracking + immutable audit logs</span>
+                </li>
+              </ul>
+            </div>
+            <a href="/signup" class="btn btn-primary btn-lg" style="width:100%;">Start 14-Day Free Trial</a>
+          </article>
+
+          <!-- Enterprise -->
+          <article class="price-card">
+            <div>
+              <div class="price-head-row">
+                <h3 class="price-tier">Enterprise</h3>
+              </div>
+              <div class="price-figure">
+                <span class="price-num tabular">$249.99</span>
+                <span style="color:var(--fzp-ink-muted);">/month</span>
+              </div>
+              <div class="price-users">Unlimited active users (26+)</div>
+              <p class="price-summary">Designed for multi-crew contractors scaling past 26 technicians without per-seat software inflation.</p>
+              <ul class="price-features">
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>Unlimited technicians, dispatchers &amp; office staff</span>
+                </li>
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>All 9 compound ERP modules included</span>
+                </li>
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>Azure Key Vault secrets &amp; tenant SQL isolation</span>
+                </li>
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>Guided customer &amp; inventory CSV onboarding</span>
+                </li>
+                <li>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span>Month-to-month billing · $0 setup fee</span>
+                </li>
+              </ul>
+            </div>
+            <a href="/signup" class="btn btn-secondary btn-lg" style="width:100%;">Start 14-Day Free Trial</a>
+          </article>
+        </div>
+
+        <div class="included-strip">
+          <span><strong>Every plan includes:</strong> 14-day free trial · No credit card upfront · $0 onboarding fee · TLS 1.2+ &amp; automated Azure SQL backups</span>
+          <a href="/field-service-software-cost-calculator" style="font-weight:700;">Compare Annual Stack Costs &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Accordion -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-head is-centered">
+          <div class="section-kicker">Consolidation &amp; Migration Questions</div>
+          <h2>Practical details for switching your crew cleanly.</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="true" aria-controls="d4-faq-1" id="d4-faq-btn-1">
+              <span>How do we bring customer lists, sites, and parts inventory out of spreadsheets?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+            </button>
+            <div class="faq-panel is-open" id="d4-faq-1" role="region" aria-labelledby="d4-faq-btn-1">
+              FieldZenPro includes structured CSV import flows and guided onboarding support during your 14-day free trial. Most 5–30 person contractors import customer profiles, asset lists, and warehouse SKUs in 1–3 days with zero setup fees.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="d4-faq-2" id="d4-faq-btn-2">
+              <span>Are Inventory, Procurement (PO/GRN), AMCs, or HR Payroll sold as extra add-ons?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+            </button>
+            <div class="faq-panel" id="d4-faq-2" role="region" aria-labelledby="d4-faq-btn-2">
+              No surprise add-on fees. Multi-warehouse inventory, PO/GRN procurement, recurring AMCs, and HR/payroll tracking are included inside the Pro ($149.99/mo) and Enterprise ($249.99/mo) plans with no per-module upcharges.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="d4-faq-3" id="d4-faq-btn-3">
+              <span>How does Enterprise stay $249.99/mo when we grow past 26+ users?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+            </button>
+            <div class="faq-panel" id="d4-faq-3" role="region" aria-labelledby="d4-faq-btn-3">
+              Enterprise covers unlimited active users (26+) at a flat $249.99/mo rate. Adding seasonal helpers, dispatchers, or extra field technicians never triggers surprise per-seat charges.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="d4-faq-4" id="d4-faq-btn-4">
+              <span>How do invoices reconcile with QuickBooks and online customer payments?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+            </button>
+            <div class="faq-panel" id="d4-faq-4" role="region" aria-labelledby="d4-faq-btn-4">
+              Every invoice can include a hosted Stripe payment link so customers pay online cleanly, and bookkeepers get structured weekly QuickBooks-compatible CSV exports with full audit trail visibility.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="d4-faq-5" id="d4-faq-btn-5">
+              <span>What happens if technicians log parts or check-ins without cell signal?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+            </button>
+            <div class="faq-panel" id="d4-faq-5" role="region" aria-labelledby="d4-faq-btn-5">
+              The installable Mobile PWA caches assigned work orders, checklists, photos, and sign-offs inside local IndexedDB storage and automatically syncs queued records back to the office ledger once signal reconnects.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing CTA -->
+    <section class="section" style="padding-top:0;border-top:none;">
+      <div class="container">
+        <div class="cta-panel">
+          <div>
+            <h2>Consolidate your field operation in one afternoon.</h2>
+            <p>Start a full 14-day free trial with zero credit card, $0 setup fee, and guided import templates.</p>
+          </div>
+          <div class="cta-panel-actions">
+            <a href="/signup" class="btn btn-primary btn-lg">Start 14-Day Free Trial</a>
+            <a href="/free-field-service-templates" class="btn btn-secondary btn-lg">Browse Free Templates</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Structured Light Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="/" class="brand-link" aria-label="FieldZenPro Home">
+            <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" width="41" height="36" />
+            <span>FieldZenPro</span>
+          </a>
+          <p class="footer-desc">
+            The unified compound ERP for field service contractors — connecting dispatch, offline PWA work orders, warehouse &amp; van inventory, AMCs, payroll prep, and invoicing.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h3>Platform</h3>
+          <ul>
+            <li><a href="/signup">Start 14-Day Free Trial</a></li>
+            <li><a href="/login">Sign In</a></li>
+            <li><a href="/field-service-management-software">Platform Overview</a></li>
+            <li><a href="/security">Security &amp; Azure Vault</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Tools &amp; Templates</h3>
+          <ul>
+            <li><a href="/field-service-roi-calculator">ROI Calculator</a></li>
+            <li><a href="/field-service-software-cost-calculator">Cost Calculator</a></li>
+            <li><a href="/free-field-service-templates">Free Templates</a></li>
+            <li><a href="/blog">Field Operations Blog</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Company</h3>
+          <ul>
+            <li><a href="/about">About FieldZenPro</a></li>
+            <li><a href="/privacy">Privacy Policy</a></li>
+            <li><a href="/terms">Terms of Service</a></li>
+            <li><a href="/designs">Design Gallery</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 FieldZenPro. All rights reserved.</span>
+        <span class="tabular">Basic $49.99/mo &middot; Pro $149.99/mo &middot; Enterprise $249.99/mo</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating Bottom-Right Design Switcher -->
+  <nav class="design-switcher" aria-label="Design Showcase Switcher">
+    <a href="/designs">Index</a>
+    <a href="/designs/design-3" aria-label="Previous Design 03">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+      <span>Prev</span>
+    </a>
+    <span class="switcher-current">04 / 05</span>
+    <a href="/designs/design-5" aria-label="Next Design 05">
+      <span>Next</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+    </a>
+  </nav>
+
+  <script>
+    (function () {
+      // Mobile Drawer
+      var menuBtn = document.getElementById('mobileMenuBtn');
+      var drawer = document.getElementById('mobileDrawer');
+
+      function setDrawer(open) {
+        if (!menuBtn || !drawer) return;
+        menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+          drawer.removeAttribute('hidden');
+          drawer.classList.add('is-open');
+        } else {
+          drawer.classList.remove('is-open');
+          drawer.setAttribute('hidden', '');
+        }
+      }
+
+      if (menuBtn && drawer) {
+        menuBtn.addEventListener('click', function () {
+          setDrawer(menuBtn.getAttribute('aria-expanded') !== 'true');
+        });
+
+        drawer.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            setDrawer(false);
+          });
+        });
+
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && menuBtn.getAttribute('aria-expanded') === 'true') {
+            setDrawer(false);
+            menuBtn.focus();
+          }
+        });
+      }
+
+      // Stack Consolidation Calculator
+      var selectedTeam = {
+        size: 15,
+        name: 'Pro',
+        price: 149.99,
+        cap: 'up to 25 users'
+      };
+
+      var teamBtns = document.querySelectorAll('.team-pill-btn');
+      var toolBtns = document.querySelectorAll('.tool-toggle');
+      var selectedPlanLabel = document.getElementById('selectedPlanLabel');
+      var toolsCountLabel = document.getElementById('toolsCountLabel');
+      var replacedMonthlyOut = document.getElementById('replacedMonthlyOut');
+      var fzpPlanRowLabel = document.getElementById('fzpPlanRowLabel');
+      var fzpPlanPriceOut = document.getElementById('fzpPlanPriceOut');
+      var savingsBannerLabel = document.getElementById('savingsBannerLabel');
+      var savingsSubNote = document.getElementById('savingsSubNote');
+      var annualSavingsOut = document.getElementById('annualSavingsOut');
+
+      function formatCurrency(val) {
+        return '$' + val.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function updateCalculator() {
+        var replacedMonthly = 0;
+        var activeToolCount = 0;
+
+        toolBtns.forEach(function (btn) {
+          if (btn.getAttribute('aria-pressed') === 'true') {
+            activeToolCount += 1;
+            replacedMonthly += Number(btn.getAttribute('data-cost') || 0);
+          }
+        });
+
+        var monthlyDiff = replacedMonthly - selectedTeam.price;
+        var annualSavings = monthlyDiff * 12;
+
+        selectedPlanLabel.textContent = selectedTeam.name + ' Tier · ' + selectedTeam.cap;
+        toolsCountLabel.textContent = activeToolCount + (activeToolCount === 1 ? ' tool selected' : ' tools selected');
+        replacedMonthlyOut.textContent = formatCurrency(replacedMonthly) + '/mo';
+        fzpPlanRowLabel.textContent = 'FieldZenPro ' + selectedTeam.name + ' (' + selectedTeam.cap + ')';
+        fzpPlanPriceOut.textContent = formatCurrency(selectedTeam.price) + '/mo';
+
+        if (annualSavings > 0) {
+          savingsBannerLabel.textContent = 'Estimated Annual Software Savings';
+          savingsSubNote.textContent = activeToolCount + ' separate subscriptions replaced by 1 compound ERP';
+          annualSavingsOut.textContent = formatCurrency(annualSavings) + '/yr';
+        } else {
+          savingsBannerLabel.textContent = 'Single Unified Operational Ledger';
+          savingsSubNote.textContent = 'Select additional tools above to compare multi-vendor subscription cost';
+          annualSavingsOut.textContent = '$0.00/yr';
+        }
+      }
+
+      teamBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          teamBtns.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+          btn.setAttribute('aria-pressed', 'true');
+          selectedTeam = {
+            size: Number(btn.getAttribute('data-team')),
+            name: btn.getAttribute('data-plan-name'),
+            price: Number(btn.getAttribute('data-plan-price')),
+            cap: btn.getAttribute('data-plan-cap')
+          };
+          updateCalculator();
+        });
+      });
+
+      toolBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var isPressed = btn.getAttribute('aria-pressed') === 'true';
+          btn.setAttribute('aria-pressed', isPressed ? 'false' : 'true');
+          updateCalculator();
+        });
+      });
+
+      updateCalculator();
+
+      // Interactive 9-Module Vertical Explorer
+      var modulesData = {
+        crm: {
+          route: 'app.fieldzenpro.com/customers',
+          tier: 'Included in Basic, Pro & Enterprise',
+          title: 'CRM & Sites',
+          desc: 'Keep multi-location commercial customers, site contacts, gate codes, and installed equipment registries connected to every past job and quote.',
+          kpis: [
+            { label: 'Active Accounts', value: '148' },
+            { label: 'Managed Property Sites', value: '312' },
+            { label: 'Tracked Assets', value: '684' }
+          ],
+          headers: ['Customer Account', 'Site Location', 'Installed Equipment', 'Account Status'],
+          rows: [
+            ['Northside Medical Group', 'Bldg B2 · Mechanical', 'York Chiller #CH-09', { text: 'Active AMC', cls: 'badge-green' }],
+            ['Harborview Cold Storage', 'Dock 4 · Refrigeration', 'Bitzer Compressor #BC-4', { text: 'Priority Site', cls: 'badge-navy' }],
+            ['Oakridge Municipal Annex', 'Rooftop North Wing', 'Carrier RTU #RT-12', { text: 'Active Site', cls: 'badge-green' }]
+          ],
+          trigger: 'Site assets and contact records populate Work Orders, Quotations, and AMC schedules automatically.'
+        },
+        workorders: {
+          route: 'app.fieldzenpro.com/work-orders',
+          tier: 'Included in Basic, Pro & Enterprise',
+          title: 'Work Orders & Checklists',
+          desc: 'Structured digital job tickets with mandatory trade inspection steps, photo capture, and offline-first IndexedDB persistence inside the Mobile PWA.',
+          kpis: [
+            { label: 'Open Today', value: '18' },
+            { label: 'Offline Cached PWA', value: '100%' },
+            { label: 'Checklist Templates', value: '14' }
+          ],
+          headers: ['Work Order', 'Site & Scope', 'Checklist Progress', 'Sync Status'],
+          rows: [
+            ['WO-4082', 'Northside Medical · Valve Seal', '3 / 3 Steps', { text: 'Synced via PWA', cls: 'badge-green' }],
+            ['WO-4083', 'Harborview · Pressure Test', '4 / 4 Steps', { text: 'Customer Signed', cls: 'badge-green' }],
+            ['WO-4084', 'Oakridge Annex · RTU Belt', '2 / 4 Steps', { text: 'In Progress', cls: 'badge-navy' }]
+          ],
+          trigger: 'Completed work orders deduct van stock, record technician labor hours, and stage invoice drafts.'
+        },
+        scheduling: {
+          route: 'app.fieldzenpro.com/dashboard',
+          tier: 'Included in Basic, Pro & Enterprise',
+          title: 'Scheduling & GPS Map',
+          desc: 'Assign crews cleanly across time windows and view active-session technician GPS check-ins and check-outs without off-clock background monitoring.',
+          kpis: [
+            { label: 'Active Check-Ins', value: '11' },
+            { label: 'Dispatched Vans', value: '9' },
+            { label: 'Location Privacy', value: 'Session Only' }
+          ],
+          headers: ['Technician / Van', 'Assigned Window', 'Active Site Check-In', 'Session State'],
+          rows: [
+            ['J. Alvarez · Van #04', '09:00 – 11:30', 'Checked In · 09:14', { text: 'On Site', cls: 'badge-green' }],
+            ['R. Patel · Van #02', '10:30 – 12:30', 'Checked Out · 12:18', { text: 'Completed', cls: 'badge-navy' }],
+            ['M. Brooks · Van #07', '14:00 – 16:00', 'En Route Check-In', { text: 'Scheduled', cls: 'badge-orange' }]
+          ],
+          trigger: 'Check-in and check-out timestamps feed directly into job costing and HR & Payroll timesheets.'
+        },
+        inventory: {
+          route: 'app.fieldzenpro.com/inventory',
+          tier: 'Included in Pro & Enterprise',
+          title: 'Inventory & Warehouses',
+          desc: 'Maintain real-time balances across Central Depots and individual technician vans so crews carry the right parts and unbilled items never slip away.',
+          kpis: [
+            { label: 'Warehouse Locations', value: '2 Depots + 9 Vans' },
+            { label: 'Tracked SKUs', value: '426' },
+            { label: 'Low-Stock Alerts', value: '5 SKUs' }
+          ],
+          headers: ['Part SKU', 'Description', 'Location Balance', 'Reorder State'],
+          rows: [
+            ['HV-5011', 'Honeywell Actuator Seal Kit', 'Depot: 24 · Van #04: 3', { text: 'Healthy', cls: 'badge-green' }],
+            ['CP-2204', 'R-410A Pressure Transducer', 'Depot: 8 · Van #02: 1', { text: 'Restock Soon', cls: 'badge-orange' }],
+            ['FL-8810', 'MERV-13 Commercial Filter 20x25', 'Depot: 42 · Van #07: 6', { text: 'Healthy', cls: 'badge-green' }]
+          ],
+          trigger: 'Low-stock warehouse thresholds generate draft Purchase Orders and transfer picks for service vans.'
+        },
+        procurement: {
+          route: 'app.fieldzenpro.com/procurement',
+          tier: 'Included in Pro & Enterprise',
+          title: 'Procurement & GRN',
+          desc: 'Issue supplier Purchase Orders (PO) and receive full or partial deliveries via Goods Received Notes (GRN) straight into warehouse inventory.',
+          kpis: [
+            { label: 'Open POs', value: '6' },
+            { label: 'Pending GRNs', value: '2' },
+            { label: 'Avg Turnaround', value: '2.4 Days' }
+          ],
+          headers: ['PO / GRN Number', 'Supplier', 'Ordered vs. Received', 'Receiving State'],
+          rows: [
+            ['PO-774 / GRN-309', 'Midwest HVAC Supply', '20 / 20 Units', { text: 'GRN Posted', cls: 'badge-green' }],
+            ['PO-778 / Partial', 'Allied Controls Inc.', '12 / 8 Units', { text: 'Partial GRN', cls: 'badge-orange' }],
+            ['PO-781', 'Apex Mechanical Wholesale', '15 / 0 Units', { text: 'Awaiting Delivery', cls: 'badge-navy' }]
+          ],
+          trigger: 'Posting a GRN updates warehouse quantities and refreshes unit part costs across quotes and invoices.'
+        },
+        quotations: {
+          route: 'app.fieldzenpro.com/quotations',
+          tier: 'Included in Basic, Pro & Enterprise',
+          title: 'Quotations & E-Sign',
+          desc: 'Create transparent itemized estimates with parts and labor margins, collect digital customer signatures online, and convert approved quotes to work orders.',
+          kpis: [
+            { label: 'Pending Quotes', value: '$18,450' },
+            { label: 'Signed This Week', value: '7' },
+            { label: 'Quote-to-Job', value: '1 Click' }
+          ],
+          headers: ['Quote ID', 'Customer & Scope', 'Estimate Total', 'Approval Status'],
+          rows: [
+            ['QT-1194', 'Northside Medical · Condenser Motor', '$2,140.00', { text: 'E-Signed -> WO', cls: 'badge-green' }],
+            ['QT-1196', 'Harborview · Evaporator Coil', '$4,890.00', { text: 'Sent for E-Sign', cls: 'badge-navy' }],
+            ['QT-1198', 'Oakridge Annex · VFD Drive Swap', '$1,620.00', { text: 'Draft Review', cls: 'badge-orange' }]
+          ],
+          trigger: 'Signed quotes carry approved line items directly into scheduled Work Orders without re-typing.'
+        },
+        invoicing: {
+          route: 'app.fieldzenpro.com/invoices',
+          tier: 'Included in Basic, Pro & Enterprise',
+          title: 'Invoicing & AR',
+          desc: 'Send itemized invoices with hosted Stripe payment links, track accounts receivable aging, and download weekly QuickBooks-compatible CSV batches.',
+          kpis: [
+            { label: 'Collected MTD', value: '$42,810' },
+            { label: 'Online Pay Method', value: 'Stripe Link' },
+            { label: 'Bookkeeping', value: 'Weekly QB CSV' }
+          ],
+          headers: ['Invoice #', 'Customer', 'Amount', 'Collection State'],
+          rows: [
+            ['INV-8821', 'Northside Medical Group', '$1,480.00', { text: 'Paid via Stripe', cls: 'badge-green' }],
+            ['INV-8824', 'Harborview Cold Storage', '$2,350.00', { text: 'Link Sent · Net 15', cls: 'badge-navy' }],
+            ['INV-8812', 'Oakridge Municipal Annex', '$940.00', { text: 'Exported QB CSV', cls: 'badge-green' }]
+          ],
+          trigger: 'Paid invoices stamp immutable audit logs and export cleanly in weekly QuickBooks CSV settlements.'
+        },
+        contracts: {
+          route: 'app.fieldzenpro.com/contracts',
+          tier: 'Included in Pro & Enterprise',
+          title: 'Contracts & AMCs',
+          desc: 'Manage Annual Maintenance Contracts (AMCs), recurring quarterly inspection frequencies, covered equipment rosters, and upcoming renewal dates.',
+          kpis: [
+            { label: 'Active AMCs', value: '46' },
+            { label: 'Visits Due Next 30d', value: '19' },
+            { label: 'Renewal Pipeline', value: '$9,600/mo' }
+          ],
+          headers: ['Contract ID', 'Account & Cadence', 'Covered Assets', 'Contract State'],
+          rows: [
+            ['AMC-209', 'Northside Medical · Quarterly', '6 Commercial Chillers', { text: 'On Schedule', cls: 'badge-green' }],
+            ['AMC-214', 'Harborview · Monthly PM', '4 Cold Storage Units', { text: 'Visit Due May 12', cls: 'badge-orange' }],
+            ['AMC-219', 'Oakridge Annex · Semi-Annual', '8 Rooftop RTUs', { text: 'Active', cls: 'badge-navy' }]
+          ],
+          trigger: 'Scheduled AMC intervals generate preventive Work Orders with pre-assigned checklists automatically.'
+        },
+        payroll: {
+          route: 'app.fieldzenpro.com/payroll',
+          tier: 'Included in Pro & Enterprise',
+          title: 'HR & Payroll Tracking',
+          desc: 'Consolidate technician active job hours, regular vs. overtime summaries, and compensation tracking inside one verifiable payroll-prep ledger.',
+          kpis: [
+            { label: 'Pay Period Logged', value: '614.5 hrs' },
+            { label: 'Active Crew Members', value: '15' },
+            { label: 'Audit Verified', value: '100%' }
+          ],
+          headers: ['Team Member', 'Role', 'Logged Job Hours', 'Period Status'],
+          rows: [
+            ['J. Alvarez', 'Lead Technician', '41.5 hrs (1.5 OT)', { text: 'Approved', cls: 'badge-green' }],
+            ['R. Patel', 'Service Engineer', '39.0 hrs', { text: 'Approved', cls: 'badge-green' }],
+            ['M. Brooks', 'Field Technician', '36.5 hrs', { text: 'Pending Sign-Off', cls: 'badge-navy' }]
+          ],
+          trigger: 'Technician active check-in logs roll up cleanly into bi-weekly compensation summaries.'
+        }
+      };
+
+      var tabButtons = document.querySelectorAll('.module-tab-btn');
+      var modRoute = document.getElementById('modRoute');
+      var modTier = document.getElementById('modTier');
+      var modTitle = document.getElementById('modTitle');
+      var modDesc = document.getElementById('modDesc');
+      var modKpis = document.getElementById('modKpis');
+      var modTableHead = document.getElementById('modTableHead');
+      var modTableBody = document.getElementById('modTableBody');
+      var modTriggerText = document.getElementById('modTriggerText');
+
+      function renderModule(key) {
+        var mod = modulesData[key];
+        if (!mod) return;
+
+        modRoute.textContent = mod.route;
+        modTier.textContent = mod.tier;
+        modTitle.textContent = mod.title;
+        modDesc.textContent = mod.desc;
+        modTriggerText.textContent = mod.trigger;
+
+        modKpis.innerHTML = '';
+        mod.kpis.forEach(function (kpi) {
+          var card = document.createElement('div');
+          card.className = 'preview-kpi-card';
+          card.innerHTML =
+            '<div class="preview-kpi-label">' + kpi.label + '</div>' +
+            '<div class="preview-kpi-val tabular">' + kpi.value + '</div>';
+          modKpis.appendChild(card);
+        });
+
+        modTableHead.innerHTML = '<tr>' + mod.headers.map(function (h) {
+          return '<th>' + h + '</th>';
+        }).join('') + '</tr>';
+
+        modTableBody.innerHTML = '';
+        mod.rows.forEach(function (row) {
+          var tr = document.createElement('tr');
+          row.forEach(function (cell) {
+            var td = document.createElement('td');
+            if (typeof cell === 'object' && cell !== null) {
+              td.innerHTML = '<span class="preview-badge ' + cell.cls + '">' + cell.text + '</span>';
+            } else {
+              td.className = 'tabular';
+              td.textContent = cell;
+            }
+            tr.appendChild(td);
+          });
+          modTableBody.appendChild(tr);
+        });
+      }
+
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          tabButtons.forEach(function (b) { b.setAttribute('aria-selected', 'false'); });
+          btn.setAttribute('aria-selected', 'true');
+          renderModule(btn.getAttribute('data-module'));
+        });
+      });
+
+      renderModule('crm');
+
+      // FAQ Accordion
+      var faqTriggers = document.querySelectorAll('.faq-trigger');
+      faqTriggers.forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+          var expanded = trigger.getAttribute('aria-expanded') === 'true';
+          var panelId = trigger.getAttribute('aria-controls');
+          var panel = document.getElementById(panelId);
+          trigger.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+          if (panel) {
+            panel.classList.toggle('is-open', !expanded);
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
