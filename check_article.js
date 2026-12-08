@@ -193,14 +193,20 @@ for (const file of allHtmlFiles) {
   const expectedCanonical = 'https://fieldzenpro.com' + slugPath;
 
   // Encoding / artifact checks
-  if (/(ðŸ|â€|âœ|âš|Ã[\x80-\xBF]|Â[\x80-\xBF]|\uFFFD)/.test(html)) {
-    err(`${file}: mojibake / replacement character detected`);
+  if (/(ðŸ|â€|âœ|âš|Ã[\x80-\xBF]|Â[\x80-\xBF]|\uFFFD|[\u0080-\u009F])/.test(html)) {
+    err(`${file}: mojibake / C1 control byte / replacement character detected`);
   }
-  if (/(?:[a-z]+49\.99|unlimited \$1|\$24\.90|\/\*?\\\/month|\\\+\/user|flat \/month|\$[0-9,.]+[–—-]\$49\.99|\ba transparent tiered pricing|\)\s*for unlimited users)/i.test(html)) {
+  if (/content\s*:\s*["']\?["']/i.test(html)) {
+    err(`${file}: CSS content:"?" glyph corruption detected`);
+  }
+  if (/(?:[a-z]+49\.99|unlimited \$1|\$24\.90|\/\*?\\\/month|\\\+\/user|flat \/month|\$[0-9,.]+[–—-]\$49\.99|\ba transparent tiered pricing|\)\s*for unlimited users|(?:users|\/mo|\/month)\)\d|\)\s*pricing\b)/i.test(html)) {
     err(`${file}: corrupted price / backreference / bad tier grammar detected`);
   }
-  if (/(?:<td>|<span[^>]*>|<h[23][^>]*>)\s*\?{1,2}(?:\s|<)/i.test(html)) {
+  if (/(?:<td>|<span[^>]*>|<h[23][^>]*>)\s*\?{1,2}(?:\s|<)|\bcycle\s+\?\s+\d+/i.test(html)) {
     err(`${file}: literal '?' icon/checkmark corruption detected`);
+  }
+  if (/<td[^>]*>[^<]*(?:✅|❌|⚠️)/i.test(html)) {
+    err(`${file}: raw status emoji in <td> cell (use HTML entities &#10003;/&#10007;/&#9888;)`);
   }
   const noScriptCss = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
   if (/(?:<\/div>>|>>|<<[a-z/])/i.test(noScriptCss)) {
@@ -225,14 +231,17 @@ for (const file of allHtmlFiles) {
     if (/FieldZenPro[^.<"]{0,80}(?:two-way|bidirectional|2-way)\s+(?:sync|synchronization|integration)[^.<"]{0,40}QuickBooks/i.test(html)) {
       err(`${file}: unsupported two-way QuickBooks sync claim`);
     }
-    if (/(?:Every payment|Every invoice|All sync|milestone invoice)\s+(?:syncs?|posts?)\s+(?:to|into)\s+QuickBooks/i.test(html)) {
+    if (/(?:Every payment|Every invoice|All sync|milestone invoice)\s+(?:syncs?|posts?)\s+(?:to|into)\s+QuickBooks|instant QuickBooks posting|QuickBooks is syncing correctly|0 \(native integration\)/i.test(html)) {
       err(`${file}: inaccurate real-time QuickBooks posting claim`);
+    }
+    if (/(?:slightly more at 2 users|For under \$100\/month,\s*FieldZenPro|\$49\.99–\$249\.99\/mo — 5 users max)/i.test(html)) {
+      err(`${file}: contradictory FieldZenPro pricing copy detected`);
     }
     if (/(?:US-based (?:customer )?support|US-based FSM operations specialists)/i.test(html)) {
       err(`${file}: unverified US-based support team claim`);
     }
-    if (/(?:4\.8★|4\.9★|127\+\s*verified|One rate for unlimited technicians, forever|\$24949\.99)/i.test(html)) {
-      err(`${file}: unverified rating or stale pricing copy detected`);
+    if (/(?:4\.8★|4\.9★|127\+\s*verified|One rate for unlimited technicians, forever|\$24949\.99|90-day money-back|What FieldZenPro Customers Say After)/i.test(html)) {
+      err(`${file}: unverified rating, testimonial, or stale pricing copy detected`);
     }
     if (/<footer[\s\S]*?<nav\b/i.test(html) && /(?:^|\s)nav\s*\{[^}]*position:\s*fixed/im.test(html)) {
       err(`${file}: <nav> trapped inside <footer> while nav CSS is position:fixed`);
@@ -276,12 +285,44 @@ for (const file of allHtmlFiles) {
     if (/<div class="cta-box">[\s\S]*?(?:class="faq-item"|Common Questions)/i.test(bodyOnly)) {
       err(`${file}: FAQ items trapped inside .cta-box`);
     }
-    const ctaMatch = bodyOnly.match(/<div class="cta-box">[\s\S]*?<\/div>/i);
-    if (ctaMatch) {
-      const afterCta = bodyOnly.slice(bodyOnly.indexOf(ctaMatch[0]) + ctaMatch[0].length);
-      if (/<h2\b/i.test(afterCta)) {
-        err(`${file}: editorial <h2> appears below .cta-box`);
+    const stripCtaDivs = src => {
+      let s = src;
+      const openRx = /<div\b[^>]*class=["'][^"']*\bcta-(?:box|section)\b[^"']*["'][^>]*>/i;
+      let m;
+      while ((m = openRx.exec(s)) !== null) {
+        let depth = 0, pos = m.index;
+        const tagRx = /<\/?div\b[^>]*>/gi;
+        tagRx.lastIndex = pos;
+        let tm, end = -1;
+        while ((tm = tagRx.exec(s)) !== null) {
+          if (/^<div\b/i.test(tm[0])) depth++;
+          else depth--;
+          if (depth === 0) { end = tm.index + tm[0].length; break; }
+        }
+        if (end === -1) break;
+        s = s.slice(0, m.index) + s.slice(end);
       }
+      return s;
+    };
+    const ctaMatch = bodyOnly.match(/<div\b[^>]*class=["'][^"']*\bcta-(?:box|section)\b[^"']*["'][^>]*>/i);
+    if (ctaMatch) {
+      const restAfterCta = stripCtaDivs(bodyOnly.slice(bodyOnly.indexOf(ctaMatch[0])));
+      if (/<h2\b/i.test(restAfterCta)) {
+        err(`${file}: editorial <h2> appears below .cta-box/.cta-section`);
+      }
+    }
+    const relPos = bodyOnly.search(/class="related\b/i);
+    if (relPos !== -1) {
+      const afterRelNoCta = stripCtaDivs(bodyOnly.slice(relPos));
+      if (/<h2\b/i.test(afterRelNoCta)) {
+        err(`${file}: editorial <h2> appears below .related section`);
+      }
+    }
+    const normH2s = new Set();
+    for (const h2m of bodyOnly.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)) {
+      const normH2 = h2m[1].replace(/<[^>]+>/g, '').replace(/&[a-z0-9#]+;/gi, '').replace(/[^a-z0-9 ]/gi, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (normH2 && normH2s.has(normH2)) err(`${file}: duplicate <h2> heading "${normH2}"`);
+      normH2s.add(normH2);
     }
   }
 
@@ -291,11 +332,24 @@ for (const file of allHtmlFiles) {
     err(`${file}: raw Markdown **bold** syntax in HTML`);
   }
 
-  // Table balance and post-</html> check
+  // Table balance, dup rows, post-footer/post-</html>, and section order checks
   const openTables = (html.match(/<table[\s>]/gi) || []).length;
   const closeTables = (html.match(/<\/table>/gi) || []).length;
   if (openTables !== closeTables) {
     err(`${file}: mismatched <table> count (${openTables} open vs ${closeTables} close)`);
+  }
+  for (const tm of html.matchAll(/<table[\s\S]*?<\/table>/gi)) {
+    const trSeen = new Set();
+    for (const tr of tm[0].matchAll(/<tr[\s\S]*?<\/tr>/gi)) {
+      const normTr = tr[0].replace(/\s+/g, ' ').trim().toLowerCase();
+      if (trSeen.has(normTr)) err(`${file}: duplicate row inside <table>`);
+      trSeen.add(normTr);
+    }
+  }
+  const lastFooter = html.lastIndexOf('</footer>');
+  if (lastFooter !== -1) {
+    const postFooter = html.slice(lastFooter + 9).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<\/?body>/gi, '').replace(/<\/html>/gi, '').trim();
+    if (postFooter) err(`${file}: non-script content found below </footer>`);
   }
   if (!/<\/html>\s*$/i.test(html.trimEnd())) {
     err(`${file}: content exists after </html>`);
@@ -335,6 +389,9 @@ for (const file of allHtmlFiles) {
     const rawJson = ldScripts[idx][1].trim();
     if (/aggregateRating/i.test(rawJson)) {
       err(`${file}: unverified aggregateRating in JSON-LD block #${idx + 1}`);
+    }
+    if (/"price":"49\.99"/.test(rawJson) && /"UnitPriceSpecification","price":"249"/.test(rawJson)) {
+      err(`${file}: contradictory Offer ($49.99) vs UnitPriceSpecification ($249) in JSON-LD block #${idx + 1}`);
     }
     if (/twitter\.com\/fieldzenpro|linkedin\.com\/company\/fieldzenpro/i.test(rawJson)) {
       err(`${file}: unverified/dead sameAs social URL in JSON-LD block #${idx + 1}`);
@@ -431,6 +488,7 @@ for (const file of allHtmlFiles) {
   const title = decodeEntities(rawTitle);
   if (!title) err(`${file}: missing <title>`);
   else {
+    if (rawTitle.length > 60) err(`${file}: raw <title> length ${rawTitle.length} > 60 (${rawTitle})`);
     if (title.length < 30 || title.length > 60) err(`${file}: title length ${title.length} outside 30-60 (${title})`);
     if (seenTitles.has(title)) err(`${file}: duplicate title with ${seenTitles.get(title)}`);
     seenTitles.set(title, file);
