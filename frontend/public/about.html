@@ -29,10 +29,18 @@ a:hover{text-decoration:underline;}
 .values-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin:1rem 0 2rem;}
 .value-card{background:#fff;padding:1.5rem;border-radius:8px;border:1px solid var(--border);}
 .value-card h3{margin-bottom:0.5rem;font-size:1rem;color:var(--text);}
+.leader-card{background:#fff;border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:10px;padding:1.5rem;margin:1.25rem 0 2rem;display:flex;flex-direction:column;gap:0.65rem;}
+.leader-card .leader-role{font-size:0.9rem;font-weight:600;color:var(--primary);margin-bottom:0.25rem;}
+.leader-meta{display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.25rem;}
+.leader-tag{background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;border-radius:999px;padding:0.2rem 0.7rem;font-size:0.78rem;font-weight:600;}
+.faq-list details{background:#fff;border:1px solid var(--border);border-radius:8px;padding:1rem 1.25rem;margin-bottom:0.75rem;}
+.faq-list summary{font-weight:600;color:var(--text);cursor:pointer;list-style:none;}
+.faq-list summary::-webkit-details-marker{display:none;}
+.faq-list details p{margin:0.75rem 0 0;color:var(--muted);}
+.page-meta{font-size:0.88rem;color:var(--muted);margin-bottom:1.25rem;}
 .header-logo{height:45px;width:auto;display:block;object-fit:contain;}
 
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
-@media (max-width: 768px) { nav { padding: 12px 1rem !important; } .nav-links { gap: 0.75rem !important; } .nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav) { display: none; } .container, main, article { padding-left: 1.1rem !important; padding-right: 1.1rem !important; } .container, article { margin-top: 88px !important; } h1 { font-size: 1.75rem !important; line-height: 1.25 !important; } h2 { font-size: 1.35rem !important; } table, .comparison-table, .ctbl { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; } .cta-box { padding: 1.75rem 1.25rem !important; } .author-bio { flex-direction: column !important; } .stat-grid, .feature-grid, .values-grid { grid-template-columns: 1fr !important; } }
 
 .fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
 .fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
@@ -40,7 +48,7 @@ a:hover{text-decoration:underline;}
 .fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
 .fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
 .cta-box p,.cta-section p,.cta-sub{color:rgba(255,255,255,0.92) !important;}
-@media(max-width:768px){body>nav{padding:12px 1rem !important;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav){display:none !important;}}
+@media(max-width:768px){body>nav{padding:10px 1rem;flex-wrap:wrap;gap:0.5rem;}.header-logo{height:34px;}.nav-logo span{font-size:1.15rem !important;}.nav-links{gap:0.55rem 0.75rem;flex-wrap:wrap;}.nav-links a{font-size:0.82rem;}.nav-links a.nav-hide-mobile{display:none;}.container,main,article{padding-left:1.1rem !important;padding-right:1.1rem !important;}.container,article{margin-top:108px !important;}h1{font-size:1.75rem !important;line-height:1.25 !important;}h2{font-size:1.35rem !important;}table,.comparison-table,.ctbl{display:block !important;width:100% !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;}.cta-box{padding:1.75rem 1.25rem !important;}.author-bio{flex-direction:column !important;}.stat-grid,.feature-grid,.values-grid{grid-template-columns:1fr !important;}}
 </style>
 <link rel="canonical" href="https://fieldzenpro.com/about" />
 <meta property="og:title" content="About FieldZenPro | Built for Field Service Contractors" />
@@ -51,10 +59,12 @@ a:hover{text-decoration:underline;}
 <meta property="og:site_name" content="FieldZenPro" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="About FieldZenPro | Built for Field Service Contractors" />
+<meta name="twitter:description" content="Meet the team behind FieldZenPro—field service software with GPS dispatch, offline work orders, and inventory from $49.99/mo. Start a 14-day free trial." />
 <meta name="twitter:image" content="https://fieldzenpro.com/og-image.png" />
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
 <link rel="icon" type="image/png" href="/favicon.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com","logo":"https://fieldzenpro.com/assets/images/fieldzenpro-logo.png"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com","logo":"https://fieldzenpro.com/assets/images/fieldzenpro-logo.png","founder":{"@type":"Person","name":"Muhammad Usama","jobTitle":"Founder & Lead Architect","url":"https://fieldzenpro.com/about#leadership"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Muhammad Usama","jobTitle":"Founder & Lead Architect","worksFor":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com"},"url":"https://fieldzenpro.com/about#leadership","knowsAbout":[".NET","Microsoft Azure","Multi-Tenant SaaS Architecture","Offline-First Progressive Web Apps","Field Service Management ERP"]}</script>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-H54SMK14ZK"></script>
 <script>
@@ -63,7 +73,8 @@ a:hover{text-decoration:underline;}
   gtag('js', new Date());
   gtag('config', 'G-H54SMK14ZK');
 </script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"FSM Software","item":"https://fieldzenpro.com/field-service-management-software"},{"@type":"ListItem","position":3,"name":"About FieldZenPro","item":"https://fieldzenpro.com/about"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"About FieldZenPro","item":"https://fieldzenpro.com/about"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is there a setup fee?","acceptedAnswer":{"@type":"Answer","text":"No. Zero setup fees. The 14-day free trial includes full platform access and guided live onboarding support at no charge."}},{"@type":"Question","name":"Do I need to sign an annual contract?","acceptedAnswer":{"@type":"Answer","text":"No. FieldZenPro is month-to-month. Cancel anytime with no cancellation fees."}},{"@type":"Question","name":"How long does onboarding take?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro supports same-day setup, with most small-to-mid teams live in 1–3 days. We help with customer data import, weekly QuickBooks CSV export templates, and technician PWA setup during onboarding."}},{"@type":"Question","name":"What happens if my technicians are in areas with poor cell service?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro runs as an installable offline-first Progressive Web App (PWA) for iOS and Android using local IndexedDB caching. Job details, work orders, photos, and signatures are stored locally and sync automatically when connectivity returns."}}]}</script>
 </head>
 <body>
 <nav>
@@ -74,59 +85,76 @@ a:hover{text-decoration:underline;}
     </span>
   </a>
   <div class="nav-links">
-    <a href="/field-service-management-software">FSM Software</a>
-    <a href="/best-field-service-management-software">Best FSM 2026</a>
-    <a href="/field-service-roi-calculator">ROI Calculator</a>
+    <a href="/field-service-management-software" class="nav-hide-mobile">FSM Software</a>
+    <a href="/best-field-service-management-software">Compare</a>
+    <a href="/field-service-roi-calculator" class="nav-hide-mobile">ROI Calculator</a>
     <a href="/blog">Blog</a>
     <a href="/signup" class="nav-cta">Start Free Trial</a>
   </div>
 </nav>
 <div class="container">
   <h1>About FieldZenPro</h1>
+  <p class="page-meta"><a href="/">Home</a> &rsaquo; About FieldZenPro &middot; Updated December 6, 2026</p>
 
   
 <figure class="product-showcase">
   <img src="/products/customers.PNG" alt="FieldZenPro field service CRM customer directory and service site history" width="1366" height="627" loading="lazy" decoding="async" />
   <figcaption>Field service CRM: full customer site history, equipment notes, and job records organized by account.</figcaption>
 </figure>
+
+<section id="leadership">
+  <h2>Leadership &amp; Engineering</h2>
+  <div class="leader-card">
+    <h3 style="margin:0;font-size:1.15rem;color:var(--text);">Muhammad Usama</h3>
+    <div class="leader-role">Founder &amp; Lead Architect, FieldZenPro</div>
+    <p style="margin-bottom:0.25rem;">Muhammad Usama is a full-stack .NET and cloud ERP engineer who architected FieldZenPro to give independent service contractors enterprise dispatch, inventory, and billing clarity without legacy enterprise contracts. He leads core platform engineering across multi-tenant backend APIs on Microsoft Azure and the installable offline-first Progressive Web App (PWA) built for field technicians working in zero-signal environments.</p>
+    <div class="leader-meta">
+      <span class="leader-tag">.NET &amp; Cloud ERP Architecture</span>
+      <span class="leader-tag">Microsoft Azure</span>
+      <span class="leader-tag">Multi-Tenant SaaS Isolation</span>
+      <span class="leader-tag">Offline-First IndexedDB PWA</span>
+    </div>
+  </div>
+</section>
+
 <h2>Our Story</h2>
-  <p>FieldZenPro was founded by a team with deep roots in field service operations. We watched HVAC, plumbing, electrical, and landscaping companies manage critical operations through messy spreadsheets, disconnected apps, and outdated desktop software — and we knew there had to be a better way.</p>
-  <p>The platforms that existed were either too expensive — ServiceTitan starts at $125+/user/month, pricing out most small and mid-size service companies — or too limited, like Jobber, which lacks a real GPS dispatch board and live technician tracking. We decided to build the platform we wished existed: one that gives a 5-technician plumbing company the same dispatch visibility and job management that a 100-technician enterprise uses, at a price that makes real business sense.</p>
-  <p>The result is FieldZenPro: $49.99/mo (up to 5 users), $149.99/mo (up to 25 users), or $249.99/mo for unlimited users, with no per-seat fees, no annual contract, and no setup costs.</p>
+  <p>FieldZenPro was built after watching HVAC, plumbing, electrical, and landscaping companies manage critical operations through messy spreadsheets, disconnected apps, and outdated desktop software — and seeing how underserved growing trades teams were by existing software.</p>
+  <p>The platforms that existed were either priced for 50-truck enterprises — ServiceTitan runs $250–$498+/tech/month ($2,500–$4,980+/month for a 10-tech crew) plus $2,000–$8,500+ in onboarding — or too limited for multi-truck dispatch and warehouse-to-van inventory control. We decided to build the platform we wished existed: one that gives a 5-user plumbing company the same dispatch visibility, inventory tracking, and job costing that large enterprises use, at transparent pricing.</p>
+  <p>The result is FieldZenPro: Basic at $49.99/mo (up to 5 active users), Pro at $149.99/mo (up to 25 active users), and Enterprise at $249.99/mo (unlimited active users), with no per-seat surprises, no annual contract, and no setup costs.</p>
 
   <h2>Our Mission</h2>
   <p>To give every field service company — regardless of size — the operational tools and clarity they need to deliver exceptional service, dispatch efficiently, and get paid faster. We believe powerful field service management software should not be locked behind enterprise pricing.</p>
 
   <h2>What FieldZenPro Does</h2>
-  <p>FieldZenPro is a complete field service management platform used by HVAC, plumbing, electrical, landscaping, pest control, appliance repair, security, and commercial cleaning companies across the United States.</p>
+  <p>FieldZenPro is a complete field service management platform used by HVAC, plumbing, electrical, landscaping, pest control, appliance repair, security, and commercial cleaning companies.</p>
   <ul>
-    <li><strong>Live GPS Dispatch Board</strong> — drag-and-drop scheduling with real-time technician locations</li>
-    <li><strong>Offline Mobile App</strong> — iOS and Android, works without internet, syncs automatically</li>
-    <li><strong>Digital Work Orders</strong> — photo capture, customer signatures, job notes in the field</li>
-    <li><strong>Invoicing</strong> — flat-rate and time-and-materials, send from the field or office</li>
-    <li><strong>QuickBooks CSV export</strong> — structured QuickBooks-compatible CSV exports, eliminates double entry</li>
-    <li><strong>Customer History</strong> — full service history, equipment records, recurring jobs</li>
-    <li><strong>Preventive Maintenance</strong> — schedule recurring PM jobs automatically</li>
-    <li><strong>Inventory Management</strong> — parts tracking, truck stock, purchase orders</li>
+    <li><strong>GPS Dispatch Board</strong> — drag-and-drop scheduling with active-session technician map visibility and route sequencing</li>
+    <li><strong>Offline-First Mobile PWA</strong> — installable Progressive Web App for iOS and Android using local IndexedDB caching so technicians work without signal and sync automatically</li>
+    <li><strong>Digital Work Orders</strong> — photo capture, customer signatures, checklists, and job notes in the field</li>
+    <li><strong>Invoicing &amp; AR Tracking</strong> — flat-rate and time-and-materials invoices sent from the field or office with built-in AR tracking</li>
+    <li><strong>QuickBooks CSV Export</strong> — structured weekly QuickBooks-compatible CSV exports that eliminate double entry</li>
+    <li><strong>Customer History</strong> — full service history, equipment records, and recurring jobs</li>
+    <li><strong>Preventive Maintenance</strong> — schedule recurring PM jobs and AMC contracts automatically</li>
+    <li><strong>Inventory Management</strong> — parts tracking, truck stock, and purchase orders</li>
   </ul>
 
   <h2>Pricing</h2>
-  <p>FieldZenPro is $49.99/mo (up to 5 users), $149.99/mo (up to 25 users), or $249.99/mo for unlimited users. No per-seat fees. No setup fees. No annual contract. Month-to-month billing. The 14-day free trial includes full platform access with guided live onboarding support at no charge. Guided onboarding typically gets small-to-mid teams live on day one, including customer data import and QuickBooks connection.</p>
+  <p>FieldZenPro offers three straightforward monthly tiers: Basic at $49.99/mo ($599.88/yr, up to 5 active users), Pro at $149.99/mo ($1,799.88/yr, up to 25 active users), and Enterprise at $249.99/mo ($2,999.88/yr, unlimited active users). No setup fees, no annual contract, and month-to-month billing. The 14-day free trial includes full platform access with guided onboarding support at no charge — enabling same-day setup, with most small-to-mid teams live in 1–3 days including customer data import and weekly QuickBooks CSV export templates.</p>
 
-  <h2>Dedicated support</h2>
-  <p>FieldZenPro support is handled directly by FSM product specialists who understand contractor dispatch, job costing, and field workflows. Support is available via email and guided onboarding sessions, with direct data-import assistance to get your crew live smoothly.</p>
+  <h2>Dedicated Support</h2>
+  <p>FieldZenPro support is handled directly by our engineering and FSM product team, who understand contractor dispatch, job costing, and field workflows. Support is available via direct email (<a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a>) and guided onboarding sessions, with hands-on data-import assistance to get your crew live smoothly.</p>
 
   <h2>Our Values</h2>
   <div class="values-grid">
-    <div class="value-card"><h3>&#127919; Customer First</h3><p>Every feature we build starts with a real problem reported by an active service company operator.</p></div>
-    <div class="value-card"><h3>&#9889; Speed Matters</h3><p>Fast software, fast support, fast decisions. Under 4-minute average chat response. Under 2-hour onboarding.</p></div>
-    <div class="value-card"><h3>&#128274; Trust by Default</h3><p>Security and data privacy are built-in. All data encrypted in transit and at rest. SOC 2 aligned practices.</p></div>
-    <div class="value-card"><h3>&#127760; Built for Growth</h3><p>From 2-tech shops to 50-tech operations. Flat pricing means your software cost stays fixed as you grow.</p></div>
+    <div class="value-card"><h3>&#127919; Customer First</h3><p>Every feature we build starts with a real operational bottleneck reported by an active service contractor.</p></div>
+    <div class="value-card"><h3>&#9889; Speed Matters</h3><p>Fast software and responsive assistance: direct email support (fieldzenpro@gmail.com) and guided onboarding sessions to get your crew running quickly.</p></div>
+    <div class="value-card"><h3>&#128274; Trust by Default</h3><p>Security and data privacy are built-in. Multi-tenant isolation, HTTPS encryption, and immutable audit logs protect every tenant workspace.</p></div>
+    <div class="value-card"><h3>&#127760; Built for Growth</h3><p>From 2-user shops to 50+ user operations. Predictable 3-tier user pricing ($49.99 / $149.99 / $249.99/mo) grows with your crew without sudden per-seat spikes.</p></div>
   </div>
 
   <h2>Who We Serve</h2>
-  <p>FieldZenPro serves service companies with 2 to 50 technicians who are moving beyond spreadsheets and disconnected apps. Our customers typically switch from ServiceTitan (too expensive for their stage), Jobber (not enough GPS dispatch visibility), or a combination of QuickBooks and paper work orders (no longer workable at scale).</p>
-  <p>Industries we serve: HVAC, plumbing, electrical, landscaping, pest control, pool service, roofing, garage door, fire protection, appliance repair, security system installation, and commercial cleaning — across the United States.</p>
+  <p>FieldZenPro serves service companies with 2 to 50+ technicians who are moving beyond spreadsheets and disconnected apps. Contractors typically adopt FieldZenPro when moving away from ServiceTitan (too costly for their stage), Jobber or Housecall Pro (per-user fees and limited dispatch or inventory controls), or a combination of spreadsheets and paper work orders.</p>
+  <p>Industries we serve: HVAC, plumbing, electrical, landscaping, pest control, pool service, roofing, garage door, fire protection, appliance repair, security system installation, and commercial cleaning.</p>
 
   <h2>Get in Touch</h2>
   <p>We'd love to hear from you. Reach us at <a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a>. Or start your free 14-day trial — no credit card required, full platform access from day one.</p>
@@ -137,30 +165,44 @@ a:hover{text-decoration:underline;}
     <h2>How We Compare to Alternatives</h2>
     <p>Service companies evaluating FieldZenPro typically compare it against three alternatives. Here is an honest breakdown:</p>
     <ul>
-      <li><strong>ServiceTitan</strong> — Powerful, but starts at $125-200+/user/month with annual contracts, setup fees often exceeding $5,000, and a 6-12 month implementation timeline. Designed for companies with 50+ technicians and a dedicated office staff to manage it. Most 5-20 technician companies find it more platform than they need at 5-10x the price.</li>
-      <li><strong>Jobber</strong> — Good entry-level scheduling and invoicing tool, but lacks a real-time multi-truck GPS dispatch board, omits full warehouse-to-van inventory control, and gates key automations behind higher per-tier plans. Works well for solo operators, but teams scaling past 5 technicians quickly outgrow it.</li>
-      <li><strong>Spreadsheets + QuickBooks</strong> — The most common starting point. Works until it doesn't — missed jobs, no technician visibility, hours of weekly data re-entry, and zero ability to see your operation in real time. Most companies reach breaking point around 3-5 technicians.</li>
+      <li><strong>ServiceTitan</strong> — Powerful, but priced around $250–$498+/tech/month ($2,500–$4,980+/mo for 10 techs) with annual contracts, $2,000–$8,500+ onboarding fees, and multi-month implementations. Built for large enterprises with dedicated office administrators.</li>
+      <li><strong>Jobber &amp; Housecall Pro</strong> — Popular scheduling and invoicing apps ($39–$349+/mo for Jobber; $79–$329+/mo for Housecall Pro with tier and per-user add-ons), but teams scaling past 5 users often outgrow their dispatch boards, offline capabilities, and warehouse-to-van inventory depth.</li>
+      <li><strong>Spreadsheets + QuickBooks</strong> — The most common starting point. Works until missed jobs, no dispatch visibility, hours of weekly data re-entry, and missing field photos create bottlenecks around 3–5 users.</li>
     </ul>
-    <p>FieldZenPro sits in the gap: enterprise-grade GPS dispatch, offline mobile app, and structured QuickBooks-compatible CSV exports at $49.99–$249.99/month — for companies that have outgrown spreadsheets but don't need ServiceTitan's complexity or price.</p>
+    <p>FieldZenPro sits in the gap: live GPS dispatch, an installable offline-first mobile PWA, inventory tracking, and structured weekly QuickBooks-compatible CSV exports at $49.99–$249.99/month — for companies that have outgrown spreadsheets without needing ServiceTitan's complexity or price.</p>
 
     <h2>Frequently Asked Questions</h2>
-    <p><strong>Is there a setup fee?</strong> No. Zero setup fees. The 14-day free trial includes full platform access and guided live onboarding support at no charge.</p>
-    <p><strong>Do I need to sign an annual contract?</strong> No. FieldZenPro is month-to-month. Cancel anytime. No cancellation fees.</p>
-    <p><strong>How long does onboarding take?</strong> Guided onboarding typically gets small-to-mid teams live on day one. We handle customer data import, CSV billing template setup, and technician app setup during onboarding.</p>
-    <p><strong>What happens if my technicians are in areas with poor cell service?</strong> The FieldZenPro mobile app works fully offline. Job details, work orders, and photos are stored locally and sync automatically when connectivity returns.</p>
+    <div class="faq-list">
+      <details open>
+        <summary>Is there a setup fee?</summary>
+        <p>No. Zero setup fees. The 14-day free trial includes full platform access and guided live onboarding support at no charge.</p>
+      </details>
+      <details>
+        <summary>Do I need to sign an annual contract?</summary>
+        <p>No. FieldZenPro is month-to-month. Cancel anytime with no cancellation fees.</p>
+      </details>
+      <details>
+        <summary>How long does onboarding take?</summary>
+        <p>FieldZenPro supports same-day setup, with most small-to-mid teams live in 1–3 days. We help with customer data import, weekly QuickBooks CSV export templates, and technician PWA setup during onboarding.</p>
+      </details>
+      <details>
+        <summary>What happens if my technicians are in areas with poor cell service?</summary>
+        <p>FieldZenPro runs as an installable offline-first Progressive Web App (PWA) for iOS and Android using local IndexedDB caching. Job details, work orders, photos, and signatures are stored locally and sync automatically when connectivity returns.</p>
+      </details>
+    </div>
   </section>
-<footer style="background:#0f172a;color:#94a3b8;padding:2.5rem 2rem;margin-top:3rem;text-align:center;font-size:0.88rem;">
-  <div class="footer-links" style="display:flex;gap:1.25rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;">
-    <a href="/" style="color:#cbd5e1;text-decoration:none;">Home</a>
-    <a href="/field-service-management-software" style="color:#cbd5e1;text-decoration:none;">FSM Software</a>
-    <a href="/best-field-service-management-software" style="color:#cbd5e1;text-decoration:none;">Best FSM 2026</a>
-    <a href="/field-service-roi-calculator" style="color:#cbd5e1;text-decoration:none;">ROI Calculator</a>
-    <a href="/free-field-service-templates" style="color:#cbd5e1;text-decoration:none;">Free Templates</a>
-    <a href="/blog" style="color:#cbd5e1;text-decoration:none;">Blog</a>
-    <a href="/privacy" style="color:#cbd5e1;text-decoration:none;">Privacy</a>
-    <a href="/terms" style="color:#cbd5e1;text-decoration:none;">Terms</a>
+<footer class="fzp-footer">
+  <div class="footer-links">
+    <a href="/">Home</a>
+    <a href="/field-service-management-software">FSM Software</a>
+    <a href="/best-field-service-management-software">Best FSM 2026</a>
+    <a href="/field-service-roi-calculator">ROI Calculator</a>
+    <a href="/free-field-service-templates">Free Templates</a>
+    <a href="/blog">Blog</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
   </div>
-  <p style="color:#94a3b8;font-size:0.85rem;margin:0;">&copy; 2026 FieldZenPro. All rights reserved.</p>
+  <p>&copy; 2026 FieldZenPro. All rights reserved.</p>
 </footer>
 </body>
 </html>

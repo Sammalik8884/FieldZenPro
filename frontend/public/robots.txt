@@ -1,9 +1,8 @@
 User-agent: *
 Allow: /
 
-# Block API endpoints and private authenticated dashboard shell
+# Block API endpoints only; authenticated SPA shells send X-Robots-Tag: noindex, follow
 Disallow: /api/
-Disallow: /dashboard
 
 # Sitemap
 Sitemap: https://fieldzenpro.com/sitemap.xml

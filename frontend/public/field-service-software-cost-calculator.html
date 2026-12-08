@@ -11,6 +11,7 @@
 <meta property="og:type" content="website"/>
 <meta property="og:url" content="https://fieldzenpro.com/field-service-software-cost-calculator"/>
 <meta property="og:image" content="https://fieldzenpro.com/og-image.png"/>
+<meta property="og:site_name" content="FieldZenPro"/>
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"/>
 <link rel="icon" type="image/png" href="/favicon.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -49,65 +50,54 @@ p{margin-bottom:1rem;color:var(--muted);}
 .cta-section h2{color:#fff !important;margin-bottom:1rem;}
 .cta-section p{color:rgba(255,255,255,0.92) !important;}
 .cta-btn{display:inline-block;background:#fff;color:#1e3a8a !important;padding:1rem 2.25rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:1.05rem;}
-footer{background:#0f172a;color:#94a3b8;padding:2.5rem 2rem;text-align:center;font-size:0.88rem;}
-.footer-links{display:flex;gap:1.25rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;}
-footer a{color:#cbd5e1;text-decoration:none;}
-footer a:hover{color:#fff;}
-@media(max-width:768px){.nav-links a:not(.nav-cta){display:none;}.hero{padding:4.5rem 0 2.5rem;}.hero h1{font-size:1.85rem;}table,.ctbl{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}}
-
 .fzp-footer{background:#0f172a;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;text-align:center;font-size:0.88rem;line-height:1.6;}
 .fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
 .fzp-footer .footer-links a{color:#cbd5e1 !important;text-decoration:none;font-weight:500;font-size:0.86rem;}
 .fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
 .fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
-.cta-box p,.cta-section p,.cta-sub{color:rgba(255,255,255,0.92) !important;}
-@media(max-width:768px){body>nav{padding:12px 1rem !important;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not(.cta-btn):not(.btn-nav){display:none !important;}}
-
-.hero p,.hero-sub,.trial-note{color:rgba(255,255,255,0.92) !important;}
-.hero-badge{display:inline-block;background:rgba(249,115,22,0.18);color:#fed7aa;border:1px solid rgba(249,115,22,0.45);padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;margin-bottom:1rem;}
-</style>
-<style>
+.cta-box p,.cta-section p,.cta-sub,.hero p,.hero-sub,.trial-note{color:rgba(255,255,255,0.92) !important;}
 .calc-card{background:var(--white);border:1px solid var(--border);border-top:4px solid #f97316;border-radius:16px;box-shadow:0 16px 40px rgba(15,23,42,0.09);padding:2.5rem;margin:-2.25rem auto 3rem;max-width:880px;position:relative;z-index:2;}
 .slider-row{display:flex;align-items:center;gap:1rem;margin:1.5rem 0;}
 .slider-row label{font-weight:600;min-width:200px;}
 .slider-row input{flex:1;accent-color:#1e3a8a;cursor:pointer;}
 .slider-val{font-weight:800;color:var(--primary);font-size:1.25rem;min-width:44px;text-align:right;}
 .results-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin:2rem 0;}
-.res-card{background:#f8fafc;border-radius:12px;padding:1.25rem 1rem;text-align:center;border:1px solid var(--border);transition:transform 0.15s,box-shadow 0.15s;}.res-card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(15,23,42,0.06);}
+.res-card{background:#f8fafc;border-radius:12px;padding:1.25rem 0.9rem;text-align:center;border:1px solid var(--border);transition:transform 0.15s,box-shadow 0.15s;}.res-card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(15,23,42,0.06);}
 .res-card.winner{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid #16a34a;box-shadow:0 4px 16px rgba(21,128,61,0.12);}
 .res-card .brand{font-size:0.85rem;font-weight:700;margin-bottom:0.5rem;color:var(--muted);}
-.res-card .monthly{font-size:1.35rem;font-weight:800;color:var(--text);}
+.res-card .monthly{font-size:1.3rem;font-weight:800;color:var(--text);}
 .res-card.winner .monthly{color:var(--green);}
-.res-card .annual{font-size:0.8rem;color:var(--muted);margin-top:0.25rem;}
+.res-card .annual,.res-card .triennial{font-size:0.78rem;color:var(--muted);margin-top:0.25rem;}
+.res-card .triennial{font-weight:600;color:#334155;}
 .calc-btn{display:block;width:100%;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border:none;padding:1rem;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;margin-top:1rem;box-shadow:0 4px 14px rgba(249,115,22,0.28);}
 .calc-btn:hover{opacity:0.95;}
 .savings-banner{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid #86efac;border-radius:12px;padding:1.5rem;text-align:center;margin-top:1.5rem;display:none;}
 .savings-banner .saving-amt{font-size:2rem;font-weight:800;color:var(--green);}
-@media(max-width:768px){.results-grid{grid-template-columns:1fr 1fr;}.slider-row{flex-wrap:wrap;}.slider-row label{min-width:100%;}.calc-card{padding:1.5rem;margin-top:1rem;}}
-
+.savings-banner .saving-3yr{font-size:1rem;font-weight:700;color:#166534;margin-top:0.35rem;}
 .btn{display:inline-block;background:var(--primary,#1e3a8a);color:#fff !important;font-weight:700;padding:0.85rem 1.85rem;border-radius:8px;text-decoration:none;}
 .product-showcase{margin:2rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.85rem;box-shadow:0 4px 18px rgba(15,23,42,0.06);} .product-showcase img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid #e2e8f0;} .product-showcase figcaption{font-size:0.84rem;color:#64748b;text-align:center;margin-top:0.65rem;line-height:1.45;}
-@media(max-width:768px){table,.comparison-table,.ctbl{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}}
+@media(max-width:768px){body>nav{padding:10px 1rem !important;height:auto !important;min-height:60px;flex-wrap:wrap;gap:0.5rem;}.nav-links{gap:0.55rem 0.75rem !important;flex-wrap:wrap;}.nav-links a{font-size:0.82rem !important;}.nav-links a.nav-hide-mobile{display:none;}.hero{padding:4.75rem 0 2.75rem;margin-top:78px;}.hero h1{font-size:1.85rem;}.results-grid{grid-template-columns:1fr 1fr;}.slider-row{flex-wrap:wrap;}.slider-row label{min-width:100%;}.calc-card{padding:1.5rem;margin-top:1rem;}table,.comparison-table,.ctbl{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-H54SMK14ZK"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-H54SMK14ZK");</script>
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="FSM Software Pricing Calculator (2026) | FieldZenPro" />
 <meta name="twitter:description" content="Compare monthly &amp; 3-year costs for ServiceTitan, Jobber, Housecall Pro, Workiz &amp; FieldZenPro ($49.99 / $149.99 / $249.99/mo) by team size. Instant math." />
 <meta name="twitter:image" content="https://fieldzenpro.com/og-image.png" />
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Field Service Software Cost Calculator","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://fieldzenpro.com/field-service-software-cost-calculator","description":"Interactive 2026 cost comparison calculator comparing FieldZenPro, ServiceTitan, Jobber, Workiz, and Housecall Pro by technician team size.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Field Service Software Cost Calculator","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://fieldzenpro.com/field-service-software-cost-calculator","dateModified":"2026-12-06","description":"Interactive 2026 cost comparison calculator comparing FieldZenPro, ServiceTitan, Jobber, Workiz, and Housecall Pro by technician team size across monthly, annual, and 3-year totals.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com"},{"@type":"ListItem","position":2,"name":"Resource Hub","item":"https://fieldzenpro.com/blog"},{"@type":"ListItem","position":3,"name":"Field Service Software Cost Calculator","item":"https://fieldzenpro.com/field-service-software-cost-calculator"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How is this calculator different from software company websites?","acceptedAnswer":{"@type":"Answer","text":"Most FSM software companies don't publish pricing on their websites. This calculator uses industry-reported pricing data from G2, Capterra, customer reviews, and public pricing pages to give you real estimates for your team size."}},{"@type":"Question","name":"Why does FieldZenPro cost less?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro uses a flat-rate pricing model instead of per-seat pricing. This keeps costs predictable and makes FSM software accessible to small-to-mid field service companies that enterprise platforms have priced out. Predictable flat-tier pricing ($49.99 for 5 users, $149.99 for 25 users, $249.99 for unlimited users) — zero per-seat billing surprises as your crew grows."}},{"@type":"Question","name":"How does FieldZenPro pricing scale as my team grows?","acceptedAnswer":{"@type":"Answer","text":"Basic ($49.99/mo) covers up to 5 users, Pro ($149.99/mo) covers up to 25 users, and Enterprise ($249.99/mo) covers unlimited technicians — predictable tier pricing with no per-seat billing surprises."}},{"@type":"Question","name":"What features does FieldZenPro include at $49.99–$249.99/month?","acceptedAnswer":{"@type":"Answer","text":"GPS live dispatch board, offline-first iOS/Android PWA, digital work orders, customer signatures, flat-rate price books, QuickBooks-compatible CSV export, preventive maintenance scheduling, customer history, customer portal, and dedicated support. No add-on modules needed for core operations."}},{"@type":"Question","name":"How accurate are the competitor price estimates?","acceptedAnswer":{"@type":"Answer","text":"Estimates are based on publicly reported pricing data, G2 and Capterra reviews, and customer-reported costs as of 2026. ServiceTitan, Jobber, and Workiz do not publish pricing on their websites, so these are industry-average estimates. Your actual cost may vary based on negotiated rates, plan tiers, and add-ons."}},{"@type":"Question","name":"Can I try FieldZenPro before committing?","acceptedAnswer":{"@type":"Answer","text":"Yes. FieldZenPro offers a 14-day free trial with full feature access. No credit card required, and guided onboarding helps get teams live fast."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How is this calculator different from software company websites?","acceptedAnswer":{"@type":"Answer","text":"Enterprise FSM platforms like ServiceTitan hide pricing behind sales quotes, while tiered tools often obscure per-user add-ons and module fees. This calculator combines published base tiers with industry-reported per-user scaling so you can see realistic monthly, annual, and 3-year totals for your crew size."}},{"@type":"Question","name":"Why does FieldZenPro cost less?","acceptedAnswer":{"@type":"Answer","text":"FieldZenPro uses predictable 3-tier user pricing instead of escalating per-seat charges: Basic is $49.99/mo (up to 5 active users), Pro is $149.99/mo (up to 25 active users), and Enterprise is $249.99/mo (unlimited active users) — eliminating surprise per-user fee spikes as your team grows."}},{"@type":"Question","name":"How does FieldZenPro pricing scale as my team grows?","acceptedAnswer":{"@type":"Answer","text":"Basic ($49.99/mo) covers up to 5 active users, Pro ($149.99/mo) covers up to 25 active users, and Enterprise ($249.99/mo) covers unlimited active users (techs + office/dispatch) — predictable tier pricing with no per-seat billing surprises."}},{"@type":"Question","name":"What features does FieldZenPro include at $49.99–$249.99/month?","acceptedAnswer":{"@type":"Answer","text":"GPS live dispatch board, offline-first iOS/Android PWA, digital work orders, customer signatures, flat-rate price books, QuickBooks-compatible CSV export, preventive maintenance scheduling, customer history, customer portal, and dedicated support. No add-on modules needed for core operations."}},{"@type":"Question","name":"How accurate are the competitor price estimates?","acceptedAnswer":{"@type":"Answer","text":"Estimates are based on 2026 published pricing tiers and industry-reported contractor quotes. ServiceTitan hides pricing behind custom sales quotes, while Jobber, Housecall Pro, and Workiz publish base tier rates plus per-user add-ons and feature upgrades. Your actual cost may vary based on plan tier, add-ons, and negotiated terms."}},{"@type":"Question","name":"Can I try FieldZenPro before committing?","acceptedAnswer":{"@type":"Answer","text":"Yes. FieldZenPro offers a 14-day free trial with full feature access. No credit card required, and guided onboarding helps get teams live fast."}}]}</script>
 </head>
 <body>
 <nav style="position:fixed;top:0;left:0;right:0;z-index:100;padding:0 2rem;height:68px;background:rgba(255,255,255,0.97);backdrop-filter:blur(20px);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
   <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display:flex;align-items:center;gap:10px;text-decoration:none;"><img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" style="height:36px;width:auto;display:block;object-fit:contain;"><span style="font-size:1.25rem;font-weight:900;letter-spacing:-0.4px;background:none !important;-webkit-text-fill-color:initial !important;"><span style="color:#1e3a8a;">Field</span><span style="color:#f97316;">Zen</span><span style="color:#1e3a8a;">Pro</span></span></a>
-  <div class="nav-links" style="display:flex;gap:1.35rem;align-items:center;"><a href="/field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">FSM Software</a><a href="/best-field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Best FSM 2026</a><a href="/field-service-roi-calculator" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">ROI Calculator</a><a href="/blog" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Blog</a><a href="/signup" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Start Free Trial</a></div>
+  <div class="nav-links" style="display:flex;gap:1.35rem;align-items:center;"><a href="/field-service-management-software" class="nav-hide-mobile" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">FSM Software</a><a href="/best-field-service-management-software" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Compare</a><a href="/field-service-roi-calculator" class="nav-hide-mobile" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">ROI Calculator</a><a href="/blog" style="color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;">Blog</a><a href="/signup" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Start Free Trial</a></div>
 </nav>
 <div class="hero">
-  <span class="hero-badge">Free Interactive Cost Estimator</span>
   <div class="container">
+    <span class="hero-badge">Free Interactive Cost Estimator</span>
     <h1>Field Service Software Cost Calculator</h1>
-    <p>Enter your technician count and instantly see what ServiceTitan, Jobber, Workiz, Housecall Pro, and FieldZenPro cost your business per month and per year.</p>
+    <p>Enter your technician count and instantly see what ServiceTitan, Jobber, Workiz, Housecall Pro, and FieldZenPro cost your business per month, per year, and over 3 years.</p>
+    <p style="font-size:0.84rem;color:rgba(255,255,255,0.78) !important;margin-top:0.85rem;">Updated December 6, 2026 &middot; <a href="/" style="color:#fed7aa;text-decoration:none;">Home</a> &rsaquo; <a href="/blog" style="color:#fed7aa;text-decoration:none;">Resource Hub</a> &rsaquo; Field Service Software Cost Calculator</p>
   </div>
 </div>
 
@@ -115,24 +105,25 @@ footer a:hover{color:#fff;}
   <div class="calc-card">
     <div style="font-size:1.1rem;font-weight:700;margin-bottom:0.5rem;">How many technicians do you have?</div>
     <div class="slider-row">
-      <label>Number of technicians</label>
+      <label for="ntech">Number of technicians</label>
       <input type="range" id="ntech" min="1" max="100" value="10" oninput="document.getElementById('nt-val').textContent=this.value;calculate()">
       <span class="slider-val" id="nt-val">10</span>
     </div>
     <button class="calc-btn" onclick="calculate()">Calculate Costs for My Team</button>
 
     <div id="results-wrap" style="display:none;margin-top:2rem;">
-      <div style="font-size:1rem;font-weight:700;margin-bottom:1rem;">Monthly Software Cost Comparison</div>
+      <div style="font-size:1rem;font-weight:700;margin-bottom:1rem;">Monthly, Annual &amp; 3-Year Software Cost Comparison</div>
       <div class="results-grid">
-        <div class="res-card" id="rc-st"><div class="brand">ServiceTitan</div><div class="monthly" id="rv-st">-</div><div class="annual" id="ra-st">-</div></div>
-        <div class="res-card" id="rc-jb"><div class="brand">Jobber</div><div class="monthly" id="rv-jb">-</div><div class="annual" id="ra-jb">-</div></div>
-        <div class="res-card" id="rc-wz"><div class="brand">Workiz</div><div class="monthly" id="rv-wz">-</div><div class="annual" id="ra-wz">-</div></div>
-        <div class="res-card" id="rc-hcp"><div class="brand">Housecall Pro</div><div class="monthly" id="rv-hcp">-</div><div class="annual" id="ra-hcp">-</div></div>
-        <div class="res-card winner" id="rc-fzp"><div class="brand" style="color:var(--green);">&#10003; FieldZenPro</div><div class="monthly" id="rv-fzp"></div><div class="annual" id="ra-fzp">$1,799.88/yr</div></div>
+        <div class="res-card" id="rc-st"><div class="brand">ServiceTitan</div><div class="monthly" id="rv-st">-</div><div class="annual" id="ra-st">-</div><div class="triennial" id="r3-st">-</div></div>
+        <div class="res-card" id="rc-jb"><div class="brand">Jobber</div><div class="monthly" id="rv-jb">-</div><div class="annual" id="ra-jb">-</div><div class="triennial" id="r3-jb">-</div></div>
+        <div class="res-card" id="rc-wz"><div class="brand">Workiz</div><div class="monthly" id="rv-wz">-</div><div class="annual" id="ra-wz">-</div><div class="triennial" id="r3-wz">-</div></div>
+        <div class="res-card" id="rc-hcp"><div class="brand">Housecall Pro</div><div class="monthly" id="rv-hcp">-</div><div class="annual" id="ra-hcp">-</div><div class="triennial" id="r3-hcp">-</div></div>
+        <div class="res-card winner" id="rc-fzp"><div class="brand" style="color:var(--green);">&#10003; FieldZenPro</div><div class="monthly" id="rv-fzp"></div><div class="annual" id="ra-fzp">$1,799.88/yr</div><div class="triennial" id="r3-fzp">$5,399.64 (3-yr)</div><div class="annual" id="rt-fzp" style="font-size:0.74rem;color:#166534;"></div></div>
       </div>
       <div class="savings-banner" id="savings-banner">
-        <div style="font-size:0.9rem;color:var(--muted);margin-bottom:0.25rem;">Your potential annual savings with FieldZenPro vs. the average competitor:</div>
+        <div style="font-size:0.9rem;color:var(--muted);margin-bottom:0.25rem;">Your potential savings with FieldZenPro vs. the average competitor:</div>
         <div class="saving-amt" id="saving-amt">-</div>
+        <div class="saving-3yr" id="saving-3yr">-</div>
         <a href="/signup" style="display:inline-block;margin-top:1rem;background:#f97316;box-shadow:0 4px 14px rgba(249,115,22,0.28);color:#fff;padding:0.75rem 2rem;border-radius:8px;text-decoration:none;font-weight:700;">Start Free Trial &rarr;</a>
       </div>
     </div>
@@ -143,13 +134,13 @@ footer a:hover{color:#fff;}
   <div class="container">
     <h2>FSM Software Pricing: How Each Platform Charges</h2>
     <table class="ctbl">
-      <thead><tr><th>Platform</th><th>Pricing Model</th><th>Approx. Cost (10 techs)</th><th>Setup Fee</th><th>Free Trial</th></tr></thead>
+      <thead><tr><th>Platform</th><th>Pricing Model</th><th>Approx. Cost (10 techs)</th><th>3-Year Software Cost (10 techs)</th><th>Setup Fee</th><th>Free Trial</th></tr></thead>
       <tbody>
-        <tr><td>ServiceTitan</td><td>Per user/month</td><td class="no">$1,250–$2,000+/month</td><td class="no">$1,500–$5,000+</td><td class="no">No</td></tr>
-        <tr><td>Jobber</td><td>Per user/month (tiered)</td><td class="no">$200–$450/month</td><td class="yes">$0</td><td class="yes">14 days</td></tr>
-        <tr><td>Workiz</td><td>Per user/month</td><td class="no">$400–$760+/month</td><td class="yes">$0</td><td class="yes">7 days</td></tr>
-        <tr><td>Housecall Pro</td><td>Per user/month (tiered)</td><td class="no">$350–$600+/month</td><td class="yes">$0</td><td class="yes">14 days</td></tr>
-        <tr class="hl"><td><strong>FieldZenPro</strong></td><td><strong>Tiered flat monthly</strong></td><td class="yes"><strong>$149.99/mo (up to 25 users)</strong></td><td class="yes"><strong>$0</strong></td><td class="yes"><strong>14 days</strong></td></tr>
+        <tr><td>ServiceTitan</td><td>Per user/month</td><td class="no">$2,500–$4,980+/month</td><td class="no">$92,000–$187,780+</td><td class="no">$2,000–$8,500+</td><td class="no">No</td></tr>
+        <tr><td>Jobber</td><td>Per user/month (tiered)</td><td class="no">$249–$450+/month</td><td class="no">$8,964–$16,200+</td><td class="yes">$0</td><td class="yes">14 days</td></tr>
+        <tr><td>Workiz</td><td>Per user/month</td><td class="no">$400–$760+/month</td><td class="no">$14,400–$27,360+</td><td class="yes">$0</td><td class="yes">7 days</td></tr>
+        <tr><td>Housecall Pro</td><td>Per user/month (tiered)</td><td class="no">$350–$600+/month</td><td class="no">$12,600–$21,600+</td><td class="yes">$0</td><td class="yes">14 days</td></tr>
+        <tr class="hl"><td><strong>FieldZenPro</strong></td><td><strong>Tiered monthly (5 / 25 / unlimited)</strong></td><td class="yes"><strong>$149.99/mo (up to 25 users)</strong></td><td class="yes"><strong>$5,399.64</strong></td><td class="yes"><strong>$0</strong></td><td class="yes"><strong>14 days</strong></td></tr>
       </tbody>
     </table>
   </div>
@@ -165,11 +156,11 @@ footer a:hover{color:#fff;}
 <h2>How to Choose the Right FSM Software for Your Budget</h2>
     <p>The most expensive FSM option is not always the best one for your business. Here is how to evaluate field service software based on your actual team size and operational needs:</p>
     <h3>Under 3 Technicians</h3>
-    <p>For very small teams, entry-level tools like Jobber's Core plan (~$49/month) or Workiz's Starter plan may handle basic scheduling. FieldZenPro's Basic tier ($49.99/month for up to 5 users) delivers full GPS dispatch, digital work orders, and offline mobile syncing right from the start.</p>
+    <p>For very small teams, entry-level tools like Jobber's Core plan ($39/month) or Workiz's Starter plan may handle basic scheduling. FieldZenPro's Basic tier ($49.99/month for up to 5 users) delivers full GPS dispatch, digital work orders, and offline-first mobile PWA syncing right from the start.</p>
     <h3>4–25 Technicians</h3>
-    <p>This is where per-seat pricing starts to hurt. A 5-to-15-technician team on per-user platforms typically climbs to $200–$600+/month once dispatch, routing, and extra seats stack up, while FieldZenPro Basic ($49.99/mo for 5 users) and Pro ($149.99/mo for up to 25 users) include every operational module with $0 add-on bloat.</p>
+    <p>This is where per-seat pricing starts to hurt. A 5-to-15-technician team on per-user platforms typically climbs to $200–$600+/month once dispatch, routing, and extra seats stack up, while FieldZenPro Basic ($49.99/mo for up to 5 users) and Pro ($149.99/mo for up to 25 users) include every operational module with $0 add-on bloat.</p>
     <h3>26+ Technicians</h3>
-    <p>At this scale, per-seat platforms become prohibitively expensive. ServiceTitan can reach $1,250–$2,000+/month for 10+ techs and much higher at 25+, whereas FieldZenPro Enterprise stays flat at $249.99/month for unlimited users — complete with GPS dispatch, offline-first mobile PWA, built-in payroll, and QuickBooks-compatible weekly CSV exports.</p>
+    <p>At this scale, per-seat platforms become prohibitively expensive. ServiceTitan reaches $2,500–$4,980+/month for 10+ techs and climbs higher at 25+, whereas FieldZenPro Enterprise stays at $249.99/month for unlimited active users — complete with GPS dispatch, offline-first mobile PWA, built-in payroll, and QuickBooks-compatible weekly CSV exports.</p>
     <h3>Key Features to Compare Beyond Price</h3>
     <p>Price per seat is just one cost factor. Consider these feature-level differences that impact your actual operations:</p>
     <ul style="color:var(--muted);padding-left:1.5rem;line-height:2.2;margin-bottom:1rem;">
@@ -191,8 +182,8 @@ footer a:hover{color:#fff;}
     <table class="ctbl">
       <thead><tr><th>Industry</th><th>Most Critical Features</th><th>Best-Value Platform</th></tr></thead>
       <tbody>
-        <tr><td>HVAC</td><td>GPS dispatch, PM scheduling, offline app</td><td class="yes">FieldZenPro</td></tr>
-        <tr><td>Plumbing</td><td>Offline app, dispatch board, work orders</td><td class="yes">FieldZenPro</td></tr>
+        <tr><td>HVAC</td><td>GPS dispatch, PM scheduling, offline mobile PWA</td><td class="yes">FieldZenPro</td></tr>
+        <tr><td>Plumbing</td><td>Offline mobile PWA, dispatch board, work orders</td><td class="yes">FieldZenPro</td></tr>
         <tr><td>Electrical</td><td>Work orders, signatures, QuickBooks CSV export</td><td class="yes">FieldZenPro</td></tr>
         <tr><td>Landscaping</td><td>Scheduling, GPS routing, invoicing</td><td>Jobber (small), FieldZenPro (growing)</td></tr>
         <tr><td>Pest Control</td><td>PM scheduling, recurring jobs, routing</td><td class="yes">FieldZenPro</td></tr>
@@ -207,11 +198,11 @@ footer a:hover{color:#fff;}
 <section>
   <div class="container">
     <h2>Frequently Asked Questions</h2>
-    <div class="faq-item"><h3>How is this calculator different from software company websites?</h3><p>Most FSM software companies don't publish pricing on their websites. This calculator uses industry-reported pricing data from G2, Capterra, customer reviews, and public pricing pages to give you real estimates for your team size.</p></div>
-    <div class="faq-item"><h3>Why does FieldZenPro cost less?</h3><p>FieldZenPro uses a flat-rate pricing model instead of per-seat pricing. This keeps costs predictable and makes FSM software accessible to small-to-mid field service companies that enterprise platforms have priced out. Predictable flat-tier pricing ($49.99 for 5 users, $149.99 for 25 users, $249.99 for unlimited users) — zero per-seat billing surprises as your crew grows.</p></div>
-    <div class="faq-item"><h3>How does FieldZenPro pricing scale as my team grows?</h3><p>Basic ($49.99/mo) covers up to 5 users, Pro ($149.99/mo) covers up to 25 users, and Enterprise ($249.99/mo) covers unlimited technicians — predictable tier pricing with no per-seat billing surprises.</p></div>
+    <div class="faq-item"><h3>How is this calculator different from software company websites?</h3><p>Enterprise FSM platforms like ServiceTitan hide pricing behind sales quotes, while tiered tools often obscure per-user add-ons and module fees. This calculator combines published base tiers with industry-reported per-user scaling so you can see realistic monthly, annual, and 3-year totals for your crew size.</p></div>
+    <div class="faq-item"><h3>Why does FieldZenPro cost less?</h3><p>FieldZenPro uses predictable 3-tier user pricing instead of escalating per-seat charges: Basic is $49.99/mo (up to 5 active users), Pro is $149.99/mo (up to 25 active users), and Enterprise is $249.99/mo (unlimited active users) — eliminating surprise per-user fee spikes as your team grows.</p></div>
+    <div class="faq-item"><h3>How does FieldZenPro pricing scale as my team grows?</h3><p>Basic ($49.99/mo) covers up to 5 active users, Pro ($149.99/mo) covers up to 25 active users, and Enterprise ($249.99/mo) covers unlimited active users (techs + office/dispatch) — predictable tier pricing with no per-seat billing surprises.</p></div>
     <div class="faq-item"><h3>What features does FieldZenPro include at $49.99–$249.99/month?</h3><p>GPS live dispatch board, offline-first iOS/Android PWA, digital work orders, customer signatures, flat-rate price books, QuickBooks-compatible CSV export, preventive maintenance scheduling, customer history, customer portal, and dedicated support. No add-on modules needed for core operations.</p></div>
-    <div class="faq-item"><h3>How accurate are the competitor price estimates?</h3><p>Estimates are based on publicly reported pricing data, G2 and Capterra reviews, and customer-reported costs as of 2026. ServiceTitan, Jobber, and Workiz do not publish pricing on their websites, so these are industry-average estimates. Your actual cost may vary based on negotiated rates, plan tiers, and add-ons.</p></div>
+    <div class="faq-item"><h3>How accurate are the competitor price estimates?</h3><p>Estimates are based on 2026 published pricing tiers and industry-reported contractor quotes. ServiceTitan hides pricing behind custom sales quotes, while Jobber, Housecall Pro, and Workiz publish base tier rates plus per-user add-ons and feature upgrades. Your actual cost may vary based on plan tier, add-ons, and negotiated terms.</p></div>
     <div class="faq-item"><h3>Can I try FieldZenPro before committing?</h3><p>Yes. FieldZenPro offers a 14-day free trial with full feature access. No credit card required, and guided onboarding helps get teams live fast.</p></div>
   </div>
 </section>
@@ -219,7 +210,7 @@ footer a:hover{color:#fff;}
 <div class="cta-section">
   <div class="container">
     <h2>Stop Overpaying for FSM Software</h2>
-    <p style="color:rgba(255,255,255,0.85);max-width:560px;margin:0 auto 2rem;">FieldZenPro is $49.99/mo (up to 5 users), $149.99/mo (up to 25 users), or $249.99/mo for unlimited users. Full GPS dispatch, offline app, work orders, and QuickBooks CSV export. 14-day free trial.</p>
+    <p style="color:rgba(255,255,255,0.85);max-width:560px;margin:0 auto 2rem;">FieldZenPro is $49.99/mo (up to 5 users), $149.99/mo (up to 25 users), or $249.99/mo for unlimited users. Full GPS dispatch, offline-first mobile PWA, work orders, and weekly QuickBooks CSV export. 14-day free trial.</p>
     <a href="/signup" class="cta-btn">Start Free Trial &rarr;</a>
   </div>
 </div>
@@ -244,29 +235,41 @@ footer a:hover{color:#fff;}
 <script>
 function fmt(n){return '$'+n.toLocaleString(undefined,{maximumFractionDigits:2});}
 function calculate(){
-  var t=parseInt(document.getElementById('ntech').value);
-  var st=Math.max(t*162.5,500);
-  var jb=t<=1?49:(t<=5?149:(t<=15?249:399));
+  var t=parseInt(document.getElementById('ntech').value,10);
+  var st=Math.max(t*250,750);
+  var jb=t<=1?39:(t<=5?169:249+Math.max(0,t-10)*29);
   var wz=t*50;
-  var hcp=t<=1?79:(t<=5?189:(t<=15?329:429));
-  var fzp=t<=5?49.99:(t<=25?149.99:249.99);
+  var hcp=t<=1?79:(t<=5?189:329+Math.max(0,t-8)*35);
+  var fzpUsers=t+1;
+  var fzpTier=fzpUsers<=5?'Basic':(fzpUsers<=25?'Pro':'Enterprise');
+  var fzp=fzpUsers<=5?49.99:(fzpUsers<=25?149.99:249.99);
   var vals=[st,jb,wz,hcp];
   var avgComp=vals.reduce(function(a,b){return a+b;},0)/vals.length;
   var saving=Math.round((avgComp-fzp)*12);
+  var saving3yr=Math.round((avgComp-fzp)*36);
   document.getElementById('rv-st').textContent=fmt(st)+'/mo';
   document.getElementById('ra-st').textContent=fmt(st*12)+'/yr';
+  document.getElementById('r3-st').textContent=fmt(st*36)+' (3-yr)';
   document.getElementById('rv-jb').textContent=fmt(jb)+'/mo';
   document.getElementById('ra-jb').textContent=fmt(jb*12)+'/yr';
+  document.getElementById('r3-jb').textContent=fmt(jb*36)+' (3-yr)';
   document.getElementById('rv-wz').textContent=fmt(wz)+'/mo';
   document.getElementById('ra-wz').textContent=fmt(wz*12)+'/yr';
+  document.getElementById('r3-wz').textContent=fmt(wz*36)+' (3-yr)';
   document.getElementById('rv-hcp').textContent=fmt(hcp)+'/mo';
   document.getElementById('ra-hcp').textContent=fmt(hcp*12)+'/yr';
+  document.getElementById('r3-hcp').textContent=fmt(hcp*36)+' (3-yr)';
   document.getElementById('rv-fzp').textContent=fmt(fzp)+'/mo';
-  document.getElementById('ra-fzp').textContent=fmt(fzp*12)+'/yr';
+  document.getElementById('ra-fzp').textContent=fmt(+(fzp*12).toFixed(2))+'/yr';
+  document.getElementById('r3-fzp').textContent=fmt(+(fzp*36).toFixed(2))+' (3-yr)';
+  document.getElementById('rt-fzp').textContent=fzpTier+' ('+fzpUsers+' users: '+t+' techs + 1 office)';
   document.getElementById('results-wrap').style.display='block';
   if(saving>0){
     document.getElementById('saving-amt').textContent=fmt(saving)+' per year';
+    document.getElementById('saving-3yr').textContent='3-Year Savings: '+fmt(saving3yr);
     document.getElementById('savings-banner').style.display='block';
+  }else{
+    document.getElementById('savings-banner').style.display='none';
   }
 }
 window.onload=calculate;

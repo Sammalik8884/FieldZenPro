@@ -12,8 +12,18 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{ --bg:#050914; --surface:#0d1526; --border:rgba(255,255,255,0.07); --primary:#4f8ef7; --accent:#a78bfa; --text:#f0f4ff; --muted:#8b98b8; --success:#34d399; }
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:20px 2rem;background:rgba(5,9,20,0.8);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
-.nav-logo{font-size:1.4rem;font-weight:800;background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none;}
+body > nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:16px 2rem;background:rgba(5,9,20,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.nav-links{display:flex;gap:1.5rem;align-items:center;}
+.nav-links a{color:#cbd5e1;text-decoration:none;font-size:0.9rem;font-weight:500;}
+.nav-links a:hover{color:#fff;}
+.nav-cta{background:#2563eb;color:#fff !important;padding:0.45rem 1.1rem;border-radius:6px;font-weight:600 !important;}
+.fzp-footer{background:#080e1c;color:#94a3b8;padding:2.75rem 2rem;margin-top:4rem;border-top:1px solid rgba(255,255,255,0.08);text-align:center;font-size:0.88rem;line-height:1.6;}
+.fzp-footer .footer-links{display:flex;gap:1.15rem 1.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;max-width:960px;margin-left:auto;margin-right:auto;}
+.fzp-footer .footer-links a{color:#cbd5e1 !important;text-decoration:none;font-weight:500;font-size:0.86rem;}
+.fzp-footer .footer-links a:hover{color:#f97316 !important;text-decoration:underline;}
+.fzp-footer p{color:#94a3b8 !important;font-size:0.84rem !important;margin:0 !important;}
+@media(max-width:768px){body>nav{padding:12px 1rem !important;}.header-logo{height:34px;}.nav-links{gap:0.75rem !important;}.nav-links a:not(.nav-cta):not([href="/blog"]){display:none !important;}}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
 .container{max-width:800px;margin:140px auto 100px;padding:0 2rem;}
 h1{font-size:2.5rem;font-weight:800;margin-bottom:.5rem;}
 .subtitle{color:var(--muted);margin-bottom:3rem;}
@@ -52,34 +62,54 @@ a{color:var(--primary);text-decoration:none;}
 </script>
 <link rel="canonical" href="https://fieldzenpro.com/changelog" />
 <meta property="og:title" content="Changelog — FieldZenPro" />
-<meta property="og:description" content="" />
-<meta property="og:type" content="article" />
+<meta property="og:description" content="FieldZenPro product changelog. See what's new — feature releases, improvements, and bug fixes updated regularly." />
+<meta property="og:type" content="website" />
 <meta property="og:url" content="https://fieldzenpro.com/changelog" />
 <meta property="og:image" content="https://fieldzenpro.com/og-image.png" />
 <meta property="og:site_name" content="FieldZenPro" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Changelog — FieldZenPro" />
-<meta name="twitter:description" content="" />
+<meta name="twitter:description" content="FieldZenPro product changelog. See what's new — feature releases, improvements, and bug fixes updated regularly." />
 <meta name="twitter:image" content="https://fieldzenpro.com/og-image.png" />
 <meta name="robots" content="noindex, follow" />
 <link rel="author" href="https://fieldzenpro.com/about" />
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com","logo":"https://fieldzenpro.com/assets/images/fieldzenpro-logo.png"}</script>
 
   <link rel="icon" type="image/png" href="/favicon.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://fieldzenpro.com/changelog","speakable":{"@type":"SpeakableSpecification","cssSelector":[".intro-answer",".post-tag","h1","h2"]}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://fieldzenpro.com/changelog","speakable":{"@type":"SpeakableSpecification","cssSelector":["h1","h2"]}}</script>
 </head>
 <body>
 <nav>
   <a href="/" class="nav-logo" aria-label="FieldZenPro Home" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
   <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo">
   <span style="font-size: 24px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 0; background: none !important; -webkit-text-fill-color: initial !important;">
-    <span style="color: #1e3a8a;">Field</span><span style="color: #f97316;">Zen</span><span style="color: #1e3a8a;">Pro</span>
+    <span style="color: #60a5fa;">Field</span><span style="color: #f97316;">Zen</span><span style="color: #60a5fa;">Pro</span>
   </span>
 </a>
+  <div class="nav-links">
+    <a href="/field-service-management-software">Features</a>
+    <a href="/best-field-service-management-software">Compare</a>
+    <a href="/blog">Blog</a>
+    <a href="/signup" class="nav-cta">Free Trial</a>
+  </div>
 </nav>
 <div class="container">
   <h1>Changelog</h1>
   <p class="subtitle">Every update, improvement, and fix — documented.</p>
+
+  <div class="release">
+    <div class="release-header">
+      <span class="version">v2.1.0</span>
+      <span class="version-badge major">Feature Release</span>
+      <span class="release-date">December 2026</span>
+    </div>
+    <ul class="change-list">
+      <li>Live GPS technician dispatch map with drag-and-drop schedule shifting</li>
+      <li>Structured weekly QuickBooks-compatible CSV exports alongside built-in invoicing &amp; AR tracking</li>
+      <li>Trade-specific digital inspection &amp; compliance checklists across 25+ field service workflows</li>
+      <li>Offline-first PWA enhancements using IndexedDB queue synchronization</li>
+    </ul>
+  </div>
 
   <div class="release">
     <div class="release-header">
@@ -131,16 +161,21 @@ a{color:var(--primary);text-decoration:none;}
     </ul>
   </div>
 </div>
-<footer style="background:#f8f9fa;padding:2rem;margin-top:3rem;border-top:1px solid #e0e0e0;text-align:center;">
-  <nav style="margin-bottom:1rem;">
-    <a href="/" style="margin:0 0.75rem;color:#1a73e8;text-decoration:none;">Home</a>
-    <a href="/field-service-management-software" style="margin:0 0.75rem;color:#1a73e8;text-decoration:none;">FSM Software</a>
-    <a href="/signup" style="margin:0 0.75rem;color:#1a73e8;text-decoration:none;">Free Trial</a>
-    <a href="/about" style="margin:0 0.75rem;color:#1a73e8;text-decoration:none;">About</a>
-    <a href="/privacy" style="margin:0 0.75rem;color:#1a73e8;text-decoration:none;">Privacy</a>
-    <a href="/terms" style="margin:0 0.75rem;color:#1a73e8;text-decoration:none;">Terms</a>
-  </nav>
-  <p style="color:#666;font-size:0.85rem;">&copy; 2026 FieldZenPro. All rights reserved.</p>
+<footer class="fzp-footer">
+  <div class="footer-links">
+    <a href="/">Home</a>
+    <a href="/field-service-management-software">FSM Guide</a>
+    <a href="/best-field-service-management-software">Best FSM 2026</a>
+    <a href="/field-service-roi-calculator">ROI Calculator</a>
+    <a href="/field-service-software-cost-calculator">Cost Calculator</a>
+    <a href="/free-field-service-templates">Free Templates</a>
+    <a href="/field-service-industry-statistics">FSM Statistics</a>
+    <a href="/blog">Blog</a>
+    <a href="/about">About</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+  </div>
+  <p>&copy; 2026 FieldZenPro. All rights reserved. Transparent FSM pricing ($49.99 / $149.99 / $249.99/mo) &middot; 14-day free trial.</p>
 </footer>
 </body>
 </html>

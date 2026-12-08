@@ -171,6 +171,11 @@ if (vercel) {
       err(`vercel.json: X-Robots-Tag noindex rule misses SPA route ${probe}`);
     }
   }
+  for (const assetProbe of ['/products/dashboard.PNG', '/products/workorders.PNG', '/assets/images/fieldzenpro-logo.png']) {
+    if (noindexMatchers.some(rx => rx.test(assetProbe))) {
+      err(`vercel.json: X-Robots-Tag noindex rule accidentally blocks static image ${assetProbe}`);
+    }
+  }
 }
 
 const seenTitles = new Map();
@@ -199,8 +204,11 @@ for (const file of allHtmlFiles) {
   if (/content\s*:\s*["']\?["']/i.test(html)) {
     err(`${file}: CSS content:"?" glyph corruption detected`);
   }
-  if (/(?:[a-z]+49\.99|unlimited \$1|\$24\.90|\/\*?\\\/month|\\\+\/user|flat \/month|\$[0-9,.]+[–—-]\$49\.99|\ba transparent tiered pricing|\)\s*for unlimited users|(?:users|\/mo|\/month)\)\d|\)\s*pricing\b)/i.test(html)) {
+  if (/(?:[a-z]+49\.99|unlimited \$1|\$24\.90|\/\*?\\\/month|\\\+\/user|flat \/month|\$[0-9,.]+[–—-]\$49\.99|\ba transparent tiered pricing|\)\s*for unlimited (?:users|technicians|crew|painters|cleaners|inspectors)|(?:users|\/mo|\/month)\)\d|\)\s*pricing\b|priced at transparent tiered pricing|costs transparent tiered|flat rate —[^.<]{0,90}unlimited|\$49\.80 per technician|Enterprise Tiered plans \(\$49\.99)/i.test(html)) {
     err(`${file}: corrupted price / backreference / bad tier grammar detected`);
+  }
+  if (/(?:exporthronization|underpricinig|cellar or rural|dispatching dispatchers|\.\s+starting at \$49\.99|\ban \$120\b)/i.test(html)) {
+    err(`${file}: editorial typo or broken lowercase splice detected`);
   }
   if (/(?:<td>|<span[^>]*>|<h[23][^>]*>)\s*\?{1,2}(?:\s|<)|\bcycle\s+\?\s+\d+/i.test(html)) {
     err(`${file}: literal '?' icon/checkmark corruption detected`);
@@ -245,6 +253,18 @@ for (const file of allHtmlFiles) {
     }
     if (/<footer[\s\S]*?<nav\b/i.test(html) && /(?:^|\s)nav\s*\{[^}]*position:\s*fixed/im.test(html)) {
       err(`${file}: <nav> trapped inside <footer> while nav CSS is position:fixed`);
+    }
+    if (file !== 'index.html' && /\.nav-links\s*\{\s*display\s*:\s*none\s*;?\s*\}/i.test(html)) {
+      err(`${file}: mobile CSS hides entire .nav-links container including Free Trial CTA`);
+    }
+    if (file !== 'pest-control-software.html' && /epa\.gov\/pesticide-worker-safety/i.test(html)) {
+      err(`${file}: wrong-industry EPA pesticide-worker-safety reference link`);
+    }
+    if ((file === 'septic-service-software.html' || file === 'generator-installation-software.html') && /epa\.gov\/section608/i.test(html)) {
+      err(`${file}: wrong-industry EPA Section 608 refrigerant link`);
+    }
+    if (/SOC\s*2/i.test(html)) {
+      err(`${file}: unverified SOC 2 claim`);
     }
     if (/(?:body\s*>\s*){2,}nav\b/.test(html)) {
       err(`${file}: duplicate body > body > nav CSS selector`);
@@ -469,7 +489,7 @@ for (const file of allHtmlFiles) {
     }
   }
 
-  // Related box self/dup check
+  // Related box self/dup/truncation check
   const relMatch = html.match(/<(div|section) class="related[^"]*"[^>]*>([\s\S]*?)<\/\1>/i);
   if (relMatch) {
     const seenRel = new Set();
@@ -479,9 +499,26 @@ for (const file of allHtmlFiles) {
       if (seenRel.has(tgt)) err(`${file}: duplicate link inside .related block (${tgt})`);
       seenRel.add(tgt);
     }
+    if (/<li[^>]*>\s*[^<\s][^<]{2,}<\/li>/i.test(relMatch[2])) {
+      err(`${file}: unlinked plain-text <li> inside .related block`);
+    }
+    if (/>\s*[^<]*(?:\bPermit|\bChemical|\bPhoto|\bThe Complete|\bThe Complete 2026|\bDigital Work|\bComplete FSM|&amp;\s*AHJ|&amp;\s*CPE|\bThe Honest Cost)\s*<\/a>/i.test(relMatch[2])) {
+      err(`${file}: truncated .related link anchor text`);
+    }
   }
 
-  if (isUtil) continue;
+  if (isUtil) {
+    if (/<footer[\s\S]*?<nav\b/i.test(html) && /(?:^|\s)nav\s*\{[^}]*position:\s*fixed/im.test(html)) {
+      err(`${file}: utility page <nav> inside <footer> overlapped by fixed nav CSS`);
+    }
+    if (/property=["']og:description["']\s+content=["']\s*["']|name=["']twitter:description["']\s+content=["']\s*["']/i.test(html)) {
+      err(`${file}: empty og:description or twitter:description on utility page`);
+    }
+    if (/SOC\s*2/i.test(html)) {
+      err(`${file}: unverified SOC 2 claim on utility page`);
+    }
+    continue;
+  }
 
   // SEO page title / description / H1 / word count / TTR checks
   const rawTitle = ((html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '').trim();
@@ -520,7 +557,8 @@ for (const file of allHtmlFiles) {
     }
   }
 
-  similarityDocs.push({ file, grams: sixGrams(words) });
+  const artModMatch = html.match(/"@type"\s*:\s*"Article"[\s\S]*?"dateModified"\s*:\s*"(\d{4}-\d{2}-\d{2})"/i);
+  similarityDocs.push({ file, slugPath, grams: sixGrams(words), artDateModified: artModMatch ? artModMatch[1] : null });
 }
 
 // 5. Cross-page 6-gram similarity matrix (< 12%)
@@ -572,6 +610,18 @@ try {
   const distinctDates = new Set(lastmods);
   if (distinctDates.size < 10) {
     err(`sitemap.xml <lastmod> dates too uniform: only ${distinctDates.size} distinct dates`);
+  }
+  const sitemapDateMap = new Map();
+  for (let i = 0; i < Math.min(locs.length, lastmods.length); i++) {
+    sitemapDateMap.set(locs[i], lastmods[i]);
+  }
+  for (const doc of similarityDocs) {
+    if (doc.file === 'index.html' || !doc.artDateModified) continue;
+    const url = 'https://fieldzenpro.com' + doc.slugPath;
+    const smDate = sitemapDateMap.get(url);
+    if (smDate && smDate !== doc.artDateModified) {
+      err(`${doc.file}: Article.dateModified (${doc.artDateModified}) != sitemap.xml <lastmod> (${smDate})`);
+    }
   }
 } catch (e) {
   err(`sitemap.xml error: ${e.message}`);
