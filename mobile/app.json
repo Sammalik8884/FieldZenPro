@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "FieldZenPro",
+    "slug": "fieldzenpro-mobile",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "scheme": "fieldzenpro",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#1E3A8A"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fieldzenpro.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "FieldZenPro uses the camera so technicians can attach job completion photos.",
+        "NSPhotoLibraryUsageDescription": "FieldZenPro accesses your photo library to attach equipment and repair photos to work orders."
+      }
+    },
+    "android": {
+      "package": "com.fieldzenpro.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#1E3A8A"
+      },
+      "permissions": ["CAMERA", "READ_MEDIA_IMAGES"]
+    }
+  }
+}

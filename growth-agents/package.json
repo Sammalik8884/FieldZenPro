@@ -1,0 +1,20 @@
+{
+  "name": "fieldzenpro-growth-agents",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FieldZenPro 3-Agent Outbound Growth Engine: US SMB Lead Finder, Competitor Pain Scout, and Magic-Link Email Sequencer + Reply Alerter",
+  "scripts": {
+    "agent1": "node src/agent1-lead-finder.js",
+    "agent2": "node src/agent2-social-pain-scout.js",
+    "agent3": "node src/agent3-email-sequencer.js",
+    "agent3:check-replies": "node src/agent3-email-sequencer.js --check-replies",
+    "dashboard": "node src/dashboard-server.js",
+    "verify-all": "node src/agent1-lead-finder.js --verify-acumen && node src/agent2-social-pain-scout.js && node src/agent3-email-sequencer.js --dry-run"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "imapflow": "^1.0.171",
+    "nodemailer": "^7.0.10"
+  }
+}

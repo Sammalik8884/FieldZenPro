@@ -1,0 +1,159 @@
+import React, { useState } from "react";
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
+import { COLORS } from "../theme/colors";
+import { useMobileApp } from "../context/MobileAppContext";
+import { decodeMagicLinkInput } from "../api/mobileApi";
+
+export const WelcomeAuthScreen: React.FC = () => {
+  const { startInstantDemo, signIn } = useMobileApp();
+  const [mode, setMode] = useState<"instant" | "login" | "magic">("instant");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [magicInput, setMagicInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSignIn = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      await signIn(email.trim(), password);
+    } catch (e: any) {
+      setError(e.message || "Invalid email or password.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpenMagic = async () => {
+    setError("");
+    const parsed = decodeMagicLinkInput(magicInput);
+    if (!parsed || !parsed.company) {
+      setError("Please paste a valid FieldZenPro Magic Link.");
+      return;
+    }
+    await startInstantDemo(parsed);
+  };
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <View style={styles.brandRow}>
+        <View style={styles.brandIcon}>
+          <Text style={styles.brandIconTxt}>FZ</Text>
+        </View>
+        <Text style={styles.wordmark}>
+          <Text style={{ color: COLORS.navy }}>Field</Text>
+          <Text style={{ color: COLORS.orange }}>Zen</Text>
+          <Text style={{ color: COLORS.navy }}>Pro</Text>
+        </Text>
+      </View>
+
+      <Text style={styles.headline}>Built for the Service Truck — All on One Screen.</Text>
+      <Text style={styles.subhead}>
+        High-contrast buttons, offline dead-zone sync, and custom shop fields with zero menu-hopping.
+      </Text>
+
+      <View style={styles.tabRow}>
+        <TouchableOpacity style={[styles.tabBtn, mode === "instant" && styles.tabBtnActive]} onPress={() => setMode("instant")}>
+          <Text style={[styles.tabTxt, mode === "instant" && styles.tabTxtActive]}>Instant Trial</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.tabBtn, mode === "login" && styles.tabBtnActive]} onPress={() => setMode("login")}>
+          <Text style={[styles.tabTxt, mode === "login" && styles.tabTxtActive]}>Sign In</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.tabBtn, mode === "magic" && styles.tabBtnActive]} onPress={() => setMode("magic")}>
+          <Text style={[styles.tabTxt, mode === "magic" && styles.tabTxtActive]}>Magic Link</Text>
+        </TouchableOpacity>
+      </View>
+
+      {error ? <Text style={styles.errorBox}>{error}</Text> : null}
+
+      {mode === "instant" && (
+        <View style={styles.card}>
+          <Text style={styles.badge}>ZERO SIGNUP WALL</Text>
+          <Text style={styles.cardTitle}>Test FieldZenPro Immediately</Text>
+          <Text style={styles.cardBody}>
+            Tap below to open a preloaded service truck route, test 1-screen dispatch, and run Muse AI commands. We only verify your email when you save your workspace.
+          </Text>
+          <TouchableOpacity style={styles.orangeBtn} onPress={() => startInstantDemo(null)}>
+            <Text style={styles.orangeBtnTxt}>Open Live Truck Workspace &rarr;</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {mode === "login" && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Sign In to Your Shop</Text>
+          <Text style={styles.label}>Work Email</Text>
+          <TextInput
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            placeholder="you@yourcompany.com"
+            placeholderTextColor={COLORS.inkMuted}
+          />
+          <Text style={styles.label}>Password</Text>
+          <TextInput
+            style={styles.input}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            placeholder="Enter password"
+            placeholderTextColor={COLORS.inkMuted}
+          />
+          <TouchableOpacity style={styles.navyBtn} onPress={handleSignIn} disabled={loading}>
+            {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.navyBtnTxt}>Sign In</Text>}
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {mode === "magic" && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Open Personalized Magic Link</Text>
+          <Text style={styles.cardBody}>
+            Received a personalized FieldZenPro invite link for your business? Paste it below to preload your company name and trade preset:
+          </Text>
+          <TextInput
+            style={styles.input}
+            value={magicInput}
+            onChangeText={setMagicInput}
+            autoCapitalize="none"
+            placeholder="https://fieldzenpro.com/?m=..."
+            placeholderTextColor={COLORS.inkMuted}
+          />
+          <TouchableOpacity style={styles.navyBtn} onPress={handleOpenMagic}>
+            <Text style={styles.navyBtnTxt}>Load Personalized Shop &rarr;</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: COLORS.slate50 },
+  container: { padding: 22, paddingTop: 58 },
+  brandRow: { flexDirection: "row", alignItems: "center", marginBottom: 20, gap: 10 },
+  brandIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center" },
+  brandIconTxt: { color: "#FFF", fontWeight: "900", fontSize: 16 },
+  wordmark: { fontSize: 26, fontWeight: "900" },
+  headline: { fontSize: 28, fontWeight: "800", color: COLORS.ink, lineHeight: 34, marginBottom: 10 },
+  subhead: { fontSize: 16, color: COLORS.inkSecondary, lineHeight: 23, marginBottom: 22 },
+  tabRow: { flexDirection: "row", backgroundColor: COLORS.slate100, borderRadius: 14, padding: 4, borderWidth: 1, borderColor: COLORS.border, marginBottom: 18 },
+  tabBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: "center" },
+  tabBtnActive: { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
+  tabTxt: { fontSize: 14, fontWeight: "700", color: COLORS.inkMuted },
+  tabTxtActive: { color: COLORS.navy, fontWeight: "800" },
+  errorBox: { backgroundColor: COLORS.dangerSoft, color: COLORS.danger, padding: 12, borderRadius: 12, fontWeight: "700", marginBottom: 14 },
+  card: { backgroundColor: COLORS.white, borderRadius: 18, padding: 22, borderWidth: 1.5, borderColor: COLORS.border },
+  badge: { alignSelf: "flex-start", backgroundColor: COLORS.greenSoft, color: COLORS.green, fontSize: 11, fontWeight: "800", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, marginBottom: 10 },
+  cardTitle: { fontSize: 22, fontWeight: "800", color: COLORS.ink, marginBottom: 8 },
+  cardBody: { fontSize: 15, color: COLORS.inkSecondary, lineHeight: 22, marginBottom: 18 },
+  label: { fontSize: 13, fontWeight: "800", color: COLORS.ink, marginBottom: 6, marginTop: 10 },
+  input: { borderWidth: 1.5, borderColor: COLORS.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14, fontSize: 16, color: COLORS.ink, backgroundColor: COLORS.slate50 },
+  orangeBtn: { backgroundColor: COLORS.orange, borderRadius: 14, minHeight: 58, alignItems: "center", justifyContent: "center" },
+  orangeBtnTxt: { color: "#FFFFFF", fontSize: 17, fontWeight: "800" },
+  navyBtn: { backgroundColor: COLORS.navy, borderRadius: 14, minHeight: 56, alignItems: "center", justifyContent: "center", marginTop: 18 },
+  navyBtnTxt: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
+});

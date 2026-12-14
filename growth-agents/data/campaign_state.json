@@ -1,0 +1,59 @@
+{
+  "leads": {
+    "info@baysidehvac.com": {
+      "email": "info@baysidehvac.com",
+      "companyName": "Bayside io",
+      "contactName": "Bayside io Team",
+      "currentStep": 0,
+      "lastSentAt": null,
+      "status": "ACTIVE",
+      "magicLink": "https://fieldzenpro.com/?m=eyJjb21wYW55IjoiQmF5c2lkZSBpbyIsImNvbnRhY3QiOiJCYXlzaWRlIGlvIFRlYW0iLCJlbWFpbCI6ImluZm9AYmF5c2lkZWh2YWMuY29tIiwicGhvbmUiOiIiLCJhZGRyZXNzIjoiIiwiY2l0eSI6IiIsInN0YXRlIjoiIiwidHJhZGUiOiJodmFjIn0"
+    },
+    "info@mainegenerator.com": {
+      "email": "info@mainegenerator.com",
+      "companyName": "Maine Generator & Solar Power, Inc.",
+      "contactName": "Maine Generator & Solar Power, Inc. Team",
+      "currentStep": 0,
+      "lastSentAt": null,
+      "status": "ACTIVE",
+      "magicLink": "https://fieldzenpro.com/?m=eyJjb21wYW55IjoiTWFpbmUgR2VuZXJhdG9yICYgU29sYXIgUG93ZXIsIEluYy4iLCJjb250YWN0IjoiTWFpbmUgR2VuZXJhdG9yICYgU29sYXIgUG93ZXIsIEluYy4gVGVhbSIsImVtYWlsIjoiaW5mb0BtYWluZWdlbmVyYXRvci5jb20iLCJwaG9uZSI6IigyMDcpIDk0My01MDcwIiwiYWRkcmVzcyI6IjU5IEtuaWdodHMgTGFuZGluZyBSb2FkIiwiY2l0eSI6Ikxha2UgVmlldyBQbGFudGF0aW9uIiwic3RhdGUiOiJNRSIsInRyYWRlIjoiZ2VuZXJhbCJ9"
+    },
+    "service@austinplumbing.com": {
+      "email": "service@austinplumbing.com",
+      "companyName": "Austin Plumbing",
+      "contactName": "Austin Plumbing Team",
+      "currentStep": 0,
+      "lastSentAt": null,
+      "status": "REPLIED_PAUSED",
+      "magicLink": "https://fieldzenpro.com/?m=eyJjb21wYW55IjoiQXVzdGluIFBsdW1iaW5nIiwiY29udGFjdCI6IkF1c3RpbiBQbHVtYmluZyBUZWFtIiwiZW1haWwiOiJzZXJ2aWNlQGF1c3RpbnBsdW1iaW5nLmNvbSIsInBob25lIjoiKDUxMikgOTAwLTQ2NjMiLCJhZGRyZXNzIjoiNzYwMCBOIENhcGl0YWwgb2YgVGV4YXMgSHd5IEIxMjUiLCJjaXR5IjoiQXVzdGluIiwic3RhdGUiOiJUWCIsInRyYWRlIjoicGx1bWJpbmcifQ",
+      "repliedAt": "2026-12-14T20:54:58.124Z"
+    },
+    "info@customairco.com": {
+      "email": "info@customairco.com",
+      "companyName": "AC Repair | Columbus, OH | Custom Air",
+      "contactName": "AC Repair | Columbus, OH | Custom Air Team",
+      "currentStep": 0,
+      "lastSentAt": null,
+      "status": "ACTIVE",
+      "magicLink": "https://fieldzenpro.com/?m=eyJjb21wYW55IjoiQUMgUmVwYWlyIHwgQ29sdW1idXMsIE9IIHwgQ3VzdG9tIEFpciIsImNvbnRhY3QiOiJBQyBSZXBhaXIgfCBDb2x1bWJ1cywgT0ggfCBDdXN0b20gQWlyIFRlYW0iLCJlbWFpbCI6ImluZm9AY3VzdG9tYWlyY28uY29tIiwicGhvbmUiOiIoNjE0KSA1NTItNDgyMiIsImFkZHJlc3MiOiI5MzUgQ2xheWNyYWZ0IFJkIiwiY2l0eSI6IkNvbHVtYnVzIiwic3RhdGUiOiJPSCIsInRyYWRlIjoiaHZhYyJ9"
+    },
+    "info@boltonservice.com": {
+      "email": "info@boltonservice.com",
+      "companyName": "Bolton Construction & Service, LLC",
+      "contactName": "Bolton Construction & Service, LLC Team",
+      "currentStep": 0,
+      "lastSentAt": null,
+      "status": "ACTIVE",
+      "magicLink": "https://fieldzenpro.com/?m=eyJjb21wYW55IjoiQm9sdG9uIENvbnN0cnVjdGlvbiAmIFNlcnZpY2UsIExMQyIsImNvbnRhY3QiOiJCb2x0b24gQ29uc3RydWN0aW9uICYgU2VydmljZSwgTExDIFRlYW0iLCJlbWFpbCI6ImluZm9AYm9sdG9uc2VydmljZS5jb20iLCJwaG9uZSI6Iig5MTkpIDg2MS0xNTAwIiwiYWRkcmVzcyI6IjE2MjMgT2xkIExvdWlzYnVyZyBSZCIsImNpdHkiOiJSYWxlaWdoIiwic3RhdGUiOiJOQyIsInRyYWRlIjoiaHZhYyJ9"
+    },
+    "info@dayandnightair.com": {
+      "email": "info@dayandnightair.com",
+      "companyName": "Day & Night Air Conditioning, Heating & Plumbing",
+      "contactName": "Jeff Martin",
+      "currentStep": 0,
+      "lastSentAt": null,
+      "status": "ACTIVE",
+      "magicLink": "https://fieldzenpro.com/?m=eyJjb21wYW55IjoiRGF5ICYgTmlnaHQgQWlyIENvbmRpdGlvbmluZywgSGVhdGluZyAmIFBsdW1iaW5nIiwiY29udGFjdCI6IkplZmYgTWFydGluIiwiZW1haWwiOiJpbmZvQGRheWFuZG5pZ2h0YWlyLmNvbSIsInBob25lIjoiKDYwMikgNDkyLTk2NTYiLCJhZGRyZXNzIjoiMzY2OSBFIExhIFNhbGxlIFN0IiwiY2l0eSI6IlBob2VuaXgiLCJzdGF0ZSI6IkFaIiwidHJhZGUiOiJodmFjIn0"
+    }
+  }
+}
