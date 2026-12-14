@@ -1,12 +1,25 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
-import { UserDto, LoginDto, RegisterDto, PlanFeature } from "../types/auth";
+import { UserDto, LoginDto, RegisterDto, PlanFeature, AuthResponse } from "../types/auth";
 import { authService } from "../services/authService";
 import { apiClient } from "../services/apiClient";
 import { clearTrialCache } from "../components/TrialBanner";
+import {
+    isGuestSandboxActive,
+    initGuestSandboxSession,
+    clearGuestSandboxSession,
+    MagicLinkProfile,
+} from "../services/guestSandboxStore";
 
 interface AuthContextType {
     user: UserDto | null;
     isAuthenticated: boolean;
+    isGuestSandbox: boolean;
+    unsavedGuestChanges: number;
+    saveModalOpen: boolean;
+    setSaveModalOpen: (open: boolean) => void;
+    startInstantTrial: (magic?: MagicLinkProfile | null) => void;
+    completeGuestClaim: (authData: AuthResponse, email: string, password: string) => void;
+    applyDirectAuthToken: (authData: any) => void;
     login: (credentials: LoginDto) => Promise<any | void>;
     loginStepTwo: (tempToken: string, tenantId: number, credentials: LoginDto) => Promise<void>;
     register: (credentials: RegisterDto) => Promise<any>;
@@ -21,12 +34,25 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, setUser] = useState<UserDto | null>(() => authService.getCurrentUser());
     const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => authService.isAuthenticated());
+    const [isGuestSandbox, setIsGuestSandbox] = useState<boolean>(() => isGuestSandboxActive());
+    const [unsavedGuestChanges, setUnsavedGuestChanges] = useState<number>(0);
+    const [saveModalOpen, setSaveModalOpen] = useState<boolean>(false);
 
-    // Silently refresh planFeatures from the backend on every app load.
-    // This ensures upgraded tenants get their new features immediately
-    // without needing to log out and back in.
+    useEffect(() => {
+        const onMutated = (e: any) => {
+            const count = e?.detail?.count ?? 1;
+            setUnsavedGuestChanges(count);
+            // Automatically prompt user to save their project via 2-step email verification on their first save/create action!
+            if (count === 1) {
+                setSaveModalOpen(true);
+            }
+        };
+        window.addEventListener("fzp-guest-mutated", onMutated as EventListener);
+        return () => window.removeEventListener("fzp-guest-mutated", onMutated as EventListener);
+    }, []);
+
     const refreshPlanFeatures = useCallback(async () => {
-        if (!authService.isAuthenticated()) return;
+        if (!authService.isAuthenticated() || isGuestSandboxActive()) return;
         try {
             const response = await apiClient.get<{ planFeatures: number; planName: string; status: string }>(
                 "/subscription/refresh-features"
@@ -39,22 +65,63 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 return updated;
             });
         } catch {
-            // Silently swallow — the user's cached planFeatures are still functional
+            // Keep cached features
         }
     }, []);
 
-    // Refresh on app load
     useEffect(() => {
-        if (isAuthenticated) {
+        if (isAuthenticated && !isGuestSandbox) {
             refreshPlanFeatures();
         }
-    }, [isAuthenticated]);
+    }, [isAuthenticated, isGuestSandbox, refreshPlanFeatures]);
+
+    const startInstantTrial = (magic?: MagicLinkProfile | null) => {
+        const guestUser = initGuestSandboxSession(magic);
+        setUser(guestUser as any);
+        setIsGuestSandbox(true);
+        setIsAuthenticated(true);
+    };
+
+    const applyDirectAuthToken = (data: any) => {
+        clearGuestSandboxSession();
+        setIsGuestSandbox(false);
+        localStorage.setItem("token", data.token);
+        const userObj = {
+            email: data.email,
+            fullName: data.fullName,
+            roles: data.roles || ["Admin"],
+            planFeatures: data.planFeatures ?? 31,
+        };
+        localStorage.setItem("user", JSON.stringify(userObj));
+        setUser(userObj as any);
+        setIsAuthenticated(true);
+    };
+
+    const completeGuestClaim = (data: AuthResponse, email: string, password: string) => {
+        clearGuestSandboxSession();
+        setIsGuestSandbox(false);
+        setUnsavedGuestChanges(0);
+        setSaveModalOpen(false);
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("erp_creds", btoa(JSON.stringify({ email, password })));
+        const userObj = {
+            email: data.email,
+            fullName: data.fullName,
+            roles: data.roles,
+            planFeatures: data.planFeatures,
+        };
+        localStorage.setItem("user", JSON.stringify(userObj));
+        setUser(userObj as any);
+        setIsAuthenticated(true);
+    };
 
     const login = async (credentials: LoginDto) => {
         try {
+            clearGuestSandboxSession();
+            setIsGuestSandbox(false);
             const data = await authService.login(credentials);
             if (data.requiresTenantSelection) {
-                return data; // Return to the UI so it can pop up the tenant selection
+                return data;
             }
             if (data.token) {
                 localStorage.setItem("token", data.token);
@@ -64,7 +131,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     email: data.email,
                     fullName: data.fullName,
                     roles: data.roles,
-                    planFeatures: data.planFeatures
+                    planFeatures: data.planFeatures,
                 };
                 localStorage.setItem("user", JSON.stringify(userObj));
                 setUser(userObj as any);
@@ -82,6 +149,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const loginStepTwo = async (tempToken: string, tenantId: number, credentials: LoginDto) => {
         try {
+            clearGuestSandboxSession();
+            setIsGuestSandbox(false);
             const data = await authService.loginStepTwo(tempToken, tenantId);
             if (data.token) {
                 localStorage.setItem("token", data.token);
@@ -91,7 +160,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     email: data.email,
                     fullName: data.fullName,
                     roles: data.roles,
-                    planFeatures: data.planFeatures
+                    planFeatures: data.planFeatures,
                 };
                 localStorage.setItem("user", JSON.stringify(userObj));
                 setUser(userObj as any);
@@ -105,31 +174,53 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const register = async (credentials: RegisterDto) => {
-        const data = await authService.register(credentials);
-        return data;
+        return await authService.register(credentials);
     };
 
     const logout = () => {
+        clearGuestSandboxSession();
         authService.logout();
         localStorage.removeItem("erp_creds");
+        localStorage.removeItem("fzp_impersonating_company");
         clearTrialCache();
+        setIsGuestSandbox(false);
         setUser(null);
         setIsAuthenticated(false);
     };
 
     const hasRole = (allowedRoles: string[]) => {
         if (!user || !user.roles || user.roles.length === 0) return false;
+        if (user.roles.includes("SuperAdmin") && allowedRoles.includes("Admin")) return true;
         return user.roles.some((role: string) => allowedRoles.includes(role));
     };
 
     const hasFeature = (feature: PlanFeature) => {
+        if (isGuestSandbox) return true;
         if (!user || user.planFeatures === undefined || user.planFeatures === null) return false;
-        // Bitwise AND to check if the specific feature flag is set
         return (user.planFeatures & feature) === feature;
     };
 
     return (
-        <AuthContext.Provider value={{ user, isAuthenticated, login, loginStepTwo, register, logout, hasRole, hasFeature, refreshPlanFeatures }}>
+        <AuthContext.Provider
+            value={{
+                user,
+                isAuthenticated,
+                isGuestSandbox,
+                unsavedGuestChanges,
+                saveModalOpen,
+                setSaveModalOpen,
+                startInstantTrial,
+                completeGuestClaim,
+                applyDirectAuthToken,
+                login,
+                loginStepTwo,
+                register,
+                logout,
+                hasRole,
+                hasFeature,
+                refreshPlanFeatures,
+            }}
+        >
             {children}
         </AuthContext.Provider>
     );

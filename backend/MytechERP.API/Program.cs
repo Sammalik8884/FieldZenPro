@@ -243,11 +243,92 @@ using (var scope = app.Services.CreateScope())
                 context.Database.Migrate();
             }
 
+            // Idempotently ensure TenantProfiles table exists for per-company workflow customization isolation
+            await context.Database.ExecuteSqlRawAsync(@"
+                IF OBJECT_ID(N'dbo.TenantProfiles', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE [dbo].[TenantProfiles] (
+                        [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_TenantProfiles] PRIMARY KEY,
+                        [TenantId] INT NOT NULL,
+                        [CompanyName] NVARCHAR(200) NOT NULL CONSTRAINT [DF_TP_CompanyName] DEFAULT N'',
+                        [ContactPerson] NVARCHAR(150) NOT NULL CONSTRAINT [DF_TP_ContactPerson] DEFAULT N'',
+                        [Address] NVARCHAR(300) NOT NULL CONSTRAINT [DF_TP_Address] DEFAULT N'',
+                        [City] NVARCHAR(100) NOT NULL CONSTRAINT [DF_TP_City] DEFAULT N'',
+                        [State] NVARCHAR(50) NOT NULL CONSTRAINT [DF_TP_State] DEFAULT N'',
+                        [Zip] NVARCHAR(20) NOT NULL CONSTRAINT [DF_TP_Zip] DEFAULT N'',
+                        [Phone] NVARCHAR(40) NOT NULL CONSTRAINT [DF_TP_Phone] DEFAULT N'',
+                        [CompanyEmail] NVARCHAR(200) NOT NULL CONSTRAINT [DF_TP_CompanyEmail] DEFAULT N'',
+                        [ChaseListEmail] NVARCHAR(200) NOT NULL CONSTRAINT [DF_TP_ChaseListEmail] DEFAULT N'',
+                        [TaxRate] DECIMAL(6,4) NOT NULL CONSTRAINT [DF_TP_TaxRate] DEFAULT 0.055,
+                        [SumUpPaymentUrl] NVARCHAR(500) NOT NULL CONSTRAINT [DF_TP_SumUp] DEFAULT N'',
+                        [NoShowLaborFee] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_TP_LaborFee] DEFAULT 45.00,
+                        [NoShowTruckFee] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_TP_TruckFee] DEFAULT 40.00,
+                        [TradePreset] NVARCHAR(60) NOT NULL CONSTRAINT [DF_TP_TradePreset] DEFAULT N'general',
+                        [UiMode] NVARCHAR(20) NOT NULL CONSTRAINT [DF_TP_UiMode] DEFAULT N'simple',
+                        [BrandColor] NVARCHAR(20) NOT NULL CONSTRAINT [DF_TP_BrandColor] DEFAULT N'#1E3A8A',
+                        [MagicLinkToken] NVARCHAR(120) NOT NULL CONSTRAINT [DF_TP_MagicLink] DEFAULT N'',
+                        [CustomizationJson] NVARCHAR(MAX) NOT NULL CONSTRAINT [DF_TP_CustomJson] DEFAULT N'{}',
+                        [AdminNotes] NVARCHAR(1000) NOT NULL CONSTRAINT [DF_TP_AdminNotes] DEFAULT N'',
+                        [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_TP_UpdatedAt] DEFAULT GETUTCDATE()
+                    );
+                    CREATE UNIQUE INDEX [IX_TenantProfiles_TenantId] ON [dbo].[TenantProfiles] ([TenantId]);
+                END
+            ");
+
             var userManager = services.GetRequiredService<UserManager<AppUser>>();
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 
             await DefaultRoles.SeedAsync(userManager, roleManager);
             await DefaultSuperAdmin.SeedAsync(userManager, roleManager);
+
+            if (!await roleManager.RoleExistsAsync(MytechERP.domain.Roles.Roles.SuperAdmin))
+            {
+                await roleManager.CreateAsync(new IdentityRole(MytechERP.domain.Roles.Roles.SuperAdmin));
+            }
+            var superAdminUser = await userManager.FindByEmailAsync("admin@mytecherp.com");
+            if (superAdminUser != null && !await userManager.IsInRoleAsync(superAdminUser, MytechERP.domain.Roles.Roles.SuperAdmin))
+            {
+                await userManager.AddToRoleAsync(superAdminUser, MytechERP.domain.Roles.Roles.SuperAdmin);
+            }
+
+            // Backfill isolated TenantProfile for any existing Tenant without one
+            var legacySettings = await context.CompanySettings.AsNoTracking().FirstOrDefaultAsync();
+            var existingProfileTenantIds = await context.TenantProfiles.Select(tp => tp.TenantId).ToListAsync();
+            var tenantsWithoutProfile = await context.Tenants
+                .Where(t => t.Id > 0 && !existingProfileTenantIds.Contains(t.Id))
+                .ToListAsync();
+            bool usedLegacy = existingProfileTenantIds.Any();
+            foreach (var t in tenantsWithoutProfile)
+            {
+                context.TenantProfiles.Add(new MytechERP.domain.Entities.System.TenantProfile
+                {
+                    TenantId = t.Id,
+                    CompanyName = !usedLegacy && legacySettings != null && !string.IsNullOrWhiteSpace(legacySettings.CompanyName)
+                        ? legacySettings.CompanyName
+                        : t.CompanyName,
+                    Address = !usedLegacy && legacySettings != null ? legacySettings.Address : "",
+                    City = !usedLegacy && legacySettings != null ? legacySettings.City : "",
+                    State = !usedLegacy && legacySettings != null ? legacySettings.State : "",
+                    Zip = !usedLegacy && legacySettings != null ? legacySettings.Zip : "",
+                    Phone = !usedLegacy && legacySettings != null ? legacySettings.Phone : "",
+                    CompanyEmail = !usedLegacy && legacySettings != null ? legacySettings.CompanyEmail : (t.WeeklyReportEmail ?? ""),
+                    ChaseListEmail = !usedLegacy && legacySettings != null ? legacySettings.ChaseListEmail : "",
+                    TaxRate = !usedLegacy && legacySettings != null ? legacySettings.TaxRate : 0.055m,
+                    SumUpPaymentUrl = !usedLegacy && legacySettings != null ? legacySettings.SumUpPaymentUrl : "",
+                    NoShowLaborFee = !usedLegacy && legacySettings != null ? legacySettings.NoShowLaborFee : 45.00m,
+                    NoShowTruckFee = !usedLegacy && legacySettings != null ? legacySettings.NoShowTruckFee : 40.00m,
+                    TradePreset = "general",
+                    UiMode = "simple",
+                    BrandColor = "#1E3A8A",
+                    CustomizationJson = "{}",
+                    UpdatedAt = DateTime.UtcNow
+                });
+                usedLegacy = true;
+            }
+            if (tenantsWithoutProfile.Any())
+            {
+                await context.SaveChangesAsync();
+            }
 
             // Seed Subscription Plans
             var configuration = services.GetRequiredService<IConfiguration>();

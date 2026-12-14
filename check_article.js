@@ -50,6 +50,8 @@ const spaRoutes = new Set([
   '/app',
   '/login',
   '/signup',
+  '/try',
+  '/super-admin',
   '/dashboard',
   '/portal',
   '/forgot-password',
@@ -191,7 +193,7 @@ if (vercel) {
       err(`vercel.json: X-Robots-Tag noindex rule accidentally matches SEO page ${p}`);
     }
   }
-  for (const probe of ['/app', '/app.html', '/login', '/signup', '/dashboard', '/job/123', '/customers/42', '/portal/invoices', '/designs', '/designs/design-1', '/designs/design-10']) {
+  for (const probe of ['/app', '/app.html', '/login', '/signup', '/try', '/super-admin', '/dashboard', '/job/123', '/customers/42', '/portal/invoices', '/designs', '/designs/design-1', '/designs/design-10']) {
     if (!noindexMatchers.some(rx => rx.test(probe))) {
       err(`vercel.json: X-Robots-Tag noindex rule misses protected/preview route ${probe}`);
     }

@@ -348,7 +348,7 @@ namespace MyTechERP.Infrastructure.Services
         
         private async Task EnsureRolesExist()
         {
-            string[] roleNames = { "Admin", "Manager", "Engineer", "Technician", "Customer", "PhotoUpload" };
+            string[] roleNames = { "SuperAdmin", "Admin", "Manager", "Engineer", "Technician", "Customer", "PhotoUpload" };
 
             foreach (var roleName in roleNames)
             {

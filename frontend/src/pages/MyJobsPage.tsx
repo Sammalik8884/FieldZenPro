@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
-import { Loader2, Wrench, MapPin, CalendarClock, ChevronRight, Calendar, List, ChevronLeft, Camera } from "lucide-react";
-import { startOfWeek, addDays, format, isSameDay, isToday } from "date-fns";
+import { useState, useEffect } from "react";
+import { Loader2, Wrench, MapPin, Phone, Calendar, List, Camera, CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
+import { startOfWeek, addDays, format, isSameDay } from "date-fns";
 import { getNYDate } from "../utils/dateUtils";
 import { workOrderService } from "../services/workOrderService";
 import { timeTrackingService } from "../services/timeTrackingService";
@@ -9,283 +9,309 @@ import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 
 export const MyJobsPage = () => {
- const [jobs, setJobs] = useState<WorkOrderDto[]>([]);
- const [loading, setLoading] = useState(true);
- const [checkInLoadingId, setCheckInLoadingId] = useState<number | null>(null);
- const navigate = useNavigate();
- const [viewMode, setViewMode] = useState<"list" | "calendar">("calendar");
- const [currentWeekStart, setCurrentWeekStart] = useState(() => startOfWeek(getNYDate(), { weekStartsOn: 1 }));
- const [selectedDay, setSelectedDay] = useState<Date>(() => getNYDate());
- const dayStripRef = useRef<HTMLDivElement>(null);
- const [activeTab, setActiveTab] = useState<'active' | 'waiting' | 'completed'>('active');
+    const [jobs, setJobs] = useState<WorkOrderDto[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [busyId, setBusyId] = useState<number | null>(null);
+    const navigate = useNavigate();
 
- const fetchJobs = async () => {
-  try {
-   setLoading(true);
-   const data = await workOrderService.getMyJobs();
-   setJobs(data);
-  } catch {
-   toast.error("Failed to load your assigned jobs.");
-  } finally {
-   setLoading(false);
-  }
- };
+    // Default to simple list view for 50+ truck technicians (zero tiny calendar dot hunting!)
+    const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
+    const [currentWeekStart, setCurrentWeekStart] = useState(() => startOfWeek(getNYDate(), { weekStartsOn: 1 }));
+    const [selectedDay, setSelectedDay] = useState<Date>(() => getNYDate());
+    const [activeTab, setActiveTab] = useState<"active" | "waiting" | "completed">("active");
 
- useEffect(() => { fetchJobs(); }, []);
+    const fetchJobs = async () => {
+        try {
+            setLoading(true);
+            const data = await workOrderService.getMyJobs();
+            setJobs(Array.isArray(data) ? data : []);
+        } catch {
+            toast.error("Failed to load assigned jobs.");
+        } finally {
+            setLoading(false);
+        }
+    };
 
- useEffect(() => {
-  if (dayStripRef.current) {
-   const el = dayStripRef.current.querySelector('[data-selected="true"]');
-   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-  }
- }, [selectedDay]);
+    useEffect(() => {
+        fetchJobs();
+    }, []);
 
- const handleCheckIn = async (e: React.MouseEvent, workOrderId: number) => {
-  e.stopPropagation();
-  if (!navigator.geolocation) { toast.error("Geolocation not supported."); return; }
-  setCheckInLoadingId(workOrderId);
-  navigator.geolocation.getCurrentPosition(
-   async (pos) => {
-    try {
-     await timeTrackingService.checkIn({ workOrderId, latitude: pos.coords.latitude, longitude: pos.coords.longitude });
-     toast.success("Checked in!");
-     navigate(`/job/${workOrderId}`);
-    } catch (error: any) {
-     toast.error(error.response?.data?.message || "Failed to check in.");
-    } finally { setCheckInLoadingId(null); }
-   },
-   (err) => { toast.error("GPS failed: " + err.message); setCheckInLoadingId(null); },
-   { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
-  );
- };
+    const handleQuickStart = async (e: React.MouseEvent, job: WorkOrderDto) => {
+        e.stopPropagation();
+        setBusyId(job.id);
+        try {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        timeTrackingService
+                            .checkIn({ workOrderId: job.id, latitude: pos.coords.latitude, longitude: pos.coords.longitude })
+                            .catch(() => {});
+                    },
+                    () => {},
+                    { timeout: 5000 }
+                );
+            }
+            await workOrderService.update(job.id, { id: job.id, status: "InProgress" });
+            toast.success(`Started WO-${String(job.id).padStart(4, "0")}`);
+            fetchJobs();
+        } catch {
+            navigate(`/job/${job.id}`);
+        } finally {
+            setBusyId(null);
+        }
+    };
 
- const weekDays = Array.from({ length: 7 }, (_, i) => addDays(currentWeekStart, i));
- const getJobsForDay = (day: Date) => jobs.filter(wo => wo.scheduledDate && isSameDay(new Date(wo.scheduledDate), day));
+    const handleQuickComplete = async (e: React.MouseEvent, job: WorkOrderDto) => {
+        e.stopPropagation();
+        setBusyId(job.id);
+        try {
+            await workOrderService.completeJob(job.id, { notes: job.technicianNotes || "Completed from Truck Simple View", result: 1 });
+            toast.success(`WO-${String(job.id).padStart(4, "0")} marked Complete!`);
+            fetchJobs();
+        } catch {
+            navigate(`/job/${job.id}`);
+        } finally {
+            setBusyId(null);
+        }
+    };
 
- const activeJobs = jobs.filter(j => j.status === 'Assigned' || j.status === 'Initialized' || j.status === 'InProgress');
- const waitingJobs = jobs.filter(j => j.status === 'WaitingForParts' || j.status === 'PendingQuote');
- const completedJobs = jobs.filter(j => j.status === 'Completed' || j.status === 'Approved');
- const tabJobs = activeTab === 'active' ? activeJobs : activeTab === 'waiting' ? waitingJobs : completedJobs;
+    const activeJobs = jobs.filter((j) => ["Created", "Assigned", "Initialized", "InProgress", "NotDone"].includes(j.status));
+    const waitingJobs = jobs.filter((j) => j.status === "WaitingForParts" || j.status === "PendingQuote");
+    const completedJobs = jobs.filter((j) => j.status === "Completed" || j.status === "Approved");
 
- const selectedDayJobs = getJobsForDay(selectedDay).filter(j => {
-  if (activeTab === 'active') return j.status === 'Assigned' || j.status === 'Initialized' || j.status === 'InProgress';
-  if (activeTab === 'waiting') return j.status === 'WaitingForParts' || j.status === 'PendingQuote';
-  return j.status === 'Completed' || j.status === 'Approved';
- });
+    const tabJobs = activeTab === "active" ? activeJobs : activeTab === "waiting" ? waitingJobs : completedJobs;
+    const weekDays = Array.from({ length: 7 }, (_, i) => addDays(currentWeekStart, i));
+    const displayedJobs =
+        viewMode === "list"
+            ? tabJobs
+            : tabJobs.filter((wo) => wo.scheduledDate && isSameDay(new Date(wo.scheduledDate), selectedDay));
 
- const statusColor = (status: string) => {
-  if (status === 'Completed' || status === 'Approved') return 'text-green-500 bg-green-500/10 border-green-500/20';
-  if (status === 'InProgress') return 'text-blue-500 bg-blue-500/10 border-blue-500/20';
-  if (status === 'WaitingForParts') return 'text-orange-500 bg-orange-500/10 border-orange-500/20';
-  if (status === 'PendingQuote') return 'text-yellow-600 bg-yellow-500/10 border-yellow-500/20';
-  return 'text-primary bg-primary/10 border-primary/20';
- };
+    const statusBadge = (status: string) => {
+        if (status === "Completed" || status === "Approved") return "bg-emerald-50 text-emerald-800 border-emerald-300";
+        if (status === "InProgress") return "bg-blue-50 text-primary border-blue-300";
+        if (status === "WaitingForParts" || status === "PendingQuote") return "bg-amber-50 text-amber-900 border-amber-300";
+        return "bg-slate-100 text-slate-800 border-slate-300";
+    };
 
- // Returns the dot color for a job based on its status
- const dotColor = (job: WorkOrderDto, selected: boolean) => {
-  if (selected) return 'bg-primary-foreground';
-  if (job.status === 'Completed' || job.status === 'Approved') return 'bg-green-500';
-  if (job.status === 'WaitingForParts' || job.status === 'PendingQuote') return 'bg-orange-500';
-  return 'bg-primary';
- };
+    return (
+        <div className="max-w-5xl mx-auto pb-20 space-y-5">
+            {/* Sunlight-High-Contrast Truck Header */}
+            <div className="bg-white border-2 border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-orange-700">
+                        50+ Friendly Truck Simple View &middot; Zero Hidden Menus
+                    </p>
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 flex items-center gap-2.5 mt-0.5">
+                        <Wrench className="h-7 w-7 text-primary" />
+                        <span>My Service Truck Stops</span>
+                    </h1>
+                </div>
 
- // Chromebook-optimized job card
- const JobCard = ({ job }: { job: WorkOrderDto }) => (
-  <div
-   onClick={() => navigate(`/job/${job.id}`)}
-   className="bg-card border-2 border-border hover:border-primary/50 rounded-2xl p-5 lg:p-6 shadow-md cursor-pointer transition-all active:scale-[0.98] group"
-  >
-   <div className="flex justify-between items-start mb-3">
-    <div className="flex items-center gap-2 flex-wrap">
-     <span className="bg-primary text-primary-foreground text-sm font-bold px-3 py-1 rounded-lg">
-      WO-{job.id.toString().padStart(4, '0')}
-     </span>
-     <span className={`text-sm font-semibold border-2 px-3 py-1 rounded-full ${statusColor(job.status)}`}>
-      {job.status === 'WaitingForParts' ? 'Waiting: Parts' : job.status === 'PendingQuote' ? 'Waiting: Quote' : job.status}
-     </span>
-    </div>
-    <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors shrink-0 mt-1" />
-   </div>
+                <div className="inline-flex bg-slate-100 p-1.5 rounded-xl border border-slate-300 gap-1">
+                    <button
+                        type="button"
+                        onClick={() => setViewMode("list")}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-extrabold min-h-[44px] ${
+                            viewMode === "list" ? "bg-primary text-white shadow-2xs" : "text-slate-700"
+                        }`}
+                    >
+                        <List className="h-4 w-4" /> Simple List
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setViewMode("calendar")}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-extrabold min-h-[44px] ${
+                            viewMode === "calendar" ? "bg-primary text-white shadow-2xs" : "text-slate-700"
+                        }`}
+                    >
+                        <Calendar className="h-4 w-4" /> By Day
+                    </button>
+                </div>
+            </div>
 
-   <h3 className="font-bold text-lg lg:text-xl text-foreground mb-2 leading-snug">{job.description}</h3>
+            {/* Large High-Contrast Filter Tabs */}
+            <div className="grid grid-cols-3 gap-2.5">
+                {([
+                    { key: "active", label: "To Do / Active", count: activeJobs.length, activeCls: "bg-primary text-white border-primary" },
+                    { key: "waiting", label: "Waiting Parts", count: waitingJobs.length, activeCls: "bg-amber-600 text-white border-amber-600" },
+                    { key: "completed", label: "Completed", count: completedJobs.length, activeCls: "bg-emerald-700 text-white border-emerald-700" },
+                ] as const).map((tab) => (
+                    <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setActiveTab(tab.key)}
+                        className={`py-3.5 px-4 rounded-xl border-2 text-base font-extrabold flex items-center justify-center gap-2 min-h-[54px] transition-colors ${
+                            activeTab === tab.key ? tab.activeCls : "bg-white text-slate-800 border-slate-300 hover:bg-slate-100"
+                        }`}
+                    >
+                        <span>{tab.label}</span>
+                        <span
+                            className={`text-sm font-mono px-2.5 py-0.5 rounded-full ${
+                                activeTab === tab.key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-800"
+                            }`}
+                        >
+                            {tab.count}
+                        </span>
+                    </button>
+                ))}
+            </div>
 
-   <div className="space-y-2 text-base text-muted-foreground">
-    <div className="flex items-center gap-2">
-     <MapPin className="h-5 w-5 shrink-0 text-primary/60" />
-     <span className="font-medium">{job.customerName}{job.siteName ? ` — ${job.siteName}` : ''}</span>
-    </div>
-    {job.scheduledDate && (
-     <div className="flex items-center gap-2">
-      <CalendarClock className="h-5 w-5 shrink-0 text-primary/60" />
-      <span>{new Date(job.scheduledDate).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</span>
-     </div>
-    )}
-   </div>
+            {/* Optional Day Picker if Calendar Mode Selected */}
+            {viewMode === "calendar" && (
+                <div className="bg-white border-2 border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const p = addDays(currentWeekStart, -7);
+                                setCurrentWeekStart(p);
+                                setSelectedDay(p);
+                            }}
+                            className="p-3 rounded-xl border border-slate-300 hover:bg-slate-100 min-h-[48px] min-w-[48px] flex items-center justify-center"
+                        >
+                            <ChevronLeft className="h-5 w-5" />
+                        </button>
+                        <span className="text-base sm:text-lg font-extrabold text-slate-900">
+                            {format(currentWeekStart, "MMM d")} &ndash; {format(addDays(currentWeekStart, 6), "MMM d, yyyy")}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const n = addDays(currentWeekStart, 7);
+                                setCurrentWeekStart(n);
+                                setSelectedDay(n);
+                            }}
+                            className="p-3 rounded-xl border border-slate-300 hover:bg-slate-100 min-h-[48px] min-w-[48px] flex items-center justify-center"
+                        >
+                            <ChevronRight className="h-5 w-5" />
+                        </button>
+                    </div>
+                    <div className="grid grid-cols-7 gap-1.5">
+                        {weekDays.map((d) => {
+                            const sel = isSameDay(d, selectedDay);
+                            return (
+                                <button
+                                    key={d.toISOString()}
+                                    type="button"
+                                    onClick={() => setSelectedDay(d)}
+                                    className={`py-2.5 rounded-xl border text-center font-bold ${
+                                        sel ? "bg-primary text-white border-primary" : "bg-slate-50 text-slate-800 border-slate-200"
+                                    }`}
+                                >
+                                    <div className="text-xs">{format(d, "EEE")}</div>
+                                    <div className="text-base font-extrabold">{format(d, "d")}</div>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
 
-   <div className="mt-4 flex gap-3">
-    {job.status === 'Initialized' && !job.checkInTime ? (
-     <button
-      onClick={(e) => handleCheckIn(e, job.id)}
-      disabled={checkInLoadingId === job.id}
-      className="flex-1 py-4 bg-primary text-primary-foreground rounded-xl text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition-all min-h-[56px]"
-     >
-      {checkInLoadingId === job.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <MapPin className="h-5 w-5" />}
-      Check In & Start Job
-     </button>
-    ) : (job.status === 'InProgress' || job.status === 'Initialized') ? (
-     <button
-      onClick={(e) => { e.stopPropagation(); navigate(`/job/${job.id}`); }}
-      className="flex-1 py-4 border-2 border-primary text-primary rounded-xl text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition-all min-h-[56px]"
-     >
-      Continue Job
-     </button>
-    ) : (
-     <button
-      onClick={(e) => { e.stopPropagation(); navigate(`/job/${job.id}`); }}
-      className="flex-1 py-4 border-2 border-border text-foreground rounded-xl text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition-all min-h-[56px]"
-     >
-      View Job
-     </button>
-    )}
-    <button
-     onClick={(e) => { e.stopPropagation(); navigate(`/job/${job.id}#photos`); }}
-     className="py-4 px-5 border-2 border-border text-muted-foreground rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all hover:border-primary/40 hover:text-primary min-h-[56px]"
-     title="Add Photos"
-    >
-     <Camera className="h-5 w-5" />
-    </button>
-   </div>
-  </div>
- );
+            {/* Truck Job Cards */}
+            {loading ? (
+                <div className="flex justify-center p-16">
+                    <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                </div>
+            ) : displayedJobs.length === 0 ? (
+                <div className="bg-white border-2 border-slate-200 rounded-2xl p-12 text-center">
+                    <p className="text-lg font-bold text-slate-700">No stops in this list right now.</p>
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    {displayedJobs.map((job) => (
+                        <div
+                            key={job.id}
+                            onClick={() => navigate(`/job/${job.id}`)}
+                            className="bg-white border-2 border-slate-300 hover:border-primary rounded-2xl p-5 sm:p-6 shadow-xs cursor-pointer transition-colors space-y-4"
+                        >
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <div className="flex items-center gap-2.5">
+                                    <span className="bg-primary text-white font-mono text-sm font-extrabold px-3 py-1 rounded-lg">
+                                        WO-{String(job.id).padStart(4, "0")}
+                                    </span>
+                                    {job.scheduledDate && (
+                                        <span className="text-sm font-bold text-slate-600">
+                                            {new Date(job.scheduledDate).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
+                                        </span>
+                                    )}
+                                </div>
+                                <span className={`text-sm font-extrabold border px-3.5 py-1 rounded-full ${statusBadge(job.status)}`}>
+                                    {job.status === "WaitingForParts" ? "Waiting Parts" : job.status}
+                                </span>
+                            </div>
 
- return (
-  <div className="animate-in fade-in duration-500 max-w-6xl mx-auto pb-24">
-   {/* Header */}
-   <div className="flex items-center justify-between mb-6">
-    <div>
-     <h1 className="text-3xl lg:text-4xl font-bold text-foreground flex items-center gap-3">
-      <Wrench className="h-8 w-8 text-primary" />
-      My Jobs
-     </h1>
-     <p className="text-sm text-muted-foreground mt-1 font-medium uppercase tracking-wider">
-      Week of {format(currentWeekStart, "MMM d, yyyy")}
-     </p>
-    </div>
-    <div className="flex bg-muted/30 p-1.5 rounded-2xl border border-border gap-1">
-     <button onClick={() => setViewMode("list")} className={`flex items-center gap-2 px-5 py-3 rounded-xl text-base font-semibold transition-all ${viewMode === "list" ? "bg-primary text-primary-foreground shadow" : "text-muted-foreground hover:text-foreground"}`}>
-      <List className="h-5 w-5" /> List
-     </button>
-     <button onClick={() => setViewMode("calendar")} className={`flex items-center gap-2 px-5 py-3 rounded-xl text-base font-semibold transition-all ${viewMode === "calendar" ? "bg-primary text-primary-foreground shadow" : "text-muted-foreground hover:text-foreground"}`}>
-      <Calendar className="h-5 w-5" /> Calendar
-     </button>
-    </div>
-   </div>
+                            <div>
+                                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">{job.customerName}</h2>
+                                <p className="text-base sm:text-lg text-slate-700 font-medium mt-1">{job.description}</p>
+                                {job.customerAddress && (
+                                    <p className="text-sm text-slate-600 font-medium mt-1.5 flex items-center gap-1.5">
+                                        <MapPin className="h-4 w-4 text-orange-600 shrink-0" />
+                                        <span>{job.customerAddress}</span>
+                                    </p>
+                                )}
+                            </div>
 
-   {/* Status Tabs */}
-   <div className="flex gap-2 mb-6 bg-muted/30 p-1.5 rounded-2xl border border-border w-fit">
-    {([
-     { key: 'active', label: 'Active/Assigned', count: activeJobs.length, active: 'bg-primary text-primary-foreground' },
-     { key: 'waiting', label: 'Waiting', count: waitingJobs.length, active: 'bg-orange-500 text-white' },
-     { key: 'completed', label: 'Completed', count: completedJobs.length, active: 'bg-green-600 text-white' },
-    ] as const).map(tab => (
-     <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-      className={`flex items-center gap-3 px-6 py-3 rounded-xl text-base font-bold transition-all min-h-[52px] ${activeTab === tab.key ? tab.active + ' shadow' : 'text-muted-foreground hover:text-foreground'}`}>
-      {tab.label}
-      <span className={`text-sm px-2 py-0.5 rounded-full font-bold ${activeTab === tab.key ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'}`}>{tab.count}</span>
-     </button>
-    ))}
-   </div>
+                            {/* Oversized 56px Truck Buttons — Call, Navigate, Start, Complete Without Screen Hopping */}
+                            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1" onClick={(e) => e.stopPropagation()}>
+                                {job.customerPhone && (
+                                    <a
+                                        href={`tel:${job.customerPhone}`}
+                                        className="py-3.5 px-4 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900 font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px]"
+                                    >
+                                        <Phone className="h-5 w-5 text-primary" />
+                                        <span>Call</span>
+                                    </a>
+                                )}
 
-   {/* Dot legend */}
-   <div className="flex items-center gap-4 mb-4 text-xs text-muted-foreground px-1">
-    <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-primary inline-block" /> Active</span>
-    <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-orange-500 inline-block" /> Waiting</span>
-    <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-green-500 inline-block" /> Completed</span>
-   </div>
+                                {job.customerAddress && (
+                                    <a
+                                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.customerAddress)}`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="py-3.5 px-4 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900 font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px]"
+                                    >
+                                        <MapPin className="h-5 w-5 text-orange-600" />
+                                        <span>Directions</span>
+                                    </a>
+                                )}
 
-   {loading ? (
-    <div className="flex justify-center p-20"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>
-   ) : viewMode === "calendar" ? (
-    <div className="space-y-5">
-     {/* Week Nav */}
-     <div className="flex items-center justify-between bg-card border border-border rounded-2xl px-5 py-4">
-      <button onClick={() => { const p = addDays(currentWeekStart, -7); setCurrentWeekStart(p); setSelectedDay(p); }} className="p-3 rounded-xl hover:bg-muted active:scale-90 transition-all text-muted-foreground min-w-[52px] min-h-[52px] flex items-center justify-center">
-       <ChevronLeft className="h-6 w-6" />
-      </button>
-      <span className="text-lg font-bold text-foreground">{format(currentWeekStart, "MMM d")} – {format(addDays(currentWeekStart, 6), "MMM d, yyyy")}</span>
-      <button onClick={() => { const n = addDays(currentWeekStart, 7); setCurrentWeekStart(n); setSelectedDay(n); }} className="p-3 rounded-xl hover:bg-muted active:scale-90 transition-all text-muted-foreground min-w-[52px] min-h-[52px] flex items-center justify-center">
-       <ChevronRight className="h-6 w-6" />
-      </button>
-     </div>
+                                {job.status !== "InProgress" && job.status !== "Completed" && job.status !== "Approved" ? (
+                                    <button
+                                        type="button"
+                                        disabled={busyId === job.id}
+                                        onClick={(e) => handleQuickStart(e, job)}
+                                        className="py-3.5 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px]"
+                                    >
+                                        {busyId === job.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <Wrench className="h-5 w-5" />}
+                                        <span>1. Start Job</span>
+                                    </button>
+                                ) : null}
 
-     {/* Day Strip — color-coded dots per job status */}
-     <div ref={dayStripRef} className="grid grid-cols-7 gap-2">
-      {weekDays.map((day, i) => {
-       const dayJobs = getJobsForDay(day);
-       const sel = isSameDay(day, selectedDay);
-       const today = isToday(day);
-       return (
-        <button key={i} data-selected={sel} onClick={() => setSelectedDay(day)}
-         className={`flex flex-col items-center rounded-2xl py-4 px-2 transition-all active:scale-95 border-2 ${sel ? 'bg-primary text-primary-foreground border-primary shadow-lg' : today ? 'bg-primary/10 text-primary border-primary/40' : 'bg-card text-foreground border-border hover:bg-muted'}`}>
-         <span className={`text-xs font-bold uppercase tracking-wider ${sel ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>{format(day, "EEE")}</span>
-         <span className="text-2xl font-bold mt-1">{format(day, "d")}</span>
-         {dayJobs.length > 0 && (
-          <div className="mt-2 flex gap-1 flex-wrap justify-center">
-           {dayJobs.slice(0, 4).map((job, idx) => (
-            <div key={idx} className={`h-2.5 w-2.5 rounded-full ${dotColor(job, sel)}`} />
-           ))}
-          </div>
-         )}
-        </button>
-       );
-      })}
-     </div>
+                                {job.status !== "Completed" && job.status !== "Approved" ? (
+                                    <button
+                                        type="button"
+                                        disabled={busyId === job.id}
+                                        onClick={(e) => handleQuickComplete(e, job)}
+                                        className="py-3.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px]"
+                                    >
+                                        <CheckCircle2 className="h-5 w-5" />
+                                        <span>Complete Stop</span>
+                                    </button>
+                                ) : null}
 
-     {/* Selected Day */}
-     <div>
-      <div className="flex items-center justify-between mb-4">
-       <h2 className="text-lg font-bold text-muted-foreground uppercase tracking-wider">{format(selectedDay, "EEEE, MMMM d")}</h2>
-       <span className="text-sm bg-muted text-muted-foreground px-3 py-1 rounded-full font-semibold">{selectedDayJobs.length} job{selectedDayJobs.length !== 1 ? 's' : ''}</span>
-      </div>
-      {selectedDayJobs.length === 0 ? (
-       <div className="bg-card border border-border rounded-2xl p-12 text-center text-muted-foreground">
-        <Calendar className="h-12 w-12 mx-auto mb-4 opacity-20" />
-        <p className="text-lg font-semibold">No jobs scheduled</p>
-        <p className="text-base mt-1">You're free on this day.</p>
-       </div>
-      ) : (
-       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {selectedDayJobs.map(job => <JobCard key={job.id} job={job} />)}
-       </div>
-      )}
-     </div>
-    </div>
-   ) : (
-    /* List View */
-    <div className="space-y-5">
-     <div className="flex items-center justify-between bg-card border border-border rounded-2xl px-5 py-4">
-      <button onClick={() => setCurrentWeekStart(addDays(currentWeekStart, -7))} className="p-3 rounded-xl hover:bg-muted active:scale-90 transition-all text-muted-foreground min-w-[52px] min-h-[52px] flex items-center justify-center">
-       <ChevronLeft className="h-6 w-6" />
-      </button>
-      <span className="text-lg font-bold text-foreground">{format(currentWeekStart, "MMM d")} – {format(addDays(currentWeekStart, 6), "MMM d, yyyy")}</span>
-      <button onClick={() => setCurrentWeekStart(addDays(currentWeekStart, 7))} className="p-3 rounded-xl hover:bg-muted active:scale-90 transition-all text-muted-foreground min-w-[52px] min-h-[52px] flex items-center justify-center">
-       <ChevronRight className="h-6 w-6" />
-      </button>
-     </div>
-     <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wider px-1">
-      {activeTab === 'active' ? 'Active Jobs' : activeTab === 'waiting' ? 'Waiting for Parts / Quote' : 'Completed Jobs'}
-     </h2>
-     {tabJobs.length === 0 ? (
-      <div className="bg-card border border-border rounded-2xl p-12 text-center text-muted-foreground text-lg">
-       {activeTab === 'active' ? 'No active jobs.' : activeTab === 'waiting' ? 'No jobs waiting.' : 'No completed jobs yet.'}
-      </div>
-     ) : (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-       {tabJobs.map(job => <JobCard key={job.id} job={job} />)}
-      </div>
-     )}
-    </div>
-   )}
-  </div>
- );
+                                <button
+                                    type="button"
+                                    onClick={() => navigate(`/job/${job.id}`)}
+                                    className="py-3.5 px-4 rounded-xl border-2 border-blue-200 bg-blue-50 hover:bg-blue-100 text-primary font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px]"
+                                >
+                                    <Camera className="h-5 w-5" />
+                                    <span>Photos &amp; Checklist</span>
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
 };

@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import { Building2, Save, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { companySettingsService, CompanySettingsDto } from "../services/companyService";
+import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
 import { toast } from "react-hot-toast";
 
 export const CompanySetupPage = () => {
+    const { refreshCustomization } = useTenantCustomization();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState<Partial<CompanySettingsDto>>({
@@ -44,6 +46,7 @@ export const CompanySetupPage = () => {
             // Always send taxRate as a percentage value (e.g. 5.5, not 0.055)
             // The backend will divide by 100 when calculating tax amounts
             await companySettingsService.update(form);
+            await refreshCustomization();
             toast.success("Company settings saved.");
         } catch {
             toast.error("Failed to save settings.");

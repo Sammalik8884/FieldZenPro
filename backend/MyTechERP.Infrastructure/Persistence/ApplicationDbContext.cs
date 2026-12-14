@@ -89,8 +89,9 @@ namespace MytechERP.Infrastructure.Persistance
         public DbSet<SubscriptionPlan> SubscriptionPlans { get; set; }
         public DbSet<TenantSubscription> TenantSubscriptions { get; set; }
 
-        // Round 1 — Company Setup (single-row settings table)
+        // Round 1 — Company Setup (legacy single-row fallback) + Multi-Tenant Isolated Profiles
         public DbSet<CompanySettings> CompanySettings { get; set; }
+        public DbSet<TenantProfile> TenantProfiles { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 
@@ -211,6 +212,15 @@ namespace MytechERP.Infrastructure.Persistance
 
             builder.Entity<TenantSubscription>()
                 .HasIndex(ts => ts.StripeSubscriptionId);
+
+            builder.Entity<TenantProfile>(entity =>
+            {
+                entity.HasKey(tp => tp.Id);
+                entity.HasIndex(tp => tp.TenantId).IsUnique();
+                entity.Property(tp => tp.TaxRate).HasColumnType("decimal(6,4)");
+                entity.Property(tp => tp.NoShowLaborFee).HasColumnType("decimal(18,2)");
+                entity.Property(tp => tp.NoShowTruckFee).HasColumnType("decimal(18,2)");
+            });
 
         }
         public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = new CancellationToken())

@@ -2,7 +2,9 @@ import { apiClient } from './apiClient';
 
 export interface CompanySettingsDto {
     id: number;
+    tenantId?: number;
     companyName: string;
+    contactPerson?: string;
     address: string;
     city: string;
     state: string;
@@ -14,6 +16,10 @@ export interface CompanySettingsDto {
     sumUpPaymentUrl: string;
     noShowLaborFee: number;
     noShowTruckFee: number;
+    tradePreset?: string;
+    uiMode?: "simple" | "full" | string;
+    brandColor?: string;
+    customizationJson?: string;
     updatedAt: string;
 }
 

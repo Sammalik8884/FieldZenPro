@@ -3,7 +3,20 @@
   "trailingSlash": false,
   "headers": [
     {
-      "source": "/(app\\.html|login|signup|forgot-password|reset-password|app|dashboard|customers|sites|categories|products|quotations|contracts|users|payroll|checklists|audit-logs|sync-dashboard|subscription|support|assets|work-orders|inventory|procurement|invoices|weekly-report|my-jobs|photo-upload|job|portal|import|chase-list|company-setup|designs)",
+      "source": "/sitemap.xml",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/xml; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(app\\.html|login|signup|try|super-admin|forgot-password|reset-password|app|dashboard|customers|sites|categories|products|quotations|contracts|users|payroll|checklists|audit-logs|sync-dashboard|subscription|support|assets|work-orders|inventory|procurement|invoices|weekly-report|my-jobs|photo-upload|job|portal|import|chase-list|company-setup|designs)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -12,7 +25,7 @@
       ]
     },
     {
-      "source": "/(login|signup|forgot-password|reset-password|app|dashboard|customers|sites|categories|quotations|contracts|users|payroll|checklists|audit-logs|sync-dashboard|subscription|support|work-orders|inventory|procurement|invoices|weekly-report|my-jobs|photo-upload|job|portal|import|chase-list|company-setup|designs)/:path*",
+      "source": "/(login|signup|try|super-admin|forgot-password|reset-password|app|dashboard|customers|sites|categories|quotations|contracts|users|payroll|checklists|audit-logs|sync-dashboard|subscription|support|work-orders|inventory|procurement|invoices|weekly-report|my-jobs|photo-upload|job|portal|import|chase-list|company-setup|designs)/:path*",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -527,6 +540,22 @@
     },
     {
       "source": "/signup",
+      "destination": "/app"
+    },
+    {
+      "source": "/try",
+      "destination": "/app"
+    },
+    {
+      "source": "/try/:path*",
+      "destination": "/app"
+    },
+    {
+      "source": "/super-admin",
+      "destination": "/app"
+    },
+    {
+      "source": "/super-admin/:path*",
       "destination": "/app"
     },
     {

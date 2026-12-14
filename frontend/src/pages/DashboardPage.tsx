@@ -1,636 +1,925 @@
-﻿import React, { useEffect, useState } from 'react';
-import { useAuth } from '../auth/AuthContext';
-import { PremiumChart } from '../components/dashboard/PremiumChart';
-import { SystemSetupGuide } from '../components/SystemSetupGuide';
-import { apiClient } from '../services/apiClient';
-import { workOrderService } from '../services/workOrderService';
+﻿import React, { useEffect, useState, useCallback } from "react";
+import { useAuth } from "../auth/AuthContext";
+import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
+import { PremiumChart } from "../components/dashboard/PremiumChart";
+import { CreateInvoiceModal } from "../components/CreateInvoiceModal";
+import { apiClient } from "../services/apiClient";
+import { workOrderService } from "../services/workOrderService";
+import { customerService } from "../services/customerService";
+import { authService } from "../services/authService";
+import { invoiceService } from "../services/invoiceService";
+import { WorkOrderDto } from "../types/field";
+import { CustomerDto } from "../types/customer";
 import {
- Camera, AlertTriangle, AlertCircle, RefreshCw, Calendar, Zap, Briefcase, CheckCircle, Clock, FileText, Wrench, ArrowRight, Package, X, PlusCircle
-} from 'lucide-react';
-import { format, subDays, subMonths, subYears } from 'date-fns';
-import { Link } from 'react-router-dom';
+    RefreshCw, PlusCircle, Phone, MapPin, Receipt,
+    Wrench, BarChart3, LayoutGrid, Save, UserPlus, Sparkles, Clock
+} from "lucide-react";
+import { format, subMonths } from "date-fns";
+import { toast } from "react-hot-toast";
+import { useNavigate } from "react-router-dom";
 
 interface ChartDataPoint { name: string; value: number; secondaryValue?: number }
 interface DashboardMetrics {
- totalQuotations: number;
- totalQuotationValue: number;
- pendingQuotations: number;
- revenueOverTime: ChartDataPoint[];
- workOrdersByStatus: ChartDataPoint[];
- quotationsByStatus: ChartDataPoint[];
- topCustomersByRevenue: ChartDataPoint[];
- jobsCompletedOverTime: ChartDataPoint[];
- invoiceStatusBreakdown: ChartDataPoint[];
+    totalQuotations: number;
+    totalQuotationValue: number;
+    pendingQuotations: number;
+    revenueOverTime: ChartDataPoint[];
+    workOrdersByStatus: ChartDataPoint[];
+    quotationsByStatus: ChartDataPoint[];
+    topCustomersByRevenue: ChartDataPoint[];
+    jobsCompletedOverTime: ChartDataPoint[];
+    invoiceStatusBreakdown: ChartDataPoint[];
 }
 
-interface AdminMetrics {
- jobsScheduledThisWeek: number;
- jobsCompletedThisWeek: number;
- jobsWaitingForParts: number;
- jobsWaitingForQuote: number;
- unscheduledJobs: number;
- outstandingInvoicesAmountThisWeek: number;
- outstandingInvoicesCountThisWeek: number;
- weeklyJobsBreakdown: ChartDataPoint[];
-}
-
-interface TechnicianMetrics {
- jobsAssignedToday: number;
- jobsCompletedToday: number;
- jobsInProgress: number;
- myJobsBreakdown: ChartDataPoint[];
-}
-
-const fmt = (n: number) => 
- new Intl.NumberFormat('en-US', { 
- style: 'currency', 
- currency: 'USD',
- minimumFractionDigits: 0,
- maximumFractionDigits: 0
- }).format(n);
-
-const CustomizationModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
- if (!isOpen) return null;
- return (
- <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 p-4">
- <div className="bg-card w-full max-w-lg rounded-3xl p-8 shadow-2xl scale-100 animate-in zoom-in-95 duration-200 relative border border-border">
- <div className="mb-6 text-center">
- <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-4">
- <Zap className="h-8 w-8" />
- </div>
- <h2 className="text-2xl font-bold">Custom ERP Setup Available!</h2>
- </div>
- <div className="text-center text-muted-foreground mb-8 space-y-4 leading-relaxed">
- <p>
- We know every business is unique. That's why we offer <strong>Customization tailored to your exact workflow</strong>. 
- </p>
- <p>
- Whether you need specific modules, custom fields, specialized forms, or unique integrations, we can build the ERP system exactly according to your needs.
- </p>
- <p className="font-semibold text-foreground text-base">
- Contact us at <a href="mailto:fieldzenpro@gmail.com" className="text-primary hover:underline font-bold">fieldzenpro@gmail.com</a> for any type of customization!
- </p>
- </div>
- <button
- onClick={onClose}
- className="w-full rounded-xl bg-primary px-4 py-3.5 font-bold text-white transition-all hover:bg-primary/90"
- >
- I Understand
- </button>
- </div>
- </div>
- );
-};
-
-// Sub-component for simple KPI Cards
-const KPICard = ({ title, value, icon, subtext, colorClass, to }: any) => {
-  const content = (
-    <>
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-muted-foreground">{title}</h3>
-        <div className={`p-2 rounded-lg ${colorClass}`}>
-          {icon}
-        </div>
-      </div>
-      <div>
-        <p className="text-3xl font-black text-foreground">{value}</p>
-        {subtext && <p className="text-xs text-muted-foreground mt-1 font-medium">{subtext}</p>}
-      </div>
-    </>
-  );
-
-  const wrapperClass = "bg-card border border-border rounded-2xl p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition-all hover:-translate-y-1";
-
-  if (to) {
-    return <Link to={to} className={`${wrapperClass} block cursor-pointer`}>{content}</Link>;
-  }
-  return <div className={wrapperClass}>{content}</div>;
+const statusBadgeClass = (st: string) => {
+    if (st === "Completed" || st === "Approved") return "bg-emerald-50 text-emerald-800 border-emerald-300";
+    if (st === "InProgress") return "bg-blue-50 text-primary border-blue-300";
+    if (st === "WaitingForParts" || st === "PendingQuote") return "bg-amber-50 text-amber-900 border-amber-300";
+    if (st === "NotDone") return "bg-orange-50 text-orange-900 border-orange-300";
+    return "bg-slate-100 text-slate-800 border-slate-300";
 };
 
 export const DashboardPage: React.FC = () => {
- const { user } = useAuth();
- const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
- const [adminMetrics, setAdminMetrics] = useState<AdminMetrics | null>(null);
- const [techMetrics, setTechMetrics] = useState<TechnicianMetrics | null>(null);
- const [loading, setLoading] = useState(true);
- const [lastRefresh, setLastRefresh] = useState(new Date());
+    const { hasRole, isGuestSandbox, setSaveModalOpen } = useAuth();
+    const { labels, customFields, profile } = useTenantCustomization();
+    const navigate = useNavigate();
 
- // Date Filtering State
- const [dateRange, setDateRange] = useState<'30days' | '6months' | '1year' | 'all' | 'custom'>('6months');
- const [customStartDate, setCustomStartDate] = useState(format(subMonths(new Date(), 1), 'yyyy-MM-dd'));
- const [customEndDate, setCustomEndDate] = useState(format(new Date(), 'yyyy-MM-dd'));
- const [showCustomizationModal, setShowCustomizationModal] = useState(false);
+    const isAdminOrMgr = hasRole(["Admin", "Manager", "SuperAdmin"]);
 
- const isAdmin = user?.roles?.includes('Admin');
- const isTechnician = user?.roles?.includes('Technician') || user?.roles?.includes('Staff');
+    // Tab: 'cockpit' (default 1-screen zero-hop workspace!) vs 'charts' (executive analytics)
+    const [tab, setTab] = useState<"cockpit" | "charts">("cockpit");
+    const [loading, setLoading] = useState(true);
+    const [workOrders, setWorkOrders] = useState<WorkOrderDto[]>([]);
+    const [customers, setCustomers] = useState<CustomerDto[]>([]);
+    const [technicians, setTechnicians] = useState<any[]>([]);
+    const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
 
- useEffect(() => {
- if (user?.id) {
- const hasSeen = localStorage.getItem(`hasSeenCustomizationPopup_${user.id}`);
- if (!hasSeen) {
- setShowCustomizationModal(true);
- }
- }
- }, [user?.id]);
+    // Filter state on 1-Screen Cockpit
+    const [filter, setFilter] = useState<"active" | "priority" | "today" | "waiting" | "completed">("active");
+    const [searchText, setSearchText] = useState("");
 
- const closeCustomizationModal = () => {
- if (user?.id) {
- localStorage.setItem(`hasSeenCustomizationPopup_${user.id}`, 'true');
- }
- setShowCustomizationModal(false);
- };
+    // Right split-pane state: either inspecting an existing job OR creating a new job inline (0 page leaves!)
+    const [drawerMode, setDrawerMode] = useState<"inspect" | "create">("inspect");
+    const [selectedJobId, setSelectedJobId] = useState<number | null>(null);
 
- const fetchMetrics = async () => {
- try {
- setLoading(true);
- let startDate = '';
- let endDate = '';
- const today = new Date();
+    // Inline Create Job + Optional Quick New Customer state
+    const [inlineNewCustMode, setInlineNewCustMode] = useState(false);
+    const [selectedCustId, setSelectedCustId] = useState<number>(0);
+    const [newCustName, setNewCustName] = useState("");
+    const [newCustPhone, setNewCustPhone] = useState("");
+    const [newCustAddr, setNewCustAddr] = useState("");
+    const [newJobDesc, setNewJobDesc] = useState("");
+    const [newJobDate, setNewJobDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
+    const [newJobTechId, setNewJobTechId] = useState<string>("");
+    const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
+    const [submitting, setSubmitting] = useState(false);
 
- if (dateRange === '30days') {
- startDate = format(subDays(today, 30), 'yyyy-MM-dd');
- endDate = format(today, 'yyyy-MM-dd');
- } else if (dateRange === '6months') {
- startDate = format(subMonths(today, 6), 'yyyy-MM-dd');
- endDate = format(today, 'yyyy-MM-dd');
- } else if (dateRange === '1year') {
- startDate = format(subYears(today, 1), 'yyyy-MM-dd');
- endDate = format(today, 'yyyy-MM-dd');
- } else if (dateRange === 'custom') {
- startDate = customStartDate;
- endDate = customEndDate;
- } else if (dateRange === 'all') {
- startDate = '2000-01-01';
- endDate = '2100-01-01';
- }
+    // Inspector editable notes
+    const [editNotes, setEditNotes] = useState("");
 
- if (isAdmin) {
-   const [execData, adminData] = await Promise.all([
-     apiClient.get('/Dashboard/metrics', { params: { startDate, endDate } }),
-     apiClient.get('/Dashboard/admin-metrics')
-   ]);
-   setMetrics(execData.data);
-   setAdminMetrics(adminData.data);
- } else if (isTechnician) {
-   const techData = await apiClient.get('/Dashboard/technician-metrics');
-   setTechMetrics(techData.data);
- }
- 
- setLastRefresh(new Date());
- } catch (e) {
- console.error('Dashboard fetch failed', e);
- } finally {
- setLoading(false);
- }
- };
+    // 1-Click Invoice Modal
+    const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+    const [invoiceModalProps, setInvoiceModalProps] = useState<{ workOrderId?: number; customerId?: number; laborCost?: number }>({});
 
- const [additionalWorkQueue, setAdditionalWorkQueue] = useState<any[]>([]);
-  const [queueDismissing, setQueueDismissing] = useState<number | null>(null);
+    const loadAllData = useCallback(async () => {
+        try {
+            setLoading(true);
+            if (isAdminOrMgr) {
+                const startDate = format(subMonths(new Date(), 6), "yyyy-MM-dd");
+                const endDate = format(new Date(), "yyyy-MM-dd");
+                const [wos, custs, users, execRes] = await Promise.all([
+                    workOrderService.getAll().catch(() => []),
+                    customerService.getAll().catch(() => []),
+                    authService.getUsers().catch(() => []),
+                    apiClient.get("/Dashboard/metrics", { params: { startDate, endDate } }).catch(() => ({ data: null })),
+                ]);
+                const woList = Array.isArray(wos) ? wos : [];
+                setWorkOrders(woList);
+                const cList = Array.isArray(custs) ? custs : [];
+                setCustomers(cList);
+                if (cList.length > 0 && selectedCustId === 0) {
+                    setSelectedCustId(cList[0].id);
+                }
+                const techList = Array.isArray(users)
+                    ? users.filter((u: any) => !u.roles || u.roles.some((r: string) => ["Technician", "Admin", "Manager", "Engineer", "Worker"].includes(r)))
+                    : [];
+                setTechnicians(techList);
+                setMetrics(execRes.data);
 
-  const fetchAdditionalWorkQueue = async () => {
-    try {
-      const all = await workOrderService.getAll();
-      setAdditionalWorkQueue((all as any[]).filter((w: any) => w.status === 'CompletedAdditionalWork'));
-    } catch { /* silent */ }
-  };
+                if (woList.length > 0 && selectedJobId === null) {
+                    setSelectedJobId(woList[0].id);
+                    setEditNotes(woList[0].technicianNotes || "");
+                }
+            } else {
+                const myJobs = await workOrderService.getMyJobs().catch(() => []);
+                setWorkOrders(Array.isArray(myJobs) ? myJobs : []);
+            }
+        } finally {
+            setLoading(false);
+        }
+    }, [isAdminOrMgr]);
 
-  const dismissFromQueue = async (id: number) => {
-    setQueueDismissing(id);
-    try {
-      await apiClient.put('/WorkOrders/' + id, { id, status: 'Completed' });
-      setAdditionalWorkQueue(prev => prev.filter((w: any) => w.id !== id));
-    } catch { /* silent */ } finally {
-      setQueueDismissing(null);
+    useEffect(() => {
+        loadAllData();
+        const onRefresh = () => loadAllData();
+        window.addEventListener("fzp-data-refresh", onRefresh);
+        return () => window.removeEventListener("fzp-data-refresh", onRefresh);
+    }, [loadAllData]);
+
+    const selectedJob = workOrders.find((w) => w.id === selectedJobId) || workOrders[0] || null;
+
+    useEffect(() => {
+        if (selectedJob) {
+            setEditNotes(selectedJob.technicianNotes || "");
+        }
+    }, [selectedJob?.id]);
+
+    // Technician-only simplified 1-screen truck dashboard
+    if (!isAdminOrMgr) {
+        const activeStops = workOrders.filter((w) => w.status !== "Completed" && w.status !== "Approved" && w.status !== "Cancelled");
+        return (
+            <div className="max-w-4xl mx-auto space-y-5">
+                <div className="bg-white border-2 border-slate-200 rounded-2xl p-5 flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                        <p className="text-xs font-extrabold uppercase tracking-wider text-primary">Truck Simple View</p>
+                        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                            Today&apos;s Assigned Stops ({activeStops.length})
+                        </h1>
+                    </div>
+                    <button
+                        onClick={() => navigate("/my-jobs")}
+                        className="px-5 py-3 rounded-xl bg-primary text-white font-extrabold text-base min-h-[48px]"
+                    >
+                        Open Full Truck Sheet &rarr;
+                    </button>
+                </div>
+
+                {activeStops.length === 0 ? (
+                    <div className="bg-white border-2 border-slate-200 rounded-2xl p-10 text-center text-slate-600 font-semibold">
+                        No open stops assigned right now.
+                    </div>
+                ) : (
+                    <div className="space-y-3.5">
+                        {activeStops.map((job) => (
+                            <div key={job.id} className="bg-white border-2 border-slate-300 rounded-2xl p-5 space-y-3 shadow-xs">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <span className="font-mono text-sm font-extrabold bg-primary text-white px-3 py-1 rounded-lg">
+                                        WO-{String(job.id).padStart(4, "0")}
+                                    </span>
+                                    <span className={`text-sm font-extrabold border px-3 py-1 rounded-full ${statusBadgeClass(job.status)}`}>
+                                        {job.status}
+                                    </span>
+                                </div>
+                                <h2 className="text-xl font-extrabold text-slate-900">{job.customerName}</h2>
+                                <p className="text-base text-slate-700 font-medium">{job.description}</p>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                                    {job.customerPhone && (
+                                        <a
+                                            href={`tel:${job.customerPhone}`}
+                                            className="py-3.5 px-4 rounded-xl border-2 border-slate-300 text-slate-900 font-extrabold text-center flex items-center justify-center gap-2 min-h-[52px]"
+                                        >
+                                            <Phone className="h-5 w-5 text-primary" /> Call Customer
+                                        </a>
+                                    )}
+                                    {job.customerAddress && (
+                                        <a
+                                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.customerAddress)}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="py-3.5 px-4 rounded-xl border-2 border-slate-300 text-slate-900 font-extrabold text-center flex items-center justify-center gap-2 min-h-[52px]"
+                                        >
+                                            <MapPin className="h-5 w-5 text-orange-600" /> GPS Map
+                                        </a>
+                                    )}
+                                    <button
+                                        onClick={() => navigate(`/job/${job.id}`)}
+                                        className="py-3.5 px-4 rounded-xl bg-primary text-white font-extrabold text-center flex items-center justify-center gap-2 min-h-[52px]"
+                                    >
+                                        <Wrench className="h-5 w-5" /> Open &amp; Complete
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
     }
-  };
 
-  useEffect(() => {
-  if (user) {
-  fetchMetrics();
-  fetchAdditionalWorkQueue();
-  }
-  }, [dateRange, user]);
+    // Counts for 1-screen filter pills
+    const todayIso = format(new Date(), "yyyy-MM-dd");
+    const activeJobs = workOrders.filter((w) => !["Completed", "Approved", "Cancelled"].includes(w.status));
+    const priorityJobs = workOrders.filter((w) => !["Completed", "Approved", "Cancelled"].includes(w.status) && (!w.scheduledDate || !w.technicianId || w.isPriority || w.status === "NotDone"));
+    const todayJobs = workOrders.filter((w) => w.scheduledDate && w.scheduledDate.slice(0, 10) === todayIso && w.status !== "Completed");
+    const waitingJobs = workOrders.filter((w) => w.status === "WaitingForParts" || w.status === "PendingQuote");
+    const completedJobs = workOrders.filter((w) => w.status === "Completed" || w.status === "Approved");
 
- const hour = new Date().getHours();
- const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const filteredList = (
+        filter === "priority" ? priorityJobs :
+        filter === "today" ? todayJobs :
+        filter === "waiting" ? waitingJobs :
+        filter === "completed" ? completedJobs :
+        activeJobs
+    ).filter((w) => {
+        if (!searchText.trim()) return true;
+        const q = searchText.toLowerCase();
+        return (
+            (w.customerName || "").toLowerCase().includes(q) ||
+            (w.description || "").toLowerCase().includes(q) ||
+            `wo-${w.id}`.includes(q)
+        );
+    });
 
- if (!isAdmin) {
- return (
-  <div className="animate-in fade-in duration-500 relative max-w-5xl mx-auto space-y-6">
-   <CustomizationModal isOpen={showCustomizationModal} onClose={closeCustomizationModal} />
-   
-   <div className="flex items-center justify-between">
-     <div>
-       <h1 className="text-2xl md:text-4xl font-black tracking-tight text-foreground leading-tight">
-        {greeting},&nbsp;<span className="text-primary">{user?.fullName?.split(' ')[0] ?? 'Technician'}</span>
-       </h1>
-       <p className="text-muted-foreground mt-2 text-sm">Here is your schedule for today.</p>
-     </div>
-     <button onClick={fetchMetrics} className="p-2 rounded-xl border border-border hover:bg-muted transition-all">
-       <RefreshCw size={16} className={loading ? 'animate-spin text-primary' : 'text-muted-foreground'} />
-     </button>
-   </div>
+    const handleInlineUpdate = async (wo: WorkOrderDto, patch: Partial<WorkOrderDto> & { clearScheduledDate?: boolean }) => {
+        try {
+            await workOrderService.update(wo.id, {
+                id: wo.id,
+                description: patch.description ?? wo.description,
+                status: patch.status ?? wo.status,
+                scheduledDate: patch.scheduledDate !== undefined ? patch.scheduledDate : wo.scheduledDate,
+                clearScheduledDate: patch.clearScheduledDate,
+                technicianId: patch.technicianId !== undefined ? patch.technicianId : wo.technicianId,
+                technicianNotes: patch.technicianNotes !== undefined ? patch.technicianNotes : wo.technicianNotes,
+            });
+            toast.success(`Updated WO-${String(wo.id).padStart(4, "0")}`);
+            loadAllData();
+        } catch (err: any) {
+            toast.error(err.response?.data?.error || "Could not update job.");
+        }
+    };
 
-   {loading ? (
-     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-       <div className="h-32 rounded-2xl bg-muted animate-pulse" />
-       <div className="h-32 rounded-2xl bg-muted animate-pulse" />
-       <div className="h-32 rounded-2xl bg-muted animate-pulse" />
-     </div>
-   ) : techMetrics ? (
-     <div className="space-y-8">
-       {/* Technician KPI Row */}
-       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-         <KPICard 
-           title="Jobs Assigned Today" 
-           value={techMetrics.jobsAssignedToday} 
-           icon={<Briefcase size={20} />} 
-           colorClass="bg-blue-500/10 text-blue-500" 
-           to="/my-jobs"
-         />
-         <KPICard 
-           title="In Progress" 
-           value={techMetrics.jobsInProgress} 
-           icon={<Clock size={20} />} 
-           colorClass="bg-orange-500/10 text-orange-500" 
-           to="/my-jobs"
-         />
-         <KPICard 
-           title="Completed Today" 
-           value={techMetrics.jobsCompletedToday} 
-           icon={<CheckCircle size={20} />} 
-           colorClass="bg-green-500/10 text-green-500" 
-           to="/my-jobs"
-         />
-       </div>
+    const handleCreateJobOnOneScreen = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newJobDesc.trim()) {
+            toast.error("Please enter what service is needed.");
+            return;
+        }
+        setSubmitting(true);
+        try {
+            let cid = selectedCustId;
+            if (inlineNewCustMode || customers.length === 0) {
+                if (!newCustName.trim()) {
+                    toast.error("Please enter the customer name.");
+                    setSubmitting(false);
+                    return;
+                }
+                const createdCust = await customerService.create({
+                    name: newCustName.trim(),
+                    companyName: newCustName.trim(),
+                    phone: newCustPhone.trim(),
+                    address: newCustAddr.trim(),
+                    email: "",
+                    taxNumber: "",
+                } as any);
+                cid = createdCust.id;
+            }
 
-       {/* Quick Access */}
-       <div className="bg-card border border-border rounded-2xl p-6 shadow-sm">
-         <div className="flex items-center justify-between mb-4">
-           <h2 className="text-xl font-bold">Quick Actions</h2>
-         </div>
-         <div className="flex flex-col sm:flex-row gap-4">
-           <Link to="/my-jobs" className="flex-1 flex items-center justify-between p-4 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all font-semibold">
-             <div className="flex items-center gap-3">
-               <Wrench size={24} />
-               <span>View My Work Orders</span>
-             </div>
-             <ArrowRight size={20} />
-           </Link>
-         </div>
-       </div>
+            const customSummary = Object.entries(customFieldValues)
+                .filter(([, val]) => val && val.trim())
+                .map(([k, val]) => {
+                    const def = customFields.find((f) => f.key === k);
+                    return `${def?.label || k}: ${val.trim()}`;
+                })
+                .join(" | ");
 
-       {techMetrics.myJobsBreakdown && techMetrics.myJobsBreakdown.length > 0 && (
-         <PremiumChart
-           title="My Jobs Overview"
-           subtitle="Status of your currently assigned jobs"
-           data={techMetrics.myJobsBreakdown}
-           defaultType="pie"
-           color="#10b981"
-           allowedTypes={['pie', 'bar']}
-           height={280}
-         />
-       )}
-     </div>
-   ) : null}
+            const fullDesc = customSummary ? `${newJobDesc.trim()} [${customSummary}]` : newJobDesc.trim();
 
-   <div className="mt-6">
-    {/* Additional Work Required Queue */}
-  {false && additionalWorkQueue.length > 0 && (
-    <div className="bg-card border border-cyan-500/30 rounded-2xl shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-cyan-500/5">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-600"><Wrench size={18} /></div>
-          <div>
-            <p className="font-bold text-foreground text-sm">Additional Work Required</p>
-            <p className="text-xs text-muted-foreground">These jobs are complete but need a follow-up work order. Dismiss each entry once you have created the new work order.</p>
-          </div>
+            const createdWo: any = await workOrderService.create({
+                customerId: cid,
+                description: fullDesc,
+                scheduledDate: newJobDate ? `${newJobDate}T09:00:00` : undefined,
+                technicianId: newJobTechId || null,
+            });
+
+            toast.success("Job created & added to your board!");
+            setNewJobDesc("");
+            setNewCustName("");
+            setNewCustPhone("");
+            setNewCustAddr("");
+            setCustomFieldValues({});
+            setInlineNewCustMode(false);
+            setDrawerMode("inspect");
+            await loadAllData();
+            if (createdWo?.id) setSelectedJobId(createdWo.id);
+        } catch (err: any) {
+            toast.error(err.response?.data?.error || "Failed to create job.");
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleOpenInvoice = async (woId: number) => {
+        try {
+            const preview = await invoiceService.getPreviewFromJob(woId);
+            setInvoiceModalProps({
+                workOrderId: woId,
+                customerId: preview.customerId,
+                laborCost: preview.laborCost,
+            });
+            setInvoiceModalOpen(true);
+        } catch {
+            const wo = workOrders.find((w) => w.id === woId);
+            setInvoiceModalProps({ workOrderId: woId, customerId: wo?.customerId });
+            setInvoiceModalOpen(true);
+        }
+    };
+
+    return (
+        <div className="space-y-4">
+            <CreateInvoiceModal
+                isOpen={invoiceModalOpen}
+                onClose={() => setInvoiceModalOpen(false)}
+                onSuccess={() => {
+                    setInvoiceModalOpen(false);
+                    loadAllData();
+                }}
+                {...invoiceModalProps}
+            />
+
+            {/* Top Compact Bar: Zero Wasted Space, Everything Accessible on 1 Screen */}
+            <div className="bg-white border-2 border-slate-200 rounded-2xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+                <div>
+                    <div className="flex items-center gap-2">
+                        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                            {profile?.companyName || "Operations Command Center"}
+                        </h1>
+                        {isGuestSandbox && (
+                            <span className="text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full">
+                                Live Instant Workspace
+                            </span>
+                        )}
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                        Manage customers, dispatch {labels.technicians?.toLowerCase() || "technicians"}, and invoice on one screen &mdash; zero menu-hopping.
+                    </p>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                    {/* View Switcher: 1-Screen Cockpit vs Executive Charts */}
+                    <div className="inline-flex bg-slate-100 border border-slate-300 rounded-xl p-1">
+                        <button
+                            type="button"
+                            onClick={() => setTab("cockpit")}
+                            className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold flex items-center gap-1.5 ${
+                                tab === "cockpit" ? "bg-white text-primary shadow-2xs border border-slate-200" : "text-slate-600"
+                            }`}
+                        >
+                            <LayoutGrid className="h-4 w-4" />
+                            <span>1-Screen Operations</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setTab("charts")}
+                            className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 ${
+                                tab === "charts" ? "bg-white text-primary shadow-2xs border border-slate-200" : "text-slate-600"
+                            }`}
+                        >
+                            <BarChart3 className="h-4 w-4" />
+                            <span>Analytics</span>
+                        </button>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setTab("cockpit");
+                            setDrawerMode("create");
+                        }}
+                        className="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-extrabold text-sm flex items-center gap-1.5 shadow-xs min-h-[44px]"
+                    >
+                        <PlusCircle className="h-4 w-4" />
+                        <span>+ New Job (1-Screen)</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={loadAllData}
+                        className="p-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 min-h-[44px]"
+                        title="Refresh board"
+                    >
+                        <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin text-primary" : ""}`} />
+                    </button>
+                </div>
+            </div>
+
+            {tab === "cockpit" ? (
+                <>
+                    {/* Filter KPI Strip — Filters Table In-Place Without Leaving the Screen */}
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            {([
+                                { key: "active", label: "All Active", count: activeJobs.length },
+                                { key: "priority", label: "Needs Dispatch / Priority", count: priorityJobs.length },
+                                { key: "today", label: "Today's Route", count: todayJobs.length },
+                                { key: "waiting", label: "Waiting Parts", count: waitingJobs.length },
+                                { key: "completed", label: "Completed / Invoice", count: completedJobs.length },
+                            ] as const).map((pill) => (
+                                <button
+                                    key={pill.key}
+                                    type="button"
+                                    onClick={() => setFilter(pill.key)}
+                                    className={`px-3.5 py-2 rounded-xl text-sm font-extrabold border transition-all min-h-[42px] flex items-center gap-2 ${
+                                        filter === pill.key
+                                            ? "bg-primary text-white border-primary shadow-2xs"
+                                            : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
+                                    }`}
+                                >
+                                    <span>{pill.label}</span>
+                                    <span
+                                        className={`px-2 py-0.5 rounded-full text-xs font-mono ${
+                                            filter === pill.key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-800"
+                                        }`}
+                                    >
+                                        {pill.count}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+
+                        <input
+                            type="text"
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            placeholder="Filter jobs by customer or WO-#..."
+                            className="w-full sm:w-64 bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:border-primary min-h-[42px]"
+                        />
+                    </div>
+
+                    {/* SINGLE-SCREEN SPLIT COCKPIT: Left = Live Dispatch List | Right = Inline Create / Job Inspector */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                        {/* LEFT 7 COLS: High-Contrast Master Jobs List with Inline Controls */}
+                        <div className="lg:col-span-7 bg-white border-2 border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+                            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                                    {labels.workOrders || "Jobs & Dispatch"} ({filteredList.length}) &mdash; Click Any Row to Inspect Inline
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => window.dispatchEvent(new CustomEvent("fzp-toggle-muse"))}
+                                    className="text-xs font-extrabold text-primary hover:underline inline-flex items-center gap-1"
+                                >
+                                    <Sparkles className="h-3.5 w-3.5 text-orange-500" />
+                                    <span>Dispatch with Muse AI</span>
+                                </button>
+                            </div>
+
+                            {filteredList.length === 0 ? (
+                                <div className="p-10 text-center space-y-3">
+                                    <p className="text-base font-bold text-slate-700">No jobs in this filter.</p>
+                                    <button
+                                        type="button"
+                                        onClick={() => setDrawerMode("create")}
+                                        className="px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-extrabold"
+                                    >
+                                        + Create a Job Right Here
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="divide-y divide-slate-200 max-h-[65vh] overflow-y-auto custom-scrollbar">
+                                    {filteredList.map((wo) => {
+                                        const isSelected = drawerMode === "inspect" && selectedJob?.id === wo.id;
+                                        return (
+                                            <div
+                                                key={wo.id}
+                                                onClick={() => {
+                                                    setSelectedJobId(wo.id);
+                                                    setDrawerMode("inspect");
+                                                }}
+                                                className={`p-4 cursor-pointer transition-colors ${
+                                                    isSelected ? "bg-blue-50/90 border-l-4 border-l-primary" : "hover:bg-slate-50"
+                                                }`}
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex items-center gap-2 flex-wrap">
+                                                            <span className="font-mono text-xs font-extrabold text-primary bg-blue-100 px-2.5 py-0.5 rounded-md">
+                                                                WO-{String(wo.id).padStart(4, "0")}
+                                                            </span>
+                                                            {wo.isPriority && (
+                                                                <span className="text-xs font-extrabold bg-orange-100 text-orange-900 px-2 py-0.5 rounded-md">
+                                                                    PRIORITY
+                                                                </span>
+                                                            )}
+                                                            <h3 className="text-base font-extrabold text-slate-900 truncate">
+                                                                {wo.customerName || "Service Client"}
+                                                            </h3>
+                                                        </div>
+                                                        <p className="text-sm text-slate-700 font-medium mt-1 line-clamp-2">
+                                                            {wo.description}
+                                                        </p>
+                                                    </div>
+
+                                                    <span className={`text-xs font-extrabold border px-2.5 py-1 rounded-full shrink-0 ${statusBadgeClass(wo.status)}`}>
+                                                        {wo.status === "WaitingForParts" ? "Waiting Parts" : wo.status}
+                                                    </span>
+                                                </div>
+
+                                                {/* Inline 1-Click Tech Assign + Schedule Date (Zero Modal Hopping!) */}
+                                                <div
+                                                    className="flex flex-wrap items-center gap-2 pt-1"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                >
+                                                    <select
+                                                        aria-label={`Assign technician for WO-${wo.id}`}
+                                                        value={wo.technicianId || ""}
+                                                        onChange={(e) => {
+                                                            const tid = e.target.value || null;
+                                                            handleInlineUpdate(wo, {
+                                                                technicianId: tid,
+                                                                status: tid && (wo.status === "Created" || wo.status === "Unscheduled") ? "Assigned" : wo.status,
+                                                            });
+                                                        }}
+                                                        className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-900 min-h-[38px]"
+                                                    >
+                                                        <option value="">Unassigned (Pick Tech)</option>
+                                                        {technicians.map((t: any) => (
+                                                            <option key={t.id} value={t.id}>
+                                                                {t.fullName || t.email}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+
+                                                    <input
+                                                        type="date"
+                                                        aria-label={`Schedule date for WO-${wo.id}`}
+                                                        value={wo.scheduledDate ? wo.scheduledDate.slice(0, 10) : ""}
+                                                        onChange={(e) => {
+                                                            const val = e.target.value;
+                                                            handleInlineUpdate(wo, {
+                                                                scheduledDate: val ? `${val}T09:00:00` : null,
+                                                                clearScheduledDate: !val,
+                                                            });
+                                                        }}
+                                                        className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 min-h-[38px]"
+                                                    />
+
+                                                    {wo.customerPhone && (
+                                                        <a
+                                                            href={`tel:${wo.customerPhone}`}
+                                                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-800 inline-flex items-center gap-1 min-h-[38px]"
+                                                        >
+                                                            <Phone className="h-3.5 w-3.5 text-primary" />
+                                                            <span>{wo.customerPhone}</span>
+                                                        </a>
+                                                    )}
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleOpenInvoice(wo.id)}
+                                                        className="ml-auto px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-primary text-xs font-extrabold inline-flex items-center gap-1 min-h-[38px]"
+                                                    >
+                                                        <Receipt className="h-3.5 w-3.5" />
+                                                        <span>Invoice</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* RIGHT 5 COLS: Inline Split-Pane Job Creator OR Selected Job Inspector */}
+                        <div className="lg:col-span-5 bg-white border-2 border-blue-200 rounded-2xl p-5 shadow-xs sticky top-20">
+                            {drawerMode === "create" ? (
+                                <form onSubmit={handleCreateJobOnOneScreen} className="space-y-4">
+                                    <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                                        <div>
+                                            <span className="text-xs font-extrabold uppercase tracking-wider text-orange-700">
+                                                1-Screen Quick Dispatch
+                                            </span>
+                                            <h2 className="text-lg font-extrabold text-slate-900">
+                                                Create Customer &amp; Job Together
+                                            </h2>
+                                        </div>
+                                        {selectedJob && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setDrawerMode("inspect")}
+                                                className="text-xs font-bold text-slate-600 hover:text-slate-900 underline"
+                                            >
+                                                Cancel
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {/* Customer Picker or Inline Quick-Add */}
+                                    <div className="space-y-2.5">
+                                        <div className="flex items-center justify-between">
+                                            <label className="text-sm font-extrabold text-slate-800">
+                                                1. Select {labels.customers || "Customer"}
+                                            </label>
+                                            <button
+                                                type="button"
+                                                onClick={() => setInlineNewCustMode((v) => !v)}
+                                                className="text-xs font-extrabold text-primary hover:underline inline-flex items-center gap-1"
+                                            >
+                                                <UserPlus className="h-3.5 w-3.5" />
+                                                <span>{inlineNewCustMode ? "Pick Existing Customer" : "+ Add New Customer Here"}</span>
+                                            </button>
+                                        </div>
+
+                                        {!inlineNewCustMode && customers.length > 0 ? (
+                                            <select
+                                                value={selectedCustId}
+                                                onChange={(e) => setSelectedCustId(Number(e.target.value))}
+                                                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-3 text-base font-semibold text-slate-900"
+                                            >
+                                                {customers.map((c) => (
+                                                    <option key={c.id} value={c.id}>
+                                                        {c.name} {c.phone ? `(${c.phone})` : ""}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        ) : (
+                                            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-300 space-y-2.5">
+                                                <input
+                                                    type="text"
+                                                    required
+                                                    value={newCustName}
+                                                    onChange={(e) => setNewCustName(e.target.value)}
+                                                    placeholder="Customer or Business Name *"
+                                                    className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2.5 text-base"
+                                                />
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                    <input
+                                                        type="tel"
+                                                        value={newCustPhone}
+                                                        onChange={(e) => setNewCustPhone(e.target.value)}
+                                                        placeholder="Phone (207) 555-0100"
+                                                        className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        value={newCustAddr}
+                                                        onChange={(e) => setNewCustAddr(e.target.value)}
+                                                        placeholder="Service Address"
+                                                        className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-extrabold text-slate-800 mb-1">
+                                            2. Service / Repair Needed
+                                        </label>
+                                        <textarea
+                                            required
+                                            rows={2}
+                                            value={newJobDesc}
+                                            onChange={(e) => setNewJobDesc(e.target.value)}
+                                            placeholder="Describe problem, equipment, or maintenance requested..."
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-base text-slate-900 resize-none"
+                                        />
+                                    </div>
+
+                                    {/* Per-Company Custom Workflow Fields! */}
+                                    {customFields.length > 0 && (
+                                        <div className="space-y-2.5 p-3.5 rounded-xl bg-blue-50/60 border border-blue-200">
+                                            <p className="text-xs font-extrabold uppercase tracking-wider text-primary">
+                                                Custom Shop Workflow Fields
+                                            </p>
+                                            {customFields.map((cf) => (
+                                                <div key={cf.key}>
+                                                    <label className="block text-xs font-bold text-slate-700 mb-1">{cf.label}</label>
+                                                    <input
+                                                        type="text"
+                                                        value={customFieldValues[cf.key] || ""}
+                                                        onChange={(e) =>
+                                                            setCustomFieldValues((prev) => ({ ...prev, [cf.key]: e.target.value }))
+                                                        }
+                                                        placeholder={`Enter ${cf.label}...`}
+                                                        className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900"
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="block text-sm font-extrabold text-slate-800 mb-1">
+                                                3. Assign {labels.technicians || "Tech"}
+                                            </label>
+                                            <select
+                                                value={newJobTechId}
+                                                onChange={(e) => setNewJobTechId(e.target.value)}
+                                                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 min-h-[44px]"
+                                            >
+                                                <option value="">Leave Unassigned</option>
+                                                {technicians.map((t: any) => (
+                                                    <option key={t.id} value={t.id}>
+                                                        {t.fullName || t.email}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-extrabold text-slate-800 mb-1">
+                                                4. Schedule Date
+                                            </label>
+                                            <input
+                                                type="date"
+                                                value={newJobDate}
+                                                onChange={(e) => setNewJobDate(e.target.value)}
+                                                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 min-h-[44px]"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={submitting}
+                                        className="w-full py-3.5 px-5 rounded-xl bg-primary hover:bg-primary/90 text-white font-extrabold text-base min-h-[52px] shadow-xs"
+                                    >
+                                        {submitting ? "Creating..." : "Create & Dispatch Job Now"}
+                                    </button>
+                                </form>
+                            ) : selectedJob ? (
+                                <div className="space-y-4">
+                                    <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+                                        <div>
+                                            <span className="font-mono text-xs font-extrabold text-primary">
+                                                INLINE INSPECTOR &middot; WO-{String(selectedJob.id).padStart(4, "0")}
+                                            </span>
+                                            <h2 className="text-xl font-extrabold text-slate-900 mt-0.5">
+                                                {selectedJob.customerName}
+                                            </h2>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setDrawerMode("create")}
+                                            className="px-3 py-1.5 rounded-lg bg-orange-50 border border-orange-200 text-orange-900 text-xs font-extrabold hover:bg-orange-100"
+                                        >
+                                            + New Job
+                                        </button>
+                                    </div>
+
+                                    {/* Direct Contact & GPS Buttons */}
+                                    <div className="flex flex-wrap gap-2">
+                                        {selectedJob.customerPhone && (
+                                            <a
+                                                href={`tel:${selectedJob.customerPhone}`}
+                                                className="flex-1 py-2.5 px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-bold text-slate-900 inline-flex items-center justify-center gap-1.5 min-h-[42px]"
+                                            >
+                                                <Phone className="h-4 w-4 text-primary" />
+                                                <span>{selectedJob.customerPhone}</span>
+                                            </a>
+                                        )}
+                                        {selectedJob.customerAddress && (
+                                            <a
+                                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedJob.customerAddress)}`}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="flex-1 py-2.5 px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-bold text-slate-900 inline-flex items-center justify-center gap-1.5 min-h-[42px]"
+                                            >
+                                                <MapPin className="h-4 w-4 text-orange-600" />
+                                                <span className="truncate">Map Directions</span>
+                                            </a>
+                                        )}
+                                    </div>
+
+                                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                        <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Service Description</p>
+                                        <p className="text-base font-semibold text-slate-900">{selectedJob.description}</p>
+                                        {selectedJob.customerAddress && (
+                                            <p className="text-xs text-slate-600 mt-1.5">{selectedJob.customerAddress}</p>
+                                        )}
+                                    </div>
+
+                                    {/* 1-Tap Status Buttons */}
+                                    <div>
+                                        <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+                                            1-Click Update Job Stage
+                                        </p>
+                                        <div className="grid grid-cols-3 gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleInlineUpdate(selectedJob, { status: "InProgress" })}
+                                                className={`py-2.5 px-2 rounded-xl border text-xs font-extrabold min-h-[42px] ${
+                                                    selectedJob.status === "InProgress"
+                                                        ? "bg-primary text-white border-primary"
+                                                        : "bg-white text-slate-800 border-slate-300 hover:bg-slate-100"
+                                                }`}
+                                            >
+                                                In Progress
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleInlineUpdate(selectedJob, { status: "WaitingForParts" })}
+                                                className={`py-2.5 px-2 rounded-xl border text-xs font-extrabold min-h-[42px] ${
+                                                    selectedJob.status === "WaitingForParts"
+                                                        ? "bg-amber-600 text-white border-amber-600"
+                                                        : "bg-white text-slate-800 border-slate-300 hover:bg-slate-100"
+                                                }`}
+                                            >
+                                                Waiting Parts
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleInlineUpdate(selectedJob, { status: "Completed" })}
+                                                className={`py-2.5 px-2 rounded-xl border text-xs font-extrabold min-h-[42px] ${
+                                                    selectedJob.status === "Completed"
+                                                        ? "bg-emerald-700 text-white border-emerald-700"
+                                                        : "bg-white text-slate-800 border-slate-300 hover:bg-slate-100"
+                                                }`}
+                                            >
+                                                Completed
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Inline Notes Save */}
+                                    <div>
+                                        <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                                            Field &amp; Equipment Notes
+                                        </label>
+                                        <textarea
+                                            rows={2}
+                                            value={editNotes}
+                                            onChange={(e) => setEditNotes(e.target.value)}
+                                            placeholder="Add parts used, serial number, or gate notes..."
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 resize-none"
+                                        />
+                                        <div className="flex justify-end mt-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleInlineUpdate(selectedJob, { technicianNotes: editNotes })}
+                                                className="text-xs font-extrabold text-primary hover:underline"
+                                            >
+                                                Save Notes
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-2.5 pt-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => navigate(`/job/${selectedJob.id}`)}
+                                            className="py-3 px-3 rounded-xl border-2 border-slate-300 hover:border-primary text-slate-900 font-extrabold text-sm flex items-center justify-center gap-1.5 min-h-[48px]"
+                                        >
+                                            <Wrench className="h-4 w-4 text-primary" />
+                                            <span>Checklist &amp; Photos</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleOpenInvoice(selectedJob.id)}
+                                            className="py-3 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm flex items-center justify-center gap-1.5 min-h-[48px]"
+                                        >
+                                            <Receipt className="h-4 w-4" />
+                                            <span>Create Invoice</span>
+                                        </button>
+                                    </div>
+
+                                    {isGuestSandbox && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSaveModalOpen(true)}
+                                            className="w-full py-2.5 px-4 rounded-xl bg-orange-50 border border-orange-300 text-orange-950 text-xs font-extrabold flex items-center justify-center gap-1.5 hover:bg-orange-100"
+                                        >
+                                            <Save className="h-3.5 w-3.5 text-orange-600" />
+                                            <span>Happy with this workflow? Save Workspace via Email &rarr;</span>
+                                        </button>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="py-8 text-center space-y-3">
+                                    <Clock className="h-8 w-8 text-slate-400 mx-auto" />
+                                    <p className="text-sm font-bold text-slate-700">Select any job on the left or create a new stop.</p>
+                                    <button
+                                        type="button"
+                                        onClick={() => setDrawerMode("create")}
+                                        className="px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-extrabold"
+                                    >
+                                        + New Job (1-Screen)
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </>
+            ) : (
+                /* Tab 2: Executive Charts & Revenue Analytics */
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div className="bg-white border border-slate-200 rounded-2xl p-5">
+                        <PremiumChart
+                            title="Revenue Trend (Last 6 Months)"
+                            defaultType="area"
+                            valuePrefix="$"
+                            data={metrics?.revenueOverTime || []}
+                        />
+                    </div>
+                    <div className="bg-white border border-slate-200 rounded-2xl p-5">
+                        <PremiumChart
+                            title="Jobs by Status"
+                            defaultType="bar"
+                            data={metrics?.workOrdersByStatus || []}
+                        />
+                    </div>
+                </div>
+            )}
         </div>
-        <span className="text-xs font-bold bg-cyan-500/15 text-cyan-600 border border-cyan-500/20 px-2.5 py-1 rounded-full">{additionalWorkQueue.length} pending</span>
-      </div>
-      <div className="divide-y divide-border/30">
-        {additionalWorkQueue.map(wo => (
-          <div key={wo.id} className="flex items-center gap-4 px-5 py-3 hover:bg-muted/30 transition-colors">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-sm text-foreground">WO-{String(wo.id).padStart(4, '0')}</span>
-                <span className="text-xs text-muted-foreground">|</span>
-                <span className="text-sm text-foreground truncate">{wo.customerName}</span>
-              </div>
-              <p className="text-xs text-muted-foreground truncate mt-0.5">{wo.description}</p>
-              {wo.technicianNotes && <p className="text-xs text-cyan-600 mt-0.5 italic">Tech note: {wo.technicianNotes}</p>}
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <a href={"/work-orders"} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors border border-primary/20">
-                <PlusCircle size={13} /> New WO
-              </a>
-              <button
-                onClick={() => dismissFromQueue(wo.id)}
-                disabled={queueDismissing === wo.id}
-                title="Dismiss - mark as handled"
-                className="p-1.5 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors border border-border disabled:opacity-50"
-              >
-                {queueDismissing === wo.id ? <Wrench size={14} className="animate-spin" /> : <X size={14} />}
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )}
-
-  <SystemSetupGuide />
-   </div>
-  </div>
- );
- }
-
- return (
- <div className="pb-20 md:pb-0 space-y-6 animate-in fade-in duration-500 relative">
- <CustomizationModal isOpen={showCustomizationModal} onClose={closeCustomizationModal} />
-
- {/* Header */}
- <div className="flex items-start justify-between gap-3">
-  <div className="min-w-0">
-   <h1 className="text-2xl md:text-4xl font-black tracking-tight text-foreground leading-tight">
-    {greeting},&nbsp;
-    <span className="text-primary">
-     {user?.fullName?.split(' ')[0] ?? 'Admin'}
-    </span>
-   </h1>
-   <p className="text-muted-foreground mt-0.5 text-sm hidden sm:block">
-    Global Analytics Command Center
-   </p>
-  </div>
-  <div className="flex items-center gap-2 shrink-0">
-   {/* Date Range */}
-   <div className="flex items-center gap-1.5 bg-muted border border-border rounded-xl p-1 pl-2">
-    <Calendar size={13} className="text-muted-foreground shrink-0" />
-    <select
-     value={dateRange}
-     onChange={(e) => setDateRange(e.target.value as any)}
-     className="bg-transparent text-foreground text-xs font-medium border-none focus:outline-none cursor-pointer py-1 pr-5 max-w-[100px] md:max-w-none"
-    >
-     <option value="30days">30 Days</option>
-     <option value="6months">6 Months</option>
-     <option value="1year">1 Year</option>
-     <option value="all">All Time</option>
-     <option value="custom">Custom</option>
-    </select>
-   </div>
-   <button
-    onClick={fetchMetrics}
-    className="p-2 rounded-xl border border-border hover:bg-muted transition-all min-h-[36px] min-w-[36px] flex items-center justify-center"
-    title={`Refreshed ${lastRefresh.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
-   >
-    <RefreshCw size={14} className={loading ? 'animate-spin text-primary' : 'text-muted-foreground'} />
-   </button>
-  </div>
- </div>
-
- {/* Custom date range shown below header on mobile */}
- {dateRange === 'custom' && (
-  <div className="flex flex-wrap items-center gap-2 bg-card border border-border rounded-2xl p-3 animate-in fade-in slide-in-from-top-2">
-   <input type="date" value={customStartDate} onChange={(e) => setCustomStartDate(e.target.value)}
-    className="bg-background border border-border text-sm rounded-xl px-3 py-2 focus:outline-none focus:border-primary flex-1 min-w-[130px] min-h-[40px]" />
-   <span className="text-muted-foreground text-sm">to</span>
-   <input type="date" value={customEndDate} onChange={(e) => setCustomEndDate(e.target.value)}
-    className="bg-background border border-border text-sm rounded-xl px-3 py-2 focus:outline-none focus:border-primary flex-1 min-w-[130px] min-h-[40px]" />
-   <button onClick={fetchMetrics} className="bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-95 transition-all min-h-[40px]">Apply</button>
-  </div>
- )}
-
- {loading ? (
- /* Skeleton */
- <div className="grid gap-6">
- <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-   <div className="h-32 rounded-2xl bg-muted animate-pulse" />
-   <div className="h-32 rounded-2xl bg-muted animate-pulse" />
-   <div className="h-32 rounded-2xl bg-muted animate-pulse" />
-   <div className="h-32 rounded-2xl bg-muted animate-pulse" />
- </div>
- <div className="h-80 rounded-2xl bg-muted animate-pulse" />
- </div>
- ) : (
- <div className="space-y-6">
- 
- {/* ADMIN METRICS ROW */}
- {adminMetrics && (
-   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-     <KPICard 
-       title="Jobs Scheduled (This Week)" 
-       value={adminMetrics.jobsScheduledThisWeek} 
-       icon={<Briefcase size={20} />} 
-       colorClass="bg-blue-500/10 text-blue-500" 
-       subtext={`${adminMetrics.jobsCompletedThisWeek} completed`}
-       to="/work-orders"
-     />
-     <KPICard 
-       title="Waiting For Parts / Quote" 
-       value={adminMetrics.jobsWaitingForParts + adminMetrics.jobsWaitingForQuote} 
-       icon={<Clock size={20} />} 
-       colorClass="bg-orange-500/10 text-orange-500"
-       subtext={`${adminMetrics.jobsWaitingForParts} parts, ${adminMetrics.jobsWaitingForQuote} quotes`}
-       to="/work-orders"
-     />
-     <KPICard 
-       title="Unscheduled Queue" 
-       value={adminMetrics.unscheduledJobs} 
-       icon={<AlertCircle size={20} />} 
-       colorClass="bg-red-500/10 text-red-500" 
-       subtext="Needs assignment"
-       to="/work-orders"
-     />
-     <KPICard 
-       title="Outstanding Invoices" 
-       value={fmt(adminMetrics.outstandingInvoicesAmountThisWeek)} 
-       icon={<FileText size={20} />} 
-       colorClass="bg-green-500/10 text-green-500" 
-       subtext={`${adminMetrics.outstandingInvoicesCountThisWeek} invoices pending`}
-       to="/invoices"
-     />
-   </div>
- )}
- {/* Quick-Access Links Row — always visible for admin */}
- <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-   <Link to="/work-orders?status=WaitingForParts" className="flex items-center gap-4 bg-card border border-orange-500/30 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
-     <div className="p-3 rounded-xl bg-orange-500/10 text-orange-500 shrink-0">
-       <Package size={22} />
-     </div>
-     <div>
-       <p className="font-bold text-foreground text-base">Waiting for Parts</p>
-       <p className="text-xs text-muted-foreground mt-0.5">View all jobs on hold for parts delivery</p>
-     </div>
-     <ArrowRight size={18} className="ml-auto text-muted-foreground group-hover:text-orange-500 transition-colors" />
-   </Link>
-   <Link to="/work-orders?status=PendingQuote" className="flex items-center gap-4 bg-card border border-purple-500/30 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
-     <div className="p-3 rounded-xl bg-purple-500/10 text-purple-500 shrink-0">
-       <FileText size={22} />
-     </div>
-     <div>
-       <p className="font-bold text-foreground text-base">Waiting for Quote</p>
-       <p className="text-xs text-muted-foreground mt-0.5">View all jobs pending a quotation</p>
-     </div>
-     <ArrowRight size={18} className="ml-auto text-muted-foreground group-hover:text-purple-500 transition-colors" />
-   </Link>
-    <Link to="/photo-upload" className="flex items-center gap-4 bg-card border border-primary/30 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
-      <div className="p-3 rounded-xl bg-primary/10 text-primary shrink-0">
-        <Camera size={22} />
-      </div>
-      <div>
-        <p className="font-bold text-foreground text-base">Upload Photos</p>
-        <p className="text-xs text-muted-foreground mt-0.5">Take or attach photos to any job</p>
-      </div>
-      <ArrowRight size={18} className="ml-auto text-muted-foreground group-hover:text-primary transition-colors" />
-    </Link>
- </div>
-
-   {/* Additional Work Required Queue - shows when jobs need a follow-up WO */}
-  {additionalWorkQueue.length > 0 && (
-    <div className="bg-card border border-cyan-500/30 rounded-2xl shadow-sm overflow-hidden mb-6">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-cyan-500/5">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-600"><Wrench size={18} /></div>
-          <div>
-            <p className="font-bold text-foreground text-sm">Additional Work Required</p>
-            <p className="text-xs text-muted-foreground">These jobs are complete but need a follow-up work order. Dismiss each entry once you've created the new work order.</p>
-          </div>
-        </div>
-        <span className="text-xs font-bold bg-cyan-500/15 text-cyan-600 border border-cyan-500/20 px-2.5 py-1 rounded-full">{additionalWorkQueue.length} pending</span>
-      </div>
-      <div className="divide-y divide-border/30">
-        {additionalWorkQueue.map(wo => (
-          <div key={wo.id} className="flex items-center gap-4 px-5 py-3 hover:bg-muted/30 transition-colors">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-sm text-foreground">WO-{String(wo.id).padStart(4, '0')}</span>
-                <span className="text-xs text-muted-foreground">|</span>
-                <span className="text-sm text-foreground truncate">{wo.customerName}</span>
-              </div>
-              <p className="text-xs text-muted-foreground truncate mt-0.5">{wo.description}</p>
-              {wo.technicianNotes && <p className="text-xs text-cyan-600 mt-0.5 italic">Tech note: {wo.technicianNotes}</p>}
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <a href={"/work-orders"} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors border border-primary/20">
-                <PlusCircle size={13} /> New WO
-              </a>
-              <button
-                onClick={() => dismissFromQueue(wo.id)}
-                disabled={queueDismissing === wo.id}
-                title="Dismiss - mark as handled"
-                className="p-1.5 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors border border-border disabled:opacity-50"
-              >
-                {queueDismissing === wo.id ? <Wrench size={14} className="animate-spin" /> : <X size={14} />}
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )}
-
-  <SystemSetupGuide />
-
- {metrics ? (
-   <>
-    {/* Top Focus: Financial Trajectory */}
-    <div className="w-full">
-    <PremiumChart
-    title="Revenue Growth & Financial Trajectory"
-    subtitle={`Historical analysis of paid invoices for selected period`}
-    data={metrics.revenueOverTime}
-    defaultType="area"
-    color="#10b981"
-    allowedTypes={['area', 'bar', 'line']}
-    valuePrefix="$"
-    height={320}
-    />
-    </div>
-
-    {/* Split Level: Pipeline & Customers */}
-    <div className="grid gap-6 lg:grid-cols-2">
-    <PremiumChart
-    title="Customer Value Distribution"
-    subtitle="Top 5 highest paying customers (cumulative revenue)"
-    data={metrics.topCustomersByRevenue}
-    defaultType="bar"
-    color="#6366f1"
-    allowedTypes={['bar', 'line', 'pie']}
-    valuePrefix="$"
-    height={300}
-    />
-    <div className="grid gap-6 grid-rows-[2fr_1fr]">
-    <PremiumChart
-    title="Sales Pipeline & Quotation Status"
-    subtitle="Distribution of quotes by stage"
-    data={metrics.quotationsByStatus}
-    defaultType="bar"
-    color="#a855f7"
-    allowedTypes={['bar', 'pie', 'line']}
-    height={200}
-    />
-    <div className="bg-card border border-border rounded-xl p-4 md:p-6 flex items-center justify-between shadow-sm gap-4">
-    <div className="min-w-0">
-      <p className="text-xs uppercase tracking-widest text-muted-foreground font-bold mb-1">Total Pipeline</p>
-      <p className="text-2xl md:text-4xl font-black text-primary truncate">{fmt(metrics.totalQuotationValue)}</p>
-    </div>
-    <div className="text-right shrink-0">
-      <p className="text-xs uppercase tracking-widest text-muted-foreground font-bold mb-1">Pending Quotes</p>
-      <p className="text-2xl md:text-3xl font-bold text-foreground">{metrics.pendingQuotations}</p>
-    </div>
-    </div>
-    </div>
-    </div>
-
-    {/* Lower Split: Operational Status */}
-    <div className="grid gap-6 lg:grid-cols-3">
-    <PremiumChart
-    title="Operational Throughput"
-    subtitle="Jobs completed over the selected period"
-    data={metrics.jobsCompletedOverTime}
-    defaultType="area"
-    color="#22d3ee"
-    allowedTypes={['area', 'bar', 'line']}
-    height={260}
-    />
-    <PremiumChart
-    title="Work Order Bottlenecks"
-    subtitle="Current job distribution by status"
-    data={metrics.workOrdersByStatus}
-    defaultType="pie"
-    color="#f59e0b"
-    allowedTypes={['pie', 'bar']}
-    height={260}
-    />
-    <PremiumChart
-    title="Accounts Receivable Health"
-    subtitle="Paid vs Issued vs Overdue invoices"
-    data={metrics.invoiceStatusBreakdown}
-    defaultType="pie"
-    color="#f43f5e"
-    allowedTypes={['pie', 'bar']}
-    height={260}
-    />
-    </div>
-   </>
- ) : (
-  <div className="flex flex-col items-center justify-center bg-card border border-border rounded-xl p-12 text-center h-96 relative overflow-hidden mt-6">
-  <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-500" />
-  <div className="w-20 h-20 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center mb-6 shadow-inner pointer-events-none">
-  <AlertTriangle size={32} className="text-primary" />
-  </div>
-  <h3 className="text-2xl font-bold tracking-tight mb-3">Advanced Analytics Locked</h3>
-  <p className="text-muted-foreground max-w-md mx-auto mb-8">
-  Get in-depth insights into your financial trajectory, customer value distribution, and operational bottlenecks by upgrading to the Pro plan.
-  </p>
-  <a href="/subscription/plans" className="bg-primary text-primary-foreground font-semibold px-6 py-3 rounded-lg hover:bg-primary/90 transition-all flex items-center gap-2">
-  <Zap size={18} />
-  Upgrade to Pro
-  </a>
-  </div>
- )}
- </div>
- )}
- </div>
- );
+    );
 };

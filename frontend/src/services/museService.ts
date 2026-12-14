@@ -20,6 +20,32 @@ export interface MuseOutlierResult {
 
 export interface MuseStatusResponse {
     configured: boolean;
+    llmConnected?: boolean;
+    engine?: string;
+}
+
+export interface MuseProposedAction {
+    actionId: string;
+    actionType: string;
+    summary: string;
+    workOrderId?: number;
+    workOrderIds?: number[];
+    technicianId?: string;
+    technicianName?: string;
+    targetDate?: string;
+    newStatus?: string;
+    customerId?: number;
+    customerName?: string;
+    customerPhone?: string;
+    customerAddress?: string;
+    customerEmail?: string;
+    description?: string;
+}
+
+export interface MuseChatFullResponse {
+    response: string;
+    proposedActions?: MuseProposedAction[];
+    success: boolean;
 }
 
 export const museService = {
@@ -29,11 +55,24 @@ export const museService = {
     },
 
     chat: async (message: string, context?: string): Promise<string> => {
-        const res = await apiClient.post<{ response: string; success: boolean }>("/muse/chat", {
+        const res = await apiClient.post<MuseChatFullResponse>("/muse/chat", {
             message,
             context,
         });
         return res.data.response;
+    },
+
+    chatWithActions: async (message: string, context?: string): Promise<MuseChatFullResponse> => {
+        const res = await apiClient.post<MuseChatFullResponse>("/muse/chat", {
+            message,
+            context,
+        });
+        return res.data;
+    },
+
+    executeAction: async (action: MuseProposedAction): Promise<{ success: boolean; message: string; entityId?: number }> => {
+        const res = await apiClient.post<{ success: boolean; message: string; entityId?: number }>("/muse/execute-action", action);
+        return res.data;
     },
 
     identifyOutliers: async (jobs: RoutingJob[]): Promise<MuseOutlierResult> => {

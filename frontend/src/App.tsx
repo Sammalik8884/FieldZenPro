@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider } from "./auth/AuthContext";
+import { AuthProvider, useAuth } from "./auth/AuthContext";
+import { TenantCustomizationProvider } from "./contexts/TenantCustomizationContext";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { RoleProtectedRoute } from "./auth/RoleProtectedRoute";
 import { FeatureProtectedRoute } from "./auth/FeatureProtectedRoute";
@@ -8,6 +9,8 @@ import { DashboardLayout } from "./layouts/DashboardLayout";
 import { CustomerPortalLayout } from "./layouts/CustomerPortalLayout";
 import { LoginPage } from "./pages/LoginPage";
 import { SignupPage } from "./pages/SignupPage";
+import { TryInstantPage } from "./pages/TryInstantPage";
+import { SuperAdminPage } from "./pages/SuperAdminPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -41,143 +44,140 @@ import { SubscriptionSuccessPage } from "./pages/SubscriptionSuccessPage";
 import { SubscriptionCancelPage } from "./pages/SubscriptionCancelPage";
 import { SupportPage } from "./pages/SupportPage";
 import { Toaster } from "react-hot-toast";
-import { useAuth } from "./auth/AuthContext";
 import { SyncProvider } from "./contexts/SyncContext";
 import SyncStatusWidget from "./components/common/SyncStatusWidget";
 import { ChaseListPage } from "./pages/ChaseListPage";
 import { CompanySetupPage } from "./pages/CompanySetupPage";
 
-// Smart app route: Logged out -> /login, Logged in -> dashboard/portal
 const RootRoute = () => {
     const { isAuthenticated, hasRole } = useAuth();
     if (!isAuthenticated) {
         return <Navigate to="/login" replace />;
     }
     if (hasRole(["Customer"])) return <Navigate to="/portal" replace />;
-    if (hasRole(["Technician"])) return <Navigate to="/dashboard" replace />;
-    if (hasRole(["PhotoUpload"])) return <Navigate to="/photo-upload" replace />;
+    if (hasRole(["PhotoUpload"]) && !hasRole(["Admin", "Manager", "Technician"])) return <Navigate to="/photo-upload" replace />;
     return <Navigate to="/dashboard" replace />;
 };
 
 function App() {
     return (
         <AuthProvider>
-            <SyncProvider>
-                <Router>
-                    <Routes>
-                        {/* ── Public Routes ── */}
-                        <Route path="/app" element={<RootRoute />} />
-                        <Route path="/" element={<Navigate to="/login" replace />} />
-                        <Route path="/login" element={<LoginPage />} />
-                        <Route path="/signup" element={<SignupPage />} />
-                        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                        <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <TenantCustomizationProvider>
+                <SyncProvider>
+                    <Router>
+                        <Routes>
+                            {/* Public & Zero-Friction Instant Trial Routes */}
+                            <Route path="/app" element={<RootRoute />} />
+                            <Route path="/" element={<Navigate to="/try" replace />} />
+                            <Route path="/try" element={<TryInstantPage />} />
+                            <Route path="/login" element={<LoginPage />} />
+                            <Route path="/signup" element={<SignupPage />} />
+                            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                            <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-                        {/* ── Main App (protected) ── */}
-                        <Route element={<ProtectedRoute />}>
-                            <Route element={<DashboardLayout />}>
-                                <Route path="/dashboard" element={<DashboardPage />} />
+                            {/* Main App (Protected + Instant Sandbox Enabled) */}
+                            <Route element={<ProtectedRoute />}>
+                                <Route element={<DashboardLayout />}>
+                                    <Route path="/dashboard" element={<DashboardPage />} />
+                                    <Route path="/super-admin" element={<SuperAdminPage />} />
 
-                                {/* CRM - Admin/Manager */}
-                                <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager"]} />}>
-                                    <Route path="/customers" element={<CustomersPage />} />
-                                    <Route path="/customers/:id" element={<CustomerProfilePage />} />
-                                    <Route path="/sites" element={<SitesPage />} />
-                                    <Route path="/import" element={<ImportPage />} />
-                                    <Route path="/chase-list" element={<ChaseListPage />} />
-                                    <Route path="/company-setup" element={<CompanySetupPage />} />
-                                </Route>
-
-                                {/* Catalog & Sales - Engineer/Manager/Admin */}
-                                <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "Engineer"]} />}>
-                                    <Route path="/categories" element={<CategoriesPage />} />
-                                    <Route path="/products" element={<ProductsPage />} />
-                                    <Route path="/quotations" element={<QuotationsPage />} />
-                                    <Route path="/quotations/new" element={<QuotationFormPage />} />
-                                    <Route path="/quotations/edit/:id" element={<QuotationFormPage />} />
-                                    <Route path="/contracts" element={<ContractsPage />} />
-                                </Route>
-
-                                {/* System / Admin */}
-                                <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager"]} />}>
-                                    <Route path="/users" element={<UsersPage />} />
-                                    <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.HrPayroll} />}>
-                                        <Route path="/payroll" element={<PayrollPage />} />
+                                    {/* CRM - Admin/Manager/SuperAdmin */}
+                                    <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "SuperAdmin"]} />}>
+                                        <Route path="/customers" element={<CustomersPage />} />
+                                        <Route path="/customers/:id" element={<CustomerProfilePage />} />
+                                        <Route path="/sites" element={<SitesPage />} />
+                                        <Route path="/import" element={<ImportPage />} />
+                                        <Route path="/chase-list" element={<ChaseListPage />} />
+                                        <Route path="/company-setup" element={<CompanySetupPage />} />
                                     </Route>
-                                    <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.ChecklistFormBuilder} />}>
-                                        <Route path="/checklists" element={<ChecklistBuilderPage />} />
+
+                                    {/* Catalog & Sales */}
+                                    <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "Engineer", "SuperAdmin"]} />}>
+                                        <Route path="/categories" element={<CategoriesPage />} />
+                                        <Route path="/products" element={<ProductsPage />} />
+                                        <Route path="/quotations" element={<QuotationsPage />} />
+                                        <Route path="/quotations/new" element={<QuotationFormPage />} />
+                                        <Route path="/quotations/edit/:id" element={<QuotationFormPage />} />
+                                        <Route path="/contracts" element={<ContractsPage />} />
                                     </Route>
-                                    <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.AuditLogs} />}>
-                                        <Route path="/audit-logs" element={<AuditLogsPage />} />
+
+                                    {/* System / Admin */}
+                                    <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "SuperAdmin"]} />}>
+                                        <Route path="/users" element={<UsersPage />} />
+                                        <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.HrPayroll} />}>
+                                            <Route path="/payroll" element={<PayrollPage />} />
+                                        </Route>
+                                        <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.ChecklistFormBuilder} />}>
+                                            <Route path="/checklists" element={<ChecklistBuilderPage />} />
+                                        </Route>
+                                        <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.AuditLogs} />}>
+                                            <Route path="/audit-logs" element={<AuditLogsPage />} />
+                                        </Route>
+                                        <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.OfflineSync} />}>
+                                            <Route path="/sync-dashboard" element={<SyncDashboardPage />} />
+                                        </Route>
+                                        <Route path="/subscription/plans" element={<SubscriptionPlansPage />} />
+                                        <Route path="/support" element={<SupportPage />} />
                                     </Route>
-                                    <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.OfflineSync} />}>
-                                        <Route path="/sync-dashboard" element={<SyncDashboardPage />} />
+
+                                    {/* Operations / Dispatch */}
+                                    <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "SuperAdmin"]} />}>
+                                        <Route path="/assets" element={<AssetsPage />} />
+                                        <Route path="/work-orders" element={<WorkOrdersPage />} />
+                                        <Route path="/inventory" element={<InventoryPage />} />
+                                        <Route path="/procurement" element={<ProcurementPage />} />
                                     </Route>
-                                    <Route path="/subscription/plans" element={<SubscriptionPlansPage />} />
-                                    <Route path="/support" element={<SupportPage />} />
+
+                                    {/* Finance */}
+                                    <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "SuperAdmin"]} />}>
+                                        <Route path="/invoices" element={<InvoicesPage />} />
+                                        <Route path="/weekly-report" element={<WeeklyReportPage />} />
+                                    </Route>
+
+                                    {/* Field Services */}
+                                    <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "Engineer", "Worker", "Technician", "SuperAdmin"]} />}>
+                                        <Route path="/my-jobs" element={<MyJobsPage />} />
+                                        <Route path="/photo-upload" element={<PhotoUploadPage />} />
+                                        <Route path="/job/:id" element={<JobExecutionPage />} />
+                                    </Route>
                                 </Route>
 
-                                {/* Operations / Dispatch - Admin/Manager */}
-                                <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager"]} />}>
-                                    <Route path="/assets" element={<AssetsPage />} />
-                                    <Route path="/work-orders" element={<WorkOrdersPage />} />
-                                    <Route path="/inventory" element={<InventoryPage />} />
-                                    <Route path="/procurement" element={<ProcurementPage />} />
-                                </Route>
-
-                                {/* Finance - Admin/Manager */}
-                                <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager"]} />}>
-                                    <Route path="/invoices" element={<InvoicesPage />} />
-                                    <Route path="/weekly-report" element={<WeeklyReportPage />} />
-                                </Route>
-
-                                {/* Field Services - all staff */}
-                                <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "Engineer", "Worker", "Technician"]} />}>
-                                    <Route path="/my-jobs" element={<MyJobsPage />} />
-                                    <Route path="/photo-upload" element={<PhotoUploadPage />} />
-                                    <Route path="/job/:id" element={<JobExecutionPage />} />
+                                <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "SuperAdmin"]} />}>
+                                    <Route path="/subscription/success" element={<SubscriptionSuccessPage />} />
+                                    <Route path="/subscription/cancel" element={<SubscriptionCancelPage />} />
                                 </Route>
                             </Route>
 
-                            {/* Subscription full-screen routes (no sidebar) */}
-                            <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager"]} />}>
-                                <Route path="/subscription/success" element={<SubscriptionSuccessPage />} />
-                                <Route path="/subscription/cancel" element={<SubscriptionCancelPage />} />
-                            </Route>
-                        </Route>
-
-                        {/* ── Customer Portal ── */}
-                        <Route element={<ProtectedRoute />}>
-                            <Route element={<RoleProtectedRoute allowedRoles={["Customer"]} />}>
-                                <Route element={<CustomerPortalLayout />}>
-                                    <Route path="/portal" element={<CustomerPortalDashboardPage />} />
-                                    <Route path="/portal/invoices" element={<CustomerInvoicesPage />} />
+                            {/* Customer Portal */}
+                            <Route element={<ProtectedRoute />}>
+                                <Route element={<RoleProtectedRoute allowedRoles={["Customer"]} />}>
+                                    <Route element={<CustomerPortalLayout />}>
+                                        <Route path="/portal" element={<CustomerPortalDashboardPage />} />
+                                        <Route path="/portal/invoices" element={<CustomerInvoicesPage />} />
+                                    </Route>
                                 </Route>
                             </Route>
-                        </Route>
-                    </Routes>
-                </Router>
+                        </Routes>
+                    </Router>
 
-                <SyncStatusWidget />
+                    <SyncStatusWidget />
 
-                {/* Toast — bottom-center, above BottomNav on mobile */}
-                <Toaster
-                    position="bottom-center"
-                    gutter={8}
-                    containerStyle={{ bottom: '5rem' }}
-                    toastOptions={{
-                        className: 'bg-card text-foreground border border-border shadow-lg rounded-xl text-sm font-medium',
-                        duration: 3500,
-                        style: { maxWidth: '380px' },
-                        success: { iconTheme: { primary: '#22c55e', secondary: '#fff' } },
-                        error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
-                    }}
-                />
-            </SyncProvider>
+                    <Toaster
+                        position="bottom-center"
+                        gutter={8}
+                        containerStyle={{ bottom: "5rem" }}
+                        toastOptions={{
+                            className: "bg-white text-slate-900 border-2 border-slate-300 shadow-xl rounded-xl text-sm font-bold",
+                            duration: 3500,
+                            style: { maxWidth: "400px" },
+                            success: { iconTheme: { primary: "#15803D", secondary: "#fff" } },
+                            error: { iconTheme: { primary: "#DC2626", secondary: "#fff" } },
+                        }}
+                    />
+                </SyncProvider>
+            </TenantCustomizationProvider>
         </AuthProvider>
     );
 }
 
 export default App;
-
-
