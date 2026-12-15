@@ -12,7 +12,7 @@ import { WorkOrderDto } from "../types/field";
 import { CustomerDto } from "../types/customer";
 import {
     RefreshCw, PlusCircle, Phone, MapPin, Receipt,
-    Wrench, BarChart3, LayoutGrid, Save, UserPlus, Sparkles, Clock
+    Wrench, BarChart3, LayoutGrid, Save, UserPlus, Sparkles, Clock, CalendarRange
 } from "lucide-react";
 import { format, subMonths } from "date-fns";
 import { toast } from "react-hot-toast";
@@ -148,7 +148,7 @@ export const DashboardPage: React.FC = () => {
                     </div>
                     <button
                         onClick={() => navigate("/my-jobs")}
-                        className="px-5 py-3 rounded-xl bg-primary text-white font-extrabold text-base min-h-[48px]"
+                        className="px-5 py-3 rounded-xl bg-primary text-white font-extrabold text-base min-h-[42px]"
                     >
                         Open Full Truck Sheet &rarr;
                     </button>
@@ -325,7 +325,7 @@ export const DashboardPage: React.FC = () => {
     };
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-2.5">
             <CreateInvoiceModal
                 isOpen={invoiceModalOpen}
                 onClose={() => setInvoiceModalOpen(false)}
@@ -336,120 +336,113 @@ export const DashboardPage: React.FC = () => {
                 {...invoiceModalProps}
             />
 
-            {/* Top Compact Bar: Zero Wasted Space, Everything Accessible on 1 Screen */}
-            <div className="bg-white border-2 border-slate-200 rounded-2xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-                <div>
-                    <div className="flex items-center gap-2">
-                        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+            {/* ONE compact command bar: title + filters + search + actions (no stacked header cards) */}
+            <div className="bg-white border border-slate-200 rounded-xl px-3 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 lg:overflow-hidden">
+                <div className="flex items-center gap-2.5 min-w-0 flex-wrap lg:flex-nowrap">
+                    <div className="flex items-center gap-2 min-w-0 shrink-0">
+                        <h1 className="hidden xl:block text-sm xl:text-base font-extrabold text-slate-900 truncate max-w-[120px] xl:max-w-[200px] 2xl:max-w-[280px]">
                             {profile?.companyName || "Operations Command Center"}
                         </h1>
                         {isGuestSandbox && (
-                            <span className="text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full">
-                                Live Instant Workspace
+                            <span className="hidden 2xl:inline text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                Live demo
                             </span>
                         )}
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-600 font-medium">
-                        Manage customers, dispatch {labels.technicians?.toLowerCase() || "technicians"}, and invoice on one screen &mdash; zero menu-hopping.
-                    </p>
+                    {tab === "cockpit" && (
+                        <div className="flex items-center gap-1.5 flex-wrap lg:flex-nowrap">
+                            {([
+                                { key: "active", label: "Active", count: activeJobs.length },
+                                { key: "priority", label: "Dispatch", count: priorityJobs.length },
+                                { key: "today", label: "Today", count: todayJobs.length },
+                                { key: "waiting", label: "Parts", count: waitingJobs.length },
+                                { key: "completed", label: "Done", count: completedJobs.length },
+                            ] as const).map((pill) => (
+                                <button
+                                    key={pill.key}
+                                    type="button"
+                                    onClick={() => setFilter(pill.key)}
+                                    className={`h-8 px-2.5 rounded-lg text-xs font-extrabold border transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                                        filter === pill.key
+                                            ? "bg-primary text-white border-primary"
+                                            : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
+                                    }`}
+                                >
+                                    <span>{pill.label}</span>
+                                    <span className={`px-1.5 rounded-full text-[11px] font-mono ${filter === pill.key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-800"}`}>
+                                        {pill.count}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
-                    {/* View Switcher: 1-Screen Cockpit vs Executive Charts */}
-                    <div className="inline-flex bg-slate-100 border border-slate-300 rounded-xl p-1">
+                <div className="flex items-center gap-1.5 shrink-0">
+                    {tab === "cockpit" && (
+                        <input
+                            type="text"
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            placeholder="Filter jobs..."
+                            className="h-8 w-28 xl:w-36 2xl:w-44 bg-white border border-slate-300 rounded-lg px-2.5 text-xs font-medium text-slate-900 focus:outline-none focus:border-primary"
+                        />
+                    )}
+                    <div className="inline-flex bg-slate-100 border border-slate-300 rounded-lg p-0.5">
                         <button
                             type="button"
                             onClick={() => setTab("cockpit")}
-                            className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold flex items-center gap-1.5 ${
-                                tab === "cockpit" ? "bg-white text-primary shadow-2xs border border-slate-200" : "text-slate-600"
-                            }`}
+                            className={`h-7 px-2.5 rounded-md text-xs font-extrabold flex items-center gap-1 whitespace-nowrap ${tab === "cockpit" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}
                         >
-                            <LayoutGrid className="h-4 w-4" />
-                            <span>1-Screen Operations</span>
+                            <LayoutGrid className="h-3.5 w-3.5" />
+                            <span>Cockpit</span>
                         </button>
                         <button
                             type="button"
                             onClick={() => setTab("charts")}
-                            className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 ${
-                                tab === "charts" ? "bg-white text-primary shadow-2xs border border-slate-200" : "text-slate-600"
-                            }`}
+                            className={`h-7 px-2.5 rounded-md text-xs font-bold flex items-center gap-1 whitespace-nowrap ${tab === "charts" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}
                         >
-                            <BarChart3 className="h-4 w-4" />
-                            <span>Analytics</span>
+                            <BarChart3 className="h-3.5 w-3.5" />
+                            <span>Charts</span>
                         </button>
                     </div>
-
+                    <button
+                        type="button"
+                        onClick={() => navigate("/work-orders")}
+                        className="hidden 2xl:inline-flex h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold items-center gap-1 whitespace-nowrap"
+                    >
+                        <CalendarRange className="h-3.5 w-3.5 text-primary" />
+                        <span>Schedule Board</span>
+                    </button>
                     <button
                         type="button"
                         onClick={() => {
                             setTab("cockpit");
                             setDrawerMode("create");
                         }}
-                        className="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-extrabold text-sm flex items-center gap-1.5 shadow-xs min-h-[44px]"
+                        className="h-8 px-3 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center gap-1 whitespace-nowrap"
                     >
-                        <PlusCircle className="h-4 w-4" />
-                        <span>+ New Job (1-Screen)</span>
+                        <PlusCircle className="h-3.5 w-3.5" />
+                        <span>New Job</span>
                     </button>
-
                     <button
                         type="button"
                         onClick={loadAllData}
-                        className="p-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 min-h-[44px]"
+                        className="h-8 w-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center"
                         title="Refresh board"
                     >
-                        <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin text-primary" : ""}`} />
+                        <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-primary" : ""}`} />
                     </button>
                 </div>
             </div>
 
             {tab === "cockpit" ? (
                 <>
-                    {/* Filter KPI Strip — Filters Table In-Place Without Leaving the Screen */}
-                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <div className="flex items-center gap-2 flex-wrap">
-                            {([
-                                { key: "active", label: "All Active", count: activeJobs.length },
-                                { key: "priority", label: "Needs Dispatch / Priority", count: priorityJobs.length },
-                                { key: "today", label: "Today's Route", count: todayJobs.length },
-                                { key: "waiting", label: "Waiting Parts", count: waitingJobs.length },
-                                { key: "completed", label: "Completed / Invoice", count: completedJobs.length },
-                            ] as const).map((pill) => (
-                                <button
-                                    key={pill.key}
-                                    type="button"
-                                    onClick={() => setFilter(pill.key)}
-                                    className={`px-3.5 py-2 rounded-xl text-sm font-extrabold border transition-all min-h-[42px] flex items-center gap-2 ${
-                                        filter === pill.key
-                                            ? "bg-primary text-white border-primary shadow-2xs"
-                                            : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
-                                    }`}
-                                >
-                                    <span>{pill.label}</span>
-                                    <span
-                                        className={`px-2 py-0.5 rounded-full text-xs font-mono ${
-                                            filter === pill.key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-800"
-                                        }`}
-                                    >
-                                        {pill.count}
-                                    </span>
-                                </button>
-                            ))}
-                        </div>
-
-                        <input
-                            type="text"
-                            value={searchText}
-                            onChange={(e) => setSearchText(e.target.value)}
-                            placeholder="Filter jobs by customer or WO-#..."
-                            className="w-full sm:w-64 bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:border-primary min-h-[42px]"
-                        />
-                    </div>
-
                     {/* SINGLE-SCREEN SPLIT COCKPIT: Left = Live Dispatch List | Right = Inline Create / Job Inspector */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:h-[calc(100vh-9rem)] lg:min-h-[440px]">
                         {/* LEFT 7 COLS: High-Contrast Master Jobs List with Inline Controls */}
-                        <div className="lg:col-span-7 bg-white border-2 border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-                            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col lg:h-full min-h-[320px]">
+                            <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
                                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
                                     {labels.workOrders || "Jobs & Dispatch"} ({filteredList.length}) &mdash; Click Any Row to Inspect Inline
                                 </span>
@@ -475,7 +468,7 @@ export const DashboardPage: React.FC = () => {
                                     </button>
                                 </div>
                             ) : (
-                                <div className="divide-y divide-slate-200 max-h-[65vh] overflow-y-auto custom-scrollbar">
+                                <div className="flex-1 min-h-0 divide-y divide-slate-200 overflow-y-auto custom-scrollbar">
                                     {filteredList.map((wo) => {
                                         const isSelected = drawerMode === "inspect" && selectedJob?.id === wo.id;
                                         return (
@@ -485,11 +478,11 @@ export const DashboardPage: React.FC = () => {
                                                     setSelectedJobId(wo.id);
                                                     setDrawerMode("inspect");
                                                 }}
-                                                className={`p-4 cursor-pointer transition-colors ${
+                                                className={`px-3 py-2.5 xl:px-4 xl:py-3 cursor-pointer transition-colors ${
                                                     isSelected ? "bg-blue-50/90 border-l-4 border-l-primary" : "hover:bg-slate-50"
                                                 }`}
                                             >
-                                                <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+                                                <div className="flex flex-wrap items-start justify-between gap-2 mb-1.5">
                                                     <div className="min-w-0 flex-1">
                                                         <div className="flex items-center gap-2 flex-wrap">
                                                             <span className="font-mono text-xs font-extrabold text-primary bg-blue-100 px-2.5 py-0.5 rounded-md">
@@ -504,7 +497,7 @@ export const DashboardPage: React.FC = () => {
                                                                 {wo.customerName || "Service Client"}
                                                             </h3>
                                                         </div>
-                                                        <p className="text-sm text-slate-700 font-medium mt-1 line-clamp-2">
+                                                        <p className="text-sm text-slate-700 font-medium mt-0.5 line-clamp-1">
                                                             {wo.description}
                                                         </p>
                                                     </div>
@@ -529,7 +522,7 @@ export const DashboardPage: React.FC = () => {
                                                                 status: tid && (wo.status === "Created" || wo.status === "Unscheduled") ? "Assigned" : wo.status,
                                                             });
                                                         }}
-                                                        className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-900 min-h-[38px]"
+                                                        className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-900 h-8"
                                                     >
                                                         <option value="">Unassigned (Pick Tech)</option>
                                                         {technicians.map((t: any) => (
@@ -550,13 +543,13 @@ export const DashboardPage: React.FC = () => {
                                                                 clearScheduledDate: !val,
                                                             });
                                                         }}
-                                                        className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 min-h-[38px]"
+                                                        className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 h-8"
                                                     />
 
                                                     {wo.customerPhone && (
                                                         <a
                                                             href={`tel:${wo.customerPhone}`}
-                                                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-800 inline-flex items-center gap-1 min-h-[38px]"
+                                                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-800 inline-flex items-center gap-1 h-8"
                                                         >
                                                             <Phone className="h-3.5 w-3.5 text-primary" />
                                                             <span>{wo.customerPhone}</span>
@@ -566,7 +559,7 @@ export const DashboardPage: React.FC = () => {
                                                     <button
                                                         type="button"
                                                         onClick={() => handleOpenInvoice(wo.id)}
-                                                        className="ml-auto px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-primary text-xs font-extrabold inline-flex items-center gap-1 min-h-[38px]"
+                                                        className="ml-auto px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-primary text-xs font-extrabold inline-flex items-center gap-1 h-8"
                                                     >
                                                         <Receipt className="h-3.5 w-3.5" />
                                                         <span>Invoice</span>
@@ -580,7 +573,7 @@ export const DashboardPage: React.FC = () => {
                         </div>
 
                         {/* RIGHT 5 COLS: Inline Split-Pane Job Creator OR Selected Job Inspector */}
-                        <div className="lg:col-span-5 bg-white border-2 border-blue-200 rounded-2xl p-5 shadow-xs sticky top-20">
+                        <div className="lg:col-span-5 bg-white border-2 border-blue-200 rounded-xl p-3.5 xl:p-4 lg:h-full lg:overflow-y-auto custom-scrollbar">
                             {drawerMode === "create" ? (
                                 <form onSubmit={handleCreateJobOnOneScreen} className="space-y-4">
                                     <div className="flex items-center justify-between border-b border-slate-200 pb-3">
@@ -738,8 +731,8 @@ export const DashboardPage: React.FC = () => {
                                     </button>
                                 </form>
                             ) : selectedJob ? (
-                                <div className="space-y-4">
-                                    <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+                                <div className="space-y-3">
+                                    <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-2">
                                         <div>
                                             <span className="font-mono text-xs font-extrabold text-primary">
                                                 INLINE INSPECTOR &middot; WO-{String(selectedJob.id).padStart(4, "0")}
@@ -858,15 +851,15 @@ export const DashboardPage: React.FC = () => {
                                         <button
                                             type="button"
                                             onClick={() => navigate(`/job/${selectedJob.id}`)}
-                                            className="py-3 px-3 rounded-xl border-2 border-slate-300 hover:border-primary text-slate-900 font-extrabold text-sm flex items-center justify-center gap-1.5 min-h-[48px]"
+                                            className="py-3 px-3 rounded-xl border-2 border-slate-300 hover:border-primary text-slate-900 font-extrabold text-sm flex items-center justify-center gap-1.5 min-h-[42px]"
                                         >
                                             <Wrench className="h-4 w-4 text-primary" />
-                                            <span>Checklist &amp; Photos</span>
+                                            <span>Job Details &amp; Photos</span>
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => handleOpenInvoice(selectedJob.id)}
-                                            className="py-3 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm flex items-center justify-center gap-1.5 min-h-[48px]"
+                                            className="py-3 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm flex items-center justify-center gap-1.5 min-h-[42px]"
                                         >
                                             <Receipt className="h-4 w-4" />
                                             <span>Create Invoice</span>

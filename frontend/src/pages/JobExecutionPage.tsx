@@ -17,6 +17,7 @@ const extractApiError = (error: any, fallback: string) => {
 import { WorkOrderDto, ChecklistResultDto, UpdateChecklistDto } from "../types/field";
 import { toast } from "react-hot-toast";
 import { useAuth } from "../auth/AuthContext";
+import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
 import { PlanFeature } from "../types/auth";
 import { CreateInvoiceModal } from "../components/CreateInvoiceModal";
 import { invoiceService } from "../services/invoiceService";
@@ -83,6 +84,7 @@ export const JobExecutionPage = () => {
  const { id } = useParams();
  const navigate = useNavigate();
  const { hasFeature } = useAuth();
+  const { enabledModules } = useTenantCustomization();
  const [job, setJob] = useState<WorkOrderDto | null>(null);
  const [loading, setLoading] = useState(true);
  const [actionLoading, setActionLoading] = useState(false);
@@ -141,7 +143,7 @@ export const JobExecutionPage = () => {
    setJob(data);
    setNotes(data.technicianNotes || "");
 
-   if (hasFeature(PlanFeature.ChecklistFormBuilder)) {
+   if (hasFeature(PlanFeature.ChecklistFormBuilder) && enabledModules.checklists) {
     try {
      const checklistData = await workOrderService.getChecklist(Number(id));
      setChecklists(checklistData);

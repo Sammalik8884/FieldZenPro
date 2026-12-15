@@ -172,15 +172,20 @@ namespace MytechERP.API.Controllers
             }
         }
 
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.SuperAdmin)]
         [HttpGet("export-weekly-completed")]
         public async Task<IActionResult> ExportWeeklyCompleted()
         {
-            var userTenantId = User.Claims.FirstOrDefault(c => c.Type == "TenantId")?.Value;
-            if (string.IsNullOrEmpty(userTenantId)) return Unauthorized();
-
-            var zipBytes = await _service.ExportWeeklyCompletedZippedPdfsAsync(userTenantId);
-            return File(zipBytes, "application/zip", $"Completed_Invoices_WeekOf_{DateTime.UtcNow:yyyyMMdd}.zip");
+            try
+            {
+                var userTenantId = User.Claims.FirstOrDefault(c => c.Type == "TenantId")?.Value ?? "1";
+                var zipBytes = await _service.ExportWeeklyCompletedZippedPdfsAsync(userTenantId);
+                return File(zipBytes, "application/zip", $"Completed_Invoices_WeekOf_{DateTime.UtcNow:yyyyMMdd}.zip");
+            }
+            catch (System.Exception ex)
+            {
+                return BadRequest(new { Error = ex.Message });
+            }
         }
 
         [Authorize]

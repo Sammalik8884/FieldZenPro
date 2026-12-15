@@ -1,6 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
-import { TenantCustomizationProvider } from "./contexts/TenantCustomizationContext";
+import { TenantCustomizationProvider, useTenantCustomization, type EnabledModulesMap } from "./contexts/TenantCustomizationContext";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { RoleProtectedRoute } from "./auth/RoleProtectedRoute";
 import { FeatureProtectedRoute } from "./auth/FeatureProtectedRoute";
@@ -18,7 +18,6 @@ import { WeeklyReportPage } from "./pages/WeeklyReportPage";
 import { CustomersPage } from "./pages/CustomersPage";
 import { ImportPage } from "./pages/ImportPage";
 import { CustomerProfilePage } from "./pages/CustomerProfilePage";
-import { SitesPage } from "./pages/SitesPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
 import { ProductsPage } from "./pages/ProductsPage";
 import { QuotationsPage } from "./pages/QuotationsPage";
@@ -48,6 +47,16 @@ import { SyncProvider } from "./contexts/SyncContext";
 import SyncStatusWidget from "./components/common/SyncStatusWidget";
 import { ChaseListPage } from "./pages/ChaseListPage";
 import { CompanySetupPage } from "./pages/CompanySetupPage";
+import { startEngagementTracker } from "./services/engagementTracker";
+import { useEffect, type ReactElement } from "react";
+
+/** Blocks direct-URL access to intentionally hidden ERP modules unless the Super Admin enabled them for this company. */
+const ModuleGuard = ({ module, children }: { module: keyof EnabledModulesMap; children: ReactElement }) => {
+    const { enabledModules, isSuperAdmin, customizationLoaded } = useTenantCustomization();
+    if (!customizationLoaded) return null;
+    if (!enabledModules[module] && !isSuperAdmin) return <Navigate to="/dashboard" replace />;
+    return children;
+};
 
 const RootRoute = () => {
     const { isAuthenticated, hasRole } = useAuth();
@@ -60,6 +69,7 @@ const RootRoute = () => {
 };
 
 function App() {
+    useEffect(() => { startEngagementTracker(); }, []);
     return (
         <AuthProvider>
             <TenantCustomizationProvider>
@@ -85,7 +95,7 @@ function App() {
                                     <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "SuperAdmin"]} />}>
                                         <Route path="/customers" element={<CustomersPage />} />
                                         <Route path="/customers/:id" element={<CustomerProfilePage />} />
-                                        <Route path="/sites" element={<SitesPage />} />
+                                        <Route path="/sites" element={<Navigate to="/customers" replace />} />
                                         <Route path="/import" element={<ImportPage />} />
                                         <Route path="/chase-list" element={<ChaseListPage />} />
                                         <Route path="/company-setup" element={<CompanySetupPage />} />
@@ -95,20 +105,20 @@ function App() {
                                     <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "Engineer", "SuperAdmin"]} />}>
                                         <Route path="/categories" element={<CategoriesPage />} />
                                         <Route path="/products" element={<ProductsPage />} />
-                                        <Route path="/quotations" element={<QuotationsPage />} />
-                                        <Route path="/quotations/new" element={<QuotationFormPage />} />
-                                        <Route path="/quotations/edit/:id" element={<QuotationFormPage />} />
-                                        <Route path="/contracts" element={<ContractsPage />} />
+                                        <Route path="/quotations" element={<ModuleGuard module="quotes"><QuotationsPage /></ModuleGuard>} />
+                                        <Route path="/quotations/new" element={<ModuleGuard module="quotes"><QuotationFormPage /></ModuleGuard>} />
+                                        <Route path="/quotations/edit/:id" element={<ModuleGuard module="quotes"><QuotationFormPage /></ModuleGuard>} />
+                                        <Route path="/contracts" element={<ModuleGuard module="contracts"><ContractsPage /></ModuleGuard>} />
                                     </Route>
 
                                     {/* System / Admin */}
                                     <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "SuperAdmin"]} />}>
                                         <Route path="/users" element={<UsersPage />} />
                                         <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.HrPayroll} />}>
-                                            <Route path="/payroll" element={<PayrollPage />} />
+                                            <Route path="/payroll" element={<ModuleGuard module="payroll"><PayrollPage /></ModuleGuard>} />
                                         </Route>
                                         <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.ChecklistFormBuilder} />}>
-                                            <Route path="/checklists" element={<ChecklistBuilderPage />} />
+                                            <Route path="/checklists" element={<ModuleGuard module="checklists"><ChecklistBuilderPage /></ModuleGuard>} />
                                         </Route>
                                         <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.AuditLogs} />}>
                                             <Route path="/audit-logs" element={<AuditLogsPage />} />
@@ -122,10 +132,10 @@ function App() {
 
                                     {/* Operations / Dispatch */}
                                     <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "SuperAdmin"]} />}>
-                                        <Route path="/assets" element={<AssetsPage />} />
+                                        <Route path="/assets" element={<ModuleGuard module="assets"><AssetsPage /></ModuleGuard>} />
                                         <Route path="/work-orders" element={<WorkOrdersPage />} />
-                                        <Route path="/inventory" element={<InventoryPage />} />
-                                        <Route path="/procurement" element={<ProcurementPage />} />
+                                        <Route path="/inventory" element={<ModuleGuard module="inventory"><InventoryPage /></ModuleGuard>} />
+                                        <Route path="/procurement" element={<ModuleGuard module="procurement"><ProcurementPage /></ModuleGuard>} />
                                     </Route>
 
                                     {/* Finance */}

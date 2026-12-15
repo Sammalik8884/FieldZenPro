@@ -437,7 +437,7 @@ ${dayBlocks || '<p style="color:#888">No scheduled stops for this week.</p>'}
                                                         toast.success('Technician assigned.');
                                                     }}
                                                 >
-                                                    <option value="">� Unassigned �</option>
+                                                    <option value="">— Unassigned —</option>
                                                     {technicians.map(t => (
                                                         <option key={t.id} value={t.id}>{t.fullName}</option>
                                                     ))}
@@ -468,16 +468,16 @@ ${dayBlocks || '<p style="color:#888">No scheduled stops for this week.</p>'}
             </div>
 
             {/* ── DESKTOP LAYOUT (hidden on mobile, shown lg+) ── */}
-            <div className="hidden lg:flex gap-6 h-[75vh]">
+            <div className="hidden lg:flex gap-3 h-[calc(100vh-9.75rem)] min-h-[430px]">
                 {/* Unscheduled Queue */}
-                <div className={`w-56 shrink-0 bg-muted/30 border border-border rounded-xl flex flex-col h-full overflow-hidden ${dragJobId !== null ? "ring-2 ring-destructive/50 ring-inset" : ""}`} onDragOver={(e) => e.preventDefault()} onDrop={async () => { if (dragJobId !== null) { await handleUnschedule(dragJobId); setDragJobId(null); } }}>
-                    <div className="p-4 border-b border-border bg-card">
-                        <h3 className="font-semibold text-foreground flex items-center gap-2">
+                <div className={`w-52 xl:w-56 shrink-0 bg-muted/30 border border-border rounded-xl flex flex-col h-full overflow-hidden ${dragJobId !== null ? "ring-2 ring-destructive/50 ring-inset" : ""}`} onDragOver={(e) => e.preventDefault()} onDrop={async () => { if (dragJobId !== null) { await handleUnschedule(dragJobId); setDragJobId(null); } }}>
+                    <div className="px-3 py-2.5 border-b border-border bg-card">
+                        <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
                             Unscheduled Queue
                             <span className="bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded-full">{unscheduledJobs.length}</span>
                         </h3>
                     </div>
-                    <div className="p-3 overflow-y-auto flex-1 space-y-3">
+                    <div className="p-2.5 overflow-y-auto flex-1 space-y-2.5">
                         {unscheduledJobs.length === 0 && (
                             <div className="text-sm text-muted-foreground text-center mt-10">No unscheduled jobs.</div>
                         )}
@@ -551,7 +551,7 @@ ${dayBlocks || '<p style="color:#888">No scheduled stops for this week.</p>'}
 
                 {/* Weekly Schedule */}
                 <div className="flex-1 min-w-0 flex flex-col h-full bg-card border border-border rounded-xl overflow-hidden">
-                    <div className="p-4 border-b border-border flex justify-between items-center bg-muted/20">
+                    <div className="px-3 py-2.5 border-b border-border flex justify-between items-center bg-muted/20">
                         <div className="flex items-center gap-2">
                             <Calendar className="h-5 w-5 text-primary" />
                             <h3 className="font-semibold">Weekly Schedule</h3>

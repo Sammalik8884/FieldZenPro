@@ -136,19 +136,9 @@ export const MuseChatPanel = () => {
 
     return (
         <>
-            {!isOpen && (
-                <button
-                    onClick={() => setIsOpen(true)}
-                    className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-[60] h-14 px-5 bg-primary text-white rounded-full shadow-xl flex items-center gap-2.5 hover:bg-primary/95 active:scale-95 transition-all font-extrabold text-sm border-2 border-white"
-                    title="Open Muse AI Dispatch Copilot"
-                >
-                    <Sparkles className="h-5 w-5 text-orange-400" />
-                    <span className="hidden sm:inline">Muse AI Dispatch</span>
-                </button>
-            )}
-
+            {/* Muse opens from the header "Muse AI" button or the cockpit toolbar (no floating button that covers controls) */}
             {isOpen && (
-                <div className="fixed bottom-20 right-3 md:bottom-6 md:right-6 z-[60] w-[94vw] max-w-md h-[540px] bg-white border-2 border-slate-300 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+                <div className="fixed bottom-20 right-3 top-14 md:bottom-4 md:right-4 md:top-14 z-[80] w-[94vw] max-w-md md:h-auto bg-white border-2 border-slate-300 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
                     {/* Header */}
                     <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 bg-slate-50">
                         <div className="flex items-center gap-2.5">

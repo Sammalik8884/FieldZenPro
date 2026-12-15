@@ -165,7 +165,8 @@ namespace MyTechERP.Infrastructure.Services
                 IssueDate = DateTime.UtcNow,
                 DueDate = DateTime.UtcNow.AddDays(30),
                 Status = InvoiceStatus.Issued, 
-                AmountPaid = 0
+                AmountPaid = 0,
+                TenantId = job.TenantId
             };
 
             decimal runningSubTotal = 0;
@@ -192,6 +193,7 @@ namespace MyTechERP.Infrastructure.Services
             _context.Invoices.Add(invoice);
 
             job.Status = WorkOrderStatus.Completed;
+            job.CompletedDate = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
             return invoice.Id;
@@ -411,33 +413,64 @@ namespace MyTechERP.Infrastructure.Services
             await _emailService.SendEmailWithAttachmentAsync(recipientEmail, subject, body, pdfBytes, $"Invoice_{invoice.InvoiceNumber}.pdf");
         }
 
-                        public async Task<byte[]> ExportWeeklyCompletedZippedPdfsAsync(string tenantId)
+        public async Task<byte[]> ExportWeeklyCompletedZippedPdfsAsync(string tenantId)
         {
+            int tId = int.Parse(tenantId);
             var startOfWeek = DateTime.UtcNow.Date.AddDays(-(int)DateTime.UtcNow.DayOfWeek);
-            
+
             var completedWorkOrderIds = await _context.WorkOrders
-                .Where(w => w.TenantId == int.Parse(tenantId) && w.Status == MytechERP.domain.Enums.WorkOrderStatus.Completed && w.CompletedDate >= startOfWeek)
+                .Where(w => w.TenantId == tId && w.Status == MytechERP.domain.Enums.WorkOrderStatus.Completed && w.CompletedDate >= startOfWeek)
                 .Select(w => w.Id)
                 .ToListAsync();
 
+            var allowed = new[] { InvoiceStatus.Paid, InvoiceStatus.Draft, InvoiceStatus.Issued };
             var invoices = await _context.Invoices
-                .Where(i => i.TenantId == int.Parse(tenantId) && 
-                            i.WorkOrderId != null && 
-                            completedWorkOrderIds.Contains(i.WorkOrderId.Value) &&
-                            (i.Status == MytechERP.domain.Entities.Finance.InvoiceStatus.Paid || 
-                             i.Status == MytechERP.domain.Entities.Finance.InvoiceStatus.Draft ||
-                             i.Status == MytechERP.domain.Entities.Finance.InvoiceStatus.Issued))
+                .Where(i => i.TenantId == tId && !i.IsDeleted &&
+                            allowed.Contains(i.Status) &&
+                            ((i.WorkOrderId != null && completedWorkOrderIds.Contains(i.WorkOrderId.Value)) || i.IssueDate >= startOfWeek))
                 .ToListAsync();
+
+            bool usedFallback = false;
+            if (invoices.Count == 0)
+            {
+                usedFallback = true;
+                invoices = await _context.Invoices
+                    .Where(i => i.TenantId == tId && !i.IsDeleted)
+                    .OrderByDescending(i => i.Id)
+                    .Take(10)
+                    .ToListAsync();
+            }
 
             using var memoryStream = new System.IO.MemoryStream();
             using (var archive = new System.IO.Compression.ZipArchive(memoryStream, System.IO.Compression.ZipArchiveMode.Create, true))
             {
+                int added = 0;
                 foreach (var inv in invoices)
                 {
-                    var pdfBytes = await _pdfService.GenerateInvoicePdfAsync(inv.Id);
-                    var entry = archive.CreateEntry($"Invoice_{inv.InvoiceNumber}.pdf");
-                    using var entryStream = entry.Open();
-                    await entryStream.WriteAsync(pdfBytes, 0, pdfBytes.Length);
+                    try
+                    {
+                        var pdfBytes = await _pdfService.GenerateInvoicePdfAsync(inv.Id);
+                        var entry = archive.CreateEntry($"Invoice_{inv.InvoiceNumber}.pdf");
+                        using var entryStream = entry.Open();
+                        await entryStream.WriteAsync(pdfBytes, 0, pdfBytes.Length);
+                        added++;
+                    }
+                    catch (Exception pdfEx)
+                    {
+                        Console.WriteLine($"[WEEKLY-ZIP] PDF skipped for invoice {inv.Id}: {pdfEx.Message}");
+                    }
+                }
+                if (added == 0)
+                {
+                    var note = archive.CreateEntry("No_Completed_Invoices_This_Week.txt");
+                    using var ns = new System.IO.StreamWriter(note.Open());
+                    await ns.WriteAsync("No completed invoices were found for this week yet. Complete a job and click Create Invoice, then download again.");
+                }
+                else if (usedFallback)
+                {
+                    var note = archive.CreateEntry("README.txt");
+                    using var ns = new System.IO.StreamWriter(note.Open());
+                    await ns.WriteAsync("No invoices were completed this week yet, so your most recent invoices are included.");
                 }
             }
             memoryStream.Position = 0;

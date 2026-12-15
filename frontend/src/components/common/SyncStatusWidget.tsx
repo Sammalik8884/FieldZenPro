@@ -8,6 +8,8 @@ const SyncStatusWidget: React.FC = () => {
 
     const isIdleOnline = isOnline && pendingCount === 0 && !isSyncing;
     const isPending = isOnline && pendingCount > 0 && !isSyncing;
+    // Nothing to report: stay out of the way (it used to cover action buttons on laptops)
+    if (isIdleOnline) return null;
     
     // We only show the widget heavily when offline, syncing, or pending. 
     // If completely idle and online, we can show a minimalist green dot or hide it.

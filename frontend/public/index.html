@@ -762,6 +762,87 @@
     .nav-inner { padding: 0 1rem; }
     .btn { padding: 0.55rem 0.9rem; font-size: 0.86rem; }
   }
+
+  /* ===== HEADER: always one crisp line ===== */
+  .nav-inner { height: 64px; min-height: 64px; flex-wrap: nowrap; gap: 0.75rem; }
+  .brand-link, .nav-links, .nav-links li, .nav-links a, .nav-actions, .btn { white-space: nowrap; flex-shrink: 0; }
+  .header-logo { height: 36px; }
+  .brand-wordmark { font-size: 1.25rem; }
+  .nav-links { gap: 0.1rem; }
+  .nav-links a { min-height: 38px; height: 38px; padding: 0 0.75rem; font-size: 0.9rem; }
+  .nav-actions { gap: 0.5rem; }
+  .nav-actions .btn { min-height: 38px; height: 38px; padding: 0 1rem; font-size: 0.9rem; border-radius: 9px; }
+  .nav-toggle { display: none; align-items: center; justify-content: center; width: 40px; height: 38px; border: 1px solid var(--border-strong); background: #FFFFFF; border-radius: 9px; cursor: pointer; flex-shrink: 0; }
+  .nav-toggle svg { width: 20px; height: 20px; color: var(--ink); }
+  @media (max-width: 1040px) {
+    .nav-links { display: none; }
+    .nav-toggle { display: inline-flex; }
+    .nav-links.open { display: flex; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; background: #FFFFFF; border-bottom: 1px solid var(--border); padding: 0.5rem 1rem 0.9rem; box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08); }
+    .nav-links.open a { height: 44px; padding: 0 0.5rem; font-size: 0.98rem; }
+    .nav-inner { justify-content: flex-start; }
+    .nav-actions { margin-left: auto; }
+  }
+  @media (max-width: 520px) {
+    .nav-actions .btn-outline { display: none; }
+    .brand-wordmark { font-size: 1.1rem; }
+  }
+
+  /* ===== WEEKLY DISPATCH BOARD (drag & drop) ===== */
+  .bd-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+  .bd-left { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .bd-badge { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--orange-soft); color: var(--orange-text); border: 1px solid var(--orange-border); border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.82rem; font-weight: 800; white-space: nowrap; }
+  .bd-hint { font-size: 0.84rem; color: var(--ink-muted); }
+  .bd-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .bd-add { display: flex; gap: 0.4rem; align-items: center; }
+  .bd-add .sb-input { min-height: 38px; width: 150px; font-size: 0.84rem; }
+  .bd-actions .btn { min-height: 38px; height: 38px; padding: 0 0.95rem; font-size: 0.86rem; }
+  .bd-note { display: none; margin-bottom: 0.7rem; background: var(--green-soft); border: 1px solid var(--green-border); color: var(--green); border-radius: 10px; padding: 0.55rem 0.85rem; font-size: 0.88rem; font-weight: 700; }
+  .bd-note.show { display: block; }
+  .bd-grid { display: grid; grid-template-columns: 1.15fr repeat(5, 1fr); gap: 0.6rem; align-items: stretch; }
+  .bd-col { background: var(--slate-50); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; min-height: 330px; transition: border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease; }
+  .bd-col.bd-queue { background: #FFFBF5; border-color: var(--orange-border); }
+  .bd-col.over { border-color: var(--navy); background: var(--navy-soft); box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.14); }
+  .bd-col-head { padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--border); display: flex; align-items: baseline; justify-content: space-between; gap: 0.4rem; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-sec); }
+  .bd-col-head b { font-family: var(--font-display); font-size: 1.15rem; color: var(--ink); letter-spacing: 0; }
+  .bd-col-head .bd-cnt { font-size: 0.72rem; font-weight: 700; color: var(--ink-muted); text-transform: none; letter-spacing: 0; }
+  .bd-col-body { padding: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
+  .bd-empty { margin: auto; text-align: center; color: var(--ink-muted); font-size: 0.8rem; padding: 0.5rem; }
+  .bd-card { position: relative; background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 10px; padding: 0.55rem 0.6rem; cursor: grab; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease; }
+  .bd-card:hover { transform: translateY(-2px); border-color: var(--navy); box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12); z-index: 2; }
+  .bd-card:active { cursor: grabbing; }
+  .bd-card.sel { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.18); }
+  .bd-card.dragging { opacity: 0.45; }
+  .bd-card.pri { border-left: 4px solid var(--orange); }
+  .bd-card.done { background: var(--green-soft); border-color: var(--green-border); }
+  .bd-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.35rem; margin-bottom: 0.25rem; }
+  .bd-seq { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; background: var(--navy-soft); color: var(--navy); border-radius: 6px; padding: 0.05rem 0.4rem; }
+  .bd-tech { font-size: 0.7rem; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+  .bd-tech.none { color: var(--orange-text); }
+  .bd-cust { font-size: 0.86rem; font-weight: 800; color: var(--ink); line-height: 1.25; }
+  .bd-desc { font-size: 0.75rem; color: var(--ink-muted); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .bd-meta { display: none; font-size: 0.72rem; color: var(--navy); font-weight: 600; margin-top: 0.3rem; }
+  .bd-card:hover .bd-meta { display: block; }
+  .bd-ctl { position: absolute; top: 4px; right: 4px; display: none; gap: 2px; }
+  .bd-card:hover .bd-ctl { display: flex; }
+  .bd-ctl button { appearance: none; border: 1px solid var(--border-strong); background: #FFFFFF; border-radius: 6px; width: 24px; height: 24px; font-size: 0.78rem; font-weight: 800; cursor: pointer; color: var(--ink-sec); line-height: 1; padding: 0; }
+  .bd-ctl button:hover { background: var(--navy); color: #FFFFFF; border-color: var(--navy); }
+  .bd-move { display: none; width: 100%; margin-top: 0.4rem; border: 1px solid var(--border-strong); border-radius: 7px; font-size: 0.74rem; padding: 0.25rem; background: #FFFFFF; color: var(--ink); }
+  @media (hover: none) { .bd-move { display: block; } .bd-meta { display: block; } }
+  .bd-inspector { margin-top: 0.85rem; border: 2px solid var(--navy-border); background: #FFFFFF; border-radius: 12px; padding: 0.8rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+  .bd-insp-main { min-width: 220px; flex: 1; }
+  .bd-insp-main strong { font-size: 0.98rem; display: block; }
+  .bd-insp-main span { font-size: 0.84rem; color: var(--ink-muted); }
+  .bd-insp-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .bd-insp-actions .btn { min-height: 38px; height: 38px; padding: 0 0.95rem; font-size: 0.86rem; }
+  @media (max-width: 1100px) { .bd-grid { grid-template-columns: repeat(3, 1fr); } .bd-col.bd-queue { grid-column: 1 / -1; min-height: 0; } }
+  @media (max-width: 640px) { .bd-grid { grid-template-columns: 1fr; } .bd-add { flex-wrap: wrap; } .bd-add .sb-input { width: 100%; } }
+
+  /* Invoices tab */
+  .iv-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  .iv-table th, .iv-table td { padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--border); text-align: left; }
+  .iv-table th { background: var(--slate-50); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); }
+  .st-overdue { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+  .st-issued { background: var(--navy-soft); color: var(--navy); border: 1px solid var(--navy-border); }
 </style>
 </head>
 <body>
@@ -781,20 +862,23 @@
 <nav class="site-nav" aria-label="Primary Navigation">
   <div class="nav-inner">
     <a href="/" class="brand-link" aria-label="FieldZenPro Home">
-      <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="42" height="42" />
+      <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="36" height="36" />
       <span class="brand-wordmark"><span class="w-navy">Field</span><span class="w-orange">Zen</span><span class="w-navy">Pro</span></span>
     </a>
-    <ul class="nav-links">
-      <li><a href="#live-sandbox">Interactive Sandbox</a></li>
-      <li><a href="#custom-workflow">Custom Workflow</a></li>
-      <li><a href="#truck-simplicity">50+ Crew Simplicity</a></li>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#live-sandbox">Dispatch Board</a></li>
+      <li><a href="#custom-workflow">Custom Workflows</a></li>
+      <li><a href="#truck-simplicity">50+ Simplicity</a></li>
       <li><a href="#pricing">Pricing</a></li>
-      <li><a href="/blog">Guides &amp; Blog</a></li>
+      <li><a href="/blog">Blog</a></li>
     </ul>
     <div class="nav-actions">
       <a href="/login" class="btn btn-outline">Sign In</a>
-      <a href="/try" class="btn btn-navy js-try-link">Try Product Instantly</a>
+      <a href="/try" class="btn btn-navy js-try-link">Try Free &rarr;</a>
     </div>
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
   </div>
 </nav>
 
@@ -845,15 +929,46 @@
             <div class="chrome-company" id="sbCompanyBadge">Workspace: Northstar Mechanical &amp; Field Service</div>
           </div>
           <div class="sandbox-tabs" role="tablist" aria-label="Interactive Product Views">
-            <button class="sb-tab active" type="button" data-sbtab="cockpit">1. One-Screen Dispatch</button>
-            <button class="sb-tab" type="button" data-sbtab="truck">2. 50+ Truck Simple Mode</button>
-            <button class="sb-tab" type="button" data-sbtab="muse">3. Muse AI Copilot</button>
-            <button class="sb-tab" type="button" data-sbtab="workflow">4. Custom Workflow</button>
+            <button class="sb-tab active" type="button" data-sbtab="board">1. Weekly Dispatch Board</button>
+            <button class="sb-tab" type="button" data-sbtab="cockpit">2. 1-Screen Cockpit</button>
+            <button class="sb-tab" type="button" data-sbtab="truck">3. Truck Simple Mode</button>
+            <button class="sb-tab" type="button" data-sbtab="invoices">4. Invoices &amp; CSV</button>
+            <button class="sb-tab" type="button" data-sbtab="muse">5. Muse AI</button>
+            <button class="sb-tab" type="button" data-sbtab="workflow">6. Custom Workflow</button>
           </div>
         </div>
 
         <!-- TAB 1: ONE-SCREEN DISPATCH COCKPIT -->
-        <div class="sb-panel active" id="sb-cockpit">
+        <!-- TAB 1: WEEKLY DISPATCH BOARD (REAL DRAG & DROP) -->
+        <div class="sb-panel active" id="sb-board">
+          <div class="bd-toolbar">
+            <div class="bd-left">
+              <span class="bd-badge">Unscheduled <b id="bdQueueCount">0</b></span>
+              <span class="bd-hint">Drag a stop onto a day. Hover a card to reorder or remove it.</span>
+            </div>
+            <div class="bd-actions">
+              <form class="bd-add" id="bdAddForm">
+                <input class="sb-input" id="bdCust" type="text" placeholder="Customer" required />
+                <input class="sb-input" id="bdDesc" type="text" placeholder="Service needed" required />
+                <button class="btn btn-outline" type="submit">+ Add stop</button>
+              </form>
+              <button class="btn btn-orange" type="button" id="bdBuildWeek">&#9889; Build Week</button>
+              <button class="btn btn-outline" type="button" id="bdExport">Export Route CSV</button>
+            </div>
+          </div>
+          <div class="bd-note" id="bdNote" role="status"></div>
+          <div class="bd-grid" id="bdGrid"></div>
+          <div class="bd-inspector" id="bdInspector">
+            <div class="bd-insp-main"><strong id="bdInspTitle">Select a stop</strong><span id="bdInspMeta">Click any card to inspect and dispatch it.</span></div>
+            <div class="bd-insp-actions">
+              <select class="sb-select" id="bdInspTech" aria-label="Assign technician"><option>Unassigned</option><option>Mike R.</option><option>Dave T.</option><option>Sarah K.</option></select>
+              <button class="btn btn-navy" type="button" id="bdInspInvoice">Complete &amp; invoice</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: ONE-SCREEN DISPATCH COCKPIT -->
+        <div class="sb-panel" id="sb-cockpit">
           <div class="sb-toolbar">
             <div class="sb-filters">
               <button class="sb-pill active" type="button" data-filter="all">All Active (<span id="cntAll">4</span>)</button>
@@ -936,7 +1051,21 @@
           </div>
         </div>
 
-        <!-- TAB 3: MUSE AI DISPATCH COPILOT -->
+        <!-- TAB 4: INVOICES & QUICKBOOKS CSV -->
+        <div class="sb-panel" id="sb-invoices">
+          <h3 style="font-size:1.12rem;margin-bottom:0.3rem;">Invoice from the truck, chase unpaid work, export for QuickBooks</h3>
+          <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:0.9rem;">Every completed job becomes an invoice. Overdue ones go to your chase list. One click exports the week for your bookkeeper.</p>
+          <div class="table-wrap"><table class="iv-table">
+            <thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+            <tbody id="ivBody"></tbody>
+          </table></div>
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.9rem;align-items:center;">
+            <button class="btn btn-navy" type="button" id="ivCsv" style="min-height:40px;">Download QuickBooks weekly CSV</button>
+            <span id="ivNote" style="font-size:0.88rem;font-weight:700;color:var(--green);"></span>
+          </div>
+        </div>
+
+        <!-- TAB 5: MUSE AI DISPATCH COPILOT -->
         <div class="sb-panel" id="sb-muse">
           <div class="muse-box">
             <h3 style="font-size:1.18rem;margin-bottom:0.35rem;">Muse AI Operations Copilot &mdash; Dispatch &amp; Schedule With Plain-English Commands</h3>
@@ -1287,9 +1416,23 @@
   </div>
 </footer>
 
+<script src="/assets/fzp-pip.js" defer></script>
 <script>
 (function () {
   'use strict';
+
+  // 0. MOBILE NAV
+  var navToggle = document.getElementById('navToggle');
+  var navLinks = document.getElementById('navLinks');
+  if (navToggle && navLinks) {
+    navToggle.addEventListener('click', function () {
+      var open = navLinks.classList.toggle('open');
+      navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    navLinks.addEventListener('click', function (e) {
+      if (e.target.tagName === 'A') { navLinks.classList.remove('open'); navToggle.setAttribute('aria-expanded', 'false'); }
+    });
+  }
 
   // 1. MAGIC LINK PARSER (?m=<base64url> or ?company=...&trade=...&city=...&phone=...&email=...&contact=...)
   function decodeBase64UrlJson(token) {
@@ -1325,10 +1468,13 @@
   }
 
   var initialJobs = [
-    { id: 1041, cust: 'Oakridge Medical Plaza', addr: '1402 Congress St', phone: '(207) 555-0148', desc: 'Rooftop RTU #2 high-pressure trip; inspect fan & capacitor', custom: 'Carrier 7.5-Ton | SN-88412A', tech: 'Unassigned', status: 'Priority', amount: 340 },
-    { id: 1042, cust: 'Harbor View Cold Storage', addr: '88 Commercial Wharf', phone: '(207) 555-0192', desc: 'Walk-in compressor contactor replacement (parts in van)', custom: 'Copeland Scroll | R-448A', tech: 'Mike R.', status: 'Assigned', amount: 485 },
-    { id: 1043, cust: 'Pine Street Bakery', addr: '415 Forest Ave', phone: '(207) 555-0114', desc: 'Quarterly preventive maintenance & belt tension check', custom: 'Exhaust Hood + Make-Up Air', tech: 'Dave T.', status: 'Assigned', amount: 225 },
-    { id: 1044, cust: 'Westbrook Logistics Yard', addr: '90 Larrabee Rd', phone: '(207) 555-0177', desc: 'Mobile hydraulic liftgate & generator tune-up completed', custom: 'Honda GX630 | Liftgate #4', tech: 'Sarah K.', status: 'Completed', amount: 390 }
+    { id: 1041, cust: 'Oakridge Medical Plaza', addr: '1402 Congress St', phone: '(207) 555-0148', desc: 'Rooftop RTU #2 high-pressure trip; inspect fan & capacitor', custom: 'Carrier 7.5-Ton | SN-88412A', tech: 'Unassigned', status: 'Priority', amount: 340, day: null, seq: 0 },
+    { id: 1042, cust: 'Harbor View Cold Storage', addr: '88 Commercial Wharf', phone: '(207) 555-0192', desc: 'Walk-in compressor contactor replacement (parts in van)', custom: 'Copeland Scroll | R-448A', tech: 'Mike R.', status: 'Assigned', amount: 485, day: 0, seq: 1 },
+    { id: 1043, cust: 'Pine Street Bakery', addr: '415 Forest Ave', phone: '(207) 555-0114', desc: 'Quarterly preventive maintenance & belt tension check', custom: 'Exhaust Hood + Make-Up Air', tech: 'Dave T.', status: 'Assigned', amount: 225, day: 1, seq: 1 },
+    { id: 1044, cust: 'Westbrook Logistics Yard', addr: '90 Larrabee Rd', phone: '(207) 555-0177', desc: 'Mobile hydraulic liftgate & generator tune-up completed', custom: 'Honda GX630 | Liftgate #4', tech: 'Sarah K.', status: 'Completed', amount: 390, day: 2, seq: 1 },
+    { id: 1045, cust: 'Harbor Grill', addr: '12 Dock Square', phone: '(207) 555-0133', desc: 'Walk-in cooler leaking at the door gasket; temp rising', custom: 'True T-49 | R-290', tech: 'Unassigned', status: 'Priority', amount: 295, day: null, seq: 0 },
+    { id: 1046, cust: 'Casco Bay Marina', addr: '7 Marine Way', phone: '(207) 555-0166', desc: 'Standby generator annual service and transfer switch test', custom: 'Generac 22kW', tech: 'Unassigned', status: 'Priority', amount: 410, day: null, seq: 0 },
+    { id: 1047, cust: 'Maple Ridge Dental', addr: '301 Brighton Ave', phone: '(207) 555-0125', desc: 'Rooftop unit filter swap and belt check', custom: 'Trane 5-Ton', tech: 'Mike R.', status: 'Assigned', amount: 180, day: 3, seq: 1 }
   ];
 
   if (magic && magic.company) {
@@ -1365,10 +1511,13 @@
   }
 
   // 2. SANDBOX TABS
+  var curTab = 'board';
   var sbTabs = document.querySelectorAll('[data-sbtab]');
   sbTabs.forEach(function (btn) {
     btn.addEventListener('click', function () {
       var target = btn.getAttribute('data-sbtab');
+      curTab = target;
+      if (typeof track === 'function') track('sandbox_tab_' + target, 'Opened tab: ' + btn.textContent.trim());
       sbTabs.forEach(function (b) { b.classList.toggle('active', b === btn); });
       document.querySelectorAll('.sb-panel').forEach(function (p) {
         p.classList.toggle('active', p.id === 'sb-' + target);
@@ -1622,6 +1771,295 @@
         ul.appendChild(li);
       });
     });
+  });
+
+  // 3b. WEEKLY DISPATCH BOARD (real HTML5 drag & drop)
+  var DAY_NAMES = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
+  var monday = (function () { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; })();
+  var dragId = null;
+  var boardSel = jobs[0] ? jobs[0].id : null;
+  var gridEl = document.getElementById('bdGrid');
+  var noteEl = document.getElementById('bdNote');
+  var noteTimer = null;
+
+  function bdNote(msg) {
+    noteEl.textContent = msg;
+    noteEl.classList.add('show');
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function () { noteEl.classList.remove('show'); }, 6500);
+  }
+  function inDay(day) {
+    return jobs.filter(function (j) {
+      if (day === 'q') return (j.day === null || j.day === undefined) && j.status !== 'Completed';
+      return j.day === day;
+    }).sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
+  }
+  function renumber(day) { inDay(day).forEach(function (j, i) { j.seq = i + 1; }); }
+
+  function moveJob(id, day) {
+    var job = jobs.find(function (j) { return j.id === id; });
+    if (!job) return;
+    var oldDay = (job.day === null || job.day === undefined) ? 'q' : job.day;
+    if (oldDay === day) return;
+    job.day = day === 'q' ? null : day;
+    job.seq = 999;
+    if (day !== 'q' && job.status === 'Priority' && job.tech !== 'Unassigned') job.status = 'Assigned';
+    renumber(oldDay);
+    renumber(day);
+    boardSel = id;
+    persistSandboxHandoff();
+    renderBoard();
+    renderJobs();
+    track('sandbox_dispatch_drag_drop', 'Drag & drop a stop onto the week');
+  }
+  function reorder(job, dir) {
+    var list = inDay(job.day);
+    var idx = list.findIndex(function (j) { return j.id === job.id; });
+    var other = list[idx + dir];
+    if (!other) return;
+    var t = job.seq; job.seq = other.seq; other.seq = t;
+    persistSandboxHandoff();
+    renderBoard();
+    track('sandbox_reorder_stop', 'Reorder stop sequence (hover controls)');
+  }
+
+  function makeCard(job, day) {
+    var c = document.createElement('div');
+    c.className = 'bd-card' + (job.id === boardSel ? ' sel' : '') + (job.status === 'Priority' ? ' pri' : '') + (job.status === 'Completed' ? ' done' : '');
+    c.draggable = true;
+    c.addEventListener('dragstart', function (e) {
+      dragId = job.id;
+      c.classList.add('dragging');
+      try { e.dataTransfer.setData('text/plain', String(job.id)); e.dataTransfer.effectAllowed = 'move'; } catch (_) {}
+    });
+    c.addEventListener('dragend', function () {
+      c.classList.remove('dragging');
+      document.querySelectorAll('.bd-col.over').forEach(function (x) { x.classList.remove('over'); });
+    });
+    c.addEventListener('mouseenter', function () { track('sandbox_hover_inspect', 'Hover a stop card (details + controls)'); });
+    c.addEventListener('click', function () { boardSel = job.id; renderBoard(); });
+
+    var top = document.createElement('div'); top.className = 'bd-card-top';
+    var seq = document.createElement('span'); seq.className = 'bd-seq';
+    seq.textContent = day === 'q' ? 'WO-' + job.id : '#' + (job.seq || 1) + ' \u00B7 WO-' + job.id;
+    var tech = document.createElement('span'); tech.className = 'bd-tech' + (job.tech === 'Unassigned' ? ' none' : '');
+    tech.textContent = job.status === 'Completed' ? 'Done \u2713' : (job.tech === 'Unassigned' ? 'Needs tech' : job.tech);
+    top.appendChild(seq); top.appendChild(tech);
+    var cust = document.createElement('div'); cust.className = 'bd-cust'; cust.textContent = job.cust;
+    var desc = document.createElement('div'); desc.className = 'bd-desc'; desc.textContent = job.desc;
+    var meta = document.createElement('div'); meta.className = 'bd-meta'; meta.textContent = job.phone + ' \u00B7 ' + job.addr;
+    c.appendChild(top); c.appendChild(cust); c.appendChild(desc); c.appendChild(meta);
+
+    if (day !== 'q') {
+      var ctl = document.createElement('div'); ctl.className = 'bd-ctl';
+      [['\u2191', -1, 'Move up'], ['\u2193', 1, 'Move down'], ['\u2715', 0, 'Return to queue']].forEach(function (d) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = d[0]; b.title = d[2]; b.setAttribute('aria-label', d[2]);
+        b.addEventListener('click', function (e) { e.stopPropagation(); if (d[1] === 0) moveJob(job.id, 'q'); else reorder(job, d[1]); });
+        ctl.appendChild(b);
+      });
+      c.appendChild(ctl);
+    }
+    var mv = document.createElement('select'); mv.className = 'bd-move'; mv.setAttribute('aria-label', 'Move stop to a day');
+    var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Move to\u2026'; mv.appendChild(o0);
+    var oq = document.createElement('option'); oq.value = 'q'; oq.textContent = 'Unscheduled queue'; mv.appendChild(oq);
+    DAY_NAMES.forEach(function (n, i) { var o = document.createElement('option'); o.value = String(i); o.textContent = n; mv.appendChild(o); });
+    mv.addEventListener('click', function (e) { e.stopPropagation(); });
+    mv.addEventListener('change', function () { if (mv.value !== '') moveJob(job.id, mv.value === 'q' ? 'q' : parseInt(mv.value, 10)); });
+    c.appendChild(mv);
+    return c;
+  }
+
+  function makeCol(day, title, dateNum) {
+    var col = document.createElement('div');
+    col.className = 'bd-col' + (day === 'q' ? ' bd-queue' : '');
+    var list = inDay(day);
+    var head = document.createElement('div'); head.className = 'bd-col-head';
+    var t = document.createElement('span');
+    t.textContent = title + ' ';
+    if (dateNum) { var b = document.createElement('b'); b.textContent = dateNum; t.appendChild(b); }
+    var cnt = document.createElement('span'); cnt.className = 'bd-cnt'; cnt.textContent = list.length + (list.length === 1 ? ' stop' : ' stops');
+    head.appendChild(t); head.appendChild(cnt);
+    var body = document.createElement('div'); body.className = 'bd-col-body';
+    if (list.length === 0) {
+      var em = document.createElement('div'); em.className = 'bd-empty';
+      em.textContent = day === 'q' ? 'All stops are scheduled.' : 'Drop a stop here';
+      body.appendChild(em);
+    }
+    list.forEach(function (j) { body.appendChild(makeCard(j, day)); });
+    col.appendChild(head); col.appendChild(body);
+    col.addEventListener('dragover', function (e) { e.preventDefault(); col.classList.add('over'); });
+    col.addEventListener('dragleave', function (e) { if (!col.contains(e.relatedTarget)) col.classList.remove('over'); });
+    col.addEventListener('drop', function (e) {
+      e.preventDefault();
+      col.classList.remove('over');
+      var id = dragId;
+      if (id === null) { try { id = parseInt(e.dataTransfer.getData('text/plain'), 10); } catch (_) {} }
+      dragId = null;
+      if (id !== null && !isNaN(id)) moveJob(id, day);
+    });
+    return col;
+  }
+
+  function renderBoardInspector() {
+    var job = jobs.find(function (j) { return j.id === boardSel; });
+    var t = document.getElementById('bdInspTitle');
+    var m = document.getElementById('bdInspMeta');
+    var sel = document.getElementById('bdInspTech');
+    var btn = document.getElementById('bdInspInvoice');
+    if (!job) { t.textContent = 'Select a stop'; m.textContent = 'Click any card to inspect and dispatch it.'; return; }
+    var where = (job.day === null || job.day === undefined) ? 'Unscheduled' : DAY_NAMES[job.day] + ' stop #' + (job.seq || 1);
+    t.textContent = 'WO-' + job.id + ' \u2014 ' + job.cust;
+    m.textContent = where + ' \u00B7 ' + job.addr + ' \u00B7 ' + job.phone;
+    sel.value = job.tech;
+    btn.textContent = job.status === 'Completed' ? 'Invoice sent ($' + job.amount + ') \u2713' : 'Complete & invoice ($' + job.amount + ')';
+  }
+
+  function renderBoard() {
+    gridEl.innerHTML = '';
+    gridEl.appendChild(makeCol('q', 'Unscheduled', ''));
+    for (var i = 0; i < 5; i++) {
+      var d = new Date(monday); d.setDate(monday.getDate() + i);
+      gridEl.appendChild(makeCol(i, DAY_NAMES[i], String(d.getDate())));
+    }
+    document.getElementById('bdQueueCount').textContent = String(inDay('q').length);
+    renderBoardInspector();
+  }
+
+  document.getElementById('bdInspTech').addEventListener('change', function () {
+    var job = jobs.find(function (j) { return j.id === boardSel; });
+    if (!job) return;
+    job.tech = this.value;
+    if (job.tech !== 'Unassigned' && job.status === 'Priority') job.status = 'Assigned';
+    persistSandboxHandoff(); renderBoard(); renderJobs();
+    track('sandbox_assign_tech', 'Assign technician from the board');
+  });
+  document.getElementById('bdInspInvoice').addEventListener('click', function () {
+    var job = jobs.find(function (j) { return j.id === boardSel; });
+    if (!job) return;
+    job.status = 'Completed';
+    if (job.tech === 'Unassigned') job.tech = 'Mike R.';
+    if (job.day === null || job.day === undefined) { job.day = 4; job.seq = 99; renumber(4); }
+    persistSandboxHandoff(); renderBoard(); renderJobs();
+    bdNote('Invoice for WO-' + job.id + ' ($' + job.amount + ') created and texted to ' + job.cust + '.');
+    track('sandbox_invoice_from_board', 'Complete & invoice from the board');
+  });
+
+  document.getElementById('bdBuildWeek').addEventListener('click', function () {
+    var q = inDay('q');
+    if (!q.length) { bdNote('Your queue is empty \u2014 every stop is already routed.'); return; }
+    q.sort(function (a, b) { return (a.status === 'Priority' ? 0 : 1) - (b.status === 'Priority' ? 0 : 1); });
+    var techs = ['Mike R.', 'Dave T.', 'Sarah K.'];
+    q.forEach(function (j) {
+      var best = 0, bl = 999;
+      for (var i = 0; i < 5; i++) { var l = inDay(i).length; if (l < bl) { bl = l; best = i; } }
+      j.day = best; j.seq = bl + 1;
+      if (j.tech === 'Unassigned') j.tech = techs[best % 3];
+      if (j.status === 'Priority') j.status = 'Assigned';
+    });
+    persistSandboxHandoff(); renderBoard(); renderJobs();
+    bdNote('\u2713 Week built: ' + q.length + ' stops routed across Mon\u2013Fri, balanced by day and assigned to your crew.');
+    track('sandbox_build_week', 'Build Week (auto-route)');
+  });
+
+  document.getElementById('bdExport').addEventListener('click', function () {
+    var rows = [['Name', 'Address', 'Phone', 'Notes', 'Order ID']];
+    for (var d = 0; d < 5; d++) inDay(d).forEach(function (j) { rows.push([j.cust, j.addr, j.phone, j.desc, 'WO-' + j.id]); });
+    var csv = rows.map(function (r) { return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'route-this-week.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    bdNote('Route CSV downloaded \u2014 ready for your routing app.');
+    track('sandbox_export_route', 'Export Route CSV');
+  });
+
+  document.getElementById('bdAddForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var c = document.getElementById('bdCust'); var dsc = document.getElementById('bdDesc');
+    if (!c.value.trim() || !dsc.value.trim()) return;
+    var nextId = jobs.reduce(function (m, j) { return Math.max(m, j.id); }, 1040) + 1;
+    jobs.unshift({ id: nextId, cust: c.value.trim(), addr: 'Added in live sandbox', phone: '(207) 555-0199', desc: dsc.value.trim(), custom: 'Custom Workflow Ready', tech: 'Unassigned', status: 'Priority', amount: 275, day: null, seq: 0 });
+    boardSel = nextId; c.value = ''; dsc.value = '';
+    persistSandboxHandoff(); renderBoard(); renderJobs();
+    track('sandbox_add_stop', 'Add a stop on the board');
+  });
+  renderBoard();
+
+  // 3c. INVOICES TAB
+  var invoices = [
+    { n: 'INV-1040', c: 'Westbrook Logistics Yard', a: 485, s: 'Paid' },
+    { n: 'INV-1041', c: 'Oakridge Medical Plaza', a: 340, s: 'Issued' },
+    { n: 'INV-1038', c: 'Harbor View Cold Storage', a: 640, s: 'Overdue' }
+  ];
+  function renderInvoices() {
+    var body = document.getElementById('ivBody');
+    body.innerHTML = '';
+    invoices.forEach(function (inv) {
+      var tr = document.createElement('tr');
+      [inv.n, inv.c, '$' + inv.a.toFixed(2)].forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      var st = document.createElement('td'); var b = document.createElement('span');
+      b.className = 'badge-st ' + (inv.s === 'Paid' ? 'st-completed' : (inv.s === 'Overdue' ? 'st-overdue' : 'st-issued')); b.textContent = inv.s; st.appendChild(b); tr.appendChild(st);
+      var act = document.createElement('td');
+      if (inv.s !== 'Paid') {
+        var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn ' + (inv.s === 'Overdue' ? 'btn-orange' : 'btn-outline'); btn.style.cssText = 'min-height:34px;height:34px;padding:0 0.8rem;font-size:0.82rem;';
+        btn.textContent = inv.s === 'Overdue' ? 'Send reminder' : 'Mark paid';
+        btn.addEventListener('click', function () {
+          if (inv.s === 'Overdue') { document.getElementById('ivNote').textContent = 'Reminder texted to ' + inv.c + '.'; track('sandbox_chase_reminder', 'Send chase reminder'); }
+          else { inv.s = 'Paid'; renderInvoices(); track('sandbox_mark_paid', 'Mark invoice paid'); }
+        });
+        act.appendChild(btn);
+      }
+      tr.appendChild(act); body.appendChild(tr);
+    });
+  }
+  renderInvoices();
+  document.getElementById('ivCsv').addEventListener('click', function () {
+    var rows = [['Category', 'Invoice Number', 'Customer', 'Description', 'Total']];
+    invoices.forEach(function (i) { rows.push(['Labor/Service', i.n, i.c, 'Field service work', i.a.toFixed(2)]); });
+    var csv = rows.map(function (r) { return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'weekly-accounting.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    document.getElementById('ivNote').textContent = 'Weekly CSV downloaded \u2014 import it straight into QuickBooks.';
+    track('sandbox_tab_invoices_csv', 'Download QuickBooks weekly CSV');
+  });
+
+  // 3d. ENGAGEMENT TELEMETRY (anonymous; counts clicks and active seconds in the sandbox)
+  var tbuckets = {};
+  var lastTouch = Date.now();
+  var sandboxEl = document.getElementById('live-sandbox');
+  var inView = false;
+  var curTab = 'board';
+  var TAB_KEYS = { board: ['sandbox_dispatch_board', 'Weekly Dispatch Board (time on tab)'], cockpit: ['sandbox_tab_cockpit', '1-Screen Cockpit (time on tab)'], truck: ['sandbox_tab_truck', 'Truck Simple Mode (time on tab)'], invoices: ['sandbox_tab_invoices_csv', 'Invoices & CSV (time on tab)'], muse: ['sandbox_tab_muse_workflow', 'Muse AI (time on tab)'], workflow: ['sandbox_tab_muse_workflow', 'Custom Workflow (time on tab)'] };
+  function sid() {
+    try { var v = localStorage.getItem('fzp_anon_sid'); if (!v) { v = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/-/g, ''); localStorage.setItem('fzp_anon_sid', v); } return v; } catch (_) { return 'anon' + Date.now(); }
+  }
+  function track(key, label) { var b = tbuckets[key] || (tbuckets[key] = { c: 0, s: 0, l: label }); b.c++; }
+  function addSecs(key, label, n) { var b = tbuckets[key] || (tbuckets[key] = { c: 0, s: 0, l: label }); b.s += n; }
+  function flushTelemetry(beacon) {
+    var keys = Object.keys(tbuckets); if (!keys.length) return;
+    var events = keys.map(function (k) { return { source: 'landing_sandbox', featureKey: k, featureLabel: tbuckets[k].l, clicks: tbuckets[k].c, seconds: tbuckets[k].s }; });
+    tbuckets = {};
+    var payload = JSON.stringify({ sessionId: sid(), pagePath: location.pathname, companyHint: (magic && magic.company) || '', events: events });
+    try {
+      if (beacon && navigator.sendBeacon) navigator.sendBeacon('/api/analytics/track', new Blob([payload], { type: 'application/json' }));
+      else fetch('/api/analytics/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function () {});
+    } catch (_) {}
+  }
+  if (sandboxEl) {
+    ['pointerdown', 'pointermove', 'keydown', 'touchstart'].forEach(function (ev) { sandboxEl.addEventListener(ev, function () { lastTouch = Date.now(); }, { passive: true }); });
+    if ('IntersectionObserver' in window) { new IntersectionObserver(function (en) { inView = en[0].isIntersecting; }, { threshold: 0.25 }).observe(sandboxEl); } else { inView = true; }
+  }
+  setInterval(function () {
+    if (document.visibilityState !== 'visible' || !inView || Date.now() - lastTouch > 60000) return;
+    var k = TAB_KEYS[curTab] || TAB_KEYS.board; addSecs(k[0], k[1], 5);
+  }, 5000);
+  setInterval(function () { flushTelemetry(false); }, 10000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushTelemetry(true); });
+  window.addEventListener('pagehide', function () { flushTelemetry(true); });
+  document.querySelectorAll('.js-try-link, #sbContinueBtn').forEach(function (a) {
+    a.addEventListener('click', function () { if (sandboxEl && (sandboxEl.contains(a))) { track('sandbox_continue_to_try', 'Continue in full workspace'); flushTelemetry(true); } });
   });
 
   // 7. FAQ ACCORDION

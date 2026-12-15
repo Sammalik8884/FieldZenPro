@@ -18,6 +18,7 @@ export const apiClient = axios.create({
             url.includes("/auth/forgot-password") ||
             url.includes("/auth/reset-password") ||
             url.includes("/leads/") ||
+            url.includes("/analytics/") ||
             url.includes("/health");
 
         if (isGuestSandboxActive() && !isRealAuthOrLeadCall) {

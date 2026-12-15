@@ -24,7 +24,106 @@ interface GuestSandboxState {
 }
 
 const GUEST_MODE_KEY = "fzp_guest_mode";
-const GUEST_STATE_KEY = "fzp_guest_sandbox_v1";
+const GUEST_STATE_KEY = "fzp_guest_sandbox_v2";
+
+// ───────── Binary helpers so guest invoice downloads are real files ─────────
+const CRC_TABLE = (() => {
+    const t: number[] = [];
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        t[n] = c >>> 0;
+    }
+    return t;
+})();
+
+function crc32(bytes: Uint8Array): number {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+}
+
+function asciiBytes(s: string): Uint8Array {
+    const out = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) & 0xff;
+    return out;
+}
+
+export function buildUncompressedZipBytes(files: { name: string; data: Uint8Array }[]): Uint8Array {
+    const chunks: Uint8Array[] = [];
+    const central: Uint8Array[] = [];
+    let offset = 0;
+    const u16 = (v: number) => [v & 0xff, (v >>> 8) & 0xff];
+    const u32 = (v: number) => [v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff];
+    for (const f of files) {
+        const nameBytes = asciiBytes(f.name);
+        const crc = crc32(f.data);
+        const local = new Uint8Array([
+            ...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21),
+            ...u32(crc), ...u32(f.data.length), ...u32(f.data.length), ...u16(nameBytes.length), ...u16(0),
+            ...nameBytes,
+        ]);
+        chunks.push(local, f.data);
+        central.push(new Uint8Array([
+            ...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21),
+            ...u32(crc), ...u32(f.data.length), ...u32(f.data.length), ...u16(nameBytes.length),
+            ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset),
+            ...nameBytes,
+        ]));
+        offset += local.length + f.data.length;
+    }
+    const centralSize = central.reduce((s, c) => s + c.length, 0);
+    const eocd = new Uint8Array([
+        ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length),
+        ...u32(centralSize), ...u32(offset), ...u16(0),
+    ]);
+    const all = [...chunks, ...central, eocd];
+    const total = all.reduce((s, c) => s + c.length, 0);
+    const out = new Uint8Array(total);
+    let p = 0;
+    for (const c of all) { out.set(c, p); p += c.length; }
+    return out;
+}
+
+function pdfEsc(s: string): string {
+    return String(s ?? "").replace(/[^\x20-\x7e]/g, "-").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+}
+
+export function buildGuestInvoicePdfBytes(inv: any, companyName: string): Uint8Array {
+    const lines: string[] = [];
+    let y = 760;
+    const add = (txt: string, size = 11) => { lines.push(`BT /F1 ${size} Tf 50 ${y} Td (${pdfEsc(txt)}) Tj ET`); y -= size + 8; };
+    add(companyName || "FieldZenPro Workspace", 18);
+    add(`Invoice ${inv.invoiceNumber}`, 14);
+    add(`Customer: ${inv.customerName || "Customer"}`);
+    add(`Issued: ${String(inv.issueDate || "").slice(0, 10)}   Due: ${String(inv.dueDate || "").slice(0, 10)}`);
+    y -= 8;
+    add("Description                                   Qty      Rate       Amount", 10);
+    for (const it of inv.items || []) {
+        add(`${String(it.description).slice(0, 42).padEnd(44, " ")} ${String(it.quantity).padStart(3, " ")}   $${Number(it.unitPrice).toFixed(2).padStart(8, " ")}   $${Number(it.totalPrice).toFixed(2).padStart(8, " ")}`, 10);
+    }
+    y -= 8;
+    add(`Subtotal: $${Number(inv.subTotal || 0).toFixed(2)}   Tax: $${Number(inv.taxAmount || 0).toFixed(2)}`);
+    add(`TOTAL DUE: $${Number(inv.totalAmount || 0).toFixed(2)}`, 14);
+    add("Generated in the FieldZenPro live instant workspace.", 9);
+
+    const stream = lines.join("\n");
+    const objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
+    ];
+    let pdf = "%PDF-1.4\n";
+    const offsets: number[] = [];
+    objs.forEach((o, i) => { offsets.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+    const xrefPos = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    offsets.forEach((o) => { pdf += `${String(o).padStart(10, "0")} 00000 n \n`; });
+    pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+    return asciiBytes(pdf);
+}
 
 export function decodeMagicToken(token: string): MagicLinkProfile | null {
     try {
@@ -59,6 +158,10 @@ export function parseMagicFromUrl(search: string): MagicLinkProfile | null {
         };
     }
     return null;
+}
+
+function isPaidStatus(s: any): boolean {
+    return s === 2 || s === "Paid";
 }
 
 export function isGuestSandboxActive(): boolean {
@@ -96,25 +199,39 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
         { id: 4, name: "Westbrook Equipment Yard", companyName: "Westbrook Equipment Yard", email: "fleet@westbrookyard.example", phone: "(207) 555-0177", address: "90 Larrabee Rd, Westbrook, ME", siteName: "Fleet Shop" },
     ];
 
+    const weekMonday = new Date();
+    weekMonday.setHours(0, 0, 0, 0);
+    weekMonday.setDate(weekMonday.getDate() - ((weekMonday.getDay() + 6) % 7));
+    const dayIso = (d: number) => {
+        const x = new Date(weekMonday);
+        x.setDate(weekMonday.getDate() + d);
+        return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}T09:00:00`;
+    };
+
     const workOrders = handoffJobs && Array.isArray(handoffJobs) && handoffJobs.length > 0
-        ? handoffJobs.map((hj: any, i: number) => ({
-            id: hj.id || (1041 + i),
-            description: hj.desc || hj.description || "Field service inspection & repair",
-            status: hj.status === "Priority" ? "Created" : (hj.status || "Assigned"),
-            scheduledDate: hj.status === "Priority" ? null : todayStr,
-            sequenceOrder: i + 1,
-            contractId: 0,
-            customerId: (i % customers.length) + 1,
-            customerName: hj.cust || customers[i % customers.length].name,
-            customerPhone: hj.phone || customers[i % customers.length].phone,
-            customerAddress: hj.addr || customers[i % customers.length].address,
-            siteName: "",
-            technicianId: hj.tech && hj.tech !== "Unassigned" ? "tech-mike" : null,
-            technicianName: hj.tech && hj.tech !== "Unassigned" ? hj.tech : undefined,
-            technicianNotes: hj.custom || "",
-            result: "Pending",
-            isPriority: hj.status === "Priority",
-        }))
+        ? handoffJobs.map((hj: any, i: number) => {
+            const hasDay = typeof hj.day === "number";
+            const techAssigned = hj.tech && hj.tech !== "Unassigned";
+            const done = hj.status === "Completed";
+            return {
+                id: hj.id || (1041 + i),
+                description: hj.desc || hj.description || "Field service inspection & repair",
+                status: done ? "Completed" : (hasDay ? (techAssigned ? "Assigned" : "Created") : (hj.status === "Priority" ? "Created" : (hj.status || "Assigned"))),
+                scheduledDate: hasDay ? dayIso(hj.day) : (hj.status === "Priority" ? null : todayStr),
+                sequenceOrder: hj.seq || i + 1,
+                contractId: 0,
+                customerId: (i % customers.length) + 1,
+                customerName: hj.cust || customers[i % customers.length].name,
+                customerPhone: hj.phone || customers[i % customers.length].phone,
+                customerAddress: hj.addr || customers[i % customers.length].address,
+                siteName: "",
+                technicianId: techAssigned ? (/dave/i.test(hj.tech) ? "tech-dave" : /sarah/i.test(hj.tech) ? "tech-sarah" : "tech-mike") : null,
+                technicianName: techAssigned ? (/dave/i.test(hj.tech) ? "Dave Turner" : /sarah/i.test(hj.tech) ? "Sarah Kimball" : "Mike Reynolds") : undefined,
+                technicianNotes: hj.custom || "",
+                result: "Pending",
+                isPriority: hj.status === "Priority" && !hasDay,
+            };
+        })
         : [
             {
                 id: 1041,
@@ -192,28 +309,63 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
             },
         ];
 
+    // Invoice status enum: 0=Draft, 1=Issued, 2=Paid, 3=Overdue
     const invoices = [
         {
             id: 501,
             invoiceNumber: "INV-2026-1040",
             customerId: 4,
             customerName: customers[3].name,
+            workOrderId: 1044,
             issueDate: new Date().toISOString(),
             dueDate: tomorrowStr,
-            status: "Paid",
+            status: 2,
+            subTotal: 459.72,
+            taxAmount: 25.28,
             totalAmount: 485,
             amountPaid: 485,
+            paymentReference: "CHK-4521",
+            items: [
+                { id: 1, description: "Standard Diagnostic & Service Call", quantity: 1, unitPrice: 125, totalPrice: 125, itemCategory: 1 },
+                { id: 2, description: "Dual Run Capacitor 45/5 MFD", quantity: 2, unitPrice: 68, totalPrice: 136, itemCategory: 0 },
+                { id: 3, description: "Hydraulic lift service labor (2.5 hrs)", quantity: 1, unitPrice: 198.72, totalPrice: 198.72, itemCategory: 1 },
+            ],
+        },
+        {
+            id: 503,
+            invoiceNumber: "INV-2026-1041",
+            customerId: 1,
+            customerName: customers[0].name,
+            workOrderId: 1041,
+            issueDate: new Date().toISOString(),
+            dueDate: new Date(Date.now() + 14 * 86400000).toISOString(),
+            status: 1,
+            subTotal: 322.27,
+            taxAmount: 17.73,
+            totalAmount: 340,
+            amountPaid: 0,
+            items: [
+                { id: 4, description: "Rooftop RTU inspection labor", quantity: 1, unitPrice: 245, totalPrice: 245, itemCategory: 1 },
+                { id: 5, description: "Mobile Workshop Preventive Tune-Up Kit", quantity: 1, unitPrice: 77.27, totalPrice: 77.27, itemCategory: 0 },
+            ],
         },
         {
             id: 502,
             invoiceNumber: "INV-2026-1038",
             customerId: 2,
             customerName: customers[1].name,
+            workOrderId: 1042,
             issueDate: new Date(Date.now() - 16 * 86400000).toISOString(),
             dueDate: new Date(Date.now() - 2 * 86400000).toISOString(),
-            status: "Overdue",
+            status: 3,
+            subTotal: 606.64,
+            taxAmount: 33.36,
             totalAmount: 640,
             amountPaid: 0,
+            items: [
+                { id: 6, description: "Walk-in compressor contactor replacement", quantity: 1, unitPrice: 340, totalPrice: 340, itemCategory: 1 },
+                { id: 7, description: "Contactor 40A 2-pole", quantity: 1, unitPrice: 266.64, totalPrice: 266.64, itemCategory: 0 },
+            ],
         },
     ];
 
@@ -240,7 +392,7 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
             uiMode: "simple",
             brandColor: "#1E3A8A",
             customizationJson: JSON.stringify({
-                enabledModules: { quotes: true, contracts: true, inventory: true, procurement: false, assets: true, checklists: true, payroll: false, chaseList: true, museAi: true },
+                enabledModules: { quotes: false, contracts: false, inventory: false, procurement: false, assets: false, checklists: false, payroll: false, chaseList: true, museAi: true },
                 labels: isSmallEngine
                     ? { workOrders: "Mobile Repair Stops", customers: "Equipment Owners", assets: "Engines & Machines", technicians: "Mechanics" }
                     : { workOrders: "Jobs & Dispatch", customers: "Customers", assets: "Equipment", technicians: "Technicians" },
@@ -385,8 +537,8 @@ export function handleGuestApiRequest(config: InternalAxiosRequestConfig): Promi
             jobsWaitingForParts: state.workOrders.filter(w => w.status === "WaitingForParts").length,
             jobsWaitingForQuote: state.workOrders.filter(w => w.status === "PendingQuote").length,
             unscheduledJobs: state.workOrders.filter(w => !w.scheduledDate).length,
-            outstandingInvoicesAmountThisWeek: state.invoices.filter(i => i.status !== "Paid").reduce((s, i) => s + (i.totalAmount - i.amountPaid), 0),
-            outstandingInvoicesCountThisWeek: state.invoices.filter(i => i.status !== "Paid").length,
+            outstandingInvoicesAmountThisWeek: state.invoices.filter(i => !isPaidStatus(i.status)).reduce((s, i) => s + (i.totalAmount - i.amountPaid), 0),
+            outstandingInvoicesCountThisWeek: state.invoices.filter(i => !isPaidStatus(i.status)).length,
             weeklyJobsBreakdown: [
                 { name: "Mon", value: 4 }, { name: "Tue", value: 6 }, { name: "Wed", value: 5 }, { name: "Thu", value: 7 }, { name: "Fri", value: 5 }
             ],
@@ -466,6 +618,53 @@ export function handleGuestApiRequest(config: InternalAxiosRequestConfig): Promi
             return ok(state.workOrders);
         }
         const completeMatch = path.match(/\/workorders\/(\d+)\/complete/i);
+        const subMatch = path.match(/\/workorders\/(\d+)\/(assign|unassign|not-done|waiting-for-parts|initialize|reopen|approve|items|checklist|evidence)(?:\/(\d+))?/i);
+        if (subMatch) {
+            const wid = Number(subMatch[1]);
+            const action = subMatch[2].toLowerCase();
+            const wo = state.workOrders.find(w => w.id === wid);
+            if (action === "items") {
+                wo && (wo.items = wo.items || []);
+                if (method === "post" && wo) {
+                    const it = { id: Date.now() % 1000000, workOrderId: wid, description: body.description || "Item", quantity: Number(body.quantity) || 1, unitPrice: Number(body.unitPrice) || 0, isTaxable: !!body.isTaxable, total: (Number(body.quantity) || 1) * (Number(body.unitPrice) || 0), createdAt: new Date().toISOString() };
+                    wo.items.push(it);
+                    saveState(state, true);
+                    return ok(it);
+                }
+                if (method === "delete" && wo && subMatch[3]) {
+                    wo.items = wo.items.filter((i: any) => i.id !== Number(subMatch[3]));
+                    saveState(state, true);
+                    return ok({ message: "Deleted" });
+                }
+                return ok(wo?.items || []);
+            }
+            if (action === "checklist" || action === "evidence") return ok(method === "get" ? [] : { message: "Saved" });
+            if (wo) {
+                if (action === "assign") {
+                    const tech = state.users.find(u => u.id === body.technicianId);
+                    wo.technicianId = tech?.id || null;
+                    wo.technicianName = tech?.fullName;
+                    if (tech && (wo.status === "Created" || wo.status === "Unscheduled")) wo.status = "Assigned";
+                } else if (action === "unassign") {
+                    wo.technicianId = null;
+                    wo.technicianName = undefined;
+                    if (wo.status === "Assigned") wo.status = "Unscheduled";
+                } else if (action === "not-done") {
+                    wo.status = "NotDone"; wo.isPriority = true; wo.scheduledDate = null; wo.technicianId = null; wo.technicianName = undefined;
+                } else if (action === "waiting-for-parts") {
+                    wo.status = "WaitingForParts";
+                    if (body.notes) wo.technicianNotes = body.notes;
+                } else if (action === "initialize") {
+                    wo.status = "InProgress";
+                } else if (action === "reopen") {
+                    wo.status = "Assigned";
+                } else if (action === "approve") {
+                    wo.status = body === false ? "Rejected" : "Approved";
+                }
+                saveState(state, true);
+            }
+            return ok({ message: "Updated", id: wid });
+        }
         if (completeMatch && method === "post") {
             const wid = Number(completeMatch[1]);
             const wo = state.workOrders.find(w => w.id === wid);
@@ -493,6 +692,7 @@ export function handleGuestApiRequest(config: InternalAxiosRequestConfig): Promi
                     wo.technicianName = tech ? tech.fullName : undefined;
                 }
                 if (body.technicianNotes !== undefined) wo.technicianNotes = body.technicianNotes;
+                if (body.sequenceOrder !== undefined) wo.sequenceOrder = body.sequenceOrder;
                 saveState(state, true);
                 return ok(wo);
             }
@@ -534,35 +734,123 @@ export function handleGuestApiRequest(config: InternalAxiosRequestConfig): Promi
 
     // Invoices & Chase List
     if (path.toLowerCase().startsWith("/invoice")) {
-        if (path.toLowerCase().includes("preview")) {
+        const lp = path.toLowerCase();
+        const companyName = state.companySettings?.companyName || "FieldZenPro Workspace";
+
+        if (lp.includes("preview")) {
             const wid = Number(path.split("/").pop()) || state.workOrders[0]?.id;
             const wo = state.workOrders.find(w => w.id === wid) || state.workOrders[0];
             return ok({ workOrderId: wo?.id, customerId: wo?.customerId || 1, laborCost: 245 });
         }
-        if (method === "post") {
-            const nextId = state.invoices.length + 505;
-            const cust = state.customers.find(c => c.id === Number(body.customerId)) || state.customers[0];
+        // Weekly invoices ZIP (real downloadable file)
+        if (lp.includes("export-weekly-completed")) {
+            const weekStart = new Date(); weekStart.setHours(0, 0, 0, 0); weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+            let list = state.invoices.filter(i => new Date(i.issueDate) >= weekStart && i.status !== 3);
+            if (list.length === 0) list = state.invoices.slice(0, 5);
+            const files = list.map(i => ({ name: `Invoice_${i.invoiceNumber}.pdf`, data: buildGuestInvoicePdfBytes(i, companyName) }));
+            return ok(new Blob([buildUncompressedZipBytes(files) as BlobPart], { type: "application/zip" }));
+        }
+        // Weekly accounting report (QuickBooks CSV data)
+        if (lp.includes("weekly-report")) {
+            if (method === "post") return ok({ message: "Weekly report sent successfully" });
+            const q = new URLSearchParams(rawUrl.split("?")[1] || "");
+            const start = q.get("start") ? new Date(String(q.get("start")) + "T00:00:00") : new Date(Date.now() - 6 * 86400000);
+            const end = q.get("end") ? new Date(String(q.get("end")) + "T23:59:59") : new Date();
+            const mats: any[] = [];
+            const labs: any[] = [];
+            let paidCount = 0;
+            for (const inv of state.invoices) {
+                if (inv.status === 3) continue;
+                const d = new Date(inv.issueDate);
+                if (d < start || d > end) continue;
+                paidCount++;
+                for (const it of inv.items || []) {
+                    const line = { invoiceNumber: inv.invoiceNumber, customerName: inv.customerName, description: it.description, quantity: it.quantity, unitPrice: it.unitPrice, lineTotal: it.totalPrice, invoiceDate: inv.issueDate };
+                    (it.itemCategory === 0 ? mats : labs).push(line);
+                }
+            }
+            const mT = mats.reduce((s, r) => s + r.lineTotal, 0);
+            const lT = labs.reduce((s, r) => s + r.lineTotal, 0);
+            return ok({ dateFrom: start.toISOString(), dateTo: end.toISOString(), materialsSalesTotal: mT, laborServicesSalesTotal: lT, grandTotal: mT + lT, paidInvoiceCount: paidCount, materialsBreakdown: mats, laborServicesBreakdown: labs });
+        }
+        // Single invoice PDF
+        const pdfMatch = path.match(/\/invoice\/(\d+)\/pdf/i);
+        if (pdfMatch) {
+            const inv = state.invoices.find(i => i.id === Number(pdfMatch[1])) || state.invoices[0];
+            return ok(new Blob([buildGuestInvoicePdfBytes(inv, companyName) as BlobPart], { type: "application/pdf" }));
+        }
+        // Status / mark-paid / send
+        const actMatch = path.match(/\/invoice\/(\d+)\/(status|mark-paid|send)/i);
+        if (actMatch) {
+            const inv = state.invoices.find(i => i.id === Number(actMatch[1]));
+            if (inv) {
+                if (actMatch[2].toLowerCase() === "status") {
+                    inv.status = Number(body);
+                    if (inv.status === 2) inv.amountPaid = inv.totalAmount;
+                } else if (actMatch[2].toLowerCase() === "mark-paid") {
+                    inv.status = 2; inv.amountPaid = inv.totalAmount; inv.paymentReference = body.paymentReference || "";
+                }
+                saveState(state, true);
+            }
+            return ok({ message: "OK" });
+        }
+        if (lp.includes("generate-from-job") || lp.includes("/from-quote")) {
+            const wid = Number(path.split("/").pop());
+            const wo = state.workOrders.find(w => w.id === wid) || state.workOrders[0];
+            const nextId = state.invoices.reduce((m, i) => Math.max(m, i.id), 500) + 1;
             const created = {
-                id: nextId,
-                invoiceNumber: `INV-2026-${1040 + nextId}`,
-                customerId: cust?.id || 1,
-                customerName: cust?.name || "Service Client",
-                issueDate: new Date().toISOString(),
-                dueDate: new Date(Date.now() + 14 * 86400000).toISOString(),
-                status: "Issued",
-                totalAmount: Number(body.totalAmount) || 285,
-                amountPaid: 0,
+                id: nextId, invoiceNumber: `INV-2026-${1040 + nextId - 500}`, customerId: wo?.customerId || 1, customerName: wo?.customerName || "Service Client",
+                workOrderId: wo?.id, issueDate: new Date().toISOString(), dueDate: new Date(Date.now() + 14 * 86400000).toISOString(),
+                status: 1, subTotal: 245, taxAmount: 13.48, totalAmount: 258.48, amountPaid: 0,
+                items: [{ id: nextId * 10, description: wo?.description || "Service labor", quantity: 1, unitPrice: 245, totalPrice: 245, itemCategory: 1 }],
             };
+            if (wo) wo.status = "Completed";
             state.invoices.unshift(created);
             saveState(state, true);
-            return ok(created);
+            return ok({ message: "Invoice Generated Successfully", invoiceId: nextId });
         }
+        if (lp.includes("no-show-receipt")) {
+            return ok({ receiptType: "NoShow", invoiceId: 0, invoiceNumber: "NS-DEMO", totalAmount: 85, lineItems: [] });
+        }
+        if (method === "post") {
+            const nextId = state.invoices.reduce((m, i) => Math.max(m, i.id), 500) + 1;
+            const cust = state.customers.find(c => c.id === Number(body.customerId)) || state.customers[0];
+            const items = Array.isArray(body.items) ? body.items.map((it: any, idx: number) => ({
+                id: nextId * 10 + idx, description: it.description || "Service", quantity: Number(it.quantity) || 1, unitPrice: Number(it.unitPrice) || 0,
+                totalPrice: (Number(it.quantity) || 1) * (Number(it.unitPrice) || 0), itemCategory: it.itemCategory ?? 1,
+            })) : [{ id: nextId * 10, description: "Service call", quantity: 1, unitPrice: 285, totalPrice: 285, itemCategory: 1 }];
+            const sub = items.reduce((s: number, it: any) => s + it.totalPrice, 0);
+            const created = {
+                id: nextId,
+                invoiceNumber: `INV-2026-${1040 + nextId - 500}`,
+                customerId: cust?.id || 1,
+                customerName: cust?.name || "Service Client",
+                workOrderId: body.workOrderId || null,
+                issueDate: new Date().toISOString(),
+                dueDate: new Date(Date.now() + 14 * 86400000).toISOString(),
+                status: Number(body.status ?? 1),
+                subTotal: sub,
+                taxAmount: Number(body.taxAmount) || 0,
+                totalAmount: Number(body.totalAmount) || sub,
+                amountPaid: 0,
+                items,
+            };
+            if (body.workOrderId) {
+                const wo = state.workOrders.find(w => w.id === Number(body.workOrderId));
+                if (wo) wo.status = "Completed";
+            }
+            state.invoices.unshift(created);
+            saveState(state, true);
+            return ok({ message: "Custom Invoice Generated Successfully", invoiceId: nextId, invoiceNumber: created.invoiceNumber });
+        }
+        const byId = path.match(/\/invoice\/(\d+)$/i);
+        if (byId) return ok(state.invoices.find(i => i.id === Number(byId[1])) || state.invoices[0]);
         return ok(state.invoices);
     }
     if (path.toLowerCase().startsWith("/chaselist")) {
         return ok(
             state.invoices
-                .filter(i => i.status !== "Paid")
+                .filter(i => !isPaidStatus(i.status))
                 .map(i => ({
                     invoiceId: i.id,
                     invoiceNumber: i.invoiceNumber,
@@ -586,6 +874,34 @@ export function handleGuestApiRequest(config: InternalAxiosRequestConfig): Promi
 
     // Muse AI Copilot in Guest Sandbox Mode!
     if (path.toLowerCase().startsWith("/muse")) {
+        if (path.toLowerCase().endsWith("/routing-candidates")) {
+            return ok(
+                state.workOrders
+                    .filter(w => !["Completed", "Approved", "Cancelled"].includes(w.status))
+                    .map(w => ({
+                        id: w.id,
+                        woNumber: String(w.id).padStart(4, "0"),
+                        customerName: w.customerName || "Service Client",
+                        address: w.customerAddress || "1402 Congress St, Portland, ME",
+                        phone: w.customerPhone || "(207) 555-0148",
+                        description: w.description || "",
+                        daysSinceCreated: 2,
+                        hasPartsReady: w.status !== "WaitingForParts",
+                        status: w.status,
+                        scheduledDate: w.scheduledDate || null,
+                    }))
+            );
+        }
+        if (path.toLowerCase().endsWith("/identify-outliers")) {
+            const jobsIn: any[] = Array.isArray(body) ? body : (Array.isArray(body?.jobs) ? body.jobs : []);
+            const out = jobsIn.find(j => /westbrook|larrabee/i.test(`${j.customerName} ${j.address}`));
+            return ok({
+                outlierIds: out ? [out.id] : [],
+                reasoning: out
+                    ? `${out.customerName} is about 6 miles west of your downtown Portland cluster. Slotting it on its own day saves roughly 28 minutes of windshield time.`
+                    : "All of your stops are clustered tightly around downtown Portland. No route outliers found.",
+            });
+        }
         if (path.toLowerCase().endsWith("/status")) {
             return ok({ configured: true, llmConnected: false, engine: "FieldZenPro Instant Action Copilot" });
         }
@@ -656,7 +972,7 @@ export function handleGuestApiRequest(config: InternalAxiosRequestConfig): Promi
             }];
             return ok({ response: "Ready to create this job in 1 click:", reply: "Ready to create this job in 1 click:", proposedActions: proposed, success: true });
         }
-        const unpaid = state.invoices.filter(i => i.status !== "Paid");
+        const unpaid = state.invoices.filter(i => !isPaidStatus(i.status));
         const snap = `**Live Sandbox Summary (${state.companySettings.companyName}):**\n• **${state.workOrders.length}** active jobs on your board\n• **${unpaid.length}** overdue invoice ($${unpaid.reduce((s, i) => s + i.totalAmount, 0)})\n\nTry a command like *"Assign priority jobs to Mike"* or *"Create job for Harbor View walk-in cooler"*.`;
         return ok({ response: snap, reply: snap, proposedActions: [], success: true });
     }

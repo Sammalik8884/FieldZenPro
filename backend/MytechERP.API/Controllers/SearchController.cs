@@ -157,6 +157,10 @@ namespace MytechERP.API.Controllers
                 .ToListAsync();
             results.AddRange(users);
 
+            // Hidden ERP modules (Sites, Contracts, Assets, Quotations, Procurement) must never surface in search
+            results.RemoveAll(r => r.Path == "/sites" || r.Path == "/contracts" || r.Path == "/assets" ||
+                                   r.Path == "/procurement" || (r.Path != null && r.Path.StartsWith("/quotations")));
+
             return Ok(results);
         }
     }

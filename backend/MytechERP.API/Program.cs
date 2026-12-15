@@ -275,6 +275,80 @@ using (var scope = app.Services.CreateScope())
                 END
             ");
 
+            // Daily engagement telemetry tables (PiP video, landing sandbox, instant trial)
+            await context.Database.ExecuteSqlRawAsync(@"
+                IF OBJECT_ID(N'dbo.DailyEngagementMetrics', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE [dbo].[DailyEngagementMetrics] (
+                        [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_DailyEngagementMetrics] PRIMARY KEY,
+                        [EventDate] NVARCHAR(10) NOT NULL,
+                        [Source] NVARCHAR(40) NOT NULL,
+                        [FeatureKey] NVARCHAR(80) NOT NULL,
+                        [FeatureLabel] NVARCHAR(160) NOT NULL CONSTRAINT [DF_DEM_Label] DEFAULT N'',
+                        [ClickCount] INT NOT NULL CONSTRAINT [DF_DEM_Clicks] DEFAULT 0,
+                        [DurationSeconds] INT NOT NULL CONSTRAINT [DF_DEM_Secs] DEFAULT 0,
+                        [UniqueSessions] INT NOT NULL CONSTRAINT [DF_DEM_Uniq] DEFAULT 0,
+                        [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_DEM_Upd] DEFAULT GETUTCDATE()
+                    );
+                    CREATE UNIQUE INDEX [IX_DailyEngagementMetrics_DaySourceFeature] ON [dbo].[DailyEngagementMetrics] ([EventDate],[Source],[FeatureKey]);
+                END
+            ");
+            await context.Database.ExecuteSqlRawAsync(@"
+                IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE [dbo].[DailyEngagementSessions] (
+                        [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_DailyEngagementSessions] PRIMARY KEY,
+                        [EventDate] NVARCHAR(10) NOT NULL,
+                        [SessionId] NVARCHAR(80) NOT NULL,
+                        [Source] NVARCHAR(40) NOT NULL,
+                        [PagePath] NVARCHAR(200) NOT NULL CONSTRAINT [DF_DES_Path] DEFAULT N'',
+                        [CompanyHint] NVARCHAR(160) NOT NULL CONSTRAINT [DF_DES_Co] DEFAULT N'',
+                        [TotalClicks] INT NOT NULL CONSTRAINT [DF_DES_Clicks] DEFAULT 0,
+                        [TotalSeconds] INT NOT NULL CONSTRAINT [DF_DES_Secs] DEFAULT 0,
+                        [LastFeature] NVARCHAR(160) NOT NULL CONSTRAINT [DF_DES_Last] DEFAULT N'',
+                        [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_DES_Upd] DEFAULT GETUTCDATE()
+                    );
+                    CREATE UNIQUE INDEX [IX_DailyEngagementSessions_DaySessionSource] ON [dbo].[DailyEngagementSessions] ([EventDate],[SessionId],[Source]);
+                END
+            ");
+
+            // Re-hide intentionally hidden ERP modules for every tenant unless SuperAdmin explicitly customized them
+            try
+            {
+                var profilesToFix = await context.TenantProfiles
+                    .Where(tp => !tp.CustomizationJson.Contains("customExplicit") && !tp.CustomizationJson.Contains("moduleDefaultsV2"))
+                    .ToListAsync();
+                foreach (var tp in profilesToFix)
+                {
+                    try
+                    {
+                        var node = string.IsNullOrWhiteSpace(tp.CustomizationJson) || tp.CustomizationJson == "{}"
+                            ? System.Text.Json.Nodes.JsonNode.Parse(MytechERP.API.Controllers.SuperAdminController.BuildDefaultCustomizationJson(tp.TradePreset))
+                            : System.Text.Json.Nodes.JsonNode.Parse(tp.CustomizationJson);
+                        if (node is System.Text.Json.Nodes.JsonObject obj)
+                        {
+                            var mods = obj["enabledModules"] as System.Text.Json.Nodes.JsonObject ?? new System.Text.Json.Nodes.JsonObject();
+                            foreach (var k in new[] { "quotes", "contracts", "inventory", "procurement", "assets", "checklists", "payroll" })
+                                mods[k] = false;
+                            if (mods["chaseList"] == null) mods["chaseList"] = true;
+                            if (mods["museAi"] == null) mods["museAi"] = true;
+                            obj["enabledModules"] = mods;
+                            obj["moduleDefaultsV2"] = true;
+                            tp.CustomizationJson = obj.ToJsonString();
+                        }
+                    }
+                    catch
+                    {
+                        tp.CustomizationJson = MytechERP.API.Controllers.SuperAdminController.BuildDefaultCustomizationJson(tp.TradePreset);
+                    }
+                }
+                if (profilesToFix.Any()) await context.SaveChangesAsync();
+            }
+            catch (Exception fixEx)
+            {
+                Console.WriteLine($"Module sanitization skipped: {fixEx.Message}");
+            }
+
             var userManager = services.GetRequiredService<UserManager<AppUser>>();
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 

@@ -122,27 +122,75 @@ namespace MytechERP.API.Controllers
                 return BadRequest(new { error = "Invalid or expired 6-digit verification code." });
             }
 
-            if (string.IsNullOrWhiteSpace(req.Password) || req.Password.Length < 6)
-                return BadRequest(new { error = "Please choose a password of at least 6 characters." });
+            // Email-only save: password is optional. Generate a strong internal password when none supplied.
+            var effectivePassword = string.IsNullOrWhiteSpace(req.Password) || req.Password.Length < 6
+                ? "Fzp!" + Guid.NewGuid().ToString("N").Substring(0, 10) + "9aA"
+                : req.Password;
 
-            var companyName = string.IsNullOrWhiteSpace(req.CompanyName) ? "My Service Company" : req.CompanyName.Trim();
-            var fullName = string.IsNullOrWhiteSpace(req.FullName) ? $"{companyName} Owner" : req.FullName.Trim();
+            var emailPrefix = normalizedEmail.Split('@')[0];
+            var emailDomain = normalizedEmail.Contains('@') ? normalizedEmail.Split('@')[1] : "";
+            var genericDomains = new[] { "gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "aol.com", "live.com", "msn.com", "proton.me", "protonmail.com" };
+            string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
+            var derivedCompany = genericDomains.Contains(emailDomain)
+                ? $"{Cap(emailPrefix.Split('.', '_', '-')[0])}'s Workspace"
+                : $"{Cap(emailDomain.Split('.')[0])} Workspace";
+
+            var companyName = string.IsNullOrWhiteSpace(req.CompanyName) || req.CompanyName.Trim() == "My Service Company" || req.CompanyName.Trim() == "Your Field Service Workspace"
+                ? derivedCompany : req.CompanyName.Trim();
+            var fullName = string.IsNullOrWhiteSpace(req.FullName) || req.FullName.Trim() == "Owner" ? Cap(emailPrefix) : req.FullName.Trim();
 
             try
             {
-                await _authService.RegisterAsync(new RegisterRequest
+                var existingUser = await _context.Users
+                    .OrderByDescending(u => u.TenantId)
+                    .FirstOrDefaultAsync(u => u.Email == normalizedEmail);
+                bool isNewAccount = existingUser == null;
+
+                if (isNewAccount)
                 {
-                    CompanyName = companyName,
-                    FullName = fullName,
-                    Email = normalizedEmail,
-                    Password = req.Password,
-                    Phone = req.Phone ?? string.Empty,
-                    PhoneApp = "Web Instant Trial"
-                });
+                    await _authService.RegisterAsync(new RegisterRequest
+                    {
+                        CompanyName = companyName,
+                        FullName = fullName,
+                        Email = normalizedEmail,
+                        Password = effectivePassword,
+                        Phone = req.Phone ?? string.Empty,
+                        PhoneApp = "Web Instant Trial"
+                    });
+                }
+                else
+                {
+                    // Returning tester: set a fresh internal password so the verified email can log straight in
+                    var resetToken = await _userManager.GeneratePasswordResetTokenAsync(existingUser!);
+                    var resetRes = await _userManager.ResetPasswordAsync(existingUser!, resetToken, effectivePassword);
+                    if (!resetRes.Succeeded)
+                        return BadRequest(new { error = string.Join(" ", resetRes.Errors.Select(e => e.Description)) });
+                }
 
                 _cache.Remove(cacheKey);
 
-                // Locate newly created user & tenant to persist TenantProfile + guest sandbox records
+                // Notify founder so remaining details can be collected manually
+                try
+                {
+                    await _emailService.SendEmailAsync("fieldzenpro@gmail.com",
+                        $"[New Verified Lead] {normalizedEmail} verified the FieldZenPro instant trial",
+                        $"<p><strong>{System.Net.WebUtility.HtmlEncode(normalizedEmail)}</strong> just verified via 6-digit code and saved a workspace ({System.Net.WebUtility.HtmlEncode(companyName)}).</p><p>Reach out personally to collect company name, phone and workflow details.</p>",
+                        true);
+                }
+                catch (Exception notifyEx) { Console.WriteLine($"[INSTANT-OTP] founder notify failed: {notifyEx.Message}"); }
+
+                if (isNewAccount)
+                {
+                    try
+                    {
+                        await _emailService.SendEmailAsync(normalizedEmail, "Your FieldZenPro workspace is saved",
+                            $"<div style='font-family:Arial,sans-serif;max-width:520px'><h2>Your workspace is saved</h2><p>Sign in any time at <a href='https://fieldzenpro.com/login'>fieldzenpro.com/login</a>.</p><p><strong>Email:</strong> {System.Net.WebUtility.HtmlEncode(normalizedEmail)}<br/><strong>Temporary password:</strong> {System.Net.WebUtility.HtmlEncode(effectivePassword)}</p><p>You can change it any time with <em>Forgot password</em> on the sign-in page. We will reach out shortly to finish your company details.</p></div>",
+                            true);
+                    }
+                    catch (Exception welcomeEx) { Console.WriteLine($"[INSTANT-OTP] welcome email failed: {welcomeEx.Message}"); }
+                }
+
+                // Locate user & tenant to persist TenantProfile + guest sandbox records
                 var createdUser = await _context.Users
                     .OrderByDescending(u => u.TenantId)
                     .FirstOrDefaultAsync(u => u.Email == normalizedEmail);
@@ -162,16 +210,19 @@ namespace MytechERP.API.Controllers
                         profile = new TenantProfile { TenantId = tenantId };
                         _context.TenantProfiles.Add(profile);
                     }
-                    profile.CompanyName = companyName;
-                    profile.ContactPerson = fullName;
-                    profile.CompanyEmail = normalizedEmail;
-                    profile.Phone = req.Phone ?? "";
-                    profile.Address = req.Address ?? "";
-                    profile.City = req.City ?? "";
-                    profile.State = req.State ?? "";
-                    profile.TradePreset = trade;
-                    profile.UiMode = uiMode;
-                    profile.CustomizationJson = SuperAdminController.BuildDefaultCustomizationJson(trade);
+                    if (isNewAccount || string.IsNullOrWhiteSpace(profile.CompanyName))
+                    {
+                        profile.CompanyName = companyName;
+                        profile.ContactPerson = fullName;
+                        profile.CompanyEmail = normalizedEmail;
+                        profile.Phone = req.Phone ?? "";
+                        profile.Address = req.Address ?? "";
+                        profile.City = req.City ?? "";
+                        profile.State = req.State ?? "";
+                        profile.TradePreset = trade;
+                        profile.UiMode = uiMode;
+                        profile.CustomizationJson = SuperAdminController.BuildDefaultCustomizationJson(trade);
+                    }
                     profile.MagicLinkToken = SuperAdminController.BuildMagicLinkUrl(profile);
                     profile.UpdatedAt = DateTime.UtcNow;
                     await _context.SaveChangesAsync();
@@ -252,7 +303,7 @@ namespace MytechERP.API.Controllers
                 var authResp = await _authService.LoginAsync(new LoginRequest
                 {
                     Email = normalizedEmail,
-                    Password = req.Password
+                    Password = effectivePassword
                 });
                 return Ok(authResp);
             }

@@ -68,7 +68,7 @@ export const StopSelectorModal = ({ isOpen, onClose }: Props) => {
         setError(null);
         try {
             const data = await museService.getRoutingCandidates();
-            setJobs(data);
+            setJobs(Array.isArray(data) ? data : []);
         } catch {
             setError("Failed to load routing candidates.");
         } finally {
@@ -109,7 +109,7 @@ export const StopSelectorModal = ({ isOpen, onClose }: Props) => {
         setError(null);
         try {
             const result = await museService.identifyOutliers(selectedJobs);
-            setOutlierIds(new Set(result.outlierIds));
+            setOutlierIds(new Set(Array.isArray(result?.outlierIds) ? result.outlierIds : []));
             setOutlierReason(result.reasoning);
             setExpandedOutlier(true);
         } catch {
@@ -173,7 +173,7 @@ export const StopSelectorModal = ({ isOpen, onClose }: Props) => {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-            <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+            <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col">
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-border">
                     <div>

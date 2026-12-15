@@ -41,18 +41,23 @@ interface TenantCustomizationContextType {
     impersonateTenant: (tenantId: number) => Promise<boolean>;
     exitImpersonation: () => Promise<void>;
     refreshCustomization: () => Promise<void>;
+    customizationLoaded: boolean;
 }
 
 const DEFAULT_MODULES: EnabledModulesMap = {
-    quotes: true,
-    contracts: true,
-    inventory: true,
-    procurement: true,
-    assets: true,
-    checklists: true,
-    payroll: true,
+    quotes: false,
+    contracts: false,
+    inventory: false,
+    procurement: false,
+    assets: false,
+    checklists: false,
+    payroll: false,
     chaseList: true,
     museAi: true,
+};
+
+const HIDDEN_BY_DEFAULT: Partial<Record<keyof EnabledModulesMap, true>> = {
+    quotes: true, contracts: true, inventory: true, procurement: true, assets: true, checklists: true, payroll: true,
 };
 
 const DEFAULT_LABELS: TenantLabelsMap = {
@@ -74,6 +79,7 @@ const TenantCustomizationContext = createContext<TenantCustomizationContextType>
     impersonateTenant: async () => false,
     exitImpersonation: async () => {},
     refreshCustomization: async () => {},
+    customizationLoaded: false,
 });
 
 export const TenantCustomizationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -86,6 +92,7 @@ export const TenantCustomizationProvider: React.FC<{ children: React.ReactNode }
     const [enabledModules, setEnabledModules] = useState<EnabledModulesMap>(DEFAULT_MODULES);
     const [labels, setLabels] = useState<TenantLabelsMap>(DEFAULT_LABELS);
     const [customFields, setCustomFields] = useState<CustomFieldDef[]>([]);
+    const [customizationLoadedState, setCustomizationLoaded] = useState(false);
     const [impersonatingCompany, setImpersonatingCompany] = useState<string | null>(() =>
         localStorage.getItem("fzp_impersonating_company")
     );
@@ -117,7 +124,13 @@ export const TenantCustomizationProvider: React.FC<{ children: React.ReactNode }
             }
             if (data.customizationJson && data.customizationJson !== "{}") {
                 const parsed = JSON.parse(data.customizationJson);
-                setEnabledModules({ ...DEFAULT_MODULES, ...(parsed.enabledModules || {}) });
+                // Hidden ERP modules stay hidden unless the Super Admin explicitly enabled them for this company
+                const explicit = parsed.customExplicit === true;
+                const mods = { ...DEFAULT_MODULES, ...(parsed.enabledModules || {}) } as EnabledModulesMap;
+                if (!explicit) {
+                    (Object.keys(HIDDEN_BY_DEFAULT) as (keyof EnabledModulesMap)[]).forEach((k) => { mods[k] = false; });
+                }
+                setEnabledModules(mods);
                 setLabels({ ...DEFAULT_LABELS, ...(parsed.labels || {}) });
                 setCustomFields(Array.isArray(parsed.customFields) ? parsed.customFields : []);
             } else {
@@ -127,6 +140,8 @@ export const TenantCustomizationProvider: React.FC<{ children: React.ReactNode }
             }
         } catch {
             // Keep defaults gracefully
+        } finally {
+            setCustomizationLoaded(true);
         }
     }, [isAuthenticated]);
 
@@ -194,6 +209,7 @@ export const TenantCustomizationProvider: React.FC<{ children: React.ReactNode }
                 impersonateTenant,
                 exitImpersonation,
                 refreshCustomization,
+                customizationLoaded: customizationLoadedState || !isAuthenticated,
             }}
         >
             {children}

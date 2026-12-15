@@ -92,6 +92,8 @@ namespace MytechERP.Infrastructure.Persistance
         // Round 1 — Company Setup (legacy single-row fallback) + Multi-Tenant Isolated Profiles
         public DbSet<CompanySettings> CompanySettings { get; set; }
         public DbSet<TenantProfile> TenantProfiles { get; set; }
+        public DbSet<DailyEngagementMetric> DailyEngagementMetrics { get; set; }
+        public DbSet<DailyEngagementSession> DailyEngagementSessions { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 

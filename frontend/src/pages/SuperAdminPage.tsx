@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
+import { SuperAdminEngagement } from "./SuperAdminEngagement";
 
 interface ManagedCompany {
     tenantId: number;
@@ -33,12 +34,12 @@ interface ManagedCompany {
 }
 
 const DEFAULT_MODULES: EnabledModulesMap = {
-    quotes: true,
-    contracts: true,
-    inventory: true,
+    quotes: false,
+    contracts: false,
+    inventory: false,
     procurement: false,
-    assets: true,
-    checklists: true,
+    assets: false,
+    checklists: false,
     payroll: false,
     chaseList: true,
     museAi: true,
@@ -57,6 +58,7 @@ export const SuperAdminPage: React.FC = () => {
 
     const [companies, setCompanies] = useState<ManagedCompany[]>([]);
     const [loading, setLoading] = useState(true);
+    const [view, setView] = useState<"companies" | "engagement">("companies");
     const [search, setSearch] = useState("");
     const [tradeFilter, setTradeFilter] = useState("all");
 
@@ -252,6 +254,14 @@ export const SuperAdminPage: React.FC = () => {
                 </button>
             </div>
 
+            <div className="inline-flex bg-slate-100 border border-slate-300 rounded-xl p-1">
+                <button type="button" onClick={() => setView("companies")} className={`h-9 px-4 rounded-lg text-sm font-extrabold whitespace-nowrap ${view === "companies" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Managed client companies</button>
+                <button type="button" onClick={() => setView("engagement")} className={`h-9 px-4 rounded-lg text-sm font-extrabold whitespace-nowrap ${view === "engagement" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Daily engagement &amp; clicks</button>
+            </div>
+
+            {view === "engagement" && <SuperAdminEngagement />}
+
+            {view === "companies" && (<>
             {/* KPI Summary Row */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div className="bg-white border border-slate-200 rounded-2xl p-4">
@@ -423,6 +433,8 @@ export const SuperAdminPage: React.FC = () => {
                     </div>
                 )}
             </div>
+
+            </>)}
 
             {/* ADD NEW COMPANY MODAL */}
             {showCreate && (

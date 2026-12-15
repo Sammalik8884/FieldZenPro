@@ -1,9 +1,8 @@
-﻿import { ModalPortal } from "../components/common/ModalPortal";
+import { ModalPortal } from "../components/common/ModalPortal";
 import { NoShowReceiptModal } from "../components/NoShowReceiptModal";
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { Loader2, Search, BriefcaseBusiness, CheckCircle, XCircle, Receipt, Trash2, Edit, Briefcase, PlusCircle, X, Wrench, FileDown, CalendarRange, RotateCcw, FileText } from "lucide-react";
-import { StatCard } from "../components/dashboard/StatCard";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 import { workOrderService } from "../services/workOrderService";
 import { invoiceService } from "../services/invoiceService";
@@ -31,7 +30,7 @@ const statusLabel = (status: string): string => {
   InProgress: 'In Progress', Completed: 'Completed', PendingApproval: 'Pending Approval',
   Approved: 'Approved', Rejected: 'Rejected', Cancelled: 'Cancelled',
   WaitingForParts: 'Waiting for Parts', Unscheduled: 'Unscheduled',
-  PendingQuote: 'Pending Quote', NoShow: 'No Show', NotDone: 'Not Done ⚡',
+  PendingQuote: 'Pending Quote', NoShow: 'No Show', NotDone: 'Not Done ?',
   CompletedAdditionalWork: 'Additional Work Required',
  };
  return labels[status] || status;
@@ -242,7 +241,7 @@ export const WorkOrdersPage = () => {
       async () => {
         setNotDoneId(id);
         try {
-          await workOrderService.markNotDone(id, 'End-of-day pushback — not completed today.');
+          await workOrderService.markNotDone(id, 'End-of-day pushback � not completed today.');
           toast.success('Job returned to priority queue.');
           await fetchData();
           await fetchAdditionalWorkQueue();
@@ -350,48 +349,46 @@ export const WorkOrdersPage = () => {
   <>
    <div className="animate-in fade-in duration-500">
 
-    {/* Header */}
-   <div className="flex justify-between items-center mb-6">
-    <div>
-     <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-2">
-      <BriefcaseBusiness className="h-6 w-6 md:h-8 md:w-8 text-primary" />
-      Work Orders
-     </h1>
-     <p className="text-muted-foreground mt-0.5 text-sm">Dispatch overview and job status tracking.</p>
+    {/* Compact command bar: title, KPIs, view toggle, actions */}
+    <div className="bg-white border border-slate-200 rounded-xl px-3 py-2 mb-2.5 flex flex-wrap items-center justify-between gap-2">
+     <div className="flex items-center gap-3 flex-wrap min-w-0">
+      <h1 className="text-sm xl:text-base font-extrabold text-slate-900 flex items-center gap-2 whitespace-nowrap">
+       <BriefcaseBusiness className="h-4 w-4 text-primary" />
+       Dispatch Board
+      </h1>
+      <span className="text-xs font-extrabold bg-blue-50 text-primary border border-blue-200 px-2 py-1 rounded-full whitespace-nowrap">Active: {activeWorkOrders}</span>
+      <span className="text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-300 px-2 py-1 rounded-full whitespace-nowrap">Completed MTD: {completedThisMonth}</span>
+      <div className="inline-flex bg-slate-100 border border-slate-300 rounded-lg p-0.5">
+       <button onClick={() => setViewMode('board')} className={`h-7 px-3 text-xs font-extrabold rounded-md whitespace-nowrap ${viewMode === 'board' ? 'bg-white text-primary shadow-2xs' : 'text-slate-600'}`}>Schedule Board</button>
+       <button onClick={() => setViewMode('list')} className={`h-7 px-3 text-xs font-extrabold rounded-md whitespace-nowrap ${viewMode === 'list' ? 'bg-white text-primary shadow-2xs' : 'text-slate-600'}`}>All Jobs</button>
+      </div>
+      {statusFilter && (
+       <div className="flex items-center gap-2 shrink-0">
+        <span className={`text-xs font-bold px-2.5 py-1 rounded-full border whitespace-nowrap ${statusFilter === 'WaitingForParts' ? 'bg-orange-500/10 text-orange-500 border-orange-500/30' : 'bg-purple-500/10 text-purple-500 border-purple-500/30'}`}>
+         {statusFilter === 'WaitingForParts' ? 'Waiting for Parts' : 'Waiting for Quote'}
+        </span>
+        <button onClick={() => setStatusFilter('')} className="text-xs text-muted-foreground hover:text-foreground underline font-medium whitespace-nowrap">Clear filter</button>
+       </div>
+      )}
+     </div>
+     <div className="flex items-center gap-1.5 flex-wrap">
+      {viewMode === 'list' && (
+       <div className="relative">
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+        <input type="text" placeholder="Search jobs or customers..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="bg-white border border-slate-300 text-xs rounded-lg pl-8 pr-3 h-8 w-44 xl:w-60 focus:outline-none focus:border-primary" />
+       </div>
+      )}
+      <button onClick={exportForRouting} className="h-8 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap" title="Export this week's scheduled jobs to a routing CSV">
+       <FileDown className="h-3.5 w-3.5" /><span>Export Route</span>
+      </button>
+      <button onClick={() => setIsStopModalOpen(true)} className="h-8 px-3 rounded-lg border border-primary/40 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold flex items-center gap-1.5 whitespace-nowrap" title="Build this week's route with the stop selector">
+       <CalendarRange className="h-3.5 w-3.5" /><span>Build Week</span>
+      </button>
+      <button onClick={() => setIsCreateModalOpen(true)} className="h-8 px-3 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap">
+       <PlusCircle className="h-3.5 w-3.5" /><span>New Job</span>
+      </button>
+     </div>
     </div>
-   <div className="flex items-center gap-2">
-     <button
-      onClick={exportForRouting}
-      className="border border-border bg-card text-foreground px-3 py-2 md:px-4 md:py-2.5 rounded-xl flex items-center gap-2 font-medium text-sm hover:bg-muted active:scale-95 transition-all min-h-[44px]"
-      title="Export this week's scheduled WOs to Circuit/Spoke CSV"
-     >
-      <FileDown className="h-4 w-4" />
-      <span className="hidden md:inline">Export Route</span>
-     </button>
-     <button
-      onClick={() => setIsStopModalOpen(true)}
-      className="border border-primary/40 bg-primary/5 text-primary px-3 py-2 md:px-4 md:py-2.5 rounded-xl flex items-center gap-2 font-medium text-sm hover:bg-primary/10 active:scale-95 transition-all min-h-[44px]"
-      title="Build this week's route with stop selector"
-     >
-      <CalendarRange className="h-4 w-4" />
-      <span className="hidden md:inline">Build Week</span>
-     </button>
-     <button
-      onClick={() => setIsCreateModalOpen(true)}
-      className="bg-primary text-primary-foreground px-3 py-2 md:px-5 md:py-2.5 rounded-xl flex items-center gap-2 font-semibold hover:bg-primary/90 active:scale-95 transition-all shadow-sm min-h-[44px]"
-     >
-      <PlusCircle className="h-5 w-5" />
-      <span className="hidden sm:inline">New Work Order</span>
-     </button>
-   </div>
-   </div>
-
-   {/* Stats */}
-   <div className="mb-6 grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
-    <StatCard title="Active Jobs" value={activeWorkOrders} subtitle="In progress or assigned" icon={Briefcase} href="#" accentColor="blue" />
-    <StatCard title="Completed MTD" value={completedThisMonth} subtitle="This month" icon={CheckCircle} href="#" accentColor="cyan" trend={completedThisMonth > 0 ? 'up' : 'neutral'} trendLabel="This month" />
-   </div>
-
 
    {/* Additional Work Required Queue */}
    {additionalWorkQueue.length > 0 && (
@@ -440,35 +437,7 @@ export const WorkOrdersPage = () => {
      </div>
    )}
    {/* Main Panel */}
-   <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
-
-    {/* Toolbar */}
-    <div className="p-3 border-b border-border flex flex-col sm:flex-row sm:items-center gap-3">
-     <div className="flex bg-muted p-1 rounded-xl">
-      <button onClick={() => setViewMode('board')} className={`flex-1 sm:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-all ${viewMode === 'board' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
-       Schedule Board
-      </button>
-      <button onClick={() => setViewMode('list')} className={`flex-1 sm:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-all ${viewMode === 'list' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
-       All Jobs
-      </button>
-     </div>
-     {viewMode === 'list' && (
-      <div className="relative flex-1">
-       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-       <input type="text" placeholder="Search jobs or customers..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="bg-background/50 border border-border text-sm rounded-xl pl-9 pr-4 py-2.5 w-full focus:outline-none focus:ring-2 focus:ring-primary/40 min-h-[44px]" />
-      </div>
-     )}
-     {statusFilter && (
-      <div className="flex items-center gap-2 shrink-0">
-       <span className={`text-xs font-bold px-3 py-1.5 rounded-full border ${statusFilter === 'WaitingForParts' ? 'bg-orange-500/10 text-orange-500 border-orange-500/30' : 'bg-purple-500/10 text-purple-500 border-purple-500/30'}`}>
-        {statusFilter === 'WaitingForParts' ? 'ðŸ“¦ Waiting for Parts' : 'ðŸ“ Waiting for Quote'}
-       </span>
-       <button onClick={() => setStatusFilter('')} className="text-xs text-muted-foreground hover:text-foreground underline font-medium">
-        Clear filter
-       </button>
-      </div>
-     )}
-    </div>
+   <div className="bg-card border border-border rounded-xl overflow-hidden">
 
     {/* Content */}
     {viewMode === 'board' ? (
@@ -519,7 +488,7 @@ export const WorkOrdersPage = () => {
            <div className="flex items-center gap-2 flex-wrap mb-1">
             <span className="font-bold text-foreground text-sm">WO-{wo.id.toString().padStart(4, '0')}</span>
             <span className={`text-xs font-semibold border px-2 py-0.5 rounded-full ${statusStyle(wo.status)}`}>{statusLabel(wo.status)}</span>
-           {wo.isPriority && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/30">⚡ Priority</span>}
+           {wo.isPriority && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/30">? Priority</span>}
            </div>
            <p className="text-sm font-medium text-foreground line-clamp-2 leading-snug">{wo.description}</p>
            <p className="text-xs text-muted-foreground mt-1">{wo.customerName}{wo.siteName ? `  -  ${wo.siteName}` : ''}</p>
@@ -615,7 +584,7 @@ export const WorkOrdersPage = () => {
                </>
               )}
               {!['Completed','NoShow','CompletedAdditionalWork','NotDone'].includes(wo.status) && (
-                <button onClick={() => handleMarkNotDone(wo.id)} disabled={notDoneId === wo.id} className="p-2 border border-yellow-500/30 text-yellow-600 hover:bg-yellow-500/20 rounded-lg bg-yellow-500/10 disabled:opacity-50" title="Not Done — Return to Priority Queue">{notDoneId === wo.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}</button>
+                <button onClick={() => handleMarkNotDone(wo.id)} disabled={notDoneId === wo.id} className="p-2 border border-yellow-500/30 text-yellow-600 hover:bg-yellow-500/20 rounded-lg bg-yellow-500/10 disabled:opacity-50" title="Not Done � Return to Priority Queue">{notDoneId === wo.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}</button>
               )}
              <button onClick={() => handleOpenEdit(wo)} className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"><Edit className="h-4 w-4" /></button>
              <button onClick={() => handleDeleteWO(wo.id)} className="p-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors"><Trash2 className="h-4 w-4" /></button>
@@ -780,7 +749,7 @@ export const WorkOrdersPage = () => {
           )}
          </div>
         )}
-        {createForm.customerId > 0 && <p className="text-xs text-green-600 mt-1 font-medium">✓ Customer selected</p>}
+        {createForm.customerId > 0 && <p className="text-xs text-green-600 mt-1 font-medium">? Customer selected</p>}
        </div>
 
        {/* Description */}

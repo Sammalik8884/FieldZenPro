@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { Bell, Search, Menu, Loader2, Save, CheckCircle2, ArrowLeftCircle, Sparkles } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Bell, Search, Menu, Loader2, Save, ArrowLeftCircle, Sparkles, PanelLeftClose, PanelLeftOpen, CalendarRange, LayoutGrid } from "lucide-react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { searchService, GlobalSearchDto } from "../services/searchService";
 import { notificationService, NotificationDto } from "../services/notificationService";
 import { useAuth } from "../auth/AuthContext";
@@ -9,12 +9,15 @@ import toast from "react-hot-toast";
 
 interface HeaderProps {
     onMenuClick: () => void;
+    isCollapsed: boolean;
+    onToggleCollapse: () => void;
 }
 
-export const Header = ({ onMenuClick }: HeaderProps) => {
+export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderProps) => {
     const navigate = useNavigate();
+    const location = useLocation();
     const { hasRole, isGuestSandbox, unsavedGuestChanges, setSaveModalOpen } = useAuth();
-    const { uiMode, setUiMode, impersonatingCompany, exitImpersonation } = useTenantCustomization();
+    const { impersonatingCompany, exitImpersonation } = useTenantCustomization();
 
     const [searchQuery, setSearchQuery] = useState("");
     const [searchResults, setSearchResults] = useState<GlobalSearchDto[]>([]);
@@ -63,8 +66,8 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
             setUnreadCount(prev => Math.max(0, prev - 1));
             setNotifications(prev => prev.filter(n => n.id !== notif.id));
             setShowNotifDropdown(false);
-            if (notif.type === "Quotation") navigate("/quotations");
-            else if (notif.type === "WorkOrder") navigate("/work-orders");
+            if (notif.type === "WorkOrder") navigate("/work-orders");
+            else navigate("/dashboard");
         } catch {
             toast.error("Failed to mark notification as read");
         }
@@ -123,21 +126,28 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                 </div>
             )}
 
-            <header className="h-16 border-b border-slate-200 bg-white flex items-center">
-                <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-6 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                        {/* Mobile-only menu button (Desktop sidebar is always visible!) */}
+            <header className="h-12 border-b border-slate-200 bg-white flex items-center">
+                <div className="w-full px-3 lg:px-5 flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
                         <button
                             onClick={onMenuClick}
-                            className="lg:hidden p-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 min-h-[44px] min-w-[44px] flex items-center justify-center"
+                            className="lg:hidden h-9 w-9 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0"
                             aria-label="Open navigation menu"
                         >
                             <Menu className="h-5 w-5" />
                         </button>
+                        <button
+                            onClick={onToggleCollapse}
+                            className="hidden lg:flex h-9 w-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 items-center justify-center shrink-0"
+                            title={isCollapsed ? "Expand menu" : "Collapse menu"}
+                            aria-label="Toggle menu width"
+                        >
+                            {isCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+                        </button>
 
                         {/* Quick Global Search */}
-                        <div className="relative hidden sm:block w-56 md:w-88" ref={searchRef}>
-                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                        <div className="relative hidden sm:block w-60 lg:w-72 xl:w-80 min-w-0" ref={searchRef}>
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                             <input
                                 type="text"
                                 placeholder={hasRole(["Admin", "Manager"]) ? "Search customer, phone, or WO-#..." : "Search jobs..."}
@@ -147,10 +157,10 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                                     setShowDropdown(true);
                                 }}
                                 onFocus={() => setShowDropdown(true)}
-                                className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-4 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:bg-white focus:border-primary"
+                                className="w-full h-9 bg-slate-50 border border-slate-300 rounded-lg pl-9 pr-3 text-sm font-medium text-slate-900 focus:outline-none focus:bg-white focus:border-primary"
                             />
                             {showDropdown && searchQuery.length >= 2 && (
-                                <div className="absolute top-full mt-2 w-full max-w-md bg-white border border-slate-300 rounded-xl shadow-xl overflow-hidden z-50">
+                                <div className="absolute top-full mt-2 w-full min-w-[300px] bg-white border border-slate-300 rounded-xl shadow-xl overflow-hidden z-50">
                                     {isSearching ? (
                                         <div className="p-4 flex justify-center items-center text-slate-600 text-sm">
                                             <Loader2 className="h-4 w-4 animate-spin mr-2" /> Searching...
@@ -165,11 +175,11 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                                                         setShowDropdown(false);
                                                         navigate(result.path);
                                                     }}
-                                                    className="w-full text-left px-4 py-3 hover:bg-blue-50 border-b border-slate-100 last:border-0 flex flex-col gap-0.5"
+                                                    className="w-full text-left px-4 py-2.5 hover:bg-blue-50 border-b border-slate-100 last:border-0 flex flex-col gap-0.5"
                                                 >
-                                                    <div className="flex items-center justify-between w-full">
-                                                        <span className="font-bold text-sm text-slate-900">{result.title}</span>
-                                                        <span className="text-[10px] uppercase font-extrabold text-primary bg-blue-50 px-2 py-0.5 rounded-full">{result.type}</span>
+                                                    <div className="flex items-center justify-between w-full gap-2">
+                                                        <span className="font-bold text-sm text-slate-900 truncate">{result.title}</span>
+                                                        <span className="text-[10px] uppercase font-extrabold text-primary bg-blue-50 px-2 py-0.5 rounded-full whitespace-nowrap">{result.type}</span>
                                                     </div>
                                                     <span className="text-xs text-slate-600 line-clamp-1">{result.subtitle}</span>
                                                 </button>
@@ -185,110 +195,101 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                         </div>
                     </div>
 
-                    {/* Right Controls: 50+ Friendly Simple Mode Switcher + Guest Save + Notifications */}
-                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                        {/* 50+ Simplicity Toggle */}
-                        <div className="inline-flex items-center bg-slate-100 border border-slate-300 rounded-xl p-1" title="Switch between 50+ Crew Simple 1-Screen Mode and Full ERP Modules">
-                            <button
-                                type="button"
-                                onClick={() => setUiMode("simple")}
-                                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all flex items-center gap-1.5 ${
-                                    uiMode === "simple"
-                                        ? "bg-primary text-white shadow-2xs"
-                                        : "text-slate-600 hover:text-slate-900"
-                                }`}
-                            >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                <span>Simple Mode</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setUiMode("full")}
-                                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all ${
-                                    uiMode === "full"
-                                        ? "bg-white text-slate-900 shadow-2xs border border-slate-200"
-                                        : "text-slate-600 hover:text-slate-900"
-                                }`}
-                            >
-                                Full ERP
-                            </button>
-                        </div>
-
-                        {/* Zero-Friction Save Button in Guest Mode */}
-                        {isGuestSandbox && (
-                            <button
-                                type="button"
-                                onClick={() => setSaveModalOpen(true)}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs sm:text-sm font-extrabold shadow-xs min-h-[40px]"
-                            >
-                                <Save className="h-4 w-4" />
-                                <span>
-                                    Save Project{unsavedGuestChanges > 0 ? ` (${unsavedGuestChanges})` : ""}
-                                </span>
-                            </button>
+                    {/* Right controls: every button is single-line and never shrinks */}
+                    <div className="flex items-center gap-2 shrink-0">
+                        {hasRole(["Admin", "Manager", "SuperAdmin"]) && (
+                            location.pathname.startsWith("/work-orders") ? (
+                                <button
+                                    type="button"
+                                    onClick={() => navigate("/dashboard")}
+                                    className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold whitespace-nowrap shrink-0"
+                                >
+                                    <LayoutGrid className="h-4 w-4 text-primary" />
+                                    <span>1-Screen Cockpit</span>
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => navigate("/work-orders")}
+                                    className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold whitespace-nowrap shrink-0"
+                                >
+                                    <CalendarRange className="h-4 w-4 text-primary" />
+                                    <span>Dispatch Board</span>
+                                </button>
+                            )
                         )}
 
-                        {/* Muse Quick Trigger */}
                         <button
                             type="button"
                             onClick={() => window.dispatchEvent(new CustomEvent("fzp-toggle-muse"))}
-                            className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 text-primary text-xs font-extrabold hover:bg-blue-100 min-h-[40px]"
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-primary text-xs font-extrabold whitespace-nowrap shrink-0"
                             title="Open Muse AI Dispatch Copilot"
                         >
                             <Sparkles className="h-4 w-4 text-orange-500" />
                             <span>Muse AI</span>
                         </button>
 
+                        {isGuestSandbox && (
+                            <button
+                                type="button"
+                                onClick={() => setSaveModalOpen(true)}
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold whitespace-nowrap shrink-0"
+                            >
+                                <Save className="h-4 w-4" />
+                                <span>Save Workspace{unsavedGuestChanges > 0 ? ` (${unsavedGuestChanges})` : ""}</span>
+                            </button>
+                        )}
+
                         {/* Notifications */}
-                        <div className="relative" ref={notifRef}>
+                        <div className="relative shrink-0" ref={notifRef}>
                             <button
                                 onClick={() => setShowNotifDropdown(!showNotifDropdown)}
-                                className="relative p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
+                                className="relative h-9 w-9 rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors flex items-center justify-center"
                                 aria-label="Notifications"
                             >
-                                <Bell className="h-5 w-5 text-slate-700" />
+                                <Bell className="h-[18px] w-[18px] text-slate-700" />
                                 {unreadCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center rounded-full bg-orange-500 text-[10px] font-extrabold text-white">
+                                    <span className="absolute -top-1 -right-1 h-4.5 min-w-[18px] px-1 flex items-center justify-center rounded-full bg-orange-500 text-[10px] font-extrabold text-white">
                                         {unreadCount > 9 ? "9+" : unreadCount}
                                     </span>
                                 )}
                             </button>
 
                             {showNotifDropdown && (
-                                <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-slate-300 rounded-xl shadow-xl overflow-hidden z-50 flex flex-col max-h-[380px]">
-                                    <div className="p-3.5 border-b border-slate-200 flex justify-between items-center bg-slate-50">
-                                        <h3 className="font-bold text-sm text-slate-900">Notifications</h3>
-                                        {unreadCount > 0 && (
-                                            <button onClick={handleMarkAllRead} className="text-xs font-bold text-primary hover:underline">
-                                                Mark all read
-                                            </button>
-                                        )}
-                                    </div>
-                                    <div className="overflow-y-auto flex-1 p-2 space-y-1">
-                                        {notifications.length > 0 ? (
-                                            notifications.map((notif) => (
-                                                <button
-                                                    key={notif.id}
-                                                    onClick={() => handleNotificationClick(notif)}
-                                                    className="w-full text-left p-3 hover:bg-slate-50 rounded-lg flex flex-col gap-1"
-                                                >
-                                                    <div className="flex justify-between items-start gap-2">
-                                                        <span className="font-bold text-sm text-slate-900">{notif.title}</span>
-                                                        <span className="text-[10px] text-slate-500 whitespace-nowrap">
-                                                            {new Date(notif.createdAt).toLocaleDateString()}
-                                                        </span>
-                                                    </div>
-                                                    <p className="text-xs text-slate-600 line-clamp-2">{notif.message}</p>
+                                    <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-slate-300 rounded-xl shadow-xl overflow-hidden z-50 flex flex-col max-h-[380px]">
+                                        <div className="p-3.5 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                                            <h3 className="font-bold text-sm text-slate-900">Notifications</h3>
+                                            {unreadCount > 0 && (
+                                                <button onClick={handleMarkAllRead} className="text-xs font-bold text-primary hover:underline">
+                                                    Mark all read
                                                 </button>
-                                            ))
-                                        ) : (
-                                            <div className="py-8 text-center text-slate-500 text-sm">
-                                                No new notifications
-                                            </div>
-                                        )}
+                                            )}
+                                        </div>
+                                        <div className="overflow-y-auto flex-1 p-2 space-y-1">
+                                            {notifications.length > 0 ? (
+                                                notifications.map((notif) => (
+                                                    <button
+                                                        key={notif.id}
+                                                        onClick={() => handleNotificationClick(notif)}
+                                                        className="w-full text-left p-3 hover:bg-slate-50 rounded-lg flex flex-col gap-1"
+                                                    >
+                                                        <div className="flex justify-between items-start gap-2">
+                                                            <span className="font-bold text-sm text-slate-900">{notif.title}</span>
+                                                            <span className="text-[10px] text-slate-500 whitespace-nowrap">
+                                                                {new Date(notif.createdAt).toLocaleDateString()}
+                                                            </span>
+                                                        </div>
+                                                        <p className="text-xs text-slate-600 line-clamp-2">{notif.message}</p>
+                                                    </button>
+                                                ))
+                                            ) : (
+                                                <div className="py-8 text-center text-slate-500 text-sm">
+                                                    No new notifications
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                )}
                         </div>
                     </div>
                 </div>

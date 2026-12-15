@@ -5,24 +5,17 @@ import { useMobileApp } from "../context/MobileAppContext";
 import { mobileApi } from "../api/mobileApi";
 
 export const SaveMobileOtpModal: React.FC = () => {
-  const { isGuest, saveOtpVisible, setSaveOtpVisible, magicProfile, companyName, customers, jobs, completeOtpClaim } = useMobileApp();
+  const { isGuest, saveOtpVisible, setSaveOtpVisible, magicProfile, customers, jobs, completeOtpClaim } = useMobileApp();
   const [step, setStep] = useState<1 | 2>(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const [comp, setComp] = useState("");
-  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
 
   useEffect(() => {
     if (saveOtpVisible) {
-      setComp(magicProfile?.company || (companyName !== "FieldZenPro Truck Demo" ? companyName : ""));
-      setFullName(magicProfile?.contact || "");
       setEmail(magicProfile?.email || "");
-      setPhone(magicProfile?.phone || "");
       setStep(1);
       setError("");
     }
@@ -36,18 +29,9 @@ export const SaveMobileOtpModal: React.FC = () => {
       setError("Please enter a valid work email.");
       return;
     }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
-      return;
-    }
     setLoading(true);
     try {
-      await mobileApi.sendInstantOtp({
-        email: email.trim(),
-        companyName: comp.trim() || "My Service Company",
-        fullName: fullName.trim() || "Owner",
-        phone: phone.trim(),
-      });
+      await mobileApi.sendInstantOtp({ email: email.trim() });
       setStep(2);
     } catch (e: any) {
       setError(e.message || "Could not send verification code.");
@@ -63,10 +47,9 @@ export const SaveMobileOtpModal: React.FC = () => {
       const authResp = await mobileApi.verifyAndClaimWorkspace({
         email: email.trim(),
         otpCode: otp.trim(),
-        password,
-        companyName: comp.trim() || "My Service Company",
-        fullName: fullName.trim() || "Owner",
-        phone: phone.trim(),
+        companyName: magicProfile?.company || "",
+        fullName: magicProfile?.contact || "",
+        phone: magicProfile?.phone || "",
         uiMode: "simple",
         tradePreset: magicProfile?.trade || "general",
         draftCustomers: customers.map((c) => ({ name: c.name, phone: c.phone, address: c.address })),
@@ -81,7 +64,7 @@ export const SaveMobileOtpModal: React.FC = () => {
         })),
       });
       if (authResp?.token) {
-        await completeOtpClaim(authResp, comp.trim() || "My Service Company", email.trim());
+        await completeOtpClaim(authResp, magicProfile?.company || email.trim(), email.trim());
       }
     } catch (e: any) {
       setError(e.message || "Invalid 6-digit verification code.");
@@ -107,17 +90,8 @@ export const SaveMobileOtpModal: React.FC = () => {
 
             {step === 1 ? (
               <>
-                <Text style={styles.label}>Company Name</Text>
-                <TextInput style={styles.input} value={comp} onChangeText={setComp} placeholder="Acumen Service Co" placeholderTextColor={COLORS.inkMuted} />
-
-                <Text style={styles.label}>Your Name</Text>
-                <TextInput style={styles.input} value={fullName} onChangeText={setFullName} placeholder="Mark Reynolds" placeholderTextColor={COLORS.inkMuted} />
-
                 <Text style={styles.label}>Work Email</Text>
                 <TextInput style={styles.input} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="you@company.com" placeholderTextColor={COLORS.inkMuted} />
-
-                <Text style={styles.label}>Create Password (min 6 chars)</Text>
-                <TextInput style={styles.input} value={password} onChangeText={setPassword} secureTextEntry placeholder="Choose password" placeholderTextColor={COLORS.inkMuted} />
 
                 <TouchableOpacity style={styles.primaryBtn} onPress={handleSendCode} disabled={loading}>
                   {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.primaryBtnTxt}>Send 6-Digit Email Code</Text>}

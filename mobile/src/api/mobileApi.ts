@@ -153,7 +153,7 @@ export const mobileApi = {
     return this.request<any>("/Auth/login", "POST", { email, password });
   },
 
-  async sendInstantOtp(payload: { email: string; companyName: string; fullName: string; phone?: string }) {
+  async sendInstantOtp(payload: { email: string; companyName?: string; fullName?: string; phone?: string }) {
     return this.request<any>("/Auth/instant-send-otp", "POST", payload);
   },
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
@@ -8,10 +8,35 @@ import { MuseChatPanel } from "../components/MuseChatPanel";
 import { SaveWorkspaceOtpModal } from "../components/SaveWorkspaceOtpModal";
 import { useAuth } from "../auth/AuthContext";
 
+const autoCollapsed = () =>
+    typeof window !== "undefined" && window.innerWidth >= 1024 && window.innerWidth < 1440;
+
 export const DashboardLayout = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [isRailCollapsed, setIsRailCollapsed] = useState<boolean>(() => {
+        const manual = typeof window !== "undefined" ? sessionStorage.getItem("fzp_rail_manual") : null;
+        if (manual === "collapsed") return true;
+        if (manual === "expanded") return false;
+        return autoCollapsed();
+    });
     const { isGuestSandbox } = useAuth();
     const isTrialExpired = useTrialEnforcement();
+
+    useEffect(() => {
+        const onResize = () => {
+            if (sessionStorage.getItem("fzp_rail_manual")) return;
+            setIsRailCollapsed(autoCollapsed());
+        };
+        window.addEventListener("resize", onResize);
+        return () => window.removeEventListener("resize", onResize);
+    }, []);
+
+    const toggleRail = () => {
+        setIsRailCollapsed((c) => {
+            sessionStorage.setItem("fzp_rail_manual", c ? "expanded" : "collapsed");
+            return !c;
+        });
+    };
 
     return (
         <div className="flex h-screen bg-slate-50 text-slate-900 overflow-hidden">
@@ -25,16 +50,25 @@ export const DashboardLayout = () => {
                 />
             )}
 
-            {/* Permanent Desktop Sidebar + Mobile Drawer */}
-            <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+            {/* Permanent Desktop Sidebar (auto-collapses to an icon rail on laptops) + Mobile Drawer */}
+            <Sidebar
+                isOpen={isSidebarOpen}
+                onClose={() => setIsSidebarOpen(false)}
+                isCollapsed={isRailCollapsed}
+                onToggleCollapse={toggleRail}
+            />
 
             {/* Main Single-Screen Workspace */}
             <div className="flex-1 flex flex-col relative min-w-0 h-full overflow-hidden bg-slate-50">
-                <Header onMenuClick={() => setIsSidebarOpen(true)} />
+                <Header
+                    onMenuClick={() => setIsSidebarOpen(true)}
+                    isCollapsed={isRailCollapsed}
+                    onToggleCollapse={toggleRail}
+                />
                 {!isGuestSandbox && <TrialBanner />}
 
-                <main className="flex-1 overflow-y-auto relative z-10 custom-scrollbar scroll-smooth-ios pb-20 md:pb-4">
-                    <div className="w-full max-w-[1440px] mx-auto p-3 sm:p-5 lg:p-6">
+                <main className="flex-1 overflow-y-auto relative z-10 custom-scrollbar scroll-smooth-ios pb-20 md:pb-3">
+                    <div className="w-full max-w-[1680px] mx-auto px-2.5 py-2 sm:px-3.5 sm:py-2.5 xl:px-5 xl:py-3">
                         <Outlet />
                     </div>
                 </main>

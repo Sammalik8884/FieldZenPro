@@ -12,9 +12,9 @@
   var CHAPTERS = [
     {
       id: 0,
-      badge: '1 / 4  ONE-SCREEN COCKPIT',
-      title: 'Dispatch & invoice on ONE screen',
-      caption: 'No hidden menus or screen-hopping. Assign techs, pick dates & open job details side-by-side.',
+      badge: '1 / 4  WEEKLY DISPATCH BOARD',
+      title: 'Drag, hover & sequence Mon\u2013Fri',
+      caption: 'Hover a stop, drag it onto a day, reorder with one click, then hit Build Week to route the rest.',
       duration: 6500
     },
     {
@@ -105,7 +105,7 @@
     container.innerHTML = [
       '<button class="pip-pill" id="pipPill" type="button" aria-label="Open 60-second FieldZenPro product tour">',
       '  <span class="pip-pill-dot"></span>',
-      '  <span>&#9654; Watch 60s Product Tour</span>',
+      '  <span>&#9654; Watch the dispatch board tour</span>',
       '</button>',
       '<div class="pip-wrap" id="pipCard">',
       '  <div class="pip-top">',
@@ -128,7 +128,7 @@
       '  </div>',
       '  <div class="pip-body">',
       '    <div class="pip-ch-row">',
-      '      <span class="pip-badge" id="pipBadge">1 / 4  ONE-SCREEN COCKPIT</span>',
+      '      <span class="pip-badge" id="pipBadge">1 / 4  WEEKLY DISPATCH BOARD</span>',
       '      <div class="pip-dots">',
       '        <button class="pip-dot active" data-ch="0" type="button">1</button>',
       '        <button class="pip-dot" data-ch="1" type="button">2</button>',
@@ -136,8 +136,8 @@
       '        <button class="pip-dot" data-ch="3" type="button">4</button>',
       '      </div>',
       '    </div>',
-      '    <div class="pip-title" id="pipTitle">Dispatch &amp; invoice on ONE screen</div>',
-      '    <p class="pip-desc" id="pipDesc">No hidden menus or screen-hopping. Assign techs, pick dates &amp; open job details side-by-side.</p>',
+      '    <div class="pip-title" id="pipTitle">Drag, hover &amp; sequence Mon&ndash;Fri</div>',
+      '    <p class="pip-desc" id="pipDesc">Hover a stop, drag it onto a day, reorder with one click, then hit Build Week to route the rest.</p>',
       '    <div class="pip-cta-row">',
       '      <a class="pip-cta" href="/try?src=blog_pip">Try Live Product &rarr;</a>',
       '      <button class="pip-expand-btn" id="pipExpandBtn" type="button">Expand</button>',
@@ -147,11 +147,11 @@
       '<div class="pip-modal-backdrop" id="pipModalBackdrop">',
       '  <div class="pip-modal" role="dialog" aria-label="FieldZenPro Interactive Product Tour">',
       '    <div class="pip-modal-head">',
-      '      <h3>FieldZenPro — 60-Second Live Product Walkthrough</h3>',
+      '      <h3>FieldZenPro &mdash; Weekly Dispatch Board Walkthrough</h3>',
       '      <button class="pip-icon-btn" id="pipModalClose" type="button" title="Close modal">&times;</button>',
       '    </div>',
       '    <div class="pip-modal-tabs">',
-      '      <button class="pip-tab active" data-mch="0" type="button">1. One-Screen Dispatch</button>',
+      '      <button class="pip-tab active" data-mch="0" type="button">1. Weekly Dispatch Board</button>',
       '      <button class="pip-tab" data-mch="1" type="button">2. 50+ Truck Simple Mode</button>',
       '      <button class="pip-tab" data-mch="2" type="button">3. Muse AI Commands</button>',
       '      <button class="pip-tab" data-mch="3" type="button">4. Custom Shop Workflow</button>',
@@ -169,6 +169,7 @@
     shadow.appendChild(container);
 
     var pill = shadow.getElementById('pipPill');
+    if (window.location.pathname === '/') { pill.style.right = 'auto'; pill.style.left = '16px'; }
     var card = shadow.getElementById('pipCard');
     var playBtn = shadow.getElementById('pipPlayBtn');
     var nativeBtn = shadow.getElementById('pipNativeBtn');
@@ -197,13 +198,49 @@
 
     var state = {
       playing: true,
-      minimized: isMobile,
+      minimized: isMobile || window.location.pathname === '/',
       modalOpen: false,
       chapter: 0,
       elapsed: 0,
       lastTs: performance.now(),
       pipVideo: null
     };
+
+    // ---- anonymous engagement telemetry (clicks + watch seconds) ----
+    var tb = {};
+    function sid() {
+      try {
+        var v = localStorage.getItem('fzp_anon_sid');
+        if (!v) { v = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/-/g, ''); localStorage.setItem('fzp_anon_sid', v); }
+        return v;
+      } catch (_) { return 'anon' + Date.now(); }
+    }
+    function track(key, label, clicks, secs) {
+      var b = tb[key] || (tb[key] = { c: 0, s: 0, l: label });
+      b.c += clicks || 0; b.s += secs || 0;
+    }
+    function flush(beacon) {
+      var keys = Object.keys(tb);
+      if (!keys.length) return;
+      var events = keys.map(function (k) { return { source: 'pip_video', featureKey: k, featureLabel: tb[k].l, clicks: tb[k].c, seconds: tb[k].s }; });
+      tb = {};
+      var company = '';
+      try { var m = localStorage.getItem('fzp_magic_profile'); if (m) company = JSON.parse(m).company || ''; } catch (_) {}
+      var payload = JSON.stringify({ sessionId: sid(), pagePath: location.pathname, companyHint: company, events: events });
+      try {
+        if (beacon && navigator.sendBeacon) navigator.sendBeacon('/api/analytics/track', new Blob([payload], { type: 'application/json' }));
+        else fetch('/api/analytics/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function () {});
+      } catch (_) {}
+    }
+    var CH_KEYS = [['pip_chapter_0_dispatch', 'Chapter: Weekly Dispatch Board'], ['pip_chapter_1_truck', 'Chapter: Truck Simple Mode'], ['pip_chapter_2_muse', 'Chapter: Muse AI'], ['pip_chapter_3_workflow', 'Chapter: Custom Workflow']];
+    setInterval(function () { flush(false); }, 10000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(true); });
+    window.addEventListener('pagehide', function () { flush(true); });
+    shadow.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('.pip-cta') || t.closest('.pip-modal-cta')) { track('pip_cta_try', 'Clicked Try Live Product', 1, 0); flush(true); }
+    }, true);
 
     function syncVisibility() {
       if (state.minimized) {
@@ -230,16 +267,21 @@
 
     dots.forEach(function (d) {
       d.addEventListener('click', function () {
-        selectChapter(parseInt(d.getAttribute('data-ch'), 10) || 0);
+        var ci = parseInt(d.getAttribute('data-ch'), 10) || 0;
+        track(CH_KEYS[ci][0], CH_KEYS[ci][1], 1, 0);
+        selectChapter(ci);
       });
     });
     modalTabs.forEach(function (t) {
       t.addEventListener('click', function () {
-        selectChapter(parseInt(t.getAttribute('data-mch'), 10) || 0);
+        var ci2 = parseInt(t.getAttribute('data-mch'), 10) || 0;
+        track(CH_KEYS[ci2][0], CH_KEYS[ci2][1], 1, 0);
+        selectChapter(ci2);
       });
     });
 
     pill.addEventListener('click', function () {
+      track('pip_open_pill', 'Opened the video from the pill', 1, 0);
       state.minimized = false;
       syncVisibility();
     });
@@ -248,16 +290,19 @@
       syncVisibility();
     });
     closeBtn.addEventListener('click', function () {
+      track('pip_close', 'Closed the video', 1, 0); flush(true);
       sessionStorage.setItem('fzp_pip_dismissed', '1');
       state.playing = false;
       host.remove();
     });
     playBtn.addEventListener('click', function () {
+      track('pip_play_pause', 'Play / pause', 1, 0);
       state.playing = !state.playing;
       playBtn.innerHTML = state.playing ? '&#10074;&#10074;' : '&#9654;';
     });
 
     function openModal() {
+      track('pip_expand_modal', 'Expanded the walkthrough', 1, 0);
       state.modalOpen = true;
       modalBackdrop.classList.add('open');
     }
@@ -273,6 +318,7 @@
     });
 
     nativeBtn.addEventListener('click', function () {
+      track('pip_native_pip', 'Popped out Picture-in-Picture', 1, 0);
       try {
         if (document.pictureInPictureEnabled && canvas.captureStream) {
           if (!state.pipVideo) {
@@ -330,7 +376,7 @@
       c.fillText('FieldZenPro', 34, 23);
 
       var navItems = ['1-Screen HQ', 'Dispatch', 'Truck Mode', 'Customers', 'Invoices'];
-      var activeNav = chIdx === 1 ? 2 : 0;
+      var activeNav = chIdx === 0 ? 1 : (chIdx === 1 ? 2 : 0);
       for (var i = 0; i < navItems.length; i++) {
         var ny = 40 + i * 27;
         if (i === activeNav) {
@@ -350,74 +396,136 @@
       c.strokeStyle = '#E2E8F0';
       c.beginPath(); c.moveTo(119, 34); c.lineTo(W, 34); c.stroke();
 
-      roundRect(c, 430, 7, 118, 20, 10, chIdx === 1 ? '#DCFCE7' : '#EFF6FF', chIdx === 1 ? '#86EFAC' : '#BFDBFE');
-      c.fillStyle = chIdx === 1 ? '#15803D' : '#1E3A8A';
-      c.font = '700 9.5px Inter, sans-serif';
-      c.fillText(chIdx === 1 ? 'Simple Truck Mode: ON' : 'Zero-Friction Workspace', 438, 20);
+      if (chIdx !== 0) {
+        roundRect(c, 430, 7, 118, 20, 10, chIdx === 1 ? '#DCFCE7' : '#EFF6FF', chIdx === 1 ? '#86EFAC' : '#BFDBFE');
+        c.fillStyle = chIdx === 1 ? '#15803D' : '#1E3A8A';
+        c.font = '700 9.5px Inter, sans-serif';
+        c.fillText(chIdx === 1 ? 'Simple Truck Mode: ON' : 'Zero-Friction Workspace', 438, 20);
+      }
 
       if (chIdx === 0) {
-        // CHAPTER 1: One-Screen Dispatch + Inline Drawer
+        // CHAPTER 1: Weekly Dispatch Board (hover, drag & drop, reorder, Build Week)
+        var lerp = function (p, q, t) { return p + (q - p) * Math.max(0, Math.min(1, t)); };
+        var ease = function (t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+        var seg = function (t, a0, b0) { return ease((t - a0) / (b0 - a0)); };
+
         c.fillStyle = '#0F172A';
         c.font = '800 13px Inter, sans-serif';
-        c.fillText('Today\'s Operations — All on One Screen', 132, 22);
+        c.fillText('Weekly Dispatch Board', 132, 22);
 
-        var rows = [
-          { wo: 'WO-1042', cust: 'Oakridge Dental HVAC', tech: prog > 0.42 ? 'Mike R.' : 'Unassigned', st: prog > 0.42 ? 'Assigned' : 'Priority' },
-          { wo: 'WO-1043', cust: 'Harbor View Grill', tech: 'Dave T.', st: 'In Progress' },
-          { wo: 'WO-1044', cust: 'Pine St Apartments', tech: 'Sarah K.', st: 'Completed' }
-        ];
-        roundRect(c, 130, 46, 256, 260, 10, '#FFFFFF', '#CBD5E1');
-        c.fillStyle = '#475569';
-        c.font = '700 9.5px Inter, sans-serif';
-        c.fillText('ACTIVE JOBS (CLICK TO INSPECT INLINE)', 140, 63);
+        // toolbar buttons
+        var built = prog > 0.9;
+        roundRect(c, 392, 8, 74, 20, 6, built ? '#15803D' : '#F97316');
+        c.fillStyle = '#FFFFFF'; c.font = '700 9.5px Inter, sans-serif';
+        c.fillText(built ? 'Week built' : 'Build Week', 404, 21);
+        roundRect(c, 472, 8, 70, 20, 6, '#FFFFFF', '#CBD5E1');
+        c.fillStyle = '#334155'; c.fillText('Export CSV', 483, 21);
 
-        for (var r = 0; r < rows.length; r++) {
-          var ry = 74 + r * 58;
-          roundRect(c, 138, ry, 240, 50, 8, r === 0 ? '#EFF6FF' : '#F8FAFC', r === 0 ? '#1E3A8A' : '#E2E8F0');
-          c.fillStyle = '#1E3A8A';
-          c.font = '700 10px monospace';
-          c.fillText(rows[r].wo, 146, ry + 17);
-          c.fillStyle = '#0F172A';
-          c.font = '700 11px Inter, sans-serif';
-          c.fillText(rows[r].cust, 198, ry + 17);
-          c.fillStyle = '#475569';
-          c.font = '600 10px Inter, sans-serif';
-          c.fillText('Tech: ' + rows[r].tech, 146, ry + 36);
+        var colTop = 44, colH = 262, qx = 130, qw = 80, dx0 = 214, dw = 66, gap = 4;
+        var dayNames = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
+        var dropCol = (prog > 0.28 && prog < 0.58) ? 1 : -1;
 
-          var pillBg = rows[r].st === 'Priority' ? '#FFF7ED' : (rows[r].st === 'Completed' ? '#DCFCE7' : '#DBEAFE');
-          var pillFg = rows[r].st === 'Priority' ? '#9A3412' : (rows[r].st === 'Completed' ? '#15803D' : '#1E3A8A');
-          roundRect(c, 306, ry + 23, 64, 18, 9, pillBg);
-          c.fillStyle = pillFg;
-          c.font = '700 9px Inter, sans-serif';
-          c.fillText(rows[r].st, 315, ry + 35);
+        // queue column
+        roundRect(c, qx, colTop, qw, colH, 8, '#FFFBF5', '#FED7AA');
+        c.fillStyle = '#9A3412'; c.font = '800 8.5px Inter, sans-serif';
+        c.fillText('UNSCHEDULED', qx + 8, colTop + 14);
+        // day columns
+        for (var di = 0; di < 5; di++) {
+          var cx = dx0 + di * (dw + gap);
+          var hot = di === dropCol;
+          roundRect(c, cx, colTop, dw, colH, 8, hot ? '#EFF6FF' : '#F8FAFC', hot ? '#1E3A8A' : '#E2E8F0');
+          if (hot) { c.strokeStyle = 'rgba(30,58,138,0.25)'; c.lineWidth = 3; c.strokeRect(cx - 1, colTop - 1, dw + 2, colH + 2); c.lineWidth = 1; }
+          c.fillStyle = '#334155'; c.font = '800 9px Inter, sans-serif';
+          c.fillText(dayNames[di] + ' ' + (15 + di), cx + 6, colTop + 14);
         }
 
-        // Right split-pane drawer (zero page leave!)
-        roundRect(c, 394, 46, 154, 260, 10, '#FFFFFF', '#1E3A8A');
-        c.fillStyle = '#1E3A8A';
-        c.font = '800 10.5px Inter, sans-serif';
-        c.fillText('INLINE JOB DRAWER', 404, 64);
-        c.fillStyle = '#0F172A';
-        c.font = '700 11px Inter, sans-serif';
-        c.fillText('WO-1042 Rooftop Unit', 404, 84);
-        c.fillStyle = '#475569';
-        c.font = '500 9.5px Inter, sans-serif';
-        c.fillText('1-Click Tech Dispatch:', 404, 106);
-        roundRect(c, 404, 113, 134, 26, 6, prog > 0.42 ? '#DCFCE7' : '#F8FAFC', '#CBD5E1');
-        c.fillStyle = '#0F172A';
-        c.font = '700 10px Inter, sans-serif';
-        c.fillText(prog > 0.42 ? 'Assigned: Mike R.' : 'Select: Mike R.', 412, 129);
+        var drawStop = function (x, y, w, tag, name, state2, glow) {
+          if (glow) { c.shadowColor = 'rgba(15,23,42,0.28)'; c.shadowBlur = 10; c.shadowOffsetY = 4; }
+          roundRect(c, x, y, w, 40, 7, state2 === 'pri' ? '#FFFFFF' : '#FFFFFF', glow ? '#1E3A8A' : '#CBD5E1');
+          c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+          if (state2 === 'pri') { c.fillStyle = '#F97316'; c.fillRect(x, y + 6, 3, 28); }
+          c.fillStyle = '#1E3A8A'; c.font = '700 8px monospace'; c.fillText(tag, x + 7, y + 13);
+          c.fillStyle = '#0F172A'; c.font = '800 9px Inter, sans-serif'; c.fillText(name, x + 7, y + 26);
+          c.fillStyle = '#64748B'; c.font = '600 7.5px Inter, sans-serif'; c.fillText(state2 === 'pri' ? 'Needs tech' : 'Mike R.', x + 7, y + 36);
+        };
 
-        roundRect(c, 404, 152, 134, 28, 7, prog > 0.72 ? '#15803D' : '#1E3A8A');
-        c.fillStyle = '#FFFFFF';
-        c.font = '700 10px Inter, sans-serif';
-        c.fillText(prog > 0.72 ? 'Invoice Sent ($385)' : '1-Click Create Invoice', 416, 169);
+        var colX = function (i) { return dx0 + i * (dw + gap) + 4; };
+        // static stops
+        drawStop(colX(0), colTop + 22, dw - 8, '#1 WO-1042', 'Harbor View', 'ok');
+        drawStop(colX(3), colTop + 22, dw - 8, '#1 WO-1047', 'Maple Ridge', 'ok');
 
-        // Animated cursor
-        var cx = prog < 0.45 ? 250 + prog * 380 : 465;
-        var cy = prog < 0.45 ? 95 + prog * 70 : 126 + (prog - 0.45) * 75;
+        var dropped = prog >= 0.58;
+        var swapped = prog >= 0.74;
+        // TUE column stack
+        var pine = { y: colTop + 22 }, oak = { y: colTop + 66 };
+        if (swapped) { pine.y = colTop + 66; oak.y = colTop + 22; }
+        drawStop(colX(1), pine.y, dw - 8, (swapped ? '#2' : '#1') + ' WO-1043', 'Pine Street', 'ok');
+        if (dropped) drawStop(colX(1), oak.y, dw - 8, (swapped ? '#1' : '#2') + ' WO-1041', 'Oakridge', 'ok');
+
+        // queue cards
+        var qy = [colTop + 22, colTop + 66, colTop + 110];
+        var queueNames = [['WO-1041', 'Oakridge'], ['WO-1045', 'Harbor Grill'], ['WO-1046', 'Casco Bay']];
+        if (built) {
+          drawStop(colX(2), colTop + 22, dw - 8, '#1 WO-1045', 'Harbor Grill', 'ok');
+          drawStop(colX(4), colTop + 22, dw - 8, '#1 WO-1046', 'Casco Bay', 'ok');
+        } else {
+          drawStop(qx + 4, qy[1] - (dropped ? 44 : 0), qw - 8, queueNames[1][0], queueNames[1][1], 'pri');
+          drawStop(qx + 4, qy[2] - (dropped ? 44 : 0), qw - 8, queueNames[2][0], queueNames[2][1], 'pri');
+        }
+
+        // cursor path + dragged card
+        var cx0 = 150, cy0 = 190;                       // start
+        var qCardX = qx + 44, qCardY = qy[0] + 18;       // on Oakridge in queue
+        var tueX = colX(1) + 30, tueY = colTop + 108;
+        var upX = colX(1) + dw - 14, upY = oak.y + 6;    // up arrow (after drop, card is #2 at pine.y...)
+        var btnX = 456, btnY = 25;
+        var cur = { x: cx0, y: cy0 };
+        var dragging = prog > 0.28 && prog < 0.58;
+        if (!dropped) {
+          // card still in queue (or being dragged)
+          if (!dragging) {
+            drawStop(qx + 4, qy[0], qw - 8, queueNames[0][0], queueNames[0][1], 'pri', prog > 0.12);
+          }
+        }
+        if (prog <= 0.28) {
+          var t1 = seg(prog, 0, 0.24);
+          cur.x = lerp(cx0, qCardX, t1); cur.y = lerp(cy0, qCardY, t1);
+          if (prog > 0.12) {
+            // hover tooltip
+            roundRect(c, qx + 84, qy[0] - 6, 108, 46, 8, '#0F172A');
+            c.fillStyle = '#FFFFFF'; c.font = '700 8.5px Inter, sans-serif'; c.fillText('Oakridge Medical Plaza', qx + 92, qy[0] + 8);
+            c.fillStyle = '#CBD5E1'; c.font = '600 8px Inter, sans-serif';
+            c.fillText('1402 Congress St', qx + 92, qy[0] + 20);
+            c.fillText('(207) 555-0148', qx + 92, qy[0] + 31);
+          }
+        } else if (dragging) {
+          var t2 = seg(prog, 0.28, 0.56);
+          cur.x = lerp(qCardX, tueX, t2); cur.y = lerp(qCardY, tueY, t2);
+          drawStop(cur.x - 28, cur.y - 18, qw - 8, queueNames[0][0], queueNames[0][1], 'pri', true);
+        } else if (prog < 0.74) {
+          cur.x = tueX; cur.y = tueY;
+          var t3 = seg(prog, 0.62, 0.72);
+          cur.x = lerp(tueX, upX, t3); cur.y = lerp(tueY, oak.y + 8, t3);
+        } else if (prog < 0.86) {
+          var t4 = seg(prog, 0.78, 0.86);
+          cur.x = lerp(upX, btnX, t4); cur.y = lerp(oak.y + 8, btnY, t4);
+        } else {
+          cur.x = btnX; cur.y = btnY;
+        }
+        // hover reorder arrows on the dropped card
+        if (dropped && prog < 0.76) {
+          roundRect(c, colX(1) + dw - 24, oak.y + 2, 14, 14, 4, prog > 0.7 ? '#1E3A8A' : '#FFFFFF', '#CBD5E1');
+          c.fillStyle = prog > 0.7 ? '#FFFFFF' : '#334155'; c.font = '800 9px Inter, sans-serif'; c.fillText('\u2191', colX(1) + dw - 21, oak.y + 12);
+        }
+        if (built) {
+          roundRect(c, 214, colTop + colH - 28, 330, 22, 7, '#DCFCE7', '#86EFAC');
+          c.fillStyle = '#15803D'; c.font = '800 9.5px Inter, sans-serif';
+          c.fillText('\u2713 Week routed \u2014 3 stops added, crew notified', 224, colTop + colH - 13);
+        }
+        // cursor
         c.fillStyle = '#F97316';
-        c.beginPath(); c.arc(cx, cy, 6, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(cur.x, cur.y, 6, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.5; c.beginPath(); c.arc(cur.x, cur.y, 6, 0, Math.PI * 2); c.stroke(); c.lineWidth = 1;
       } else if (chIdx === 1) {
         // CHAPTER 2: 50+ Friendly Truck Simple Mode
         c.fillStyle = '#0F172A';
@@ -525,6 +633,7 @@
       c.restore();
     }
 
+    var watchAcc = 0;
     function tick(now) {
       if (!document.body.contains(host)) return;
       var dt = Math.min(100, now - state.lastTs);
@@ -533,6 +642,10 @@
       var ch = CHAPTERS[state.chapter];
       if (state.playing && (!state.minimized || state.modalOpen)) {
         state.elapsed += dt;
+        if (document.visibilityState === 'visible') {
+          watchAcc += dt;
+          if (watchAcc >= 1000) { var wsec = Math.floor(watchAcc / 1000); watchAcc -= wsec * 1000; track(CH_KEYS[state.chapter][0], CH_KEYS[state.chapter][1] + ' (watch time)', 0, wsec); }
+        }
         if (state.elapsed >= ch.duration) {
           selectChapter((state.chapter + 1) % CHAPTERS.length);
           ch = CHAPTERS[state.chapter];

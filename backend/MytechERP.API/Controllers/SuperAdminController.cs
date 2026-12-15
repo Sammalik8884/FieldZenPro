@@ -142,12 +142,12 @@ namespace MytechERP.API.Controllers
             {
                 enabledModules = new
                 {
-                    quotes = preset != "small_engine",
-                    contracts = preset == "hvac" || preset == "general",
-                    inventory = true,
-                    procurement = preset == "hvac",
-                    assets = true,
-                    checklists = true,
+                    quotes = false,
+                    contracts = false,
+                    inventory = false,
+                    procurement = false,
+                    assets = false,
+                    checklists = false,
                     payroll = false,
                     chaseList = true,
                     museAi = true
@@ -435,7 +435,20 @@ namespace MytechERP.API.Controllers
             if (dto.TradePreset != null) profile.TradePreset = dto.TradePreset;
             if (dto.UiMode != null) profile.UiMode = dto.UiMode;
             if (dto.BrandColor != null) profile.BrandColor = dto.BrandColor;
-            if (dto.CustomizationJson != null) profile.CustomizationJson = dto.CustomizationJson;
+            if (dto.CustomizationJson != null)
+            {
+                try
+                {
+                    var node = System.Text.Json.Nodes.JsonNode.Parse(dto.CustomizationJson) as System.Text.Json.Nodes.JsonObject;
+                    if (node != null)
+                    {
+                        node["customExplicit"] = true;
+                        profile.CustomizationJson = node.ToJsonString();
+                    }
+                    else profile.CustomizationJson = dto.CustomizationJson;
+                }
+                catch { profile.CustomizationJson = dto.CustomizationJson; }
+            }
             if (dto.AdminNotes != null) profile.AdminNotes = dto.AdminNotes;
 
             profile.MagicLinkToken = BuildMagicLinkUrl(profile);

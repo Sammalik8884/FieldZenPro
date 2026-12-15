@@ -18,7 +18,7 @@ interface AuthContextType {
     saveModalOpen: boolean;
     setSaveModalOpen: (open: boolean) => void;
     startInstantTrial: (magic?: MagicLinkProfile | null) => void;
-    completeGuestClaim: (authData: AuthResponse, email: string, password: string) => void;
+    completeGuestClaim: (authData: AuthResponse, email: string, password?: string) => void;
     applyDirectAuthToken: (authData: any) => void;
     login: (credentials: LoginDto) => Promise<any | void>;
     loginStepTwo: (tempToken: string, tenantId: number, credentials: LoginDto) => Promise<void>;
@@ -97,13 +97,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setIsAuthenticated(true);
     };
 
-    const completeGuestClaim = (data: AuthResponse, email: string, password: string) => {
+    const completeGuestClaim = (data: AuthResponse, email: string, password?: string) => {
         clearGuestSandboxSession();
         setIsGuestSandbox(false);
         setUnsavedGuestChanges(0);
         setSaveModalOpen(false);
         localStorage.setItem("token", data.token);
-        localStorage.setItem("erp_creds", btoa(JSON.stringify({ email, password })));
+        if (password) localStorage.setItem("erp_creds", btoa(JSON.stringify({ email, password })));
         const userObj = {
             email: data.email,
             fullName: data.fullName,
