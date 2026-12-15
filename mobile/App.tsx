@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React from "react";
 import { SafeAreaView, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { MobileAppProvider, useMobileApp } from "./src/context/MobileAppContext";
+import { MobileAppProvider, useMobileApp, MobileTab } from "./src/context/MobileAppContext";
 import { WelcomeAuthScreen } from "./src/screens/WelcomeAuthScreen";
 import { TodayTruckScreen } from "./src/screens/TodayTruckScreen";
 import { DispatchCockpitScreen } from "./src/screens/DispatchCockpitScreen";
+import { InvoicesReportScreen } from "./src/screens/InvoicesReportScreen";
 import { MuseCopilotModal } from "./src/screens/MuseCopilotModal";
 import { JobExecutionSheetScreen } from "./src/screens/JobExecutionSheetScreen";
 import { SaveMobileOtpModal } from "./src/components/SaveMobileOtpModal";
@@ -14,79 +15,85 @@ const MainShell: React.FC = () => {
   const {
     isAuthenticated,
     isGuest,
+    isTechOnly,
+    enabledModules,
     companyName,
     pendingSyncCount,
     unsavedGuestChanges,
     setSaveOtpVisible,
     syncOfflineNow,
     signOut,
+    activeTab,
+    setActiveTab,
   } = useMobileApp();
-
-  const [activeNav, setActiveNav] = useState<"truck" | "dispatch" | "muse">("truck");
 
   if (!isAuthenticated) {
     return <WelcomeAuthScreen />;
   }
 
+  const tabs: { key: MobileTab; label: string }[] = [{ key: "truck", label: "Stops" }];
+  if (!isTechOnly) {
+    tabs.push({ key: "dispatch", label: "Dispatch" });
+    tabs.push({ key: "billing", label: "Billing" });
+    if (enabledModules.museAi) tabs.push({ key: "muse", label: "Muse AI" });
+  }
+  const tab: MobileTab = tabs.some((t) => t.key === activeTab) ? activeTab : "truck";
+
   return (
     <SafeAreaView style={styles.root}>
-      {/* Top Bar */}
+      {/* Single-line top bar */}
       <View style={styles.topHeader}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.brandSmall}>
-            <Text style={{ color: COLORS.navy }}>Field</Text>
-            <Text style={{ color: COLORS.orange }}>Zen</Text>
-            <Text style={{ color: COLORS.navy }}>Pro</Text>
-          </Text>
-          <Text style={styles.companyTitle} numberOfLines={1}>
-            {companyName}
-          </Text>
+        <View style={styles.fzBadge}>
+          <Text style={styles.fzBadgeTxt}>FZ</Text>
         </View>
+        <Text style={styles.titleLine} numberOfLines={1}>
+          <Text style={{ color: COLORS.navy }}>Field</Text>
+          <Text style={{ color: COLORS.orange }}>Zen</Text>
+          <Text style={{ color: COLORS.navy }}>Pro</Text>
+          <Text style={styles.titleDot}> · </Text>
+          <Text style={styles.companyTxt}>{companyName}</Text>
+        </Text>
 
         {pendingSyncCount > 0 && (
           <TouchableOpacity style={styles.syncPill} onPress={syncOfflineNow}>
-            <Text style={styles.syncTxt}>Sync ({pendingSyncCount})</Text>
+            <Text style={styles.syncTxt} numberOfLines={1}>
+              Sync ({pendingSyncCount})
+            </Text>
           </TouchableOpacity>
         )}
 
         {isGuest && (
           <TouchableOpacity style={styles.savePill} onPress={() => setSaveOtpVisible(true)}>
-            <Text style={styles.saveTxt}>Save{unsavedGuestChanges > 0 ? ` (${unsavedGuestChanges})` : ""}</Text>
+            <Text style={styles.saveTxt} numberOfLines={1}>
+              Save{unsavedGuestChanges > 0 ? ` (${unsavedGuestChanges})` : ""}
+            </Text>
           </TouchableOpacity>
         )}
 
         <TouchableOpacity style={styles.outBtn} onPress={signOut}>
-          <Text style={styles.outTxt}>Exit</Text>
+          <Text style={styles.outTxt} numberOfLines={1}>
+            Exit
+          </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Active Single-Screen Tab */}
+      {/* Active screen */}
       <View style={{ flex: 1 }}>
-        {activeNav === "truck" && <TodayTruckScreen />}
-        {activeNav === "dispatch" && <DispatchCockpitScreen />}
-        {activeNav === "muse" && <MuseCopilotModal />}
+        {tab === "truck" && <TodayTruckScreen />}
+        {tab === "dispatch" && <DispatchCockpitScreen />}
+        {tab === "billing" && <InvoicesReportScreen />}
+        {tab === "muse" && <MuseCopilotModal />}
       </View>
 
-      {/* Oversized 50+ Friendly 3-Button Bottom Navigation */}
+      {/* Oversized, single-line bottom navigation */}
       <View style={styles.bottomBar}>
-        <TouchableOpacity
-          style={[styles.navBtn, activeNav === "truck" && styles.navBtnActive]}
-          onPress={() => setActiveNav("truck")}
-        >
-          <Text style={[styles.navTxt, activeNav === "truck" && styles.navTxtActive]}>1. Truck Stops</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.navBtn, activeNav === "dispatch" && styles.navBtnActive]}
-          onPress={() => setActiveNav("dispatch")}
-        >
-          <Text style={[styles.navTxt, activeNav === "dispatch" && styles.navTxtActive]}>2. Dispatch</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.navBtn, activeNav === "muse" && styles.navBtnActive]}
-          onPress={() => setActiveNav("muse")}
-        >
-          <Text style={[styles.navTxt, activeNav === "muse" && styles.navTxtActive]}>3. Muse AI</Text>
-        </TouchableOpacity>
+        {tabs.map((t) => (
+          <TouchableOpacity key={t.key} style={[styles.navBtn, tab === t.key && styles.navBtnActive]} onPress={() => setActiveTab(t.key)}>
+            <Text style={[styles.navTxt, tab === t.key && styles.navTxtActive]} numberOfLines={1}>
+              {t.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
       </View>
 
       <JobExecutionSheetScreen />
@@ -109,21 +116,23 @@ const styles = StyleSheet.create({
   topHeader: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 12,
+    height: 52,
+    paddingHorizontal: 12,
     borderBottomWidth: 1.5,
     borderColor: COLORS.border,
     backgroundColor: COLORS.white,
     gap: 8,
   },
-  brandSmall: { fontSize: 13, fontWeight: "900" },
-  companyTitle: { fontSize: 17, fontWeight: "800", color: COLORS.ink },
-  syncPill: { backgroundColor: COLORS.navySoft, borderWidth: 1, borderColor: COLORS.navyBorder, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10 },
+  fzBadge: { width: 30, height: 30, borderRadius: 8, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  fzBadgeTxt: { color: "#FFFFFF", fontWeight: "900", fontSize: 12 },
+  titleLine: { flex: 1, fontSize: 16, fontWeight: "900", minWidth: 0 },
+  titleDot: { color: COLORS.inkMuted, fontWeight: "700" },
+  companyTxt: { color: COLORS.ink, fontWeight: "800", fontSize: 15 },
+  syncPill: { backgroundColor: COLORS.navySoft, borderWidth: 1, borderColor: COLORS.navyBorder, paddingHorizontal: 10, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   syncTxt: { color: COLORS.navy, fontSize: 12, fontWeight: "800" },
-  savePill: { backgroundColor: COLORS.orange, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10 },
+  savePill: { backgroundColor: COLORS.orange, paddingHorizontal: 12, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   saveTxt: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
-  outBtn: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, backgroundColor: COLORS.slate100 },
+  outBtn: { paddingHorizontal: 12, height: 36, borderRadius: 10, backgroundColor: COLORS.slate100, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   outTxt: { color: COLORS.inkSecondary, fontSize: 13, fontWeight: "700" },
   bottomBar: {
     flexDirection: "row",
@@ -135,13 +144,14 @@ const styles = StyleSheet.create({
   },
   navBtn: {
     flex: 1,
-    minHeight: 54,
+    minHeight: 50,
     borderRadius: 12,
     backgroundColor: COLORS.slate50,
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 4,
   },
   navBtnActive: {
     backgroundColor: COLORS.navy,

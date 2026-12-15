@@ -1,0 +1,381 @@
+import React, { useState, useEffect } from "react";
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Share, Alert, Linking, ActivityIndicator } from "react-native";
+import { COLORS } from "../theme/colors";
+import { useMobileApp } from "../context/MobileAppContext";
+import {
+  mobileApi,
+  MobileInvoice,
+  WeeklyReport,
+  computeWeeklyAccountingReport,
+  buildQuickBooksWeeklyCsv,
+  buildWeeklyInvoicesExportText,
+  fmtMoney,
+  mondayOf,
+  addDays,
+  isoDay,
+} from "../api/mobileApi";
+import { trackMobileFeature } from "../services/mobileEngagementTracker";
+
+type SubTab = "invoices" | "report" | "chase";
+
+const STATUS_LABEL: Record<number, string> = { 0: "Draft", 1: "Issued", 2: "Paid", 3: "Overdue" };
+
+const statusColors = (s: number) => {
+  if (s === 2) return { bg: COLORS.greenSoft, fg: COLORS.green, bd: COLORS.greenBorder };
+  if (s === 3) return { bg: COLORS.dangerSoft, fg: COLORS.danger, bd: COLORS.dangerSoft };
+  if (s === 1) return { bg: COLORS.navySoft, fg: COLORS.navy, bd: COLORS.navyBorder };
+  return { bg: COLORS.slate100, fg: COLORS.inkSecondary, bd: COLORS.border };
+};
+
+const receiptText = (inv: MobileInvoice, company: string) =>
+  [
+    `${company || "FieldZenPro"} - Invoice ${inv.invoiceNumber}`,
+    `Customer: ${inv.customerName}`,
+    ...(inv.items || []).map((it) => `  ${it.description}  x${it.quantity}  ${fmtMoney(it.totalPrice)}`),
+    `Total: ${fmtMoney(inv.totalAmount)}   Status: ${STATUS_LABEL[inv.status]}`,
+  ].join("\n");
+
+export const InvoicesReportScreen: React.FC = () => {
+  const { invoices, customers, companyName, isGuest, enabledModules, markInvoicePaid, createCustomInvoice } = useMobileApp();
+  const [sub, setSub] = useState<SubTab>("invoices");
+
+  // New invoice form
+  const [showForm, setShowForm] = useState(false);
+  const [custId, setCustId] = useState<number>(customers[0]?.id || 1);
+  const [desc, setDesc] = useState("");
+  const [amount, setAmount] = useState("");
+  const [isMaterial, setIsMaterial] = useState(false);
+  const [formBusy, setFormBusy] = useState(false);
+
+  // Weekly report
+  const monday = mondayOf(new Date());
+  const startIso = isoDay(monday);
+  const endIso = isoDay(addDays(monday, 6));
+  const [report, setReport] = useState<WeeklyReport | null>(null);
+  const [reportLoading, setReportLoading] = useState(false);
+
+  const [emailing, setEmailing] = useState(false);
+
+  const outstanding = invoices.filter((i) => i.status === 1 || i.status === 3).reduce((s, i) => s + (i.totalAmount - i.amountPaid), 0);
+  const paidTotal = invoices.filter((i) => i.status === 2).reduce((s, i) => s + i.totalAmount, 0);
+  const unpaid = invoices.filter((i) => (i.status === 1 || i.status === 3) && i.totalAmount - i.amountPaid > 0);
+
+  useEffect(() => {
+    if (sub !== "report") return;
+    let cancelled = false;
+    (async () => {
+      setReportLoading(true);
+      let result: WeeklyReport | null = null;
+      if (!isGuest) {
+        try {
+          const raw = await mobileApi.request<any>(`/Invoice/weekly-report?start=${startIso}&end=${endIso}`);
+          if (raw && Array.isArray(raw.materialsBreakdown) && Array.isArray(raw.laborServicesBreakdown)) {
+            result = {
+              dateFrom: raw.dateFrom || startIso,
+              dateTo: raw.dateTo || endIso,
+              materialsSalesTotal: Number(raw.materialsSalesTotal) || 0,
+              laborServicesSalesTotal: Number(raw.laborServicesSalesTotal) || 0,
+              grandTotal: Number(raw.grandTotal) || 0,
+              paidInvoiceCount: Number(raw.paidInvoiceCount) || 0,
+              materialsBreakdown: raw.materialsBreakdown,
+              laborServicesBreakdown: raw.laborServicesBreakdown,
+            };
+          }
+        } catch {
+          /* fall back to what is on this phone */
+        }
+      }
+      if (!result) result = computeWeeklyAccountingReport(invoices, startIso, endIso);
+      if (!cancelled) {
+        setReport(result);
+        setReportLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sub, invoices.length]);
+
+  const exportWeeklyInvoices = async () => {
+    trackMobileFeature("mobile_export_weekly_invoices", "Exported weekly invoices");
+    try {
+      await Share.share({ title: "Weekly Completed Invoices", message: buildWeeklyInvoicesExportText(invoices, companyName) });
+    } catch {
+      Alert.alert("Could not share", "Please try again.");
+    }
+  };
+
+  const exportCsv = async () => {
+    if (!report) return;
+    trackMobileFeature("mobile_export_quickbooks_csv", "Exported QuickBooks CSV");
+    try {
+      await Share.share({ title: `WeeklyReport_${startIso}_to_${endIso}.csv`, message: buildQuickBooksWeeklyCsv(report) });
+    } catch {
+      Alert.alert("Could not share", "Please try again.");
+    }
+  };
+
+  const handleCreate = async () => {
+    const amt = parseFloat(amount);
+    const cust = customers.find((c) => c.id === custId) || customers[0];
+    if (!cust || !desc.trim() || !(amt > 0)) {
+      Alert.alert("Missing details", "Choose a customer, add a description, and enter an amount.");
+      return;
+    }
+    setFormBusy(true);
+    try {
+      await createCustomInvoice({ customerId: cust.id, customerName: cust.name, description: desc.trim(), amount: amt, isMaterial });
+      setDesc("");
+      setAmount("");
+      setShowForm(false);
+    } catch (e: any) {
+      Alert.alert("Could not create invoice", e.message || "Please try again.");
+    } finally {
+      setFormBusy(false);
+    }
+  };
+
+  const emailChase = async () => {
+    trackMobileFeature("mobile_chase_email", "Tapped Email Chase List");
+    if (isGuest) {
+      Alert.alert("Almost there", "Tap Save at the top and verify your email so we can send the chase list to your phone.");
+      return;
+    }
+    setEmailing(true);
+    try {
+      const res = await mobileApi.request<any>("/ChaseList/email", "POST");
+      Alert.alert("Chase list sent", res?.message || "Check your inbox.");
+    } catch (e: any) {
+      Alert.alert("Could not send", e.message || "Check the Chase List email in Company Setup on the web app.");
+    } finally {
+      setEmailing(false);
+    }
+  };
+
+  const callCustomer = (name: string) => {
+    const phone = customers.find((c) => c.name === name)?.phone;
+    if (phone) Linking.openURL(`tel:${phone}`).catch(() => {});
+  };
+
+  const renderInvoice = (inv: MobileInvoice, showShare: boolean) => {
+    const c = statusColors(inv.status);
+    return (
+      <View key={inv.id} style={styles.card}>
+        <View style={styles.cardTop}>
+          <Text style={styles.invNo} numberOfLines={1}>{inv.invoiceNumber}</Text>
+          <Text style={[styles.badge, { backgroundColor: c.bg, color: c.fg, borderColor: c.bd }]}>{STATUS_LABEL[inv.status]}</Text>
+        </View>
+        <Text style={styles.cust} numberOfLines={1}>{inv.customerName}</Text>
+        <Text style={styles.meta}>Due {String(inv.dueDate).slice(0, 10)}</Text>
+        <Text style={styles.amt}>{fmtMoney(inv.totalAmount)}</Text>
+        {inv.status !== 2 && inv.amountPaid > 0 ? <Text style={styles.meta}>{fmtMoney(inv.amountPaid)} already paid</Text> : null}
+        <View style={styles.btnRow}>
+          {inv.status !== 2 && (
+            <TouchableOpacity style={[styles.btn, { backgroundColor: COLORS.green, borderColor: COLORS.green }]} onPress={() => markInvoicePaid(inv.id)}>
+              <Text style={[styles.btnTxt, { color: "#FFF" }]} numberOfLines={1}>Mark Paid</Text>
+            </TouchableOpacity>
+          )}
+          {showShare && (
+            <TouchableOpacity
+              style={styles.btn}
+              onPress={() => {
+                trackMobileFeature("mobile_share_receipt", "Shared an invoice");
+                Share.share({ message: receiptText(inv, companyName) }).catch(() => {});
+              }}
+            >
+              <Text style={styles.btnTxt} numberOfLines={1}>Share Receipt</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    );
+  };
+
+  const tabs: { key: SubTab; label: string }[] = [
+    { key: "invoices", label: "Invoices" },
+    { key: "report", label: "Weekly CSV" },
+  ];
+  if (enabledModules.chaseList) tabs.push({ key: "chase", label: "Chase List" });
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <View style={styles.subRow}>
+        {tabs.map((t) => (
+          <TouchableOpacity key={t.key} style={[styles.subBtn, sub === t.key && styles.subBtnActive]} onPress={() => setSub(t.key)}>
+            <Text style={[styles.subTxt, sub === t.key && { color: "#FFF" }]} numberOfLines={1}>{t.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {sub === "invoices" && (
+        <>
+          <View style={styles.kpiRow}>
+            <View style={styles.kpi}>
+              <Text style={styles.kpiLbl}>OUTSTANDING</Text>
+              <Text style={[styles.kpiVal, { color: COLORS.danger }]} numberOfLines={1}>{fmtMoney(outstanding)}</Text>
+            </View>
+            <View style={styles.kpi}>
+              <Text style={styles.kpiLbl}>PAID</Text>
+              <Text style={[styles.kpiVal, { color: COLORS.green }]} numberOfLines={1}>{fmtMoney(paidTotal)}</Text>
+            </View>
+          </View>
+
+          <View style={styles.btnRow}>
+            <TouchableOpacity style={[styles.btn, { flex: 1 }]} onPress={exportWeeklyInvoices}>
+              <Text style={styles.btnTxt} numberOfLines={1}>Export Weekly Invoices</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.btn, { backgroundColor: COLORS.orange, borderColor: COLORS.orange }]} onPress={() => setShowForm((v) => !v)}>
+              <Text style={[styles.btnTxt, { color: "#FFF" }]} numberOfLines={1}>{showForm ? "Close" : "+ New Invoice"}</Text>
+            </TouchableOpacity>
+          </View>
+
+          {showForm && (
+            <View style={[styles.card, { borderColor: COLORS.navyBorder, borderWidth: 2 }]}>
+              <Text style={styles.formTitle}>New invoice</Text>
+              <Text style={styles.lbl}>Customer</Text>
+              <View style={styles.chipRow}>
+                {customers.map((c) => (
+                  <TouchableOpacity key={c.id} style={[styles.chip, custId === c.id && styles.chipActive]} onPress={() => setCustId(c.id)}>
+                    <Text style={[styles.chipTxt, custId === c.id && { color: "#FFF" }]} numberOfLines={1}>{c.name}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <TextInput style={styles.input} value={desc} onChangeText={setDesc} placeholder="What was done *" placeholderTextColor={COLORS.inkMuted} />
+              <TextInput style={styles.input} value={amount} onChangeText={setAmount} placeholder="Amount (e.g. 185.00) *" keyboardType="decimal-pad" placeholderTextColor={COLORS.inkMuted} />
+              <View style={styles.chipRow}>
+                <TouchableOpacity style={[styles.chip, !isMaterial && styles.chipActive]} onPress={() => setIsMaterial(false)}>
+                  <Text style={[styles.chipTxt, !isMaterial && { color: "#FFF" }]}>Labor / Service</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.chip, isMaterial && styles.chipActive]} onPress={() => setIsMaterial(true)}>
+                  <Text style={[styles.chipTxt, isMaterial && { color: "#FFF" }]}>Materials</Text>
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity style={[styles.primary, formBusy && { opacity: 0.6 }]} onPress={handleCreate} disabled={formBusy}>
+                {formBusy ? <ActivityIndicator color="#FFF" /> : <Text style={styles.primaryTxt}>Create Invoice</Text>}
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {invoices.length === 0 ? (
+            <View style={styles.empty}><Text style={styles.emptyTxt}>No invoices yet. Complete a stop to create one.</Text></View>
+          ) : (
+            invoices.map((inv) => renderInvoice(inv, true))
+          )}
+        </>
+      )}
+
+      {sub === "report" && (
+        <>
+          <View style={styles.card}>
+            <Text style={styles.formTitle}>Weekly Accounting CSV</Text>
+            <Text style={styles.meta}>{startIso} to {endIso}</Text>
+            {reportLoading || !report ? (
+              <ActivityIndicator color={COLORS.navy} style={{ marginVertical: 20 }} />
+            ) : (
+              <>
+                <View style={styles.totRow}><Text style={styles.totLbl}>Materials total</Text><Text style={styles.totVal}>{fmtMoney(report.materialsSalesTotal)}</Text></View>
+                <View style={styles.totRow}><Text style={styles.totLbl}>Labor &amp; services total</Text><Text style={styles.totVal}>{fmtMoney(report.laborServicesSalesTotal)}</Text></View>
+                <View style={[styles.totRow, styles.grandRow]}><Text style={[styles.totLbl, { fontWeight: "900" }]}>Grand total</Text><Text style={[styles.totVal, { color: COLORS.navy }]}>{fmtMoney(report.grandTotal)}</Text></View>
+                <Text style={styles.meta}>{report.paidInvoiceCount} invoice(s) in this week</Text>
+
+                {[...report.materialsBreakdown.map((r) => ({ r, k: "Material" })), ...report.laborServicesBreakdown.map((r) => ({ r, k: "Labor" }))].slice(0, 30).map((x, i) => (
+                  <View key={i} style={styles.lineRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.lineDesc} numberOfLines={1}>{x.r.description}</Text>
+                      <Text style={styles.meta} numberOfLines={1}>{x.k} &middot; {x.r.invoiceNumber} &middot; {x.r.customerName}</Text>
+                    </View>
+                    <Text style={styles.lineAmt}>{fmtMoney(x.r.lineTotal)}</Text>
+                  </View>
+                ))}
+
+                <TouchableOpacity style={styles.primary} onPress={exportCsv}>
+                  <Text style={styles.primaryTxt}>Export QuickBooks CSV</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </>
+      )}
+
+      {sub === "chase" && (
+        <>
+          <View style={styles.kpiRow}>
+            <View style={styles.kpi}>
+              <Text style={styles.kpiLbl}>TOTAL OWED</Text>
+              <Text style={[styles.kpiVal, { color: COLORS.danger }]} numberOfLines={1}>{fmtMoney(outstanding)}</Text>
+            </View>
+            <View style={styles.kpi}>
+              <Text style={styles.kpiLbl}>UNPAID INVOICES</Text>
+              <Text style={styles.kpiVal}>{unpaid.length}</Text>
+            </View>
+          </View>
+          <TouchableOpacity style={[styles.primary, { marginTop: 0, marginBottom: 12 }, emailing && { opacity: 0.6 }]} onPress={emailChase} disabled={emailing}>
+            {emailing ? <ActivityIndicator color="#FFF" /> : <Text style={styles.primaryTxt}>Email Chase List to My Phone</Text>}
+          </TouchableOpacity>
+          {unpaid.length === 0 ? (
+            <View style={styles.empty}><Text style={styles.emptyTxt}>No overdue invoices. All caught up!</Text></View>
+          ) : (
+            unpaid.map((inv) => (
+              <View key={inv.id} style={styles.card}>
+                <View style={styles.cardTop}>
+                  <Text style={styles.invNo} numberOfLines={1}>{inv.customerName}</Text>
+                  <Text style={styles.amt}>{fmtMoney(inv.totalAmount - inv.amountPaid)}</Text>
+                </View>
+                <Text style={styles.meta}>{inv.invoiceNumber} &middot; Due {String(inv.dueDate).slice(0, 10)}</Text>
+                <View style={styles.btnRow}>
+                  <TouchableOpacity style={styles.btn} onPress={() => callCustomer(inv.customerName)}>
+                    <Text style={styles.btnTxt}>Call</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[styles.btn, { backgroundColor: COLORS.green, borderColor: COLORS.green }]} onPress={() => markInvoicePaid(inv.id)}>
+                    <Text style={[styles.btnTxt, { color: "#FFF" }]}>Mark Paid</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))
+          )}
+        </>
+      )}
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: COLORS.slate50 },
+  content: { padding: 12, paddingBottom: 30 },
+  subRow: { flexDirection: "row", backgroundColor: COLORS.slate100, borderRadius: 12, padding: 3, borderWidth: 1, borderColor: COLORS.border, marginBottom: 12 },
+  subBtn: { flex: 1, height: 44, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  subBtnActive: { backgroundColor: COLORS.navy },
+  subTxt: { fontSize: 14, fontWeight: "800", color: COLORS.ink },
+  kpiRow: { flexDirection: "row", gap: 10, marginBottom: 10 },
+  kpi: { flex: 1, backgroundColor: COLORS.white, borderRadius: 14, borderWidth: 1.5, borderColor: COLORS.border, padding: 12 },
+  kpiLbl: { fontSize: 11, fontWeight: "800", color: COLORS.inkMuted, letterSpacing: 0.5 },
+  kpiVal: { fontSize: 22, fontWeight: "900", color: COLORS.ink, marginTop: 2 },
+  btnRow: { flexDirection: "row", gap: 8, marginTop: 8, marginBottom: 4 },
+  btn: { minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.white, alignItems: "center", justifyContent: "center", flexShrink: 1 },
+  btnTxt: { fontSize: 14, fontWeight: "800", color: COLORS.ink },
+  card: { backgroundColor: COLORS.white, borderRadius: 16, padding: 14, borderWidth: 1.5, borderColor: COLORS.border, marginBottom: 10, marginTop: 6 },
+  cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  invNo: { flex: 1, fontSize: 16, fontWeight: "800", color: COLORS.ink, minWidth: 0 },
+  badge: { fontSize: 12, fontWeight: "800", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, borderWidth: 1, overflow: "hidden" },
+  cust: { fontSize: 15, fontWeight: "700", color: COLORS.inkSecondary, marginTop: 2 },
+  meta: { fontSize: 13, color: COLORS.inkMuted, fontWeight: "600", marginTop: 2 },
+  amt: { fontSize: 22, fontWeight: "900", color: COLORS.ink, marginTop: 4 },
+  formTitle: { fontSize: 18, fontWeight: "800", color: COLORS.ink, marginBottom: 4 },
+  lbl: { fontSize: 12, fontWeight: "800", color: COLORS.inkMuted, marginTop: 6, marginBottom: 6 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 8 },
+  chip: { paddingHorizontal: 12, minHeight: 40, borderRadius: 10, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.slate50, alignItems: "center", justifyContent: "center", maxWidth: "100%" },
+  chipActive: { backgroundColor: COLORS.navy, borderColor: COLORS.navy },
+  chipTxt: { fontSize: 13, fontWeight: "800", color: COLORS.ink },
+  input: { borderWidth: 1.5, borderColor: COLORS.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: COLORS.ink, backgroundColor: COLORS.slate50, marginBottom: 9 },
+  primary: { backgroundColor: COLORS.navy, minHeight: 54, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 12 },
+  primaryTxt: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
+  empty: { backgroundColor: COLORS.white, borderRadius: 16, padding: 28, alignItems: "center", borderWidth: 1.5, borderColor: COLORS.border, marginTop: 8 },
+  emptyTxt: { fontSize: 15, fontWeight: "700", color: COLORS.inkMuted, textAlign: "center" },
+  totRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 8, borderBottomWidth: 1, borderColor: COLORS.borderSubtle },
+  grandRow: { borderBottomWidth: 0, marginBottom: 4 },
+  totLbl: { fontSize: 15, fontWeight: "700", color: COLORS.inkSecondary },
+  totVal: { fontSize: 18, fontWeight: "900", color: COLORS.ink },
+  lineRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, borderTopWidth: 1, borderColor: COLORS.borderSubtle },
+  lineDesc: { fontSize: 14, fontWeight: "700", color: COLORS.ink },
+  lineAmt: { fontSize: 14, fontWeight: "800", color: COLORS.ink },
+});

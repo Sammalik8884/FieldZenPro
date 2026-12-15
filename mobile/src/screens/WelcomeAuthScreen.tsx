@@ -1,12 +1,15 @@
 import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
 import { COLORS } from "../theme/colors";
-import { useMobileApp } from "../context/MobileAppContext";
-import { decodeMagicLinkInput } from "../api/mobileApi";
+import { useMobileApp, TenantChoice } from "../context/MobileAppContext";
+import { decodeMagicLinkInput, mobileApi } from "../api/mobileApi";
 
 export const WelcomeAuthScreen: React.FC = () => {
-  const { startInstantDemo, signIn } = useMobileApp();
-  const [mode, setMode] = useState<"instant" | "login" | "magic">("instant");
+  const { startInstantDemo, signIn, signInStepTwo } = useMobileApp();
+  const [mode, setMode] = useState<"instant" | "login" | "magic" | "forgot">("instant");
+  const [info, setInfo] = useState("");
+  const [tempToken, setTempToken] = useState("");
+  const [tenants, setTenants] = useState<TenantChoice[]>([]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [magicInput, setMagicInput] = useState("");
@@ -17,9 +20,43 @@ export const WelcomeAuthScreen: React.FC = () => {
     setError("");
     setLoading(true);
     try {
-      await signIn(email.trim(), password);
+      const res = await signIn(email.trim(), password);
+      if (res.requiresTenantSelection) {
+        setTempToken(res.tempToken || "");
+        setTenants(res.tenants || []);
+      }
     } catch (e: any) {
-      setError(e.message || "Invalid email or password.");
+      setError(e.message === "Invalid Credentials" ? "Invalid email or password." : e.message || "Invalid email or password.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePickTenant = async (tenantId: number) => {
+    setError("");
+    setLoading(true);
+    try {
+      await signInStepTwo(tempToken, tenantId);
+    } catch (e: any) {
+      setError(e.message || "Could not open that workspace.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgot = async () => {
+    setError("");
+    setInfo("");
+    if (!email.includes("@")) {
+      setError("Please enter your email address.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await mobileApi.forgotPassword(email.trim());
+      setInfo(res?.message || "Reset link has been sent to your inbox.");
+    } catch (e: any) {
+      setError(e.message || "An error occurred. Please try again later.");
     } finally {
       setLoading(false);
     }
@@ -57,8 +94,8 @@ export const WelcomeAuthScreen: React.FC = () => {
         <TouchableOpacity style={[styles.tabBtn, mode === "instant" && styles.tabBtnActive]} onPress={() => setMode("instant")}>
           <Text style={[styles.tabTxt, mode === "instant" && styles.tabTxtActive]}>Instant Trial</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.tabBtn, mode === "login" && styles.tabBtnActive]} onPress={() => setMode("login")}>
-          <Text style={[styles.tabTxt, mode === "login" && styles.tabTxtActive]}>Sign In</Text>
+        <TouchableOpacity style={[styles.tabBtn, (mode === "login" || mode === "forgot") && styles.tabBtnActive]} onPress={() => { setMode("login"); setError(""); setInfo(""); }}>
+          <Text style={[styles.tabTxt, (mode === "login" || mode === "forgot") && styles.tabTxtActive]}>Sign In</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.tabBtn, mode === "magic" && styles.tabBtnActive]} onPress={() => setMode("magic")}>
           <Text style={[styles.tabTxt, mode === "magic" && styles.tabTxtActive]}>Magic Link</Text>
@@ -66,6 +103,7 @@ export const WelcomeAuthScreen: React.FC = () => {
       </View>
 
       {error ? <Text style={styles.errorBox}>{error}</Text> : null}
+      {info ? <Text style={styles.infoBox}>{info}</Text> : null}
 
       {mode === "instant" && (
         <View style={styles.card}>
@@ -75,12 +113,50 @@ export const WelcomeAuthScreen: React.FC = () => {
             Tap below to open a preloaded service truck route, test 1-screen dispatch, and run Muse AI commands. We only verify your email when you save your workspace.
           </Text>
           <TouchableOpacity style={styles.orangeBtn} onPress={() => startInstantDemo(null)}>
-            <Text style={styles.orangeBtnTxt}>Open Live Truck Workspace &rarr;</Text>
+            <Text style={styles.orangeBtnTxt}>Open Live Truck Workspace →</Text>
           </TouchableOpacity>
         </View>
       )}
 
-      {mode === "login" && (
+      {mode === "login" && tenants.length > 0 && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Select Company Workspace</Text>
+          <Text style={styles.cardBody}>This email belongs to more than one company. Choose where to sign in:</Text>
+          {tenants.map((t) => (
+            <TouchableOpacity key={t.tenantId} style={styles.tenantBtn} onPress={() => handlePickTenant(t.tenantId)} disabled={loading}>
+              <Text style={styles.tenantTxt} numberOfLines={1}>{t.companyName}</Text>
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity style={styles.linkBtn} onPress={() => { setTenants([]); setTempToken(""); }}>
+            <Text style={styles.linkTxt}>Back</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {mode === "forgot" && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Reset your password</Text>
+          <Text style={styles.cardBody}>Enter your email and we will send you a reset link.</Text>
+          <Text style={styles.label}>Email Address</Text>
+          <TextInput
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            placeholder="you@yourcompany.com"
+            placeholderTextColor={COLORS.inkMuted}
+          />
+          <TouchableOpacity style={styles.navyBtn} onPress={handleForgot} disabled={loading}>
+            {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.navyBtnTxt}>Send Reset Link</Text>}
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.linkBtn} onPress={() => { setMode("login"); setError(""); setInfo(""); }}>
+            <Text style={styles.linkTxt}>Back to sign in</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {mode === "login" && tenants.length === 0 && (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Sign In to Your Shop</Text>
           <Text style={styles.label}>Work Email</Text>
@@ -105,6 +181,9 @@ export const WelcomeAuthScreen: React.FC = () => {
           <TouchableOpacity style={styles.navyBtn} onPress={handleSignIn} disabled={loading}>
             {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.navyBtnTxt}>Sign In</Text>}
           </TouchableOpacity>
+          <TouchableOpacity style={styles.linkBtn} onPress={() => { setMode("forgot"); setError(""); setInfo(""); }}>
+            <Text style={styles.linkTxt}>Forgot password?</Text>
+          </TouchableOpacity>
         </View>
       )}
 
@@ -123,7 +202,7 @@ export const WelcomeAuthScreen: React.FC = () => {
             placeholderTextColor={COLORS.inkMuted}
           />
           <TouchableOpacity style={styles.navyBtn} onPress={handleOpenMagic}>
-            <Text style={styles.navyBtnTxt}>Load Personalized Shop &rarr;</Text>
+            <Text style={styles.navyBtnTxt}>Load Personalized Shop →</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -145,6 +224,11 @@ const styles = StyleSheet.create({
   tabBtnActive: { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
   tabTxt: { fontSize: 14, fontWeight: "700", color: COLORS.inkMuted },
   tabTxtActive: { color: COLORS.navy, fontWeight: "800" },
+  infoBox: { backgroundColor: COLORS.greenSoft, color: COLORS.green, padding: 12, borderRadius: 12, fontWeight: "700", marginBottom: 14 },
+  tenantBtn: { minHeight: 54, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.navyBorder, backgroundColor: COLORS.navySoft, justifyContent: "center", paddingHorizontal: 16, marginBottom: 10 },
+  tenantTxt: { fontSize: 16, fontWeight: "800", color: COLORS.navy },
+  linkBtn: { minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 6 },
+  linkTxt: { color: COLORS.navy, fontSize: 14, fontWeight: "800" },
   errorBox: { backgroundColor: COLORS.dangerSoft, color: COLORS.danger, padding: 12, borderRadius: 12, fontWeight: "700", marginBottom: 14 },
   card: { backgroundColor: COLORS.white, borderRadius: 18, padding: 22, borderWidth: 1.5, borderColor: COLORS.border },
   badge: { alignSelf: "flex-start", backgroundColor: COLORS.greenSoft, color: COLORS.green, fontSize: 11, fontWeight: "800", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, marginBottom: 10 },

@@ -1,52 +1,101 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, useWindowDimensions } from "react-native";
 import { COLORS } from "../theme/colors";
 import { useMobileApp } from "../context/MobileAppContext";
+import { mondayOf, addDays, sameDay } from "../api/mobileApi";
+import { trackMobileFeature } from "../services/mobileEngagementTracker";
+
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export const TodayTruckScreen: React.FC = () => {
-  const { jobs, workOrdersLabel, updateJob, setSelectedJob } = useMobileApp();
+  const { jobs, workOrdersLabel, updateJob, setSelectedJob, enabledModules, completeJobAndInvoice } = useMobileApp();
+  const { width } = useWindowDimensions();
+  const wide = width >= 700;
+
   const [tab, setTab] = useState<"active" | "waiting" | "done">("active");
+  const [viewMode, setViewMode] = useState<"list" | "day">("list");
+  const [selectedDay, setSelectedDay] = useState<Date>(() => new Date());
+
+  const monday = mondayOf(new Date());
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 
   const active = jobs.filter((j) => !["Completed", "Approved", "WaitingForParts", "PendingQuote"].includes(j.status));
   const waiting = jobs.filter((j) => j.status === "WaitingForParts" || j.status === "PendingQuote");
   const done = jobs.filter((j) => j.status === "Completed" || j.status === "Approved");
 
-  const shown = tab === "active" ? active : tab === "waiting" ? waiting : done;
+  const tabJobs = tab === "active" ? active : tab === "waiting" ? waiting : done;
+  const shown = (viewMode === "list" ? tabJobs : tabJobs.filter((j) => sameDay(j.scheduledDate, selectedDay))).sort(
+    (a, b) => (a.sequenceOrder || 0) - (b.sequenceOrder || 0) || a.id - b.id
+  );
 
   const dialPhone = (phone: string) => {
     if (!phone) return;
+    trackMobileFeature("mobile_truck_call", "Tapped Call");
     Linking.openURL(`tel:${phone}`).catch(() => {});
   };
 
   const openMaps = (address: string) => {
     if (!address) return;
+    trackMobileFeature("mobile_truck_directions", "Tapped Directions");
     Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`).catch(() => {});
   };
 
+  const btnStyle = (base: any) => [base, wide ? { flex: 1 } : { flexBasis: "48%", flexGrow: 1 }];
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      {/* Compact single-row header */}
       <View style={styles.headerCard}>
-        <Text style={styles.kicker}>50+ FRIENDLY TRUCK SIMPLE VIEW</Text>
-        <Text style={styles.title}>Today&apos;s {workOrdersLabel}</Text>
-        <Text style={styles.sub}>Oversized buttons for the truck cab — zero hidden drawers or scrolling mazes.</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.kicker} numberOfLines={1}>TRUCK SIMPLE VIEW</Text>
+          <Text style={styles.title} numberOfLines={1}>Today&apos;s {workOrdersLabel}</Text>
+        </View>
+        <View style={styles.toggleWrap}>
+          <TouchableOpacity style={[styles.toggleBtn, viewMode === "list" && styles.toggleActive]} onPress={() => setViewMode("list")}>
+            <Text style={[styles.toggleTxt, viewMode === "list" && { color: "#FFFFFF" }]} numberOfLines={1}>List</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.toggleBtn, viewMode === "day" && styles.toggleActive]}
+            onPress={() => {
+              trackMobileFeature("mobile_truck_by_day", "Switched to By Day");
+              setViewMode("day");
+            }}
+          >
+            <Text style={[styles.toggleTxt, viewMode === "day" && { color: "#FFFFFF" }]} numberOfLines={1}>By Day</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* Big 54px Filter Tabs */}
+      {/* Filter tabs */}
       <View style={styles.filterRow}>
         <TouchableOpacity style={[styles.filterBtn, tab === "active" && styles.filterActiveNavy]} onPress={() => setTab("active")}>
-          <Text style={[styles.filterTxt, tab === "active" && styles.filterTxtWhite]}>To Do ({active.length})</Text>
+          <Text style={[styles.filterTxt, tab === "active" && styles.filterTxtWhite]} numberOfLines={1}>To Do ({active.length})</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.filterBtn, tab === "waiting" && styles.filterActiveAmber]} onPress={() => setTab("waiting")}>
-          <Text style={[styles.filterTxt, tab === "waiting" && styles.filterTxtWhite]}>Parts ({waiting.length})</Text>
+          <Text style={[styles.filterTxt, tab === "waiting" && styles.filterTxtWhite]} numberOfLines={1}>Parts ({waiting.length})</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.filterBtn, tab === "done" && styles.filterActiveGreen]} onPress={() => setTab("done")}>
-          <Text style={[styles.filterTxt, tab === "done" && styles.filterTxtWhite]}>Done ({done.length})</Text>
+          <Text style={[styles.filterTxt, tab === "done" && styles.filterTxtWhite]} numberOfLines={1}>Done ({done.length})</Text>
         </TouchableOpacity>
       </View>
+
+      {viewMode === "day" && (
+        <View style={styles.dayStrip}>
+          {weekDays.map((d, i) => {
+            const sel = d.toDateString() === selectedDay.toDateString();
+            return (
+              <TouchableOpacity key={i} style={[styles.dayPill, sel && styles.dayPillActive]} onPress={() => setSelectedDay(d)}>
+                <Text style={[styles.dayName, sel && { color: "#FFFFFF" }]}>{DAY_NAMES[i]}</Text>
+                <Text style={[styles.dayNum, sel && { color: "#FFFFFF" }]}>{d.getDate()}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
 
       {shown.length === 0 ? (
         <View style={styles.emptyBox}>
-          <Text style={styles.emptyTxt}>No stops in this tab right now.</Text>
+          <Text style={styles.emptyTxt}>No stops in this list right now.</Text>
         </View>
       ) : (
         shown.map((job) => (
@@ -57,7 +106,7 @@ export const TodayTruckScreen: React.FC = () => {
               </View>
               <View style={[styles.statusBadge, job.status === "Completed" ? styles.stDone : styles.stOpen]}>
                 <Text style={[styles.statusTxt, job.status === "Completed" ? { color: COLORS.green } : { color: COLORS.navy }]}>
-                  {job.status === "WaitingForParts" ? "Waiting Parts" : job.status}
+                  {job.status === "WaitingForParts" ? "Waiting Parts" : job.status === "NotDone" ? "Not Done" : job.status}
                 </Text>
               </View>
             </View>
@@ -66,38 +115,43 @@ export const TodayTruckScreen: React.FC = () => {
             <Text style={styles.desc}>{job.description}</Text>
             {job.customerAddress ? <Text style={styles.addr}>{job.customerAddress}</Text> : null}
 
-            {/* Row 1: 1-Tap Call & 1-Tap GPS Directions */}
+            {/* Every action in one block: single row on tablets/landscape, tidy 2-column grid on phones */}
             <View style={styles.btnGrid}>
-              <TouchableOpacity style={styles.outlineBigBtn} onPress={() => dialPhone(job.customerPhone)}>
-                <Text style={styles.outlineBigTxt}>Call Client</Text>
+              <TouchableOpacity style={btnStyle(styles.outlineBigBtn)} onPress={() => dialPhone(job.customerPhone)}>
+                <Text style={styles.outlineBigTxt} numberOfLines={1}>Call</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.outlineBigBtn} onPress={() => openMaps(job.customerAddress)}>
-                <Text style={styles.outlineBigTxt}>GPS Map</Text>
+              <TouchableOpacity style={btnStyle(styles.outlineBigBtn)} onPress={() => openMaps(job.customerAddress)}>
+                <Text style={styles.outlineBigTxt} numberOfLines={1}>Directions</Text>
               </TouchableOpacity>
-            </View>
-
-            {/* Row 2: 1-Tap Check-In / Complete / Open Single-Screen Checklist Sheet */}
-            <View style={styles.btnGrid}>
-              {job.status !== "InProgress" && job.status !== "Completed" ? (
+              {job.status !== "InProgress" && job.status !== "Completed" && job.status !== "Approved" ? (
                 <TouchableOpacity
-                  style={styles.navyBigBtn}
-                  onPress={() => updateJob(job.id, { status: "InProgress" })}
+                  style={btnStyle(styles.navyBigBtn)}
+                  onPress={() => {
+                    trackMobileFeature("mobile_truck_checkin", "Tapped Start / Check In");
+                    updateJob(job.id, { status: "InProgress" });
+                  }}
                 >
-                  <Text style={styles.whiteBigTxt}>1. Check In</Text>
+                  <Text style={styles.whiteBigTxt} numberOfLines={1}>1. Start</Text>
                 </TouchableOpacity>
               ) : null}
-
-              {job.status !== "Completed" ? (
+              {job.status !== "Completed" && job.status !== "Approved" ? (
                 <TouchableOpacity
-                  style={styles.greenBigBtn}
-                  onPress={() => updateJob(job.id, { status: "Completed" })}
+                  style={btnStyle(styles.greenBigBtn)}
+                  onPress={() => completeJobAndInvoice(job.id, job.technicianNotes || "Completed from Truck Simple View")}
                 >
-                  <Text style={styles.whiteBigTxt}>Quick Complete</Text>
+                  <Text style={styles.whiteBigTxt} numberOfLines={1}>Complete</Text>
                 </TouchableOpacity>
               ) : null}
-
-              <TouchableOpacity style={styles.orangeBigBtn} onPress={() => setSelectedJob(job)}>
-                <Text style={styles.whiteBigTxt}>Checklist &amp; Photo</Text>
+              <TouchableOpacity
+                style={btnStyle(styles.orangeBigBtn)}
+                onPress={() => {
+                  trackMobileFeature("mobile_truck_details", "Opened job sheet");
+                  setSelectedJob(job);
+                }}
+              >
+                <Text style={styles.whiteBigTxt} numberOfLines={1}>
+                  {enabledModules.checklists ? "Photos & Checklist" : "Photos & Details"}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -109,36 +163,44 @@ export const TodayTruckScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.slate50 },
-  content: { padding: 16, paddingBottom: 34 },
-  headerCard: { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, borderWidth: 1.5, borderColor: COLORS.border, marginBottom: 14 },
+  content: { padding: 12, paddingBottom: 28 },
+  headerCard: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: COLORS.white, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1.5, borderColor: COLORS.border, marginBottom: 10 },
   kicker: { fontSize: 11, fontWeight: "800", color: COLORS.orangeText, letterSpacing: 0.6 },
-  title: { fontSize: 24, fontWeight: "800", color: COLORS.ink, marginTop: 2 },
-  sub: { fontSize: 14, color: COLORS.inkSecondary, marginTop: 3 },
-  filterRow: { flexDirection: "row", gap: 8, marginBottom: 14 },
-  filterBtn: { flex: 1, minHeight: 52, borderRadius: 13, backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.border, alignItems: "center", justifyContent: "center" },
+  title: { fontSize: 22, fontWeight: "800", color: COLORS.ink },
+  toggleWrap: { flexDirection: "row", backgroundColor: COLORS.slate100, borderRadius: 12, padding: 3, borderWidth: 1, borderColor: COLORS.border, flexShrink: 0 },
+  toggleBtn: { paddingHorizontal: 14, height: 40, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  toggleActive: { backgroundColor: COLORS.navy },
+  toggleTxt: { fontSize: 14, fontWeight: "800", color: COLORS.ink },
+  filterRow: { flexDirection: "row", gap: 8, marginBottom: 10 },
+  filterBtn: { flex: 1, minHeight: 50, borderRadius: 13, backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.border, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   filterActiveNavy: { backgroundColor: COLORS.navy, borderColor: COLORS.navy },
   filterActiveAmber: { backgroundColor: COLORS.amber, borderColor: COLORS.amber },
   filterActiveGreen: { backgroundColor: COLORS.green, borderColor: COLORS.green },
   filterTxt: { fontSize: 14, fontWeight: "800", color: COLORS.ink },
   filterTxtWhite: { color: "#FFFFFF" },
+  dayStrip: { flexDirection: "row", gap: 6, marginBottom: 10 },
+  dayPill: { flex: 1, minHeight: 52, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.white, alignItems: "center", justifyContent: "center" },
+  dayPillActive: { backgroundColor: COLORS.navy, borderColor: COLORS.navy },
+  dayName: { fontSize: 11, fontWeight: "800", color: COLORS.inkMuted },
+  dayNum: { fontSize: 16, fontWeight: "900", color: COLORS.ink },
   emptyBox: { backgroundColor: COLORS.white, borderRadius: 16, padding: 32, alignItems: "center", borderWidth: 1.5, borderColor: COLORS.border },
   emptyTxt: { fontSize: 16, fontWeight: "700", color: COLORS.inkMuted },
-  jobCard: { backgroundColor: COLORS.white, borderRadius: 18, padding: 18, borderWidth: 2, borderColor: COLORS.border, marginBottom: 14 },
-  cardTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
+  jobCard: { backgroundColor: COLORS.white, borderRadius: 18, padding: 14, borderWidth: 2, borderColor: COLORS.border, marginBottom: 12 },
+  cardTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
   woBadge: { backgroundColor: COLORS.navy, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 8 },
   woBadgeTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
   statusBadge: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 99, borderWidth: 1 },
   stOpen: { backgroundColor: COLORS.navySoft, borderColor: COLORS.navyBorder },
   stDone: { backgroundColor: COLORS.greenSoft, borderColor: COLORS.greenBorder },
   statusTxt: { fontSize: 13, fontWeight: "800" },
-  custName: { fontSize: 21, fontWeight: "800", color: COLORS.ink, marginBottom: 4 },
-  desc: { fontSize: 16, color: COLORS.inkSecondary, lineHeight: 22, marginBottom: 6 },
-  addr: { fontSize: 14, color: COLORS.inkMuted, fontWeight: "600", marginBottom: 12 },
-  btnGrid: { flexDirection: "row", gap: 8, marginTop: 8, flexWrap: "wrap" },
-  outlineBigBtn: { flex: 1, minHeight: 52, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.slate50, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  custName: { fontSize: 20, fontWeight: "800", color: COLORS.ink, marginBottom: 3 },
+  desc: { fontSize: 16, color: COLORS.inkSecondary, lineHeight: 22, marginBottom: 4 },
+  addr: { fontSize: 14, color: COLORS.inkMuted, fontWeight: "600", marginBottom: 8 },
+  btnGrid: { flexDirection: "row", gap: 8, marginTop: 6, flexWrap: "wrap" },
+  outlineBigBtn: { minHeight: 52, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.slate50, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   outlineBigTxt: { fontSize: 15, fontWeight: "800", color: COLORS.ink },
-  navyBigBtn: { flex: 1, minHeight: 54, borderRadius: 12, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
-  greenBigBtn: { flex: 1, minHeight: 54, borderRadius: 12, backgroundColor: COLORS.green, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
-  orangeBigBtn: { flex: 1, minHeight: 54, borderRadius: 12, backgroundColor: COLORS.orange, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  navyBigBtn: { minHeight: 52, borderRadius: 12, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  greenBigBtn: { minHeight: 52, borderRadius: 12, backgroundColor: COLORS.green, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  orangeBigBtn: { minHeight: 52, borderRadius: 12, backgroundColor: COLORS.orange, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   whiteBigTxt: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
 });

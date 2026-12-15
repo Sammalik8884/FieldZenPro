@@ -8,6 +8,8 @@ export interface MobileWorkOrder {
   description: string;
   status: string;
   scheduledDate?: string | null;
+  sequenceOrder?: number;
+  customerId?: number;
   customerName: string;
   customerPhone: string;
   customerAddress: string;
@@ -18,6 +20,7 @@ export interface MobileWorkOrder {
   checklistPassed?: boolean;
   photoUris?: string[];
   signedBy?: string;
+  completedDate?: string | null;
 }
 
 export interface MobileCustomer {
@@ -26,6 +29,34 @@ export interface MobileCustomer {
   phone: string;
   address: string;
   email?: string;
+}
+
+export interface MobileInvoiceItem {
+  id: number;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  /** 0 = Material, 1 = Labor / Service */
+  itemCategory: 0 | 1;
+}
+
+export interface MobileInvoice {
+  id: number;
+  invoiceNumber: string;
+  customerId: number;
+  customerName: string;
+  workOrderId?: number | null;
+  issueDate: string;
+  dueDate: string;
+  /** 0 = Draft, 1 = Issued, 2 = Paid, 3 = Overdue */
+  status: 0 | 1 | 2 | 3;
+  subTotal: number;
+  taxAmount: number;
+  totalAmount: number;
+  amountPaid: number;
+  paymentReference?: string;
+  items: MobileInvoiceItem[];
 }
 
 export interface MobileMagicProfile {
@@ -39,92 +70,453 @@ export interface MobileMagicProfile {
   trade?: string;
 }
 
+export interface EnabledModulesConfig {
+  quotes: boolean;
+  contracts: boolean;
+  inventory: boolean;
+  procurement: boolean;
+  assets: boolean;
+  checklists: boolean;
+  payroll: boolean;
+  chaseList: boolean;
+  museAi: boolean;
+}
+
+/** Same defaults as the web app: heavy ERP modules stay hidden unless the Super Admin switches them on. */
+export const DEFAULT_MOBILE_MODULES: EnabledModulesConfig = {
+  quotes: false,
+  contracts: false,
+  inventory: false,
+  procurement: false,
+  assets: false,
+  checklists: false,
+  payroll: false,
+  chaseList: true,
+  museAi: true,
+};
+
+// ───────────────────────── Formatting helpers ─────────────────────────
+
+export const fmtMoney = (n: number): string =>
+  "$" + (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export const isoDay = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export const mondayOf = (d: Date): Date => {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return x;
+};
+
+export const addDays = (d: Date, n: number): Date => {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+};
+
+export const dayIso9 = (d: Date): string => `${isoDay(d)}T09:00:00`;
+
+export const sameDay = (iso: string | null | undefined, d: Date): boolean => !!iso && String(iso).slice(0, 10) === isoDay(d);
+
+// ───────────────────────── Magic Link ─────────────────────────
+
+function decodeBase64Utf8(input: string): string {
+  let b64 = input.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  // Pure JS base64 decode for React Native Hermes compatibility
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let str = "";
+  for (let bc = 0, bs = 0, buffer: any, i = 0; (buffer = b64.charAt(i++)); ) {
+    buffer = chars.indexOf(buffer);
+    if (~buffer) {
+      bs = bc % 4 ? bs * 64 + buffer : buffer;
+      if (bc++ % 4) str += String.fromCharCode(255 & (bs >> ((-2 * bc) & 6)));
+    }
+  }
+  return decodeURIComponent(
+    str
+      .split("")
+      .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+      .join("")
+  );
+}
+
+function queryParam(url: string, key: string): string | null {
+  const m = url.match(new RegExp("[?&]" + key + "=([^&#]*)"));
+  if (!m) return null;
+  try {
+    return decodeURIComponent(key === "m" ? m[1] : m[1].replace(/\+/g, " "));
+  } catch {
+    return m[1];
+  }
+}
+
+/** Accepts either a ?m=<base64url> token or a plain ?company=...&contact=... style link (same as the web app). */
 export function decodeMagicLinkInput(input: string): MobileMagicProfile | null {
   try {
-    let token = input.trim();
-    if (token.includes("m=")) {
-      const mMatch = token.match(/[?&]m=([^&#]+)/);
-      if (mMatch) token = decodeURIComponent(mMatch[1]);
+    const raw = (input || "").trim();
+    if (!raw) return null;
+
+    const m = queryParam(raw, "m");
+    if (m) {
+      const parsed = JSON.parse(decodeBase64Utf8(m));
+      if (parsed && typeof parsed === "object") return parsed;
     }
-    let b64 = token.replace(/-/g, "+").replace(/_/g, "/");
-    while (b64.length % 4) b64 += "=";
-    // Pure JS base64 decode for React Native Hermes compatibility
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
-    let str = "";
-    for (let bc = 0, bs = 0, buffer, i = 0; (buffer = b64.charAt(i++)); ) {
-      buffer = chars.indexOf(buffer);
-      if (~buffer) {
-        bs = bc % 4 ? bs * 64 + buffer : buffer;
-        if (bc++ % 4) str += String.fromCharCode(255 & (bs >> ((-2 * bc) & 6)));
-      }
+
+    const company = queryParam(raw, "company");
+    if (company) {
+      return {
+        company,
+        contact: queryParam(raw, "contact") || undefined,
+        email: queryParam(raw, "email") || undefined,
+        phone: queryParam(raw, "phone") || undefined,
+        address: queryParam(raw, "address") || undefined,
+        city: queryParam(raw, "city") || undefined,
+        state: queryParam(raw, "state") || undefined,
+        trade: queryParam(raw, "trade") || undefined,
+      };
     }
-    const jsonStr = decodeURIComponent(
-      str
-        .split("")
-        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-        .join("")
-    );
-    return JSON.parse(jsonStr);
+
+    if (!raw.includes("://") && !raw.includes("?") && !raw.includes("=")) {
+      const parsed = JSON.parse(decodeBase64Utf8(raw));
+      if (parsed && typeof parsed === "object") return parsed;
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
+const GENERIC_MAIL_DOMAINS = ["gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "aol.com", "live.com", "msn.com", "proton.me", "protonmail.com"];
+
+/** Friendly workspace name from a verified email (mirrors the backend's email-only save). */
+export function deriveWorkspaceNameFromEmail(email: string): string {
+  const e = (email || "").trim().toLowerCase();
+  const [prefix, domain = ""] = e.split("@");
+  const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+  if (!prefix) return "Your Workspace";
+  if (GENERIC_MAIL_DOMAINS.includes(domain)) return `${cap(prefix.split(/[._-]/)[0])}'s Workspace`;
+  return `${cap(domain.split(".")[0])} Workspace`;
+}
+
+// ───────────────────────── Seed data (matches the web /try sandbox) ─────────────────────────
+
 export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
   companyName: string;
   customers: MobileCustomer[];
   jobs: MobileWorkOrder[];
+  invoices: MobileInvoice[];
 } {
-  const companyName = magic?.company || "FieldZenPro Truck Demo";
+  const companyName = magic?.company || "Your Field Service Workspace";
   const isSmallEngine = /engine|equipment|mower|generator/i.test(magic?.trade || "");
-  const today = new Date().toISOString().slice(0, 10) + "T09:00:00";
+  const monday = mondayOf(new Date());
+  const now = new Date();
+  const todayIso = dayIso9(now);
+  const tomorrowIso = dayIso9(addDays(now, 1));
 
   const customers: MobileCustomer[] = [
     { id: 1, name: "Oakridge Medical Plaza", phone: "(207) 555-0148", address: "1402 Congress St, Portland, ME" },
     { id: 2, name: "Harbor View Cold Storage", phone: "(207) 555-0192", address: "88 Commercial Wharf, Portland, ME" },
     { id: 3, name: "Pine Street Bakery", phone: "(207) 555-0114", address: "415 Forest Ave, Portland, ME" },
+    { id: 4, name: "Westbrook Equipment Yard", phone: "(207) 555-0177", address: "90 Larrabee Rd, Westbrook, ME" },
   ];
 
   const jobs: MobileWorkOrder[] = [
     {
       id: 1041,
+      customerId: 1,
       customerName: customers[0].name,
       customerPhone: customers[0].phone,
       customerAddress: customers[0].address,
       description: isSmallEngine
         ? "On-site mobile workshop tune-up: commercial zero-turn mower & standby generator"
         : "Rooftop RTU #2 high-pressure trip — inspect condenser fan & run capacitor",
-      status: "Assigned",
-      scheduledDate: today,
-      technicianName: "Mike Reynolds",
+      status: "Created",
+      scheduledDate: null,
+      sequenceOrder: 1,
       technicianNotes: isSmallEngine ? "Kohler 25HP | Hydraulic liftgate truck" : "Carrier 7.5-Ton | Roof key at front desk",
       isPriority: true,
     },
     {
       id: 1042,
+      customerId: 2,
       customerName: customers[1].name,
       customerPhone: customers[1].phone,
       customerAddress: customers[1].address,
       description: "Walk-in compressor contactor replacement (parts in truck)",
-      status: "InProgress",
-      scheduledDate: today,
+      status: "Assigned",
+      scheduledDate: todayIso,
+      sequenceOrder: 1,
+      technicianId: "tech-mike",
       technicianName: "Mike Reynolds",
-      technicianNotes: "Checked in on site.",
+      technicianNotes: "Call manager 15 mins before arrival.",
     },
     {
       id: 1043,
+      customerId: 3,
       customerName: customers[2].name,
       customerPhone: customers[2].phone,
       customerAddress: customers[2].address,
-      description: "Quarterly preventive maintenance & 3-point safety inspection",
-      status: "WaitingForParts",
-      scheduledDate: today,
+      description: "Quarterly preventive maintenance & kitchen refrigeration inspection",
+      status: "InProgress",
+      scheduledDate: todayIso,
+      sequenceOrder: 2,
+      technicianId: "tech-dave",
       technicianName: "Dave Turner",
-      technicianNotes: "Parts ready on shelf B.",
+      technicianNotes: "Checked in on site.",
+    },
+    {
+      id: 1044,
+      customerId: 4,
+      customerName: customers[3].name,
+      customerPhone: customers[3].phone,
+      customerAddress: customers[3].address,
+      description: "Standby generator transfer switch & hydraulic lift service",
+      status: "WaitingForParts",
+      scheduledDate: tomorrowIso,
+      sequenceOrder: 1,
+      technicianId: "tech-sarah",
+      technicianName: "Sarah Kimball",
+      technicianNotes: "Parts arrived this morning — ready to dispatch.",
     },
   ];
 
-  return { companyName, customers, jobs };
+  const issue = now.toISOString();
+  const invoices: MobileInvoice[] = [
+    {
+      id: 501,
+      invoiceNumber: "INV-2026-1040",
+      customerId: 4,
+      customerName: customers[3].name,
+      workOrderId: 1044,
+      issueDate: issue,
+      dueDate: tomorrowIso,
+      status: 2,
+      subTotal: 459.72,
+      taxAmount: 25.28,
+      totalAmount: 485,
+      amountPaid: 485,
+      paymentReference: "CHK-4521",
+      items: [
+        { id: 1, description: "Standard Diagnostic & Service Call", quantity: 1, unitPrice: 125, totalPrice: 125, itemCategory: 1 },
+        { id: 2, description: "Dual Run Capacitor 45/5 MFD", quantity: 2, unitPrice: 68, totalPrice: 136, itemCategory: 0 },
+        { id: 3, description: "Hydraulic lift service labor (2.5 hrs)", quantity: 1, unitPrice: 198.72, totalPrice: 198.72, itemCategory: 1 },
+      ],
+    },
+    {
+      id: 503,
+      invoiceNumber: "INV-2026-1041",
+      customerId: 1,
+      customerName: customers[0].name,
+      workOrderId: 1041,
+      issueDate: issue,
+      dueDate: addDays(now, 14).toISOString(),
+      status: 1,
+      subTotal: 322.27,
+      taxAmount: 17.73,
+      totalAmount: 340,
+      amountPaid: 0,
+      items: [
+        { id: 4, description: "Rooftop RTU inspection labor", quantity: 1, unitPrice: 245, totalPrice: 245, itemCategory: 1 },
+        { id: 5, description: "Mobile Workshop Preventive Tune-Up Kit", quantity: 1, unitPrice: 77.27, totalPrice: 77.27, itemCategory: 0 },
+      ],
+    },
+    {
+      id: 502,
+      invoiceNumber: "INV-2026-1038",
+      customerId: 2,
+      customerName: customers[1].name,
+      workOrderId: 1042,
+      issueDate: addDays(now, -16).toISOString(),
+      dueDate: addDays(now, -2).toISOString(),
+      status: 3,
+      subTotal: 606.64,
+      taxAmount: 33.36,
+      totalAmount: 640,
+      amountPaid: 0,
+      items: [
+        { id: 6, description: "Walk-in compressor contactor replacement", quantity: 1, unitPrice: 340, totalPrice: 340, itemCategory: 1 },
+        { id: 7, description: "Contactor 40A 2-pole", quantity: 1, unitPrice: 266.64, totalPrice: 266.64, itemCategory: 0 },
+      ],
+    },
+  ];
+
+  void monday;
+  return { companyName, customers, jobs, invoices };
+}
+
+// ───────────────────────── Weekly accounting + invoices export ─────────────────────────
+
+export interface WeeklyReportLine {
+  invoiceNumber: string;
+  customerName: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  invoiceDate: string;
+}
+
+export interface WeeklyReport {
+  dateFrom: string;
+  dateTo: string;
+  materialsSalesTotal: number;
+  laborServicesSalesTotal: number;
+  grandTotal: number;
+  paidInvoiceCount: number;
+  materialsBreakdown: WeeklyReportLine[];
+  laborServicesBreakdown: WeeklyReportLine[];
+}
+
+export function computeWeeklyAccountingReport(invoices: MobileInvoice[], startIso: string, endIso: string): WeeklyReport {
+  const start = new Date(startIso + "T00:00:00");
+  const end = new Date(endIso + "T23:59:59");
+  const mats: WeeklyReportLine[] = [];
+  const labs: WeeklyReportLine[] = [];
+  let count = 0;
+  for (const inv of invoices) {
+    if (inv.status === 3 || inv.status === 0) continue;
+    const d = new Date(inv.issueDate);
+    if (d < start || d > end) continue;
+    count++;
+    for (const it of inv.items || []) {
+      const line: WeeklyReportLine = {
+        invoiceNumber: inv.invoiceNumber,
+        customerName: inv.customerName,
+        description: it.description,
+        quantity: it.quantity,
+        unitPrice: it.unitPrice,
+        lineTotal: it.totalPrice,
+        invoiceDate: inv.issueDate,
+      };
+      (it.itemCategory === 0 ? mats : labs).push(line);
+    }
+  }
+  const mT = mats.reduce((s, r) => s + r.lineTotal, 0);
+  const lT = labs.reduce((s, r) => s + r.lineTotal, 0);
+  return {
+    dateFrom: startIso,
+    dateTo: endIso,
+    materialsSalesTotal: mT,
+    laborServicesSalesTotal: lT,
+    grandTotal: mT + lT,
+    paidInvoiceCount: count,
+    materialsBreakdown: mats,
+    laborServicesBreakdown: labs,
+  };
+}
+
+/** Same QuickBooks-friendly CSV layout as the web Weekly Report page. */
+export function buildQuickBooksWeeklyCsv(report: WeeklyReport): string {
+  const q = (s: string) => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  const rows: string[] = ["Category,Invoice #,Customer,Description,Qty,Unit Price,Line Total,Invoice Date"];
+  const add = (items: WeeklyReportLine[], category: string) => {
+    items.forEach((r) => {
+      rows.push(
+        `${q(category)},${q(r.invoiceNumber)},${q(r.customerName)},${q(r.description)},${r.quantity},${r.unitPrice.toFixed(2)},${r.lineTotal.toFixed(2)},${String(r.invoiceDate).split("T")[0]}`
+      );
+    });
+  };
+  add(report.materialsBreakdown, "Material");
+  add(report.laborServicesBreakdown, "Labor / Flat Rate Service");
+  rows.push("");
+  rows.push(`,,,,,,,"Materials Total:",${report.materialsSalesTotal.toFixed(2)}`);
+  rows.push(`,,,,,,,"Labor & Services Total:",${report.laborServicesSalesTotal.toFixed(2)}`);
+  rows.push(`,,,,,,,"Grand Total:",${report.grandTotal.toFixed(2)}`);
+  return rows.join("\r\n");
+}
+
+export function buildWeeklyInvoicesExportText(invoices: MobileInvoice[], companyName: string): string {
+  const monday = mondayOf(new Date());
+  const weekStart = monday.getTime();
+  let list = invoices.filter((i) => new Date(i.issueDate).getTime() >= weekStart && i.status !== 3 && i.status !== 0);
+  if (list.length === 0) list = invoices.filter((i) => i.status !== 0).slice(0, 5);
+  const lines: string[] = [];
+  lines.push(`${companyName || "FieldZenPro Workspace"} — Weekly Completed Invoices`);
+  lines.push(`Week of ${isoDay(monday)}`);
+  lines.push("");
+  let total = 0;
+  list.forEach((inv) => {
+    total += inv.totalAmount;
+    lines.push(`${inv.invoiceNumber} · ${inv.customerName} · ${fmtMoney(inv.totalAmount)} · ${inv.status === 2 ? "PAID" : "ISSUED"}`);
+    (inv.items || []).forEach((it) => lines.push(`   - ${it.description}  x${it.quantity}  ${fmtMoney(it.totalPrice)}`));
+  });
+  lines.push("");
+  lines.push(`${list.length} invoice(s) · Total ${fmtMoney(total)}`);
+  return lines.join("\n");
+}
+
+// ───────────────────────── Build Week (local auto-router) ─────────────────────────
+
+const OPEN_STATUSES_EXCLUDED = ["Completed", "Approved", "Cancelled"];
+
+function cityOf(address: string): string {
+  const parts = (address || "").split(",").map((p) => p.trim()).filter(Boolean);
+  return (parts.length >= 2 ? parts[parts.length - 2] : parts[0] || "").toLowerCase();
+}
+
+export interface BuildWeekPlan {
+  candidates: MobileWorkOrder[];
+  outlierIds: number[];
+  reasoning: string;
+}
+
+export function computeLocalBuildWeekPlan(jobs: MobileWorkOrder[]): BuildWeekPlan {
+  const candidates = (Array.isArray(jobs) ? jobs : []).filter((j) => !OPEN_STATUSES_EXCLUDED.includes(j.status));
+  const counts: Record<string, number> = {};
+  candidates.forEach((j) => {
+    const c = cityOf(j.customerAddress);
+    if (c) counts[c] = (counts[c] || 0) + 1;
+  });
+  const home = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || "";
+  const outliers = candidates.filter((j) => {
+    const c = cityOf(j.customerAddress);
+    return (home && c && c !== home) || /westbrook|larrabee/i.test(`${j.customerName} ${j.customerAddress}`);
+  });
+  const outlierIds = outliers.map((o) => o.id);
+  const reasoning = outliers.length
+    ? `${outliers.map((o) => o.customerName).join(", ")} ${outliers.length > 1 ? "are" : "is"} outside your main service cluster${home ? " around " + home.replace(/\b\w/g, (m) => m.toUpperCase()) : ""}. Putting ${outliers.length > 1 ? "them" : "it"} on a separate day saves windshield time.`
+    : "All of your stops are clustered tightly together. No route outliers found.";
+  return { candidates, outlierIds, reasoning };
+}
+
+export interface WeekAssignment {
+  id: number;
+  dayIndex: number; // 0 = Monday
+  sequence: number;
+}
+
+/** Clustered stops fill Mon–Wed evenly; outliers get their own day (Thu, then Fri). */
+export function buildWeekAssignments(selectedIds: number[], outlierIds: number[]): WeekAssignment[] {
+  const clustered = selectedIds.filter((id) => !outlierIds.includes(id));
+  const outliers = selectedIds.filter((id) => outlierIds.includes(id));
+  const out: WeekAssignment[] = [];
+  const perDay = Math.max(1, Math.ceil(clustered.length / 3));
+  clustered.forEach((id, i) => {
+    const dayIndex = Math.min(2, Math.floor(i / perDay));
+    const sequence = (i % perDay) + 1;
+    out.push({ id, dayIndex, sequence });
+  });
+  outliers.forEach((id, i) => out.push({ id, dayIndex: 3, sequence: i + 1 }));
+  return out;
+}
+
+// ───────────────────────── API ─────────────────────────
+
+const SERVER_PATCH_KEYS = ["status", "scheduledDate", "technicianId", "technicianNotes", "sequenceOrder", "description"] as const;
+
+function toServerPatch(jobId: number, patch: Partial<MobileWorkOrder>): Record<string, any> {
+  const body: Record<string, any> = { id: jobId };
+  for (const k of SERVER_PATCH_KEYS) {
+    if ((patch as any)[k] !== undefined) body[k] = (patch as any)[k];
+  }
+  if (patch.scheduledDate === null) {
+    body.clearScheduledDate = true;
+    delete body.scheduledDate;
+  }
+  return body;
 }
 
 export const mobileApi = {
@@ -153,6 +545,14 @@ export const mobileApi = {
     return this.request<any>("/Auth/login", "POST", { email, password });
   },
 
+  async loginStepTwo(tempToken: string, tenantId: number) {
+    return this.request<any>("/Auth/login-step-two", "POST", { tempToken, tenantId });
+  },
+
+  async forgotPassword(email: string) {
+    return this.request<any>("/Auth/forgot-password", "POST", { email });
+  },
+
   async sendInstantOtp(payload: { email: string; companyName?: string; fullName?: string; phone?: string }) {
     return this.request<any>("/Auth/instant-send-otp", "POST", payload);
   },
@@ -163,15 +563,50 @@ export const mobileApi = {
 
   async updateJobResilient(isGuest: boolean, jobId: number, patch: Partial<MobileWorkOrder>) {
     if (isGuest) return { offlineQueued: false };
+    const payload = toServerPatch(jobId, patch);
     try {
-      await this.request(`/WorkOrders/${jobId}`, "PUT", { id: jobId, ...patch });
+      await this.request(`/WorkOrders/${jobId}`, "PUT", payload);
       return { offlineQueued: false };
     } catch {
       await offlineQueue.enqueue({
         endpoint: `/WorkOrders/${jobId}`,
         method: "PUT",
-        payload: { id: jobId, ...patch },
-        summary: `Update WO-${String(jobId).padStart(4, "0")} (${patch.status || "notes"})`,
+        payload,
+        summary: `Update WO-${String(jobId).padStart(4, "0")} (${patch.status || "details"})`,
+      });
+      return { offlineQueued: true };
+    }
+  },
+
+  async completeJobResilient(isGuest: boolean, jobId: number, notes: string) {
+    if (isGuest) return { offlineQueued: false };
+    const payload = { notes, result: 1 };
+    try {
+      await this.request(`/WorkOrders/${jobId}/complete`, "POST", payload);
+      return { offlineQueued: false };
+    } catch {
+      await offlineQueue.enqueue({
+        endpoint: `/WorkOrders/${jobId}/complete`,
+        method: "POST",
+        payload,
+        summary: `Complete WO-${String(jobId).padStart(4, "0")}`,
+      });
+      return { offlineQueued: true };
+    }
+  },
+
+  async markNotDoneResilient(isGuest: boolean, jobId: number, notes: string) {
+    if (isGuest) return { offlineQueued: false };
+    const payload = { notes };
+    try {
+      await this.request(`/WorkOrders/${jobId}/not-done`, "POST", payload);
+      return { offlineQueued: false };
+    } catch {
+      await offlineQueue.enqueue({
+        endpoint: `/WorkOrders/${jobId}/not-done`,
+        method: "POST",
+        payload,
+        summary: `Not done: WO-${String(jobId).padStart(4, "0")}`,
       });
       return { offlineQueued: true };
     }

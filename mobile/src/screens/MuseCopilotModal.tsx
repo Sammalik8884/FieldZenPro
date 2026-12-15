@@ -1,11 +1,12 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { COLORS } from "../theme/colors";
 import { useMobileApp } from "../context/MobileAppContext";
-import { mobileApi } from "../api/mobileApi";
+import { mobileApi, computeLocalBuildWeekPlan, mondayOf } from "../api/mobileApi";
+import { trackMobileFeature } from "../services/mobileEngagementTracker";
 
 export const MuseCopilotModal: React.FC = () => {
-  const { isGuest, jobs, technicians, updateJob, createQuickJob, refreshCloudData } = useMobileApp();
+  const { isGuest, jobs, technicians, updateJob, createQuickJob, refreshCloudData, applyBuildWeekPlan } = useMobileApp();
   const [command, setCommand] = useState("");
   const [logs, setLogs] = useState<{ role: "user" | "muse"; text: string }[]>([
     {
@@ -21,6 +22,7 @@ export const MuseCopilotModal: React.FC = () => {
     setLogs((p) => [...p, { role: "user", text }]);
 
     const lower = text.toLowerCase();
+    trackMobileFeature("mobile_muse_command", "Ran a Muse AI command");
 
     if (!isGuest) {
       try {
@@ -31,6 +33,17 @@ export const MuseCopilotModal: React.FC = () => {
       } catch {
         // Fallback to local execution if offline
       }
+    }
+
+    if (lower.includes("build week") || lower.includes("build my week") || lower.includes("schedule the week") || lower.includes("plan my week")) {
+      const plan = computeLocalBuildWeekPlan(jobs);
+      if (plan.candidates.length === 0) {
+        setLogs((p) => [...p, { role: "muse", text: "There are no open stops to schedule right now." }]);
+        return;
+      }
+      await applyBuildWeekPlan(plan.candidates.map((c) => c.id), plan.outlierIds, mondayOf(new Date()));
+      setLogs((p) => [...p, { role: "muse", text: `Built your week with ${plan.candidates.length} stop(s). ${plan.reasoning} Open Dispatch to review the Week Board.` }]);
+      return;
     }
 
     if (lower.includes("assign") || lower.includes("dispatch") || lower.includes("parts")) {
@@ -75,9 +88,10 @@ export const MuseCopilotModal: React.FC = () => {
             "Assign open & parts-ready jobs to Mike",
             "What is my route summary today?",
             "Create job: emergency rooftop unit check",
+            "Build my week",
           ].map((c) => (
             <TouchableOpacity key={c} style={styles.chip} onPress={() => runCommand(c)}>
-              <Text style={styles.chipTxt}>&rarr; {c}</Text>
+              <Text style={styles.chipTxt}>â†’ {c}</Text>
             </TouchableOpacity>
           ))}
         </View>

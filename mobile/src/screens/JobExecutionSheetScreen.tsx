@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { COLORS } from "../theme/colors";
 import { useMobileApp } from "../context/MobileAppContext";
+import { trackMobileFeature } from "../services/mobileEngagementTracker";
 
 const DEFAULT_CHECKLIST = [
   "Safety Disconnect & Site Hazard Check Verified",
@@ -11,12 +12,21 @@ const DEFAULT_CHECKLIST = [
 ];
 
 export const JobExecutionSheetScreen: React.FC = () => {
-  const { selectedJob, setSelectedJob, customFields, updateJob } = useMobileApp();
+  const { selectedJob, setSelectedJob, customFields, updateJob, enabledModules, completeJobAndInvoice, markNotDone } = useMobileApp();
   const [checks, setChecks] = useState<Record<number, boolean>>({ 0: true });
   const [notes, setNotes] = useState(selectedJob?.technicianNotes || "");
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
   const [photos, setPhotos] = useState<string[]>(selectedJob?.photoUris || []);
   const [signedBy, setSignedBy] = useState(selectedJob?.signedBy || "");
+
+  // Start fresh every time a different job is opened
+  useEffect(() => {
+    setChecks({ 0: true });
+    setNotes(selectedJob?.technicianNotes || "");
+    setCustomValues({});
+    setPhotos(selectedJob?.photoUris || []);
+    setSignedBy(selectedJob?.signedBy || "");
+  }, [selectedJob?.id]);
 
   if (!selectedJob) return null;
 
@@ -44,15 +54,26 @@ export const JobExecutionSheetScreen: React.FC = () => {
       .join(" | ");
     const combinedNotes = [notes.trim(), customSummary, signedBy ? `Signed by: ${signedBy}` : ""].filter(Boolean).join("\n");
 
-    await updateJob(selectedJob.id, {
-      status: "Completed",
-      technicianNotes: combinedNotes,
-      checklistPassed: true,
+    trackMobileFeature("mobile_sheet_complete", "Completed from job sheet");
+    await completeJobAndInvoice(selectedJob.id, combinedNotes, {
+      checklistPassed: enabledModules.checklists ? DEFAULT_CHECKLIST.every((_, i) => !!checks[i]) : undefined,
       photoUris: photos,
       signedBy,
     });
+  };
+
+  const handleWaitingParts = async () => {
+    trackMobileFeature("mobile_sheet_waiting_parts", "Marked Waiting for Parts");
+    await updateJob(selectedJob.id, { status: "WaitingForParts", technicianNotes: notes.trim() });
     setSelectedJob(null);
   };
+
+  const handleNotDone = async () => {
+    await markNotDone(selectedJob.id, notes.trim() || "End-of-day pushback - not completed today.");
+  };
+
+  let sectionNo = 0;
+  const nextNo = () => ++sectionNo;
 
   return (
     <Modal visible={!!selectedJob} animationType="slide">
@@ -68,9 +89,10 @@ export const JobExecutionSheetScreen: React.FC = () => {
           <Text style={styles.cust}>{selectedJob.customerName}</Text>
           <Text style={styles.desc}>{selectedJob.description}</Text>
 
-          {/* 1. Tap-to-Pass Safety Checklist */}
+          {/* Tap-to-Pass Checklist (only when the Super Admin switched Checklists on for this company) */}
+          {enabledModules.checklists && (
           <View style={styles.section}>
-            <Text style={styles.secTitle}>1. Tap Safety &amp; Quality Checklist</Text>
+            <Text style={styles.secTitle}>{nextNo()}. Tap Safety &amp; Quality Checklist</Text>
             {DEFAULT_CHECKLIST.map((item, idx) => {
               const checked = !!checks[idx];
               return (
@@ -85,11 +107,12 @@ export const JobExecutionSheetScreen: React.FC = () => {
               );
             })}
           </View>
+          )}
 
-          {/* 2. Per-Company Custom Equipment Fields */}
+          {/* Per-Company Custom Equipment Fields */}
           {customFields.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.secTitle}>2. Custom Shop Equipment Fields</Text>
+              <Text style={styles.secTitle}>{nextNo()}. Custom Shop Equipment Fields</Text>
               {customFields.map((cf) => (
                 <View key={cf.key} style={{ marginBottom: 10 }}>
                   <Text style={styles.label}>{cf.label}</Text>
@@ -107,7 +130,7 @@ export const JobExecutionSheetScreen: React.FC = () => {
 
           {/* 3. Photo Evidence & Technician Notes */}
           <View style={styles.section}>
-            <Text style={styles.secTitle}>3. Photos &amp; Field Notes</Text>
+            <Text style={styles.secTitle}>{nextNo()}. Photos &amp; Field Notes</Text>
             <TouchableOpacity style={styles.photoBtn} onPress={pickPhoto}>
               <Text style={styles.photoBtnTxt}>+ Attach Repair Photo ({photos.length} attached)</Text>
             </TouchableOpacity>
@@ -123,7 +146,7 @@ export const JobExecutionSheetScreen: React.FC = () => {
 
           {/* 4. Customer Sign-Off */}
           <View style={styles.section}>
-            <Text style={styles.secTitle}>4. Customer Sign-Off Approval</Text>
+            <Text style={styles.secTitle}>{nextNo()}. Customer Sign-Off Approval</Text>
             <TextInput
               style={styles.input}
               value={signedBy}
@@ -131,6 +154,15 @@ export const JobExecutionSheetScreen: React.FC = () => {
               placeholder="Type customer full name to sign & approve..."
               placeholderTextColor={COLORS.inkMuted}
             />
+          </View>
+
+          <View style={styles.flagRow}>
+            <TouchableOpacity style={[styles.flagBtn, { borderColor: COLORS.amber, backgroundColor: COLORS.amberSoft }]} onPress={handleWaitingParts}>
+              <Text style={[styles.flagTxt, { color: COLORS.amber }]} numberOfLines={1}>Waiting Parts</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.flagBtn, { borderColor: COLORS.orangeBorder, backgroundColor: COLORS.orangeSoft }]} onPress={handleNotDone}>
+              <Text style={[styles.flagTxt, { color: COLORS.orangeText }]} numberOfLines={1}>Not Done {"\u2192"} Priority</Text>
+            </TouchableOpacity>
           </View>
 
           <TouchableOpacity style={styles.completeBtn} onPress={handleCompleteAndInvoice}>
@@ -161,6 +193,9 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1.5, borderColor: COLORS.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, fontSize: 16, color: COLORS.ink, backgroundColor: COLORS.slate50 },
   photoBtn: { minHeight: 52, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.navyBorder, backgroundColor: COLORS.navySoft, alignItems: "center", justifyContent: "center" },
   photoBtnTxt: { color: COLORS.navy, fontSize: 15, fontWeight: "800" },
+  flagRow: { flexDirection: "row", gap: 8, marginBottom: 8 },
+  flagBtn: { flex: 1, minHeight: 50, borderRadius: 12, borderWidth: 1.5, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  flagTxt: { fontSize: 14, fontWeight: "800" },
   completeBtn: { minHeight: 60, borderRadius: 14, backgroundColor: COLORS.green, alignItems: "center", justifyContent: "center", marginTop: 6 },
   completeTxt: { color: "#FFFFFF", fontSize: 17, fontWeight: "800" },
 });

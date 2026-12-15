@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView } from "react-native";
 import { COLORS } from "../theme/colors";
 import { useMobileApp } from "../context/MobileAppContext";
-import { mobileApi } from "../api/mobileApi";
+import { mobileApi, deriveWorkspaceNameFromEmail } from "../api/mobileApi";
+import { trackMobileFeature } from "../services/mobileEngagementTracker";
 
 export const SaveMobileOtpModal: React.FC = () => {
   const { isGuest, saveOtpVisible, setSaveOtpVisible, magicProfile, customers, jobs, completeOtpClaim } = useMobileApp();
@@ -16,8 +17,10 @@ export const SaveMobileOtpModal: React.FC = () => {
   useEffect(() => {
     if (saveOtpVisible) {
       setEmail(magicProfile?.email || "");
+      setOtp("");
       setStep(1);
       setError("");
+      trackMobileFeature("mobile_save_email_open", "Save Workspace modal opened");
     }
   }, [saveOtpVisible]);
 
@@ -60,11 +63,12 @@ export const SaveMobileOtpModal: React.FC = () => {
           customerAddress: w.customerAddress,
           status: w.status,
           scheduledDate: w.scheduledDate,
+          isPriority: !!w.isPriority,
           technicianNotes: w.technicianNotes || "",
         })),
       });
       if (authResp?.token) {
-        await completeOtpClaim(authResp, magicProfile?.company || email.trim(), email.trim());
+        await completeOtpClaim(authResp, magicProfile?.company || deriveWorkspaceNameFromEmail(email.trim()), email.trim());
       }
     } catch (e: any) {
       setError(e.message || "Invalid 6-digit verification code.");
@@ -82,7 +86,7 @@ export const SaveMobileOtpModal: React.FC = () => {
             <Text style={styles.title}>{step === 1 ? "Save Your Mobile Workspace" : "Enter 6-Digit Email Code"}</Text>
             <Text style={styles.subtitle}>
               {step === 1
-                ? "Keep all jobs and notes you created in this live session. No credit card required."
+                ? "All jobs and customers on your board will be saved to your private company account. Just your email — we'll ask for anything else later. No credit card required."
                 : `Enter the 6-digit verification code sent to ${email}:`}
             </Text>
 
