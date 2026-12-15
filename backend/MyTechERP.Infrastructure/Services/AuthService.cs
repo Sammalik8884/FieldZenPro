@@ -278,6 +278,13 @@ namespace MyTechERP.Infrastructure.Services
             }
         }
 
+        public async Task<AuthResponse> GenerateAuthResponseForUserIdAsync(string userId)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null) throw new Exception("User not found.");
+            return await GenerateAuthResponse(user);
+        }
+
         private async Task<AuthResponse> GenerateAuthResponse(AppUser user)
         {
             var authClaims = new List<Claim>

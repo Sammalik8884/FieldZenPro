@@ -128,11 +128,11 @@ export const CustomerProfilePage = () => {
               <p className="text-xs text-muted-foreground">Completed</p>
             </div>
             <div className="bg-card border border-border rounded-xl px-4 py-2 text-center min-w-[90px]">
-              <p className="text-2xl font-bold text-primary">\${totalBilled.toFixed(0)}</p>
+              <p className="text-2xl font-bold text-primary">${totalBilled.toFixed(0)}</p>
               <p className="text-xs text-muted-foreground">Total Billed</p>
             </div>
             <div className={`border rounded-xl px-4 py-2 text-center min-w-[90px] ${outstanding > 0 ? "bg-red-500/10 border-red-500/20" : "bg-emerald-500/10 border-emerald-500/20"}`}>
-              <p className={`text-2xl font-bold ${outstanding > 0 ? "text-red-500" : "text-emerald-500"}`}>\${outstanding.toFixed(0)}</p>
+              <p className={`text-2xl font-bold ${outstanding > 0 ? "text-red-500" : "text-emerald-500"}`}>${outstanding.toFixed(0)}</p>
               <p className="text-xs text-muted-foreground">Outstanding</p>
             </div>
           </div>
@@ -234,9 +234,9 @@ export const CustomerProfilePage = () => {
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-right">
-                    <p className="font-bold text-foreground">\${inv.totalAmount.toFixed(2)}</p>
+                    <p className="font-bold text-foreground">${inv.totalAmount.toFixed(2)}</p>
                     {inv.amountPaid > 0 && inv.amountPaid < inv.totalAmount && (
-                      <p className="text-xs text-muted-foreground">Paid: \${inv.amountPaid.toFixed(2)}</p>
+                      <p className="text-xs text-muted-foreground">Paid: ${inv.amountPaid.toFixed(2)}</p>
                     )}
                   </div>
                   <button
@@ -281,7 +281,7 @@ export const CustomerProfilePage = () => {
                 <p className="text-xs text-muted-foreground">Paid on: {new Date(inv.dueDate).toLocaleDateString()}</p>
                 {inv.paymentReference && <p className="text-xs text-muted-foreground mt-0.5">Ref: {inv.paymentReference}</p>}
               </div>
-              <span className="font-bold text-emerald-500 text-lg shrink-0">\${inv.totalAmount.toFixed(2)}</span>
+              <span className="font-bold text-emerald-500 text-lg shrink-0">${inv.totalAmount.toFixed(2)}</span>
             </div>
           ))}
         </div>
@@ -292,17 +292,17 @@ export const CustomerProfilePage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-card border border-border rounded-2xl p-5 text-center shadow-sm">
               <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Total Billed</p>
-              <p className="text-3xl font-bold text-foreground">\${totalBilled.toFixed(2)}</p>
+              <p className="text-3xl font-bold text-foreground">${totalBilled.toFixed(2)}</p>
               <p className="text-xs text-muted-foreground mt-1">{invoices.length} invoice{invoices.length !== 1 ? "s" : ""}</p>
             </div>
             <div className="bg-card border border-emerald-500/20 rounded-2xl p-5 text-center shadow-sm">
               <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Total Paid</p>
-              <p className="text-3xl font-bold text-emerald-500">\${totalPaid.toFixed(2)}</p>
+              <p className="text-3xl font-bold text-emerald-500">${totalPaid.toFixed(2)}</p>
               <p className="text-xs text-muted-foreground mt-1">{paidInvoices.length} paid</p>
             </div>
             <div className={`border rounded-2xl p-5 text-center shadow-sm ${outstanding > 0 ? "bg-red-500/5 border-red-500/20" : "bg-emerald-500/5 border-emerald-500/20"}`}>
               <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Outstanding</p>
-              <p className={`text-3xl font-bold ${outstanding > 0 ? "text-red-500" : "text-emerald-500"}`}>\${outstanding.toFixed(2)}</p>
+              <p className={`text-3xl font-bold ${outstanding > 0 ? "text-red-500" : "text-emerald-500"}`}>${outstanding.toFixed(2)}</p>
               <p className="text-xs text-muted-foreground mt-1">{unpaidInvoices.length} unpaid</p>
             </div>
           </div>
@@ -324,8 +324,8 @@ export const CustomerProfilePage = () => {
                         <p className="text-xs text-muted-foreground mt-0.5">Due: {new Date(inv.dueDate).toLocaleDateString()}</p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="font-bold text-red-500">\${balance.toFixed(2)}</p>
-                        {inv.amountPaid > 0 && <p className="text-xs text-muted-foreground">of \${inv.totalAmount.toFixed(2)}</p>}
+                        <p className="font-bold text-red-500">${balance.toFixed(2)}</p>
+                        {inv.amountPaid > 0 && <p className="text-xs text-muted-foreground">of ${inv.totalAmount.toFixed(2)}</p>}
                       </div>
                     </div>
                   );

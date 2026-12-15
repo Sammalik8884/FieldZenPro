@@ -91,7 +91,7 @@ export const CompanySetupPage = () => {
 
             {/* Chase List */}
             <Section title="Unpaid Invoice Chase List">
-                <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 text-sm flex gap-2">
+                <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-800 text-sm flex gap-2">
                     <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
                     <span>
                         The chase list is emailed <strong>to you</strong>, not to customers.

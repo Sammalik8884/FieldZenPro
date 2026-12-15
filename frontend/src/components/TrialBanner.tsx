@@ -56,7 +56,7 @@ export const TrialExpiredWall: React.FC = () => {
                         className="w-full bg-primary text-primary-foreground font-semibold py-3 rounded-xl hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-sm"
                     >
                         <Zap className="w-4 h-4" />
-                        Choose a Plan — From $49/mo
+                        Choose a Plan — From $49.99/mo
                     </button>
                     <p className="text-xs text-muted-foreground">No setup fees. Cancel anytime.</p>
                 </div>

@@ -91,7 +91,7 @@ export const ChaseListPage = () => {
                         <h1 className="text-2xl font-bold text-foreground">Unpaid Invoice Chase List</h1>
                         <p className="text-muted-foreground text-sm">
                             {loading ? "Loading…" : `${items.length} overdue invoice${items.length !== 1 ? "s" : ""} · Total owed: `}
-                            {!loading && <strong className="text-foreground">\${totalOwed.toFixed(2)}</strong>}
+                            {!loading && <strong className="text-foreground">${totalOwed.toFixed(2)}</strong>}
                         </p>
                     </div>
                 </div>
@@ -116,7 +116,7 @@ export const ChaseListPage = () => {
             </div>
 
             {/* Info banner */}
-            <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 text-sm flex gap-2">
+            <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-800 text-sm flex gap-2">
                 <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
                 <span>
                     Copy a payment link and paste it into a text to the customer. 
@@ -171,11 +171,11 @@ export const ChaseListPage = () => {
                                 {/* Amount */}
                                 <div className="flex flex-col items-end gap-1 shrink-0">
                                     <span className="text-xl font-bold text-foreground">
-                                        \${item.balanceDue.toFixed(2)}
+                                        ${item.balanceDue.toFixed(2)}
                                     </span>
                                     {item.amountPaid > 0 && (
                                         <span className="text-xs text-muted-foreground">
-                                            \${item.amountPaid.toFixed(2)} already paid
+                                            ${item.amountPaid.toFixed(2)} already paid
                                         </span>
                                     )}
                                 </div>

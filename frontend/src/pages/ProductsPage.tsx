@@ -9,6 +9,7 @@ import { ProductDto, CreateProductDto } from "../types/product";
 import { CategoryDto } from "../types/category";
 import { toast } from "react-hot-toast";
 import { ConfirmModal } from "../components/common/ConfirmModal";
+import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
 
 const getImageUrl = (url: string | null | undefined) => {
  if (!url) return "";
@@ -20,6 +21,7 @@ const getImageUrl = (url: string | null | undefined) => {
 };
 
 export const ProductsPage = () => {
+ const { enabledModules } = useTenantCustomization();
  const [products, setProducts] = useState<ProductDto[]>([]);
  const [categories, setCategories] = useState<CategoryDto[]>([]);
  const [loading, setLoading] = useState(true);
@@ -215,6 +217,7 @@ export const ProductsPage = () => {
  href="#"
  accentColor="indigo"
  />
+  {enabledModules.inventory && (
  <StatCard
  title="Low Stock Warning"
  value={lowStockCount}
@@ -225,6 +228,7 @@ export const ProductsPage = () => {
  trend={lowStockCount > 0 ? 'down' : 'neutral'}
  trendLabel={lowStockCount > 0 ? "Needs reorder" : "Stock healthy"}
  />
+  )}
  </div>
 
  <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
@@ -368,7 +372,7 @@ export const ProductsPage = () => {
        </div>
        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-5">
         <div>
-         <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Price (\$) *</label>
+         <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Price ($) *</label>
          <input type="number" step="0.01" required min="0" value={formData.price} onChange={e => setFormData({ ...formData, price: Number(e.target.value) })} className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary text-base min-h-[52px]" />
         </div>
         <div>

@@ -14,6 +14,7 @@ namespace MytechERP.Application.Interfaces
         Task<AuthResponse> LoginAsync(LoginRequest request);
         Task<string> CreateUserAsync(CreateUserRequest request, string currentAdminTenantId);
         Task<AuthResponse> LoginStepTwoAsync(string tempToken, int tenantId);
+        Task<AuthResponse> GenerateAuthResponseForUserIdAsync(string userId);
         Task<string> GeneratePasswordResetTokenAsync(string email);
         Task<bool> ResetPasswordAsync(ResetPasswordDto dto);
         Task<IEnumerable<object>> GetUsersByTenantAsync(int tenantId);

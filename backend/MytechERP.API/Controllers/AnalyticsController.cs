@@ -70,6 +70,7 @@ namespace MytechERP.API.Controllers
                     var source = grp.Key;
                     var sessRow = await _context.DailyEngagementSessions
                         .FirstOrDefaultAsync(s => s.EventDate == date && s.SessionId == sessionId && s.Source == source);
+                    bool isNewSourceSession = sessRow == null;
                     if (sessRow == null)
                     {
                         sessRow = new DailyEngagementSession { EventDate = date, SessionId = sessionId, Source = source };
@@ -79,6 +80,7 @@ namespace MytechERP.API.Controllers
                     if (!string.IsNullOrWhiteSpace(req.CompanyHint)) sessRow.CompanyHint = Clip(req.CompanyHint, 160);
                     sessRow.UpdatedAt = DateTime.UtcNow;
 
+                    var countedThisSession = new HashSet<string>();
                     foreach (var ev in grp)
                     {
                         var clicks = Math.Clamp(ev.Clicks, 0, 100);
@@ -86,6 +88,7 @@ namespace MytechERP.API.Controllers
                         var key = Clip(ev.FeatureKey, 80);
                         var metric = await _context.DailyEngagementMetrics
                             .FirstOrDefaultAsync(m => m.EventDate == date && m.Source == source && m.FeatureKey == key);
+                        bool isNewMetric = metric == null;
                         if (metric == null)
                         {
                             metric = new DailyEngagementMetric { EventDate = date, Source = source, FeatureKey = key };
@@ -95,7 +98,9 @@ namespace MytechERP.API.Controllers
                         else if (string.IsNullOrEmpty(metric.FeatureLabel)) metric.FeatureLabel = key;
                         metric.ClickCount += clicks;
                         metric.DurationSeconds += secs;
-                        metric.UniqueSessions = Math.Max(metric.UniqueSessions, 1);
+                        if (isNewMetric) metric.UniqueSessions = 1;
+                        else if (isNewSourceSession && !countedThisSession.Contains(key)) metric.UniqueSessions += 1;
+                        countedThisSession.Add(key);
                         metric.UpdatedAt = DateTime.UtcNow;
 
                         sessRow.TotalClicks += clicks;

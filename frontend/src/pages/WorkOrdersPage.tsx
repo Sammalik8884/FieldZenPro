@@ -30,7 +30,7 @@ const statusLabel = (status: string): string => {
   InProgress: 'In Progress', Completed: 'Completed', PendingApproval: 'Pending Approval',
   Approved: 'Approved', Rejected: 'Rejected', Cancelled: 'Cancelled',
   WaitingForParts: 'Waiting for Parts', Unscheduled: 'Unscheduled',
-  PendingQuote: 'Pending Quote', NoShow: 'No Show', NotDone: 'Not Done ?',
+  PendingQuote: 'Pending Quote', NoShow: 'No Show', NotDone: 'Not Done',
   CompletedAdditionalWork: 'Additional Work Required',
  };
  return labels[status] || status;
@@ -241,7 +241,7 @@ export const WorkOrdersPage = () => {
       async () => {
         setNotDoneId(id);
         try {
-          await workOrderService.markNotDone(id, 'End-of-day pushback — not completed today.');
+          await workOrderService.markNotDone(id, 'End-of-day pushback - not completed today.');
           toast.success('Job returned to priority queue.');
           await fetchData();
           await fetchAdditionalWorkQueue();
@@ -584,7 +584,7 @@ export const WorkOrdersPage = () => {
                </>
               )}
               {!['Completed','NoShow','CompletedAdditionalWork','NotDone'].includes(wo.status) && (
-                <button onClick={() => handleMarkNotDone(wo.id)} disabled={notDoneId === wo.id} className="p-2 border border-yellow-500/30 text-yellow-600 hover:bg-yellow-500/20 rounded-lg bg-yellow-500/10 disabled:opacity-50" title="Not Done — Return to Priority Queue">{notDoneId === wo.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}</button>
+                <button onClick={() => handleMarkNotDone(wo.id)} disabled={notDoneId === wo.id} className="p-2 border border-yellow-500/30 text-yellow-600 hover:bg-yellow-500/20 rounded-lg bg-yellow-500/10 disabled:opacity-50" title="Not Done - Return to Priority Queue">{notDoneId === wo.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}</button>
               )}
              <button onClick={() => handleOpenEdit(wo)} className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"><Edit className="h-4 w-4" /></button>
              <button onClick={() => handleDeleteWO(wo.id)} className="p-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors"><Trash2 className="h-4 w-4" /></button>

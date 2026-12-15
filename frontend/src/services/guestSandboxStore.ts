@@ -168,6 +168,16 @@ export function isGuestSandboxActive(): boolean {
     return localStorage.getItem(GUEST_MODE_KEY) === "true";
 }
 
+function seedProducts(): any[] {
+    const labor = { id: 1, name: "Labor & Service" };
+    const parts = { id: 2, name: "Replacement Parts" };
+    return [
+        { id: 1, name: "Standard Diagnostic & Service Call", itemCode: "SVC-100", sku: "SVC-100", price: 125, categoryId: 1, category: labor, description: "Standard diagnostic dispatch & first 30 mins labor", isTaxable: false },
+        { id: 2, name: "Dual Run Capacitor 45/5 MFD", itemCode: "PRT-204", sku: "PRT-204", price: 68, categoryId: 2, category: parts, description: "Heavy-duty 370/440V oval run capacitor", isTaxable: true },
+        { id: 3, name: "Mobile Workshop Preventive Tune-Up Kit", itemCode: "PRT-310", sku: "PRT-310", price: 95, categoryId: 2, category: parts, description: "Filter, belt, and terminal maintenance kit", isTaxable: true },
+    ];
+}
+
 function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
     const todayStr = new Date().toISOString().slice(0, 10) + "T09:00:00";
     const tomorrowDate = new Date();
@@ -273,7 +283,7 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
             },
             {
                 id: 1043,
-                description: "Quarterly preventive maintenance & safety checklist inspection",
+                description: "Quarterly preventive maintenance & kitchen refrigeration inspection",
                 status: "InProgress",
                 scheduledDate: todayStr,
                 sequenceOrder: 2,
@@ -407,11 +417,7 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
         customers,
         workOrders,
         invoices,
-        products: [
-            { id: 1, name: "Standard Diagnostic & Service Call", sku: "SVC-100", price: 125, stockQuantity: 999, categoryName: "Labor" },
-            { id: 2, name: "Dual Run Capacitor 45/5 MFD", sku: "PRT-204", price: 68, stockQuantity: 14, categoryName: "Parts" },
-            { id: 3, name: "Mobile Workshop Preventive Tune-Up Kit", sku: "PRT-310", price: 95, stockQuantity: 22, categoryName: "Parts" },
-        ],
+        products: seedProducts(),
         categories: [
             { id: 1, name: "Labor & Service", description: "Standard field service rates" },
             { id: 2, name: "Replacement Parts", description: "Truck & shop stock items" },
@@ -422,7 +428,13 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
 export function getGuestSandboxState(): GuestSandboxState {
     try {
         const raw = localStorage.getItem(GUEST_STATE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.products) && parsed.products.some((p: any) => !p.category || !p.itemCode)) {
+                parsed.products = seedProducts();
+            }
+            return parsed;
+        }
     } catch { /* ignore */ }
     let magic: MagicLinkProfile | null = null;
     try {
@@ -480,12 +492,15 @@ export function clearGuestSandboxSession() {
     localStorage.removeItem(GUEST_STATE_KEY);
 }
 
-export function handleGuestApiRequest(config: InternalAxiosRequestConfig): Promise<AxiosResponse> {
+export async function handleGuestApiRequest(config: InternalAxiosRequestConfig): Promise<AxiosResponse> {
     const state = getGuestSandboxState();
     const method = (config.method || "get").toLowerCase();
     const rawUrl = (config.url || "").replace(/^https?:\/\/[^/]+\/api/i, "");
     const path = rawUrl.split("?")[0];
-    const body = typeof config.data === "string" ? (() => { try { return JSON.parse(config.data); } catch { return {}; } })() : (config.data || {});
+    const isForm = typeof FormData !== "undefined" && config.data instanceof FormData;
+    const fdObj: Record<string, any> = {};
+    if (isForm) (config.data as FormData).forEach((v, k) => { fdObj[k] = v; });
+    const body: any = isForm ? fdObj : typeof config.data === "string" ? (() => { try { return JSON.parse(config.data); } catch { return {}; } })() : (config.data || {});
 
     const ok = (data: any): Promise<AxiosResponse> =>
         Promise.resolve({
@@ -495,6 +510,164 @@ export function handleGuestApiRequest(config: InternalAxiosRequestConfig): Promi
             headers: {},
             config,
         });
+
+
+    const lp0 = path.toLowerCase();
+    const idTail = (re: RegExp) => { const m = path.match(re); return m ? m[1] : null; };
+
+    // Subscription plans (shown to trial users)
+    if (lp0 === "/subscription/plans") {
+        return ok([
+            { id: 1, name: "Starter", stripePriceId: "starter", monthlyPrice: 49.99, maxUsers: 5, isActive: true },
+            { id: 2, name: "Growth", stripePriceId: "growth", monthlyPrice: 99.99, maxUsers: 15, isActive: true },
+            { id: 3, name: "Scale", stripePriceId: "scale", monthlyPrice: 199.99, maxUsers: 35, isActive: true },
+        ]);
+    }
+    if (lp0 === "/subscription/status") {
+        return ok({ hasSubscription: false, status: "Trial", currentPeriodEnd: null, plan: null });
+    }
+
+    // Users & roles
+    if (lp0 === "/auth/roles") return ok(["Manager", "Engineer", "Technician", "Customer", "PhotoUpload"]);
+    if (lp0 === "/auth/create-user" && method === "post") {
+        state.users.push({ id: "user-" + Date.now(), fullName: body.fullName || "New Team Member", email: body.email || "", roles: [body.role || "Technician"], isActive: true });
+        saveState(state, true);
+        return ok({ message: "Team member invited in live workspace!" });
+    }
+    {
+        const uid = idTail(/\/auth\/users\/([^/]+)$/i);
+        if (uid) {
+            const found = state.users.find((u: any) => u.id === uid);
+            if (method === "put" && found) {
+                found.fullName = body.fullName ?? found.fullName;
+                found.email = body.email ?? found.email;
+                if (body.role) found.roles = [body.role];
+                saveState(state, true);
+                return ok({ message: "User updated" });
+            }
+            if (method === "delete") {
+                state.users = state.users.filter((u: any) => u.id !== uid);
+                saveState(state, true);
+                return ok({ message: "User removed" });
+            }
+        }
+    }
+
+    // Customers: activate / deactivate
+    {
+        const m = path.match(/\/customers\/(\d+)\/(activate|deactivate)/i);
+        if (m && method === "patch") {
+            const c = state.customers.find((x: any) => x.id === Number(m[1]));
+            if (c) { c.isActive = m[2].toLowerCase() === "activate"; saveState(state, true); }
+            return ok({ message: m[2].toLowerCase() === "activate" ? "Customer reactivated" : "Customer deactivated" });
+        }
+    }
+    // Work orders for one customer
+    {
+        const m = path.match(/\/workorders\/by-customer\/(\d+)/i);
+        if (m) return ok(state.workOrders.filter((w: any) => Number(w.customerId) === Number(m[1])));
+    }
+
+    // Catalog items
+    if (lp0.startsWith("/product")) {
+        const catFor = (id: any) => state.categories.find((c: any) => c.id === Number(id)) || state.categories[0];
+        if (lp0 === "/product/import-excel") return ok({ message: "Import preview complete. Verify your email via Save Workspace to import real files." });
+        if (lp0 === "/product/create-manual" && method === "post") {
+            const nextId = state.products.reduce((m: number, x: any) => Math.max(m, x.id), 0) + 1;
+            const cat = catFor(body.categoryId);
+            const created = { id: nextId, name: body.name || "New Item", itemCode: body.itemCode || "", sku: body.itemCode || "", price: Number(body.price) || 0, categoryId: cat?.id, category: cat ? { id: cat.id, name: cat.name } : undefined, description: body.description || "", isTaxable: String(body.isTaxable) === "true" };
+            state.products.unshift(created);
+            saveState(state, true);
+            return ok({ message: "Created", id: nextId });
+        }
+        const pid = idTail(/\/product\/(\d+)$/i);
+        if (pid) {
+            const found = state.products.find((x: any) => x.id === Number(pid));
+            if (method === "put" && found) {
+                const cat = catFor(body.categoryId ?? found.categoryId);
+                Object.assign(found, { name: body.name ?? found.name, itemCode: body.itemCode ?? found.itemCode, price: body.price !== undefined ? Number(body.price) : found.price, description: body.description ?? found.description, categoryId: cat?.id, category: cat ? { id: cat.id, name: cat.name } : found.category, isTaxable: body.isTaxable !== undefined ? String(body.isTaxable) === "true" : found.isTaxable });
+                saveState(state, true);
+                return ok({ message: "Updated" });
+            }
+            if (method === "delete") {
+                state.products = state.products.filter((x: any) => x.id !== Number(pid));
+                saveState(state, true);
+                return ok({ message: "Deleted" });
+            }
+            return ok(found || {});
+        }
+        const q = (new URLSearchParams(rawUrl.split("?")[1] || "").get("searchText") || "").toLowerCase();
+        return ok(q ? state.products.filter((x: any) => (x.name + " " + (x.itemCode || "")).toLowerCase().includes(q)) : state.products);
+    }
+
+    // Categories
+    if (lp0.startsWith("/categories")) {
+        if (method === "post") {
+            const nextId = state.categories.reduce((m: number, x: any) => Math.max(m, x.id), 0) + 1;
+            state.categories.push({ id: nextId, name: body.name || "New Category", description: body.description || "", categoryType: body.categoryType || "Material" });
+            saveState(state, true);
+            return ok({ message: "Created", id: nextId });
+        }
+        const cid = idTail(/\/categories\/(\d+)$/i);
+        if (cid && method === "put") {
+            const f = state.categories.find((x: any) => x.id === Number(cid));
+            if (f) { Object.assign(f, { name: body.name ?? f.name, description: body.description ?? f.description, categoryType: body.categoryType ?? f.categoryType }); saveState(state, true); }
+            return ok({ message: "Updated" });
+        }
+        if (cid && method === "delete") {
+            state.categories = state.categories.filter((x: any) => x.id !== Number(cid));
+            saveState(state, true);
+            return ok({ message: "Deleted" });
+        }
+        return ok(state.categories);
+    }
+
+    // Chase list email
+    if (lp0 === "/chaselist/email" && method === "post") {
+        return ok({ message: "Chase list ready! Verify your email via Save Workspace to have it delivered to your phone." });
+    }
+
+    // CSV import
+    if (lp0 === "/import/preview" && method === "post") {
+        const f: any = fdObj.file;
+        const text = f && typeof f.text === "function" ? await f.text() : "";
+        const lines = text.split(/\r?\n/).filter((l: string) => l.trim());
+        const rows: any[] = [];
+        if (lines.length > 1) {
+            const head = lines[0].split(",").map((h: string) => h.trim().toLowerCase().replace(/"/g, ""));
+            const ix = (re: RegExp) => head.findIndex((h: string) => re.test(h));
+            const iName = ix(/customer|name|client/), iPhone = ix(/phone/), iAddr = ix(/address|street/), iDesc = ix(/desc|issue|service|work/);
+            lines.slice(1, 51).forEach((ln: string, i: number) => {
+                const c = ln.split(",").map((x: string) => x.trim().replace(/"/g, ""));
+                const name = c[iName >= 0 ? iName : 0] || "";
+                if (!name) return;
+                const match = state.customers.find((x: any) => x.name.toLowerCase() === name.toLowerCase());
+                rows.push({ rowIndex: i + 1, customerName: name, phone: iPhone >= 0 ? c[iPhone] || "" : "", street: "", city: "", state: "", fullAddress: iAddr >= 0 ? c[iAddr] || "" : "", description: iDesc >= 0 ? c[iDesc] || "Imported job" : "Imported job", scheduledDate: null, matchedCustomerId: match ? match.id : null, matchedCustomerName: match ? match.name : null, conflictReason: match ? "Customer already exists" : null, action: match ? "use_existing" : "create_new" });
+            });
+        }
+        if (rows.length === 0) {
+            rows.push({ rowIndex: 1, customerName: "Cedar Ridge Dental", phone: "(207) 555-0166", street: "", city: "", state: "", fullAddress: "12 Pine St, Portland, ME", description: "Ice machine not making ice", scheduledDate: null, matchedCustomerId: null, matchedCustomerName: null, conflictReason: null, action: "create_new" });
+            rows.push({ rowIndex: 2, customerName: state.customers[0]?.name || "Oakridge Medical Plaza", phone: "(207) 555-0148", street: "", city: "", state: "", fullAddress: state.customers[0]?.address || "", description: "Quarterly PM visit", scheduledDate: null, matchedCustomerId: state.customers[0]?.id ?? 1, matchedCustomerName: state.customers[0]?.name || "Oakridge Medical Plaza", conflictReason: "Customer already exists", action: "use_existing" });
+        }
+        return ok({ rows, totalRows: rows.length });
+    }
+    if (lp0 === "/import/confirm" && method === "post") {
+        let imported = 0, skipped = 0;
+        for (const r of (body.rows || [])) {
+            if (r.action === "skip") { skipped++; continue; }
+            let custId = r.existingCustomerId;
+            if (r.action === "create_new" || !custId) {
+                custId = state.customers.reduce((m: number, x: any) => Math.max(m, x.id), 0) + 1;
+                state.customers.unshift({ id: custId, name: r.customerName, companyName: r.customerName, email: "", phone: r.phone || "", address: r.fullAddress || "", siteName: "" });
+            }
+            const cust = state.customers.find((x: any) => x.id === custId) || state.customers[0];
+            const nextId = state.workOrders.reduce((m: number, x: any) => Math.max(m, x.id), 1040) + 1;
+            state.workOrders.unshift({ id: nextId, description: r.description || "Imported job", status: "Created", scheduledDate: r.scheduledDate || null, sequenceOrder: state.workOrders.length + 1, contractId: 0, customerId: cust.id, customerName: cust.name, customerPhone: cust.phone, customerAddress: cust.address, siteName: "", technicianId: null, result: "Pending", isPriority: false });
+            imported++;
+        }
+        saveState(state, true);
+        return ok({ imported, skipped, errors: [] });
+    }
 
     // Subscription / Trial Banner
     if (path.toLowerCase().includes("/subscription/trial-status")) {

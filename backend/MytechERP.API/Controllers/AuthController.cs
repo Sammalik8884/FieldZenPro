@@ -158,14 +158,7 @@ namespace MytechERP.API.Controllers
                         PhoneApp = "Web Instant Trial"
                     });
                 }
-                else
-                {
-                    // Returning tester: set a fresh internal password so the verified email can log straight in
-                    var resetToken = await _userManager.GeneratePasswordResetTokenAsync(existingUser!);
-                    var resetRes = await _userManager.ResetPasswordAsync(existingUser!, resetToken, effectivePassword);
-                    if (!resetRes.Succeeded)
-                        return BadRequest(new { error = string.Join(" ", resetRes.Errors.Select(e => e.Description)) });
-                }
+                // Returning verified user: never touch their existing password; a JWT is issued below.
 
                 _cache.Remove(cacheKey);
 
@@ -227,9 +220,14 @@ namespace MytechERP.API.Controllers
                     profile.UpdatedAt = DateTime.UtcNow;
                     await _context.SaveChangesAsync();
 
+                    // Only migrate demo/sandbox data into brand-new or still-empty workspaces (never pollute a live shop)
+                    var migrateDrafts = isNewAccount
+                        || (!await _context.Customers.IgnoreQueryFilters().AnyAsync(c => c.TenantId == tenantId)
+                            && !await _context.WorkOrders.IgnoreQueryFilters().AnyAsync(w => w.TenantId == tenantId));
+
                     // Migrate guest sandbox customers & work orders into their permanent isolated TenantId
                     var customerIdMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                    if (req.DraftCustomers != null)
+                    if (migrateDrafts && req.DraftCustomers != null)
                     {
                         foreach (var dc in req.DraftCustomers.Take(50))
                         {
@@ -251,7 +249,7 @@ namespace MytechERP.API.Controllers
                         }
                     }
 
-                    if (req.DraftWorkOrders != null)
+                    if (migrateDrafts && req.DraftWorkOrders != null)
                     {
                         foreach (var dwo in req.DraftWorkOrders.Take(50))
                         {
@@ -288,8 +286,8 @@ namespace MytechERP.API.Controllers
                                 CustomerId = custId,
                                 Description = dwo.Description.Length > 195 ? dwo.Description.Substring(0, 195) : dwo.Description,
                                 Status = parsedStatus,
-                                TechnicianId = createdUser.Id,
-                                ScheduledDate = sched ?? DateTime.UtcNow.Date,
+                                TechnicianId = (sched.HasValue || parsedStatus != WorkOrderStatus.Created) ? createdUser.Id : null,
+                                ScheduledDate = sched,
                                 IsPriority = dwo.IsPriority,
                                 TechnicianNotes = dwo.TechnicianNotes,
                                 CreatedAt = DateTime.UtcNow,
@@ -300,11 +298,9 @@ namespace MytechERP.API.Controllers
                     }
                 }
 
-                var authResp = await _authService.LoginAsync(new LoginRequest
-                {
-                    Email = normalizedEmail,
-                    Password = effectivePassword
-                });
+                var authResp = createdUser != null
+                    ? await _authService.GenerateAuthResponseForUserIdAsync(createdUser.Id)
+                    : await _authService.LoginAsync(new LoginRequest { Email = normalizedEmail, Password = effectivePassword });
                 return Ok(authResp);
             }
             catch (Exception ex)

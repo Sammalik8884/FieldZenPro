@@ -79,7 +79,7 @@ namespace MyTechERP.Infrastructure.Services
                 var server = _config["EmailSettings:Server"];
                 if (!int.TryParse(_config["EmailSettings:Port"], out int port)) port = 587;
 
-                var useSsl = bool.Parse(_config["EmailSettings:EnableSsl"]);
+                var useSsl = !bool.TryParse(_config["EmailSettings:EnableSsl"], out var parsedSsl) || parsedSsl;
                 var password = _config["EmailSettings:Password"];
                 var emailFrom = _config["EmailSettings:SenderEmail"];
 

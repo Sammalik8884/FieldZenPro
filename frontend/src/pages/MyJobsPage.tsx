@@ -7,12 +7,14 @@ import { timeTrackingService } from "../services/timeTrackingService";
 import { WorkOrderDto } from "../types/field";
 import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
+import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
 
 export const MyJobsPage = () => {
     const [jobs, setJobs] = useState<WorkOrderDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [busyId, setBusyId] = useState<number | null>(null);
     const navigate = useNavigate();
+    const { enabledModules } = useTenantCustomization();
 
     // Default to simple list view for 50+ truck technicians (zero tiny calendar dot hunting!)
     const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
@@ -94,7 +96,7 @@ export const MyJobsPage = () => {
     };
 
     return (
-        <div className="max-w-5xl mx-auto pb-20 space-y-5">
+        <div className="max-w-5xl mx-auto pb-20 md:pb-4 space-y-3.5">
             {/* Sunlight-High-Contrast Truck Header */}
             <div className="bg-white border-2 border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
@@ -222,7 +224,7 @@ export const MyJobsPage = () => {
                         <div
                             key={job.id}
                             onClick={() => navigate(`/job/${job.id}`)}
-                            className="bg-white border-2 border-slate-300 hover:border-primary rounded-2xl p-5 sm:p-6 shadow-xs cursor-pointer transition-colors space-y-4"
+                            className="bg-white border-2 border-slate-300 hover:border-primary rounded-2xl p-4 sm:p-5 shadow-xs cursor-pointer transition-colors space-y-3"
                         >
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                                 <div className="flex items-center gap-2.5">
@@ -252,11 +254,11 @@ export const MyJobsPage = () => {
                             </div>
 
                             {/* Oversized 56px Truck Buttons — Call, Navigate, Start, Complete Without Screen Hopping */}
-                            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1" onClick={(e) => e.stopPropagation()}>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
                                 {job.customerPhone && (
                                     <a
                                         href={`tel:${job.customerPhone}`}
-                                        className="py-3.5 px-4 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900 font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px]"
+                                        className="py-3.5 px-4 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900 font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px] lg:flex-1 lg:whitespace-nowrap"
                                     >
                                         <Phone className="h-5 w-5 text-primary" />
                                         <span>Call</span>
@@ -268,7 +270,7 @@ export const MyJobsPage = () => {
                                         href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.customerAddress)}`}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="py-3.5 px-4 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900 font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px]"
+                                        className="py-3.5 px-4 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900 font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px] lg:flex-1 lg:whitespace-nowrap"
                                     >
                                         <MapPin className="h-5 w-5 text-orange-600" />
                                         <span>Directions</span>
@@ -280,7 +282,7 @@ export const MyJobsPage = () => {
                                         type="button"
                                         disabled={busyId === job.id}
                                         onClick={(e) => handleQuickStart(e, job)}
-                                        className="py-3.5 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px]"
+                                        className="py-3.5 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px] lg:flex-1 lg:whitespace-nowrap"
                                     >
                                         {busyId === job.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <Wrench className="h-5 w-5" />}
                                         <span>1. Start Job</span>
@@ -292,7 +294,7 @@ export const MyJobsPage = () => {
                                         type="button"
                                         disabled={busyId === job.id}
                                         onClick={(e) => handleQuickComplete(e, job)}
-                                        className="py-3.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px]"
+                                        className="py-3.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px] lg:flex-1 lg:whitespace-nowrap"
                                     >
                                         <CheckCircle2 className="h-5 w-5" />
                                         <span>Complete Stop</span>
@@ -302,10 +304,10 @@ export const MyJobsPage = () => {
                                 <button
                                     type="button"
                                     onClick={() => navigate(`/job/${job.id}`)}
-                                    className="py-3.5 px-4 rounded-xl border-2 border-blue-200 bg-blue-50 hover:bg-blue-100 text-primary font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px]"
+                                    className="py-3.5 px-4 rounded-xl border-2 border-blue-200 bg-blue-50 hover:bg-blue-100 text-primary font-extrabold text-base flex items-center justify-center gap-2 min-h-[54px] lg:flex-1 lg:whitespace-nowrap"
                                 >
                                     <Camera className="h-5 w-5" />
-                                    <span>Photos &amp; Checklist</span>
+                                    <span>{enabledModules.checklists ? "Photos & Checklist" : "Photos & Details"}</span>
                                 </button>
                             </div>
                         </div>

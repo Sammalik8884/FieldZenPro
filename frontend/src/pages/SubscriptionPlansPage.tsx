@@ -55,7 +55,7 @@ export const SubscriptionPlansPage: React.FC = () => {
  Choose Your <span className="text-primary">Power Plan</span>
  </h1>
  <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
- Scale your operations unconditionally with our industry-leading ERP tools. No hidden fees, just pure productivity.
+ Month-to-month. No setup fees. Cancel anytime.
  </p>
  </motion.div>
 
@@ -90,7 +90,7 @@ export const SubscriptionPlansPage: React.FC = () => {
  )}
 
  {/* Pricing Cards */}
- <div className="mx-auto grid max-w-5xl gap-8 md:grid-cols-2 lg:gap-12">
+ <div className={`mx-auto grid max-w-5xl gap-6 ${plans.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"} lg:gap-8`}>
  {plans.map((plan, index) => (
  <motion.div
  key={plan.id}
@@ -112,7 +112,7 @@ export const SubscriptionPlansPage: React.FC = () => {
  <span className="ml-2 text-muted-foreground">/mo</span>
  </div>
  <p className="text-muted-foreground">
- Perfect for growing teams needing full access to the ERP modules.
+ Everything in FieldZenPro, set up around how your shop already works.
  </p>
  </div>
 
@@ -123,15 +123,15 @@ export const SubscriptionPlansPage: React.FC = () => {
  </div>
  <div className="flex items-center gap-3">
  <CheckCircle2 className="h-5 w-5 text-primary" />
- <span>Unlimited Customers & Assets</span>
+ <span>Unlimited Customers & Work Orders</span>
  </div>
  <div className="flex items-center gap-3">
  <CheckCircle2 className="h-5 w-5 text-primary" />
- <span>Full API & Webhook Access</span>
+ <span>1-Screen Dispatch Cockpit & Truck Simple View</span>
  </div>
  <div className="flex items-center gap-3">
  <CheckCircle2 className="h-5 w-5 text-primary" />
- <span>24/7 Priority Support</span>
+ <span>QuickBooks CSV & Weekly Invoice ZIP Export</span>
  </div>
  </div>
 
