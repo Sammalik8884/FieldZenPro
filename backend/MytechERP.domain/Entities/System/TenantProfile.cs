@@ -63,7 +63,7 @@ namespace MytechERP.domain.Entities.System
         [MaxLength(20)]
         public string BrandColor { get; set; } = "#1E3A8A";
 
-        [MaxLength(120)]
+        [MaxLength(1000)]
         public string MagicLinkToken { get; set; } = string.Empty;
 
         /// <summary>

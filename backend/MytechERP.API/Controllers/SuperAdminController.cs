@@ -204,6 +204,7 @@ namespace MytechERP.API.Controllers
         public async Task<IActionResult> GetAllCompanies()
         {
             if (!IsSuperAdminUser()) return Forbid();
+            await MytechERP.API.Services.DatabaseSchemaBootstrapper.EnsureSchemaAsync(_context);
 
             var tenants = await _context.Tenants
                 .AsNoTracking()
@@ -289,6 +290,7 @@ namespace MytechERP.API.Controllers
         public async Task<IActionResult> CreateCompany([FromBody] CreateManagedCompanyDto dto)
         {
             if (!IsSuperAdminUser()) return Forbid();
+            await MytechERP.API.Services.DatabaseSchemaBootstrapper.EnsureSchemaAsync(_context);
             if (string.IsNullOrWhiteSpace(dto.CompanyName))
                 return BadRequest(new { error = "Company name is required." });
 

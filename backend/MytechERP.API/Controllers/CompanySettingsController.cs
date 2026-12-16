@@ -47,6 +47,7 @@ namespace MytechERP.API.Controllers
 
         private async Task<TenantProfile> GetOrCreateIsolatedProfileAsync(int tenantId)
         {
+            await MytechERP.API.Services.DatabaseSchemaBootstrapper.EnsureSchemaAsync(_context);
             var profile = await _context.TenantProfiles.FirstOrDefaultAsync(tp => tp.TenantId == tenantId);
             if (profile != null) return profile;
 

@@ -141,6 +141,8 @@ namespace MytechERP.API.Controllers
 
             try
             {
+                await MytechERP.API.Services.DatabaseSchemaBootstrapper.EnsureSchemaAsync(_context);
+
                 var existingUser = await _context.Users
                     .OrderByDescending(u => u.TenantId)
                     .FirstOrDefaultAsync(u => u.Email == normalizedEmail);
@@ -159,8 +161,6 @@ namespace MytechERP.API.Controllers
                     });
                 }
                 // Returning verified user: never touch their existing password; a JWT is issued below.
-
-                _cache.Remove(cacheKey);
 
                 // Notify founder so remaining details can be collected manually
                 try
@@ -301,6 +301,7 @@ namespace MytechERP.API.Controllers
                 var authResp = createdUser != null
                     ? await _authService.GenerateAuthResponseForUserIdAsync(createdUser.Id)
                     : await _authService.LoginAsync(new LoginRequest { Email = normalizedEmail, Password = effectivePassword });
+                _cache.Remove(cacheKey);
                 return Ok(authResp);
             }
             catch (Exception ex)

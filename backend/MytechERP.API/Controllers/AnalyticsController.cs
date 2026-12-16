@@ -65,6 +65,7 @@ namespace MytechERP.API.Controllers
 
             try
             {
+                await MytechERP.API.Services.DatabaseSchemaBootstrapper.EnsureSchemaAsync(_context);
                 foreach (var grp in events.GroupBy(e => e.Source))
                 {
                     var source = grp.Key;
@@ -133,6 +134,7 @@ namespace MytechERP.API.Controllers
         public async Task<IActionResult> GetEngagement([FromQuery] int days = 14, [FromQuery] string? date = null)
         {
             if (!IsSuperAdminUser()) return Forbid();
+            await MytechERP.API.Services.DatabaseSchemaBootstrapper.EnsureSchemaAsync(_context);
             days = Math.Clamp(days, 1, 90);
             var today = Today();
             var since = DateTime.UtcNow.AddHours(-5).Date.AddDays(-(days - 1)).ToString("yyyy-MM-dd");
