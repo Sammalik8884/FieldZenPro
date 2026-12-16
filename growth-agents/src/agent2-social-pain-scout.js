@@ -135,8 +135,13 @@ async function main() {
   console.log('=== FieldZenPro Growth Agent 2: Competitor-Churn & Social Complaint Scout ===');
   const rawFindings = [];
 
+  const existing = fs.existsSync(JSON_PATH)
+    ? (() => { try { return JSON.parse(fs.readFileSync(JSON_PATH, 'utf8')); } catch { return []; } })()
+    : [];
+  const existingByUrl = new Map(existing.map(e => [e.threadUrl, e]));
+
   for (const group of COMPETITOR_QUERIES) {
-    for (const sub of group.subs.slice(0, 2)) {
+    for (const sub of group.subs) {
       const posts = await fetchRedditPublicFeed(group.competitor, sub, group.competitor);
       rawFindings.push(...posts);
     }
@@ -172,8 +177,16 @@ async function main() {
       complaintSnippet: item.snippet,
       threadUrl: item.url,
       personalOutreachDraft: buildHumanPersonalMessage(item, pain),
-      status: 'Ready for Personal Manual DM'
+      status: existingByUrl.get(item.url)?.status || 'Ready for Personal Manual DM'
     });
+  }
+
+  // Carry forward previously saved leads not in today's feed window
+  for (const old of existing) {
+    if (old.threadUrl && !seenUrls.has(old.threadUrl)) {
+      seenUrls.add(old.threadUrl);
+      enriched.push(old);
+    }
   }
 
   enriched.sort((a, b) => b.intentScore - a.intentScore);

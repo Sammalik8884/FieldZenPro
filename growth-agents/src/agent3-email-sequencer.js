@@ -271,12 +271,43 @@ async function main() {
   const args = process.argv.slice(2);
   const forceDryRun = args.includes('--dry-run') || !process.env.SMTP_USER || !process.env.SMTP_PASS;
   const checkRepliesOnly = args.includes('--check-replies');
+  const verifiedOnly = args.includes('--verified-only') || String(process.env.SEND_VERIFIED_ONLY || '').toLowerCase() === 'true';
   const simIdx = args.indexOf('--simulate-reply');
   const simulateEmail = simIdx !== -1 ? (args[simIdx + 1] || '').toLowerCase() : '';
+  const testIdx = args.indexOf('--send-test');
+  const sendTestEmail = testIdx !== -1 ? (args[testIdx + 1] || '').trim() : '';
 
   console.log('=== FieldZenPro Growth Agent 3: Magic-Link Email Sequencer & Reply Alerter ===');
+  if (sendTestEmail) {
+    const sampleLead = {
+      companyName: 'Acumen Service Co (Test Preview)',
+      contactName: 'Mark',
+      email: sendTestEmail,
+      city: 'Portland',
+      state: 'ME',
+      trade: 'Mobile Equipment & HVAC',
+      tradePreset: 'small_engine'
+    };
+    sampleLead.magicLink = generateMagicLink(sampleLead);
+    const rendered = SEQUENCE_STEPS[0].buildEmail(sampleLead);
+    if (forceDryRun) {
+      console.log('[DRY RUN TEST PREVIEW] Add SMTP_USER & SMTP_PASS in .env to deliver live.\nSubject:', rendered.subject, '\n\n' + rendered.text);
+      return;
+    }
+    const transporter = createSmtpTransport();
+    await transporter.sendMail({
+      from: `"${process.env.SENDER_FROM_NAME || 'FieldZenPro'}" <${process.env.SENDER_FROM_EMAIL || process.env.SMTP_USER}>`,
+      to: sendTestEmail,
+      subject: `[TEST] ${rendered.subject}`,
+      text: rendered.text
+    });
+    console.log(`[TEST SENT] Delivered sample personalized Magic-Link email to ${sendTestEmail}!`);
+    return;
+  }
+
   const { wb, ws, leads } = await readLeadsFromExcel();
-  const state = loadJson(STATE_FILE, { leads: {} });
+  const state = loadJson(STATE_FILE, { leads: {}, dailySent: {} });
+  state.dailySent = state.dailySent || {};
   const suppression = new Set(loadJson(SUPPRESSION_FILE, []));
 
   // Sync leads into campaign state
@@ -313,18 +344,22 @@ async function main() {
 
   if (!checkRepliesOnly) {
     const dailyLimit = Number(process.env.MAX_DAILY_EMAILS || 35);
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const alreadySentToday = forceDryRun ? 0 : Number(state.dailySent[todayKey] || 0);
+    const remainingToday = Math.max(0, dailyLimit - alreadySentToday);
     const transporter = forceDryRun ? null : createSmtpTransport();
     const previews = [];
     let processedCount = 0;
 
     console.log(forceDryRun
       ? '[MODE] Safe Dry-Run Preview Mode (SMTP_USER not set yet — generating personalized outbox previews).'
-      : '[MODE] Live SMTP Sending Active.');
+      : `[MODE] Live SMTP Sending Active (sent today: ${alreadySentToday}/${dailyLimit}, remaining cap: ${remainingToday}).`);
 
     for (const lead of leads) {
-      if (processedCount >= dailyLimit) break;
+      if (processedCount >= (forceDryRun ? dailyLimit : remainingToday)) break;
       if (suppression.has(lead.email)) continue;
       if (lead.mxActive === 'No') continue;
+      if (verifiedOnly && lead.emailStatus !== 'Verified On-Site') continue;
 
       const ls = state.leads[lead.email];
       if (!ls || ls.status !== 'ACTIVE') continue;
@@ -355,6 +390,9 @@ async function main() {
           body: rendered.text
         });
       } else {
+        if (processedCount > 0) {
+          await new Promise(r => setTimeout(r, 2500 + Math.floor(Math.random() * 2000)));
+        }
         await transporter.sendMail({
           from: `"${process.env.SENDER_FROM_NAME || 'FieldZenPro'}" <${process.env.SENDER_FROM_EMAIL || process.env.SMTP_USER}>`,
           to: lead.email,
@@ -363,6 +401,8 @@ async function main() {
         });
         ls.currentStep = nextStepNum;
         ls.lastSentAt = new Date().toISOString();
+        state.dailySent[todayKey] = Number(state.dailySent[todayKey] || 0) + 1;
+        saveJson(STATE_FILE, state);
       }
       processedCount++;
     }

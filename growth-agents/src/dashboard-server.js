@@ -3,25 +3,105 @@ require('dotenv').config();
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { spawn } = require('child_process');
 
-const OUTPUT_DIR = path.join(__dirname, '..', 'output');
+const ROOT_DIR = path.join(__dirname, '..');
+const OUTPUT_DIR = path.join(ROOT_DIR, 'output');
+const DATA_DIR = path.join(ROOT_DIR, 'data');
 const PORT = Number(process.env.DASHBOARD_PORT || 4789);
 
-function readJsonSafe(name) {
-  const p = path.join(OUTPUT_DIR, name);
-  if (!fs.existsSync(p)) return [];
-  try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return []; }
+let activeJob = null;
+let lastJobLog = 'Ready. Click any agent button above to run live.';
+
+function readJsonSafe(dir, name, fallback = []) {
+  const p = path.join(dir, name);
+  if (!fs.existsSync(p)) return fallback;
+  try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return fallback; }
 }
 
-const server = http.createServer((req, res) => {
-  if (req.url === '/api/data') {
+function readBody(req) {
+  return new Promise((resolve) => {
+    let raw = '';
+    req.on('data', (c) => { if (raw.length < 64000) raw += c; });
+    req.on('end', () => {
+      try { resolve(raw ? JSON.parse(raw) : {}); } catch { resolve({}); }
+    });
+  });
+}
+
+function runAgentChild(label, scriptName, args = []) {
+  if (activeJob) return { started: false, error: `Already running: ${activeJob}` };
+  activeJob = label;
+  lastJobLog = `[RUNNING] ${label}\n> node src/${scriptName} ${args.join(' ')}\n`;
+
+  const child = spawn(process.execPath, [path.join(__dirname, scriptName), ...args], {
+    cwd: ROOT_DIR,
+    env: process.env
+  });
+
+  child.stdout.on('data', (d) => { lastJobLog += d.toString(); });
+  child.stderr.on('data', (d) => { lastJobLog += d.toString(); });
+  child.on('close', (code) => {
+    lastJobLog += `\n[FINISHED] ${label} (exit code ${code})`;
+    activeJob = null;
+  });
+
+  return { started: true };
+}
+
+const server = http.createServer(async (req, res) => {
+  if (req.url === '/api/data' && req.method === 'GET') {
+    const state = readJsonSafe(DATA_DIR, 'campaign_state.json', { leads: {}, dailySent: {} });
+    const todayKey = new Date().toISOString().slice(0, 10);
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({
-      leads: readJsonSafe('us_field_service_leads.json'),
-      social: readJsonSafe('competitor_pain_leads.json'),
-      previews: readJsonSafe('outbox_previews.json'),
-      alerts: readJsonSafe('replied_alerts.json')
+      leads: readJsonSafe(OUTPUT_DIR, 'us_field_service_leads.json'),
+      social: readJsonSafe(OUTPUT_DIR, 'competitor_pain_leads.json'),
+      previews: readJsonSafe(OUTPUT_DIR, 'outbox_previews.json'),
+      alerts: readJsonSafe(OUTPUT_DIR, 'replied_alerts.json'),
+      smtpConfigured: Boolean(process.env.SMTP_USER && process.env.SMTP_PASS),
+      scaleApiConfigured: Boolean(process.env.SERPER_API_KEY || process.env.GOOGLE_PLACES_API_KEY),
+      sentToday: Number((state.dailySent || {})[todayKey] || 0),
+      dailyCap: Number(process.env.MAX_DAILY_EMAILS || 35),
+      activeJob,
+      lastJobLog
     }));
+    return;
+  }
+
+  if (req.url === '/api/run' && req.method === 'POST') {
+    const body = await readBody(req);
+    let out = { started: false, error: 'Unknown action' };
+    if (body.action === 'agent1') {
+      const args = [];
+      if (body.city) args.push('--city', String(body.city));
+      if (body.trade) args.push('--trade', String(body.trade));
+      if (body.limit) args.push('--limit', String(Number(body.limit) || 60));
+      out = runAgentChild('Agent 1 (US Lead Finder)', 'agent1-lead-finder.js', args);
+    } else if (body.action === 'agent2') {
+      out = runAgentChild('Agent 2 (Competitor Complaint Scout)', 'agent2-social-pain-scout.js');
+    } else if (body.action === 'agent3_preview') {
+      out = runAgentChild('Agent 3 (Dry-Run Preview)', 'agent3-email-sequencer.js', ['--dry-run']);
+    } else if (body.action === 'agent3_live') {
+      out = runAgentChild('Agent 3 (Daily Send & Follow-Ups)', 'agent3-email-sequencer.js');
+    } else if (body.action === 'agent3_replies') {
+      out = runAgentChild('Agent 3 (IMAP Reply Check)', 'agent3-email-sequencer.js', ['--check-replies']);
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(out));
+    return;
+  }
+
+  if (req.url === '/api/mark-social' && req.method === 'POST') {
+    const body = await readBody(req);
+    const list = readJsonSafe(OUTPUT_DIR, 'competitor_pain_leads.json');
+    const found = list.find(x => x.threadUrl === body.threadUrl);
+    if (found) {
+      found.status = body.status || 'Sent Personal DM';
+      fs.writeFileSync(path.join(OUTPUT_DIR, 'competitor_pain_leads.json'), JSON.stringify(list, null, 2), 'utf8');
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true }));
     return;
   }
 
@@ -33,40 +113,68 @@ const server = http.createServer((req, res) => {
 <title>FieldZenPro — 3-Agent Outbound Growth Command Center</title>
 <style>
   body { font-family: Inter, system-ui, sans-serif; margin: 0; background: #F8FAFC; color: #0F172A; }
-  header { background: #1E3A8A; color: #FFF; padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; }
-  .wrap { max-width: 1280px; margin: 24px auto; padding: 0 20px; }
-  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
-  .card { background: #FFF; border: 1px solid #CBD5E1; border-radius: 14px; padding: 16px; }
-  .card h3 { margin: 0; font-size: 12px; text-transform: uppercase; color: #475569; }
-  .card p { margin: 6px 0 0; font-size: 28px; font-weight: 800; color: #0F172A; }
-  .sec { background: #FFF; border: 1px solid #CBD5E1; border-radius: 14px; padding: 18px; margin-bottom: 22px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th, td { text-align: left; padding: 10px; border-bottom: 1px solid #E2E8F0; vertical-align: top; }
-  th { background: #F1F5F9; font-weight: 800; }
+  header { background: #1E3A8A; color: #FFF; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .pill { font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,0.16); }
+  .wrap { max-width: 1340px; margin: 20px auto; padding: 0 18px; }
+  .toolbar { background: #FFF; border: 1.5px solid #CBD5E1; border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .toolbar input { height: 36px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 10px; font-size: 13px; }
+  button { height: 38px; border-radius: 9px; border: 1px solid #1E3A8A; background: #1E3A8A; color: #FFF; font-weight: 800; font-size: 13px; padding: 0 14px; cursor: pointer; }
+  button.orange { background: #EA580C; border-color: #EA580C; }
+  button.green { background: #15803D; border-color: #15803D; }
+  button.ghost { background: #EFF6FF; color: #1E3A8A; border-color: #BFDBFE; }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .logbox { background: #0F172A; color: #E2E8F0; border-radius: 12px; padding: 12px 14px; font-family: Consolas, monospace; font-size: 12px; max-height: 170px; overflow-y: auto; white-space: pre-wrap; margin-bottom: 18px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .card { background: #FFF; border: 1px solid #CBD5E1; border-radius: 14px; padding: 14px 16px; }
+  .card h3 { margin: 0; font-size: 11.5px; text-transform: uppercase; color: #475569; letter-spacing: 0.04em; }
+  .card p { margin: 6px 0 0; font-size: 26px; font-weight: 800; color: #0F172A; }
+  .sec { background: #FFF; border: 1px solid #CBD5E1; border-radius: 14px; padding: 16px 18px; margin-bottom: 20px; overflow-x: auto; }
+  .sec h2 { margin: 0 0 12px; font-size: 17px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #E2E8F0; vertical-align: top; }
+  th { background: #F1F5F9; font-weight: 800; white-space: nowrap; }
   a { color: #1E3A8A; font-weight: 700; }
   .alert { background: #FFF7ED; border: 2px solid #F97316; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-  pre { white-space: pre-wrap; background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px; border-radius: 8px; font-size: 12px; margin: 0; }
+  pre { white-space: pre-wrap; background: #F8FAFC; border: 1px solid #E2E8F0; padding: 9px; border-radius: 8px; font-size: 12px; margin: 0 0 6px; max-width: 440px; }
 </style>
 </head>
 <body>
 <header>
   <div>
-    <strong style="font-size:20px;">FieldZenPro Growth Agents HQ</strong>
-    <div style="font-size:13px;opacity:0.85;">Agent 1 (US SMB Leads) &middot; Agent 2 (Competitor Churn Manual DMs) &middot; Agent 3 (Magic-Link Sequencer &amp; Reply Alerts)</div>
+    <strong style="font-size:19px;">FieldZenPro Growth Agents Command Center</strong>
+    <div style="font-size:12.5px;opacity:0.9;">Agent 1 (US SMB Lead Vault) &middot; Agent 2 (Competitor Churn Manual DMs) &middot; Agent 3 (Magic-Link Sequencer &amp; Reply Monitor)</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <span class="pill" id="pSmtp">SMTP: Checking...</span>
+    <span class="pill" id="pScale">US Search API: Checking...</span>
+    <span class="pill" id="pSent">Sent Today: 0/35</span>
   </div>
 </header>
 <div class="wrap">
+  <div class="toolbar">
+    <input id="inCity" placeholder="Optional City (e.g. Dallas, TX)" style="width:190px;" />
+    <input id="inTrade" placeholder="Optional Trade (e.g. HVAC)" style="width:175px;" />
+    <input id="inLimit" type="number" value="50" min="5" max="300" style="width:72px;" title="Max sites to crawl this batch" />
+    <button onclick="trigger('agent1')">1. Run Agent 1 (Find US Leads)</button>
+    <button class="ghost" onclick="trigger('agent2')">2. Run Agent 2 (Scan Reddit)</button>
+    <button class="ghost" onclick="trigger('agent3_preview')">3. Preview Emails (Dry-Run)</button>
+    <button class="orange" onclick="trigger('agent3_live')">Send Today's Batch</button>
+    <button class="green" onclick="trigger('agent3_replies')">Check Replies Now</button>
+  </div>
+
+  <div class="logbox" id="logBox">Loading...</div>
   <div id="alertsBox"></div>
+
   <div class="cards">
-    <div class="card"><h3>Agent 1 US SMB Leads</h3><p id="cLeads">0</p></div>
+    <div class="card"><h3>Agent 1 US SMB Lead Vault</h3><p id="cLeads">0</p></div>
     <div class="card"><h3>Agent 2 Social Pain Leads</h3><p id="cSocial">0</p></div>
-    <div class="card"><h3>Agent 3 Queued Magic Emails</h3><p id="cPreviews">0</p></div>
+    <div class="card"><h3>Agent 3 Email Previews</h3><p id="cPreviews">0</p></div>
     <div class="card"><h3>Replies Needing Personal Action</h3><p id="cAlerts" style="color:#EA580C;">0</p></div>
   </div>
 
   <div class="sec">
-    <h2>Agent 1: Extracted US SMB Leads &amp; Personalized Magic Links</h2>
-    <table id="tLeads"><thead><tr><th>Company</th><th>Phone &amp; Email</th><th>Location &amp; Trade</th><th>Personalized Magic Link</th></tr></thead><tbody></tbody></table>
+    <h2>Agent 1: Extracted US SMB Leads &amp; Personalized Magic Links (Newest First)</h2>
+    <table id="tLeads"><thead><tr><th>Company</th><th>Phone &amp; Email</th><th>Location &amp; Trade</th><th>Source</th><th>Personalized Magic Link</th></tr></thead><tbody></tbody></table>
   </div>
 
   <div class="sec">
@@ -75,39 +183,74 @@ const server = http.createServer((req, res) => {
   </div>
 </div>
 <script>
-fetch('/api/data').then(r => r.json()).then(d => {
+let socialCache = [];
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+async function trigger(action) {
+  const payload = {
+    action,
+    city: document.getElementById('inCity').value.trim(),
+    trade: document.getElementById('inTrade').value.trim(),
+    limit: document.getElementById('inLimit').value
+  };
+  await fetch('/api/run', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  load();
+}
+
+async function copyDm(idx) {
+  const item = socialCache[idx];
+  if (!item) return;
+  await navigator.clipboard.writeText(item.personalOutreachDraft);
+  await fetch('/api/mark-social', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ threadUrl: item.threadUrl, status: 'Copied / Sent DM' }) });
+  load();
+}
+
+async function load() {
+  const d = await (await fetch('/api/data')).json();
   document.getElementById('cLeads').textContent = d.leads.length;
   document.getElementById('cSocial').textContent = d.social.length;
   document.getElementById('cPreviews').textContent = d.previews.length;
   document.getElementById('cAlerts').textContent = d.alerts.length;
+  document.getElementById('pSmtp').textContent = d.smtpConfigured ? 'SMTP: LIVE READY' : 'SMTP: DRY-RUN (Set .env)';
+  document.getElementById('pScale').textContent = d.scaleApiConfigured ? 'US Scale API: ACTIVE' : 'US Search: Free OSM Mode';
+  document.getElementById('pSent').textContent = 'Sent Today: ' + d.sentToday + '/' + d.dailyCap;
+  document.getElementById('logBox').textContent = d.lastJobLog || '';
+  document.querySelectorAll('.toolbar button').forEach(b => b.disabled = Boolean(d.activeJob));
 
   const ab = document.getElementById('alertsBox');
+  ab.innerHTML = '';
   d.alerts.forEach(a => {
     const div = document.createElement('div');
     div.className = 'alert';
-    div.innerHTML = '<strong>REPLY ALERT — ' + a.companyName + ' (' + a.fromEmail + ')</strong><br/>' + a.snippet;
+    div.innerHTML = '<strong>REPLY ALERT — ' + esc(a.companyName) + ' (' + esc(a.fromEmail) + ')</strong><br/>' + esc(a.snippet);
     ab.appendChild(div);
   });
 
   const tb1 = document.querySelector('#tLeads tbody');
-  d.leads.forEach(l => {
+  tb1.innerHTML = '';
+  [...d.leads].reverse().slice(0, 120).forEach(l => {
     const tr = document.createElement('tr');
-    tr.innerHTML = '<td><strong>' + l.companyName + '</strong></td><td>' + (l.phone || '') + '<br/>' + (l.email || '') + ' <small>(' + l.emailStatus + ')</small></td><td>' + [l.city, l.state].filter(Boolean).join(', ') + '<br/><small>' + l.trade + '</small></td><td><a href="' + l.magicLink + '" target="_blank">Open Personalized Link &rarr;</a></td>';
+    tr.innerHTML = '<td><strong>' + esc(l.companyName) + '</strong></td><td>' + esc(l.phone) + '<br/>' + esc(l.email) + ' <small>(' + esc(l.emailStatus) + ')</small></td><td>' + esc([l.city, l.state].filter(Boolean).join(', ')) + '<br/><small>' + esc(l.trade) + '</small></td><td><small>' + esc(l.source) + '</small></td><td><a href="' + esc(l.magicLink) + '" target="_blank">Open Personalized Link &rarr;</a></td>';
     tb1.appendChild(tr);
   });
 
+  socialCache = d.social.slice(0, 40);
   const tb2 = document.querySelector('#tSocial tbody');
-  d.social.slice(0, 25).forEach(s => {
+  tb2.innerHTML = '';
+  socialCache.forEach((s, idx) => {
     const tr = document.createElement('tr');
-    tr.innerHTML = '<td><strong>' + s.intentScore + '/100</strong><br/>' + s.competitor + '<br/><small>' + s.painCategory + '</small></td><td><a href="' + s.threadUrl + '" target="_blank">' + s.community + '</a><br/>Author: ' + s.author + '</td><td>' + s.complaintSnippet + '</td><td><pre>' + s.personalOutreachDraft + '</pre></td>';
+    tr.innerHTML = '<td><strong>' + esc(s.intentScore) + '/100</strong><br/>' + esc(s.competitor) + '<br/><small>' + esc(s.status) + '</small></td><td><a href="' + esc(s.threadUrl) + '" target="_blank">' + esc(s.community) + '</a><br/>Author: ' + esc(s.author) + '</td><td>' + esc(s.complaintSnippet) + '</td><td><pre>' + esc(s.personalOutreachDraft) + '</pre><button class="ghost" style="height:30px;font-size:12px;" onclick="copyDm(' + idx + ')">Copy DM &amp; Mark Sent</button></td>';
     tb2.appendChild(tr);
   });
-});
+}
+
+load();
+setInterval(load, 3500);
 </script>
 </body>
 </html>`);
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '127.0.0.1', () => {
   console.log(`FieldZenPro Growth Command Center live at http://localhost:${PORT}`);
 });
