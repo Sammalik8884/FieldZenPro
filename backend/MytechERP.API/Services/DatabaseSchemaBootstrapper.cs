@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MytechERP.Infrastructure.Persistance;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -8,8 +9,8 @@ namespace MytechERP.API.Services
 {
     /// <summary>
     /// Idempotently guarantees all multi-tenant profile, engagement telemetry, and post-migration
-    /// tables/columns exist in Azure SQL — even if EF Migrate() hits an existing-object conflict
-    /// or Azure SQL Serverless was waking up during container boot.
+    /// tables/columns exist in Azure SQL. Every CREATE TABLE and ALTER TABLE runs in its own
+    /// standalone T-SQL batch so SQL Server never rejects a batch at compile time.
     /// </summary>
     public static class DatabaseSchemaBootstrapper
     {
@@ -22,14 +23,16 @@ namespace MytechERP.API.Services
             if (_verified) return true;
 
             await _lock.WaitAsync();
+            var batchErrors = new List<string>();
             try
             {
                 if (_verified) return true;
 
-                string[] ddlBatches = new[]
+                // IMPORTANT: Keep every CREATE TABLE and every ALTER TABLE in separate batches
+                // so T-SQL compile-time object resolution never aborts a CREATE TABLE batch.
+                (string Label, string Sql)[] ddlBatches = new[]
                 {
-                    // 1. TenantProfiles (per-company isolated workflow & settings; MagicLinkToken NVARCHAR(1000))
-                    @"
+                    ("Create TenantProfiles", @"
                     IF OBJECT_ID(N'dbo.TenantProfiles', N'U') IS NULL
                     BEGIN
                         CREATE TABLE [dbo].[TenantProfiles] (
@@ -57,14 +60,13 @@ namespace MytechERP.API.Services
                             [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_TP_UpdatedAt] DEFAULT GETUTCDATE()
                         );
                         CREATE UNIQUE INDEX [IX_TenantProfiles_TenantId] ON [dbo].[TenantProfiles] ([TenantId]);
-                    END
-                    ELSE IF COL_LENGTH('dbo.TenantProfiles', 'MagicLinkToken') IS NOT NULL AND COL_LENGTH('dbo.TenantProfiles', 'MagicLinkToken') < 2000
-                    BEGIN
-                        ALTER TABLE [dbo].[TenantProfiles] ALTER COLUMN [MagicLinkToken] NVARCHAR(1000) NOT NULL;
-                    END",
+                    END"),
 
-                    // 2. DailyEngagementMetrics
-                    @"
+                    ("Widen TenantProfiles.MagicLinkToken", @"
+                    IF COL_LENGTH('dbo.TenantProfiles', 'MagicLinkToken') IS NOT NULL AND COL_LENGTH('dbo.TenantProfiles', 'MagicLinkToken') < 2000
+                        EXEC(N'ALTER TABLE [dbo].[TenantProfiles] ALTER COLUMN [MagicLinkToken] NVARCHAR(1000) NOT NULL');"),
+
+                    ("Create DailyEngagementMetrics", @"
                     IF OBJECT_ID(N'dbo.DailyEngagementMetrics', N'U') IS NULL
                     BEGIN
                         CREATE TABLE [dbo].[DailyEngagementMetrics] (
@@ -79,10 +81,9 @@ namespace MytechERP.API.Services
                             [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_DEM_Upd] DEFAULT GETUTCDATE()
                         );
                         CREATE UNIQUE INDEX [IX_DailyEngagementMetrics_DaySourceFeature] ON [dbo].[DailyEngagementMetrics] ([EventDate],[Source],[FeatureKey]);
-                    END",
+                    END"),
 
-                    // 3. DailyEngagementSessions
-                    @"
+                    ("Create DailyEngagementSessions", @"
                     IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NULL
                     BEGIN
                         CREATE TABLE [dbo].[DailyEngagementSessions] (
@@ -98,10 +99,9 @@ namespace MytechERP.API.Services
                             [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_DES_Upd] DEFAULT GETUTCDATE()
                         );
                         CREATE UNIQUE INDEX [IX_DailyEngagementSessions_DaySessionSource] ON [dbo].[DailyEngagementSessions] ([EventDate],[SessionId],[Source]);
-                    END",
+                    END"),
 
-                    // 4. CompanySettings (legacy single-row fallback table)
-                    @"
+                    ("Create CompanySettings", @"
                     IF OBJECT_ID(N'dbo.CompanySettings', N'U') IS NULL
                     BEGIN
                         CREATE TABLE [dbo].[CompanySettings] (
@@ -120,10 +120,9 @@ namespace MytechERP.API.Services
                             [NoShowTruckFee] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_CS_Truck] DEFAULT 40.00,
                             [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_CS_Upd] DEFAULT GETUTCDATE()
                         );
-                    END",
+                    END"),
 
-                    // 5. WorkOrderItems
-                    @"
+                    ("Create WorkOrderItems", @"
                     IF OBJECT_ID(N'dbo.WorkOrderItems', N'U') IS NULL
                     BEGIN
                         CREATE TABLE [dbo].[WorkOrderItems] (
@@ -136,69 +135,60 @@ namespace MytechERP.API.Services
                             [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_WOI_Created] DEFAULT GETUTCDATE(),
                             [IsTaxable] BIT NOT NULL CONSTRAINT [DF_WOI_Tax] DEFAULT 0
                         );
-                    END
-                    ELSE IF COL_LENGTH('dbo.WorkOrderItems', 'IsTaxable') IS NULL
-                    BEGIN
-                        ALTER TABLE [dbo].[WorkOrderItems] ADD [IsTaxable] BIT NOT NULL CONSTRAINT [DF_WOI_Tax2] DEFAULT 0;
-                    END",
+                    END"),
 
-                    // 6. Post-migration columns on core tables (in case EF Migrate skipped designer-less migrations)
-                    @"
-                    IF OBJECT_ID(N'dbo.Tenants', N'U') IS NOT NULL
-                    BEGIN
-                        IF COL_LENGTH('dbo.Tenants', 'WeeklyReportEmail') IS NULL
-                            ALTER TABLE [dbo].[Tenants] ADD [WeeklyReportEmail] NVARCHAR(MAX) NULL;
-                        IF COL_LENGTH('dbo.Tenants', 'TrialStartedAt') IS NULL
-                            ALTER TABLE [dbo].[Tenants] ADD [TrialStartedAt] DATETIME2 NULL;
-                    END
+                    ("WorkOrderItems.IsTaxable", @"
+                    IF OBJECT_ID(N'dbo.WorkOrderItems', N'U') IS NOT NULL AND COL_LENGTH('dbo.WorkOrderItems', 'IsTaxable') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[WorkOrderItems] ADD [IsTaxable] BIT NOT NULL CONSTRAINT [DF_WOI_Tax2] DEFAULT 0');"),
 
+                    ("Tenants columns", @"
+                    IF OBJECT_ID(N'dbo.Tenants', N'U') IS NOT NULL AND COL_LENGTH('dbo.Tenants', 'WeeklyReportEmail') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Tenants] ADD [WeeklyReportEmail] NVARCHAR(MAX) NULL');
+                    IF OBJECT_ID(N'dbo.Tenants', N'U') IS NOT NULL AND COL_LENGTH('dbo.Tenants', 'TrialStartedAt') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Tenants] ADD [TrialStartedAt] DATETIME2 NULL');"),
+
+                    ("SubscriptionPlans.PlanFeatures", @"
                     IF OBJECT_ID(N'dbo.SubscriptionPlans', N'U') IS NOT NULL AND COL_LENGTH('dbo.SubscriptionPlans', 'PlanFeatures') IS NULL
-                        ALTER TABLE [dbo].[SubscriptionPlans] ADD [PlanFeatures] INT NOT NULL CONSTRAINT [DF_SP_Features] DEFAULT 0;
+                        EXEC(N'ALTER TABLE [dbo].[SubscriptionPlans] ADD [PlanFeatures] INT NOT NULL CONSTRAINT [DF_SP_Features] DEFAULT 0');"),
 
-                    IF OBJECT_ID(N'dbo.Products', N'U') IS NOT NULL
-                    BEGIN
-                        IF COL_LENGTH('dbo.Products', 'IsTaxable') IS NULL
-                            ALTER TABLE [dbo].[Products] ADD [IsTaxable] BIT NOT NULL CONSTRAINT [DF_Prod_Tax] DEFAULT 0;
-                        IF COL_LENGTH('dbo.Products', 'ItemType') IS NULL
-                            ALTER TABLE [dbo].[Products] ADD [ItemType] NVARCHAR(50) NOT NULL CONSTRAINT [DF_Prod_ItemType] DEFAULT N'Product';
-                    END
+                    ("Products columns", @"
+                    IF OBJECT_ID(N'dbo.Products', N'U') IS NOT NULL AND COL_LENGTH('dbo.Products', 'IsTaxable') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Products] ADD [IsTaxable] BIT NOT NULL CONSTRAINT [DF_Prod_Tax] DEFAULT 0');
+                    IF OBJECT_ID(N'dbo.Products', N'U') IS NOT NULL AND COL_LENGTH('dbo.Products', 'ItemType') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Products] ADD [ItemType] NVARCHAR(50) NOT NULL CONSTRAINT [DF_Prod_ItemType] DEFAULT N''Product''');"),
 
-                    IF OBJECT_ID(N'dbo.Categories', N'U') IS NOT NULL
-                    BEGIN
-                        IF COL_LENGTH('dbo.Categories', 'Description') IS NULL
-                            ALTER TABLE [dbo].[Categories] ADD [Description] NVARCHAR(500) NULL;
-                        IF COL_LENGTH('dbo.Categories', 'CategoryType') IS NULL
-                            ALTER TABLE [dbo].[Categories] ADD [CategoryType] NVARCHAR(50) NOT NULL CONSTRAINT [DF_Cat_Type] DEFAULT N'Material';
-                    END
+                    ("Categories columns", @"
+                    IF OBJECT_ID(N'dbo.Categories', N'U') IS NOT NULL AND COL_LENGTH('dbo.Categories', 'Description') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Categories] ADD [Description] NVARCHAR(500) NULL');
+                    IF OBJECT_ID(N'dbo.Categories', N'U') IS NOT NULL AND COL_LENGTH('dbo.Categories', 'CategoryType') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Categories] ADD [CategoryType] NVARCHAR(50) NOT NULL CONSTRAINT [DF_Cat_Type] DEFAULT N''Material''');"),
 
+                    ("Customers.AltPhone", @"
                     IF OBJECT_ID(N'dbo.Customers', N'U') IS NOT NULL AND COL_LENGTH('dbo.Customers', 'AltPhone') IS NULL
-                        ALTER TABLE [dbo].[Customers] ADD [AltPhone] NVARCHAR(MAX) NULL;
+                        EXEC(N'ALTER TABLE [dbo].[Customers] ADD [AltPhone] NVARCHAR(MAX) NULL');"),
 
-                    IF OBJECT_ID(N'dbo.WorkOrders', N'U') IS NOT NULL
-                    BEGIN
-                        IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.WorkOrders') AND name = N'ScheduledDate' AND is_nullable = 0)
-                            ALTER TABLE [dbo].[WorkOrders] ALTER COLUMN [ScheduledDate] DATETIME2 NULL;
-                        IF COL_LENGTH('dbo.WorkOrders', 'SequenceOrder') IS NULL
-                            ALTER TABLE [dbo].[WorkOrders] ADD [SequenceOrder] INT NOT NULL CONSTRAINT [DF_WO_SeqOrder] DEFAULT 0;
-                        IF COL_LENGTH('dbo.WorkOrders', 'IsPriority') IS NULL
-                            ALTER TABLE [dbo].[WorkOrders] ADD [IsPriority] BIT NOT NULL CONSTRAINT [DF_WO_IsPrio] DEFAULT 0;
-                        IF COL_LENGTH('dbo.WorkOrders', 'ServiceRequested') IS NULL
-                            ALTER TABLE [dbo].[WorkOrders] ADD [ServiceRequested] NVARCHAR(500) NULL;
-                    END
+                    ("WorkOrders columns", @"
+                    IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.WorkOrders') AND name = N'ScheduledDate' AND is_nullable = 0)
+                        EXEC(N'ALTER TABLE [dbo].[WorkOrders] ALTER COLUMN [ScheduledDate] DATETIME2 NULL');
+                    IF OBJECT_ID(N'dbo.WorkOrders', N'U') IS NOT NULL AND COL_LENGTH('dbo.WorkOrders', 'SequenceOrder') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[WorkOrders] ADD [SequenceOrder] INT NOT NULL CONSTRAINT [DF_WO_SeqOrder] DEFAULT 0');
+                    IF OBJECT_ID(N'dbo.WorkOrders', N'U') IS NOT NULL AND COL_LENGTH('dbo.WorkOrders', 'IsPriority') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[WorkOrders] ADD [IsPriority] BIT NOT NULL CONSTRAINT [DF_WO_IsPrio] DEFAULT 0');
+                    IF OBJECT_ID(N'dbo.WorkOrders', N'U') IS NOT NULL AND COL_LENGTH('dbo.WorkOrders', 'ServiceRequested') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[WorkOrders] ADD [ServiceRequested] NVARCHAR(500) NULL');"),
 
-                    IF OBJECT_ID(N'dbo.Invoices', N'U') IS NOT NULL
-                    BEGIN
-                        IF COL_LENGTH('dbo.Invoices', 'PaymentReference') IS NULL
-                            ALTER TABLE [dbo].[Invoices] ADD [PaymentReference] NVARCHAR(MAX) NULL;
-                        IF COL_LENGTH('dbo.Invoices', 'TechnicianNotes') IS NULL
-                            ALTER TABLE [dbo].[Invoices] ADD [TechnicianNotes] NVARCHAR(MAX) NULL;
-                    END
+                    ("Invoices columns", @"
+                    IF OBJECT_ID(N'dbo.Invoices', N'U') IS NOT NULL AND COL_LENGTH('dbo.Invoices', 'PaymentReference') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Invoices] ADD [PaymentReference] NVARCHAR(MAX) NULL');
+                    IF OBJECT_ID(N'dbo.Invoices', N'U') IS NOT NULL AND COL_LENGTH('dbo.Invoices', 'TechnicianNotes') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Invoices] ADD [TechnicianNotes] NVARCHAR(MAX) NULL');"),
 
+                    ("InvoiceItem.ItemCategory", @"
                     IF OBJECT_ID(N'dbo.InvoiceItem', N'U') IS NOT NULL AND COL_LENGTH('dbo.InvoiceItem', 'ItemCategory') IS NULL
-                        ALTER TABLE [dbo].[InvoiceItem] ADD [ItemCategory] INT NOT NULL CONSTRAINT [DF_II_Cat] DEFAULT 0;"
+                        EXEC(N'ALTER TABLE [dbo].[InvoiceItem] ADD [ItemCategory] INT NOT NULL CONSTRAINT [DF_II_Cat] DEFAULT 0');")
                 };
 
-                foreach (var sql in ddlBatches)
+                foreach (var (label, sql) in ddlBatches)
                 {
                     try
                     {
@@ -206,14 +196,18 @@ namespace MytechERP.API.Services
                     }
                     catch (Exception batchEx)
                     {
-                        Console.WriteLine($"[SCHEMA BOOTSTRAP] DDL batch warning: {batchEx.Message}");
+                        var msg = $"{label}: {batchEx.Message}";
+                        batchErrors.Add(msg);
+                        Console.WriteLine($"[SCHEMA BOOTSTRAP] {msg}");
                     }
                 }
 
-                // Prove the new tables are actually queryable before marking verified
+                // Prove all required tables & columns are queryable through EF Core before marking verified
                 _ = await context.TenantProfiles.AsNoTracking().AnyAsync();
                 _ = await context.DailyEngagementMetrics.AsNoTracking().AnyAsync();
                 _ = await context.DailyEngagementSessions.AsNoTracking().AnyAsync();
+                _ = await context.WorkOrders.IgnoreQueryFilters().AsNoTracking().Select(w => new { w.Id, w.IsPriority, w.SequenceOrder, w.ServiceRequested }).Take(1).ToListAsync();
+                _ = await context.Customers.IgnoreQueryFilters().AsNoTracking().Select(c => new { c.Id, c.AltPhone }).Take(1).ToListAsync();
 
                 _verified = true;
                 LastError = null;
@@ -221,8 +215,10 @@ namespace MytechERP.API.Services
             }
             catch (Exception ex)
             {
-                LastError = ex.Message;
-                Console.WriteLine($"[SCHEMA BOOTSTRAP] Verification pending retry: {ex.Message}");
+                LastError = batchErrors.Count > 0
+                    ? $"{ex.Message} | DDL: {string.Join(" ; ", batchErrors)}"
+                    : ex.Message;
+                Console.WriteLine($"[SCHEMA BOOTSTRAP] Verification pending retry: {LastError}");
                 return false;
             }
             finally
