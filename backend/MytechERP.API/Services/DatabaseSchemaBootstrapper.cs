@@ -192,7 +192,9 @@ namespace MytechERP.API.Services
                 {
                     try
                     {
-                        await context.Database.ExecuteSqlRawAsync(sql);
+                        // Escape any literal '{' / '}' (e.g. DEFAULT N'{}') so EF ExecuteSqlRawAsync never treats them as String.Format placeholders
+                        var safeSql = sql.Replace("{", "{{").Replace("}", "}}");
+                        await context.Database.ExecuteSqlRawAsync(safeSql);
                     }
                     catch (Exception batchEx)
                     {
