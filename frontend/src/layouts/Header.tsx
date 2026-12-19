@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Bell, Search, Menu, Loader2, Save, ArrowLeftCircle, Sparkles, PanelLeftClose, PanelLeftOpen, CalendarRange, LayoutGrid } from "lucide-react";
+import { Bell, Search, Menu, Loader2, Save, ArrowLeftCircle, Sparkles, PanelLeftClose, PanelLeftOpen, CalendarRange, LayoutGrid, Layers, ChevronDown, ExternalLink } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { searchService, GlobalSearchDto } from "../services/searchService";
 import { notificationService, NotificationDto } from "../services/notificationService";
@@ -27,9 +27,11 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
     const [notifications, setNotifications] = useState<NotificationDto[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [showNotifDropdown, setShowNotifDropdown] = useState(false);
+    const [showSuiteDropdown, setShowSuiteDropdown] = useState(false);
 
     const searchRef = useRef<HTMLDivElement>(null);
     const notifRef = useRef<HTMLDivElement>(null);
+    const suiteRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -38,6 +40,9 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
             }
             if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
                 setShowNotifDropdown(false);
+            }
+            if (suiteRef.current && !suiteRef.current.contains(event.target as Node)) {
+                setShowSuiteDropdown(false);
             }
         };
         document.addEventListener("mousedown", handleClickOutside);
@@ -197,6 +202,77 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
 
                     {/* Right controls: every button is single-line and never shrinks */}
                     <div className="flex items-center gap-2 shrink-0">
+                        {hasRole(["Admin", "Manager", "SuperAdmin"]) && (
+                            <div className="relative shrink-0" ref={suiteRef}>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSuiteDropdown((v) => !v)}
+                                    className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors ${
+                                        location.pathname.startsWith("/hrm-integration")
+                                            ? "border-primary bg-blue-50 text-primary"
+                                            : "border-slate-300 bg-white hover:bg-slate-100 text-slate-800"
+                                    }`}
+                                    title="Switch or connect FieldZenPro Suite products (HRM & ERP)"
+                                >
+                                    <Layers className="h-4 w-4 text-primary" />
+                                    <span>Products</span>
+                                    <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
+                                </button>
+
+                                {showSuiteDropdown && (
+                                    <div className="absolute right-0 top-full mt-2 w-84 sm:w-96 bg-white border border-slate-300 rounded-2xl shadow-xl p-2.5 z-50 space-y-1">
+                                        <div className="px-2.5 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">
+                                            Connected Product Suite · Isolated Per Company
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => { setShowSuiteDropdown(false); navigate("/dashboard"); }}
+                                            className="w-full text-left p-2.5 rounded-xl hover:bg-slate-50 border border-blue-200 bg-blue-50/50 flex items-start gap-3"
+                                        >
+                                            <span className="h-9 w-9 rounded-lg bg-primary text-white font-extrabold text-xs flex items-center justify-center shrink-0">FSM</span>
+                                            <span className="min-w-0 flex-1">
+                                                <span className="flex items-center justify-between gap-2">
+                                                    <span className="font-extrabold text-sm text-slate-900">FieldZenPro FSM</span>
+                                                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-100 text-primary">Active</span>
+                                                </span>
+                                                <span className="text-xs text-slate-600 block mt-0.5">1-Screen Dispatch, Truck Simple View, Muse AI &amp; Invoicing</span>
+                                            </span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => { setShowSuiteDropdown(false); navigate("/hrm-integration?tab=hrm"); }}
+                                            className="w-full text-left p-2.5 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 flex items-start gap-3"
+                                        >
+                                            <span className="h-9 w-9 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-xs flex items-center justify-center shrink-0">HRM</span>
+                                            <span className="min-w-0 flex-1">
+                                                <span className="flex items-center justify-between gap-2">
+                                                    <span className="font-extrabold text-sm text-slate-900">Enterprise HRM &amp; Payroll</span>
+                                                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">1-Click Sync</span>
+                                                </span>
+                                                <span className="text-xs text-slate-600 block mt-0.5">13-step statutory payroll, advances, loans &amp; balanced ledger sync</span>
+                                            </span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => { setShowSuiteDropdown(false); navigate("/hrm-integration?tab=erp"); }}
+                                            className="w-full text-left p-2.5 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 flex items-start gap-3"
+                                        >
+                                            <span className="h-9 w-9 rounded-lg bg-orange-100 text-orange-800 border border-orange-200 font-extrabold text-xs flex items-center justify-center shrink-0">ERP</span>
+                                            <span className="min-w-0 flex-1">
+                                                <span className="flex items-center justify-between gap-2">
+                                                    <span className="font-extrabold text-sm text-slate-900">MytechERP Cloud</span>
+                                                    <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+                                                </span>
+                                                <span className="text-xs text-slate-600 block mt-0.5">Multi-branch industrial ERP: quotations, AMCs, warehouses &amp; ARF payables</span>
+                                            </span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
                         {hasRole(["Admin", "Manager", "SuperAdmin"]) && (
                             location.pathname.startsWith("/work-orders") ? (
                                 <button

@@ -843,6 +843,107 @@
   .iv-table th { background: var(--slate-50); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); }
   .st-overdue { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
   .st-issued { background: var(--navy-soft); color: var(--navy); border: 1px solid var(--navy-border); }
+
+  /* ===== ENTERPRISE PRODUCTS MEGA-DROPDOWN (STRIPE / RIPPLING STYLE LIGHT THEME) ===== */
+  .nav-dropdown { position: relative; }
+  .nav-drop-btn {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    height: 38px; min-height: 38px; padding: 0 0.75rem;
+    background: transparent; border: 1px solid transparent; border-radius: 9px;
+    font-family: var(--font-body); font-size: 0.9rem; font-weight: 700; color: var(--ink);
+    cursor: pointer; white-space: nowrap; transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+  .nav-drop-btn:hover, .nav-dropdown.open .nav-drop-btn {
+    background: var(--navy-soft); color: var(--navy); border-color: var(--navy-border);
+  }
+  .nav-drop-caret { width: 14px; height: 14px; transition: transform 0.16s ease; }
+  .nav-dropdown.open .nav-drop-caret { transform: rotate(180deg); }
+  .nav-mega {
+    display: none; position: absolute; top: calc(100% + 10px); left: 0;
+    width: 660px; max-width: calc(100vw - 2rem);
+    background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 16px;
+    box-shadow: 0 22px 48px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05);
+    padding: 0.85rem; z-index: 120;
+  }
+  .nav-dropdown.open .nav-mega { display: block; }
+  @media (min-width: 1041px) {
+    .nav-dropdown:hover .nav-mega { display: block; }
+    .nav-dropdown::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }
+  }
+  .mega-kicker {
+    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-muted); padding: 0.25rem 0.55rem 0.5rem;
+  }
+  .mega-grid { display: grid; grid-template-columns: 1fr; gap: 0.45rem; }
+  .nav-links .mega-item {
+    display: flex; align-items: flex-start; gap: 0.85rem;
+    height: auto; min-height: 0; padding: 0.75rem 0.85rem;
+    border-radius: 12px; border: 1px solid transparent; text-decoration: none;
+    white-space: normal; transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+  .nav-links .mega-item:hover { background: var(--slate-50); border-color: var(--border-strong); }
+  .mega-icon {
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.82rem; letter-spacing: -0.02em;
+  }
+  .mega-icon.fzp { background: var(--navy-soft); color: var(--navy); border: 1px solid var(--navy-border); }
+  .mega-icon.hrm { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+  .mega-icon.erp { background: var(--orange-soft); color: var(--orange-text); border: 1px solid var(--orange-border); }
+  .mega-body { flex: 1; min-width: 0; }
+  .mega-title-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.18rem; }
+  .mega-title { font-family: var(--font-display); font-size: 0.96rem; font-weight: 800; color: var(--ink); }
+  .mega-pill {
+    font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 0.12rem 0.5rem; border-radius: 999px;
+  }
+  .mega-pill.live { background: var(--navy-soft); color: var(--navy); }
+  .mega-pill.suite { background: var(--slate-100); color: var(--ink-sec); }
+  .mega-desc { font-size: 0.83rem; line-height: 1.45; color: var(--ink-muted); }
+  .mega-foot {
+    margin-top: 0.6rem; padding: 0.65rem 0.85rem 0.3rem; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+    font-size: 0.8rem; color: var(--ink-muted);
+  }
+  .nav-links .mega-foot a { height: auto; min-height: 0; padding: 0; font-size: 0.82rem; font-weight: 800; color: var(--navy); }
+  @media (max-width: 1040px) {
+    .nav-drop-btn { width: 100%; justify-content: space-between; height: 44px; padding: 0 0.5rem; font-size: 0.98rem; }
+    .nav-mega { position: static; width: 100%; box-shadow: none; border-radius: 12px; margin: 0.25rem 0 0.5rem; padding: 0.55rem; background: var(--slate-50); }
+  }
+
+  /* ===== PRODUCT SUITE ECOSYSTEM SECTION ===== */
+  .suite-tabs {
+    display: inline-flex; flex-wrap: wrap; gap: 0.45rem;
+    background: var(--slate-100); border: 1px solid var(--border);
+    padding: 0.35rem; border-radius: 12px; margin: 0 auto 1.75rem;
+  }
+  .suite-tab-wrap { display: flex; justify-content: center; }
+  .suite-tab {
+    border: none; background: transparent; cursor: pointer;
+    padding: 0.65rem 1.15rem; border-radius: 9px;
+    font-family: var(--font-body); font-size: 0.92rem; font-weight: 700; color: var(--ink-sec);
+    transition: all 0.15s ease;
+  }
+  .suite-tab.active { background: #FFFFFF; color: var(--navy); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); }
+  .suite-panel { display: none; }
+  .suite-panel.active { display: grid; grid-template-columns: 1.05fr 1fr; gap: 2rem; align-items: center; }
+  .suite-box {
+    background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 16px;
+    padding: 1.75rem; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+  }
+  .suite-flow {
+    background: var(--slate-50); border: 1px solid var(--border-strong); border-radius: 16px;
+    padding: 1.35rem; display: flex; flex-direction: column; gap: 0.75rem;
+  }
+  .suite-step {
+    background: #FFFFFF; border: 1px solid var(--border); border-radius: 11px;
+    padding: 0.8rem 1rem; display: flex; align-items: flex-start; gap: 0.75rem;
+  }
+  .suite-num {
+    width: 26px; height: 26px; border-radius: 7px; background: var(--navy); color: #FFFFFF;
+    font-size: 0.78rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  @media (max-width: 980px) { .suite-panel.active { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -866,6 +967,51 @@
       <span class="brand-wordmark"><span class="w-navy">Field</span><span class="w-orange">Zen</span><span class="w-navy">Pro</span></span>
     </a>
     <ul class="nav-links" id="navLinks">
+      <li class="nav-dropdown" id="productsDropdown">
+        <button type="button" class="nav-drop-btn" id="productsDropBtn" aria-expanded="false" aria-haspopup="true">
+          <span>Products</span>
+          <svg class="nav-drop-caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+        </button>
+        <div class="nav-mega" role="menu" aria-label="FieldZenPro Product Suite">
+          <div class="mega-kicker">Connected Business Suite &middot; Run Standalone or Together</div>
+          <div class="mega-grid">
+            <a href="/try" class="mega-item js-try-link" role="menuitem">
+              <span class="mega-icon fzp">FSM</span>
+              <span class="mega-body">
+                <span class="mega-title-row">
+                  <span class="mega-title">FieldZenPro FSM</span>
+                  <span class="mega-pill live">Instant Live Sandbox</span>
+                </span>
+                <span class="mega-desc">One-screen dispatch board, 50+ friendly Truck Simple Mode, Muse AI commands &amp; instant truck-side invoicing.</span>
+              </span>
+            </a>
+            <a href="/enterprise-hrm" class="mega-item" role="menuitem">
+              <span class="mega-icon hrm">HRM</span>
+              <span class="mega-body">
+                <span class="mega-title-row">
+                  <span class="mega-title">Enterprise HRM &amp; Payroll</span>
+                  <span class="mega-pill suite">1-Click Finance Sync</span>
+                </span>
+                <span class="mega-desc">13-step statutory payroll engine, biometric &amp; field attendance, salary advances, employee loans &amp; end-of-service settlements.</span>
+              </span>
+            </a>
+            <a href="/enterprise-erp" class="mega-item" role="menuitem">
+              <span class="mega-icon erp">ERP</span>
+              <span class="mega-body">
+                <span class="mega-title-row">
+                  <span class="mega-title">MytechERP Cloud</span>
+                  <span class="mega-pill suite">Industrial &amp; Multi-Branch</span>
+                </span>
+                <span class="mega-desc">Full commercial &amp; industrial ERP: quotations, preventive AMCs, multi-warehouse inventory, procurement, ARF payables &amp; double-entry GL.</span>
+              </span>
+            </a>
+          </div>
+          <div class="mega-foot">
+            <span>Strict per-company isolation across separate cloud servers.</span>
+            <a href="#product-suite">Explore how the 3 products connect &rarr;</a>
+          </div>
+        </div>
+      </li>
       <li><a href="#live-sandbox">Dispatch Board</a></li>
       <li><a href="#custom-workflow">Custom Workflows</a></li>
       <li><a href="#truck-simplicity">50+ Simplicity</a></li>
@@ -1249,6 +1395,97 @@
     </div>
   </section>
 
+  <!-- CONNECTED 3-PRODUCT SUITE SHOWCASE -->
+  <section class="sec sec-slate" id="product-suite">
+    <div class="container">
+      <div class="sec-head center">
+        <span class="sec-kicker">One Unified Ecosystem &middot; Three Independent Products</span>
+        <h2>Start with 1-Screen Field Service. Add Enterprise HRM &amp; Full ERP whenever you grow.</h2>
+        <p>Every product in our suite runs on its own dedicated server with strict per-company data isolation &mdash; and connects in one click so field hours, statutory payroll, and double-entry finance reconcile automatically.</p>
+      </div>
+
+      <div class="suite-tab-wrap">
+        <div class="suite-tabs" role="tablist" aria-label="Product Suite">
+          <button type="button" class="suite-tab active" data-suite="fsm" role="tab" aria-selected="true">1. FieldZenPro FSM</button>
+          <button type="button" class="suite-tab" data-suite="hrm" role="tab" aria-selected="false">2. Enterprise HRM &amp; Payroll</button>
+          <button type="button" class="suite-tab" data-suite="erp" role="tab" aria-selected="false">3. MytechERP Cloud</button>
+        </div>
+      </div>
+
+      <div class="suite-panel active" id="suite-fsm">
+        <div class="suite-box">
+          <span class="sec-kicker">Flagship Field Operations</span>
+          <h3 style="font-size:1.5rem;margin:0.35rem 0 0.65rem;">FieldZenPro FSM &mdash; Built for fast crews who hate menu mazes</h3>
+          <p style="color:var(--ink-sec);margin-bottom:1rem;">Dispatchers run jobs, customers, and billing on a single split-pane cockpit. Veteran technicians tap three oversized buttons in the truck cab with offline sync built in.</p>
+          <ul class="price-list" style="margin-bottom:1.25rem;">
+            <li><span>&#10003;</span> Zero-friction instant live workspace &mdash; test before typing an email</li>
+            <li><span>&#10003;</span> Custom terminology, trade fields &amp; hidden module decluttering</li>
+            <li><span>&#10003;</span> Feeds verified technician TimeLogs &amp; field bonuses straight into Enterprise HRM</li>
+          </ul>
+          <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+            <a href="/try" class="btn btn-navy js-try-link">Launch FieldZenPro Workspace &rarr;</a>
+            <a href="#live-sandbox" class="btn btn-outline">Try Dispatch Sandbox</a>
+          </div>
+        </div>
+        <div class="suite-flow">
+          <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--navy);">Live Cross-Product Data Flow</div>
+          <div class="suite-step">
+            <span class="suite-num">1</span>
+            <div><strong>Technician checks out in Truck Simple Mode</strong><p style="font-size:0.86rem;color:var(--ink-muted);">GPS timestamps, billable hours, and job completion bonuses are logged automatically.</p></div>
+          </div>
+          <div class="suite-step">
+            <span class="suite-num">2</span>
+            <div><strong>1-Click Sync to Enterprise HRM</strong><p style="font-size:0.86rem;color:var(--ink-muted);">Overtime hours and field allowances flow into your company&apos;s isolated HRM payroll run.</p></div>
+          </div>
+          <div class="suite-step">
+            <span class="suite-num">3</span>
+            <div><strong>Balanced Double-Entry Voucher Posted Back</strong><p style="font-size:0.86rem;color:var(--ink-muted);">Finalized payroll returns as a balanced <span class="mono">Dr = Cr</span> voucher and updates executive labor KPIs.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="suite-panel" id="suite-hrm">
+        <div class="suite-box">
+          <span class="sec-kicker">Standalone or Connected HR Engine</span>
+          <h3 style="font-size:1.5rem;margin:0.35rem 0 0.65rem;">Enterprise HRM &amp; Payroll &mdash; 13-step statutory precision</h3>
+          <p style="color:var(--ink-sec);margin-bottom:1rem;">Use Enterprise HRM as a standalone HR &amp; payroll platform for any company, or link it to FieldZenPro or MytechERP with cryptographic per-company isolation.</p>
+          <ul class="price-list" style="margin-bottom:1.25rem;">
+            <li><span>&#10003;</span> Biometric CSV/ZKTeco attendance, shifts, rosters &amp; leave encashment</li>
+            <li><span>&#10003;</span> Employee salary advances &amp; multi-installment loans auto-recovered in payroll</li>
+            <li><span>&#10003;</span> End-of-service gratuity &amp; final settlements reconciled to bank/cheque payouts</li>
+          </ul>
+          <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+            <a href="/enterprise-hrm" class="btn btn-navy">Explore Enterprise HRM &amp; Payroll &rarr;</a>
+            <a href="mailto:fieldzenpro@gmail.com?subject=Enterprise%20HRM%20Suite%20Demo" class="btn btn-outline">Request Dedicated HRM Instance</a>
+          </div>
+        </div>
+        <div class="suite-flow">
+          <img src="/products/payroll%20and%20compensation.PNG" alt="Enterprise HRM and Payroll Compensation Dashboard" loading="lazy" style="width:100%;border-radius:12px;border:1px solid var(--border-strong);" />
+        </div>
+      </div>
+
+      <div class="suite-panel" id="suite-erp">
+        <div class="suite-box">
+          <span class="sec-kicker">Industrial &amp; Commercial Scale</span>
+          <h3 style="font-size:1.5rem;margin:0.35rem 0 0.65rem;">MytechERP Cloud &mdash; Full back-office finance, supply chain &amp; projects</h3>
+          <p style="color:var(--ink-sec);margin-bottom:1rem;">For multi-branch mechanical, electrical, facility, and industrial contractors needing formal procurement, multi-warehouse stock control, ARF approval chains, and cheque ledgers.</p>
+          <ul class="price-list" style="margin-bottom:1.25rem;">
+            <li><span>&#10003;</span> Engineering estimations, quotations, preventive maintenance AMCs &amp; SLA tracking</li>
+            <li><span>&#10003;</span> Multi-warehouse inventory transfers, purchase orders &amp; vendor billing</li>
+            <li><span>&#10003;</span> Native Accounts Payable (ARF), cheque limits &amp; 1-click HRM journal reconciliation</li>
+          </ul>
+          <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+            <a href="/enterprise-erp" class="btn btn-navy">Explore MytechERP Cloud &rarr;</a>
+            <a href="mailto:fieldzenpro@gmail.com?subject=MytechERP%20Cloud%20Walkthrough" class="btn btn-outline">Talk to Solutions Engineering</a>
+          </div>
+        </div>
+        <div class="suite-flow">
+          <img src="/products/dashboard.PNG" alt="MytechERP Cloud Executive Financial and Operations Dashboard" loading="lazy" style="width:100%;border-radius:12px;border:1px solid var(--border-strong);" />
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- PRICING -->
   <section class="sec" id="pricing">
     <div class="container">
@@ -1364,14 +1601,15 @@
         <p style="font-size:0.86rem;"><a href="mailto:fieldzenpro@gmail.com" style="color:var(--navy);font-weight:700;text-decoration:none;">fieldzenpro@gmail.com</a></p>
       </div>
       <div class="footer-col">
-        <h4>Platform Guides</h4>
+        <h4>Products &amp; Guides</h4>
         <ul>
+          <li><a href="/try" style="font-weight:700;color:var(--navy);">FieldZenPro FSM (Live App)</a></li>
+          <li><a href="/enterprise-hrm" style="font-weight:700;color:var(--navy);">Enterprise HRM &amp; Payroll</a></li>
+          <li><a href="/enterprise-erp" style="font-weight:700;color:var(--navy);">MytechERP Cloud</a></li>
           <li><a href="/field-service-management-software">Field Service Software Guide</a></li>
           <li><a href="/best-field-service-management-software">Best FSM Software (2026)</a></li>
           <li><a href="/field-service-scheduling-software">Scheduling &amp; Dispatch</a></li>
-          <li><a href="/field-service-dispatch-software">GPS Dispatch Software</a></li>
           <li><a href="/field-service-invoicing-software">Field Invoicing &amp; Billing</a></li>
-          <li><a href="/field-service-inventory-management">Truck &amp; Parts Inventory</a></li>
         </ul>
       </div>
       <div class="footer-col">
@@ -1421,16 +1659,53 @@
 (function () {
   'use strict';
 
-  // 0. MOBILE NAV
+  // 0. MOBILE NAV + PRODUCTS MEGA-DROPDOWN + SUITE TABS
   var navToggle = document.getElementById('navToggle');
   var navLinks = document.getElementById('navLinks');
+  var productsDropdown = document.getElementById('productsDropdown');
+  var productsDropBtn = document.getElementById('productsDropBtn');
+  if (productsDropdown && productsDropBtn) {
+    productsDropBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = productsDropdown.classList.toggle('open');
+      productsDropBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', function (e) {
+      if (!productsDropdown.contains(e.target)) {
+        productsDropdown.classList.remove('open');
+        productsDropBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        productsDropdown.classList.remove('open');
+        productsDropBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  document.querySelectorAll('[data-suite]').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var key = tab.getAttribute('data-suite');
+      document.querySelectorAll('[data-suite]').forEach(function (t) {
+        t.classList.toggle('active', t === tab);
+        t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+      });
+      document.querySelectorAll('.suite-panel').forEach(function (p) {
+        p.classList.toggle('active', p.id === 'suite-' + key);
+      });
+    });
+  });
   if (navToggle && navLinks) {
     navToggle.addEventListener('click', function () {
       var open = navLinks.classList.toggle('open');
       navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
     navLinks.addEventListener('click', function (e) {
-      if (e.target.tagName === 'A') { navLinks.classList.remove('open'); navToggle.setAttribute('aria-expanded', 'false'); }
+      if (e.target.closest && e.target.closest('a')) {
+        navLinks.classList.remove('open');
+        navToggle.setAttribute('aria-expanded', 'false');
+        if (productsDropdown) productsDropdown.classList.remove('open');
+      }
     });
   }
 

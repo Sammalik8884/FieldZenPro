@@ -94,6 +94,11 @@ namespace MytechERP.Infrastructure.Persistance
         public DbSet<TenantProfile> TenantProfiles { get; set; }
         public DbSet<DailyEngagementMetric> DailyEngagementMetrics { get; set; }
         public DbSet<DailyEngagementSession> DailyEngagementSessions { get; set; }
+
+        // ─── Enterprise HRM & Finance Suite Integration ────────────────
+        public DbSet<HrmTenantConnection> HrmTenantConnections { get; set; }
+        public DbSet<HrmFinancialVoucher> HrmFinancialVouchers { get; set; }
+        public DbSet<HrmFinancialVoucherLine> HrmFinancialVoucherLines { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 
@@ -222,6 +227,37 @@ namespace MytechERP.Infrastructure.Persistance
                 entity.Property(tp => tp.TaxRate).HasColumnType("decimal(6,4)");
                 entity.Property(tp => tp.NoShowLaborFee).HasColumnType("decimal(18,2)");
                 entity.Property(tp => tp.NoShowTruckFee).HasColumnType("decimal(18,2)");
+            });
+
+            builder.Entity<HrmTenantConnection>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.HasIndex(x => x.TenantId).IsUnique().HasFilter("[IsDeleted] = 0");
+                e.HasQueryFilter(x => x.TenantId == _currentUserService.TenantId && !x.IsDeleted);
+            });
+
+            builder.Entity<HrmFinancialVoucher>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.HasIndex(x => new { x.TenantId, x.IdempotencyKey }).IsUnique().HasFilter("[IsDeleted] = 0");
+                e.HasIndex(x => new { x.TenantId, x.VoucherNumber }).IsUnique().HasFilter("[IsDeleted] = 0");
+                e.Property(x => x.GrossAmount).HasColumnType("decimal(18,2)");
+                e.Property(x => x.NetPayableAmount).HasColumnType("decimal(18,2)");
+                e.Property(x => x.StatutoryLiabilitiesAmount).HasColumnType("decimal(18,2)");
+                e.Property(x => x.RecoveriesAmount).HasColumnType("decimal(18,2)");
+                e.Property(x => x.TotalDebit).HasColumnType("decimal(18,2)");
+                e.Property(x => x.TotalCredit).HasColumnType("decimal(18,2)");
+                e.Property(x => x.DisbursedAmount).HasColumnType("decimal(18,2)");
+                e.HasQueryFilter(x => x.TenantId == _currentUserService.TenantId && !x.IsDeleted);
+                e.HasMany(x => x.Lines).WithOne(l => l.Voucher).HasForeignKey(l => l.VoucherId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<HrmFinancialVoucherLine>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Debit).HasColumnType("decimal(18,2)");
+                e.Property(x => x.Credit).HasColumnType("decimal(18,2)");
+                e.HasQueryFilter(x => x.TenantId == _currentUserService.TenantId);
             });
 
         }

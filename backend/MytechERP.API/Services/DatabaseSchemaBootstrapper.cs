@@ -185,7 +185,86 @@ namespace MytechERP.API.Services
 
                     ("InvoiceItem.ItemCategory", @"
                     IF OBJECT_ID(N'dbo.InvoiceItem', N'U') IS NOT NULL AND COL_LENGTH('dbo.InvoiceItem', 'ItemCategory') IS NULL
-                        EXEC(N'ALTER TABLE [dbo].[InvoiceItem] ADD [ItemCategory] INT NOT NULL CONSTRAINT [DF_II_Cat] DEFAULT 0');")
+                        EXEC(N'ALTER TABLE [dbo].[InvoiceItem] ADD [ItemCategory] INT NOT NULL CONSTRAINT [DF_II_Cat] DEFAULT 0');"),
+
+                    ("Create HrmTenantConnections", @"
+                    IF OBJECT_ID(N'dbo.HrmTenantConnections', N'U') IS NULL
+                    BEGIN
+                        CREATE TABLE [dbo].[HrmTenantConnections] (
+                            [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_HrmTenantConnections] PRIMARY KEY,
+                            [TenantId] INT NOT NULL,
+                            [IsDeleted] BIT NOT NULL CONSTRAINT [DF_HTC_Del] DEFAULT 0,
+                            [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_HTC_Created] DEFAULT GETUTCDATE(),
+                            [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_HTC_Updated] DEFAULT GETUTCDATE(),
+                            [ProductKey] NVARCHAR(50) NOT NULL CONSTRAINT [DF_HTC_Prod] DEFAULT N'fieldzenpro',
+                            [HrmApiBaseUrl] NVARCHAR(300) NOT NULL CONSTRAINT [DF_HTC_Api] DEFAULT N'',
+                            [HrmFrontendUrl] NVARCHAR(300) NOT NULL CONSTRAINT [DF_HTC_Front] DEFAULT N'',
+                            [HrmCompanyId] INT NOT NULL CONSTRAINT [DF_HTC_Cid] DEFAULT 0,
+                            [HrmCompanyName] NVARCHAR(200) NOT NULL CONSTRAINT [DF_HTC_Cname] DEFAULT N'',
+                            [SharedSecret] NVARCHAR(200) NOT NULL CONSTRAINT [DF_HTC_Sec] DEFAULT N'',
+                            [IsConnected] BIT NOT NULL CONSTRAINT [DF_HTC_Conn] DEFAULT 0,
+                            [AutoSyncPayslips] BIT NOT NULL CONSTRAINT [DF_HTC_AutoSlip] DEFAULT 1,
+                            [ConnectedAt] DATETIME2 NULL,
+                            [LastSyncedAt] DATETIME2 NULL,
+                            [LastSyncSummary] NVARCHAR(500) NULL
+                        );
+                        CREATE UNIQUE INDEX [IX_HrmTenantConnections_TenantId] ON [dbo].[HrmTenantConnections] ([TenantId]) WHERE [IsDeleted] = 0;
+                    END"),
+
+                    ("Create HrmFinancialVouchers", @"
+                    IF OBJECT_ID(N'dbo.HrmFinancialVouchers', N'U') IS NULL
+                    BEGIN
+                        CREATE TABLE [dbo].[HrmFinancialVouchers] (
+                            [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_HrmFinancialVouchers] PRIMARY KEY,
+                            [TenantId] INT NOT NULL,
+                            [IsDeleted] BIT NOT NULL CONSTRAINT [DF_HFV_Del] DEFAULT 0,
+                            [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_HFV_Created] DEFAULT GETUTCDATE(),
+                            [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_HFV_Updated] DEFAULT GETUTCDATE(),
+                            [VoucherNumber] NVARCHAR(60) NOT NULL,
+                            [IdempotencyKey] NVARCHAR(150) NOT NULL,
+                            [EventType] NVARCHAR(60) NOT NULL,
+                            [HrmCompanyId] INT NOT NULL,
+                            [HrmSourceEntityId] INT NOT NULL,
+                            [HrmReferenceCode] NVARCHAR(60) NOT NULL,
+                            [PeriodYear] INT NULL,
+                            [PeriodMonth] INT NULL,
+                            [Currency] NVARCHAR(10) NOT NULL CONSTRAINT [DF_HFV_Cur] DEFAULT N'USD',
+                            [SummaryDescription] NVARCHAR(500) NOT NULL CONSTRAINT [DF_HFV_Sum] DEFAULT N'',
+                            [GrossAmount] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_Gross] DEFAULT 0,
+                            [NetPayableAmount] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_Net] DEFAULT 0,
+                            [StatutoryLiabilitiesAmount] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_Stat] DEFAULT 0,
+                            [RecoveriesAmount] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_Rec] DEFAULT 0,
+                            [TotalDebit] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_Dr] DEFAULT 0,
+                            [TotalCredit] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_Cr] DEFAULT 0,
+                            [DisbursementRefNumber] NVARCHAR(60) NULL,
+                            [PaymentStatus] NVARCHAR(50) NOT NULL CONSTRAINT [DF_HFV_PaySt] DEFAULT N'PostedPendingDisbursement',
+                            [DisbursedAmount] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_DisbAmt] DEFAULT 0,
+                            [DisbursedAt] DATETIME2 NULL,
+                            [PaymentReference] NVARCHAR(300) NULL,
+                            [RawPayloadJson] NVARCHAR(MAX) NOT NULL CONSTRAINT [DF_HFV_Json] DEFAULT N'{}'
+                        );
+                        CREATE UNIQUE INDEX [IX_HrmFinancialVouchers_Tenant_Key] ON [dbo].[HrmFinancialVouchers] ([TenantId],[IdempotencyKey]) WHERE [IsDeleted] = 0;
+                        CREATE UNIQUE INDEX [IX_HrmFinancialVouchers_Tenant_Voucher] ON [dbo].[HrmFinancialVouchers] ([TenantId],[VoucherNumber]) WHERE [IsDeleted] = 0;
+                    END"),
+
+                    ("Create HrmFinancialVoucherLines", @"
+                    IF OBJECT_ID(N'dbo.HrmFinancialVoucherLines', N'U') IS NULL
+                    BEGIN
+                        CREATE TABLE [dbo].[HrmFinancialVoucherLines] (
+                            [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_HrmFinancialVoucherLines] PRIMARY KEY,
+                            [TenantId] INT NOT NULL,
+                            [VoucherId] INT NOT NULL CONSTRAINT [FK_HFVL_Voucher] REFERENCES [dbo].[HrmFinancialVouchers]([Id]) ON DELETE CASCADE,
+                            [AccountCode] NVARCHAR(30) NOT NULL,
+                            [AccountName] NVARCHAR(200) NOT NULL,
+                            [AccountCategory] NVARCHAR(40) NOT NULL,
+                            [CostCenterOrDepartment] NVARCHAR(150) NULL,
+                            [EmployeeName] NVARCHAR(150) NULL,
+                            [Debit] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFVL_Dr] DEFAULT 0,
+                            [Credit] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFVL_Cr] DEFAULT 0,
+                            [Narration] NVARCHAR(300) NULL
+                        );
+                        CREATE INDEX [IX_HrmFinancialVoucherLines_VoucherId] ON [dbo].[HrmFinancialVoucherLines] ([VoucherId]);
+                    END")
                 };
 
                 foreach (var (label, sql) in ddlBatches)
@@ -208,6 +287,8 @@ namespace MytechERP.API.Services
                 _ = await context.TenantProfiles.AsNoTracking().AnyAsync();
                 _ = await context.DailyEngagementMetrics.AsNoTracking().AnyAsync();
                 _ = await context.DailyEngagementSessions.AsNoTracking().AnyAsync();
+                _ = await context.HrmTenantConnections.IgnoreQueryFilters().AsNoTracking().AnyAsync();
+                _ = await context.HrmFinancialVouchers.IgnoreQueryFilters().AsNoTracking().AnyAsync();
                 _ = await context.WorkOrders.IgnoreQueryFilters().AsNoTracking().Select(w => new { w.Id, w.IsPriority, w.SequenceOrder, w.ServiceRequested }).Take(1).ToListAsync();
                 _ = await context.Customers.IgnoreQueryFilters().AsNoTracking().Select(c => new { c.Id, c.AltPhone }).Take(1).ToListAsync();
 

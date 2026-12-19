@@ -11,11 +11,14 @@ export default defineConfig({
         {
             name: 'html-rewrite',
             configureServer(server) {
-                const spaPrefixes = ['/app', '/login', '/signup', '/forgot-password', '/reset-password', '/dashboard', '/customers', '/sites', '/import', '/chase-list', '/company-setup', '/categories', '/products', '/quotations', '/contracts', '/users', '/payroll', '/checklists', '/audit-logs', '/sync-dashboard', '/subscription', '/support', '/assets', '/work-orders', '/inventory', '/procurement', '/invoices', '/weekly-report', '/my-jobs', '/photo-upload', '/job', '/portal'];
+                const spaPrefixes = ['/app', '/try', '/super-admin', '/hrm-integration', '/login', '/signup', '/forgot-password', '/reset-password', '/dashboard', '/customers', '/sites', '/import', '/chase-list', '/company-setup', '/categories', '/products', '/quotations', '/contracts', '/users', '/payroll', '/checklists', '/audit-logs', '/sync-dashboard', '/subscription', '/support', '/assets', '/work-orders', '/inventory', '/procurement', '/invoices', '/weekly-report', '/my-jobs', '/photo-upload', '/job', '/portal'];
+                const cleanStaticPages = ['/enterprise-hrm', '/enterprise-erp', '/blog', '/about', '/privacy', '/terms', '/security', '/field-service-roi-calculator', '/field-service-software-cost-calculator'];
                 server.middlewares.use((req, _res, next) => {
-                    const urlPath = (req.url || '/').split('?')[0];
+                    const urlPath = (req.url || '/').split('?')[0].replace(/\/+$/, '') || '/';
                     if (urlPath === '/') {
                         req.url = '/index.html';
+                    } else if (cleanStaticPages.includes(urlPath)) {
+                        req.url = `${urlPath}.html`;
                     } else if (spaPrefixes.some(p => urlPath === p || urlPath.startsWith(p + '/'))) {
                         req.url = '/app.html';
                     }
@@ -37,10 +40,10 @@ export default defineConfig({
         },
     },
     server: {
-        port: 5173,
+        port: 5175,
         proxy: {
             '/api': {
-                target: 'http://127.0.0.1:5269', // Fixed proxy to correct .NET port
+                target: 'http://127.0.0.1:5279',
                 changeOrigin: true,
                 secure: false,
             }

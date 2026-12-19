@@ -47,6 +47,7 @@ import { SyncProvider } from "./contexts/SyncContext";
 import SyncStatusWidget from "./components/common/SyncStatusWidget";
 import { ChaseListPage } from "./pages/ChaseListPage";
 import { CompanySetupPage } from "./pages/CompanySetupPage";
+import { EnterpriseHrmHubPage } from "./pages/EnterpriseHrmHubPage";
 import { startEngagementTracker } from "./services/engagementTracker";
 import { useEffect, type ReactElement } from "react";
 
@@ -99,6 +100,7 @@ function App() {
                                         <Route path="/import" element={<ImportPage />} />
                                         <Route path="/chase-list" element={<ChaseListPage />} />
                                         <Route path="/company-setup" element={<CompanySetupPage />} />
+                                        <Route path="/hrm-integration" element={<EnterpriseHrmHubPage />} />
                                     </Route>
 
                                     {/* Catalog & Sales */}

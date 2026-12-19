@@ -126,7 +126,7 @@ namespace MyTechERP.Infrastructure.Services
             {
                 Id = p.Id,
                 UserId = p.UserId,
-                EmployeeName = users.ContainsKey(p.UserId) ? users[p.UserId] : "Unknown",
+                EmployeeName = users.ContainsKey(p.UserId) ? users[p.UserId] : (p.UserId.StartsWith("hrm:") ? p.UserId[4..] : "Unknown"),
                 MonthlyBaseSalary = p.MonthlyBaseSalary,
                 BankAccountNumber = p.BankAccountNumber,
                 BankName = p.BankName
@@ -143,7 +143,7 @@ namespace MyTechERP.Infrastructure.Services
             {
                 Id = p.Id,
                 UserId = p.UserId,
-                EmployeeName = users.ContainsKey(p.UserId) ? users[p.UserId] : "Unknown",
+                EmployeeName = users.ContainsKey(p.UserId) ? users[p.UserId] : (p.UserId.StartsWith("hrm:") ? p.UserId[4..] : "Unknown"),
                 PeriodStart = p.PeriodStart,
                 PeriodEnd = p.PeriodEnd,
                 BaseSalaryAmount = p.BaseSalaryAmount,

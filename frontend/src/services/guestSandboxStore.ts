@@ -1150,6 +1150,131 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
         return ok({ response: snap, reply: snap, proposedActions: [], success: true });
     }
 
+    // ── Enterprise HRM & Finance Suite Sandbox Preview ────────────────────────
+    if (path.toLowerCase().startsWith("/hrm-integration")) {
+        const lowerPath = path.toLowerCase();
+        const rawGuestHrm = sessionStorage.getItem("fzp_guest_hrm_v1");
+        const guestHrm = rawGuestHrm ? JSON.parse(rawGuestHrm) : {
+            isConnected: false,
+            vouchers: [] as any[],
+        };
+        const buildGuestStatus = () => {
+            const vs: any[] = guestHrm.vouchers || [];
+            const gross = vs.filter(v => v.eventType === "PAYROLL_RUN_FINALIZED").reduce((s, v) => s + v.grossAmount, 0);
+            const net = vs.reduce((s, v) => s + v.netPayableAmount, 0);
+            const stat = vs.reduce((s, v) => s + v.statutoryLiabilitiesAmount, 0);
+            const rec = vs.reduce((s, v) => s + v.recoveriesAmount, 0);
+            const disb = vs.reduce((s, v) => s + (v.disbursedAmount || 0), 0);
+            return {
+                isConnected: guestHrm.isConnected,
+                tenantId: 1,
+                tenantName: state.companySettings.companyName || "Live Sandbox Shop",
+                hrmCompanyId: guestHrm.isConnected ? 101 : null,
+                hrmCompanyName: guestHrm.isConnected ? (state.companySettings.companyName || "Live Sandbox Shop") : null,
+                hrmApiBaseUrl: "http://localhost:5276",
+                hrmFrontendUrl: "http://localhost:5174",
+                mytechErpPortalUrl: "http://localhost:5173",
+                serverDefaultsConfigured: true,
+                hrmReachable: true,
+                connectedAt: guestHrm.isConnected ? new Date().toISOString() : null,
+                lastSyncedAt: guestHrm.isConnected ? new Date().toISOString() : null,
+                lastSyncSummary: guestHrm.isConnected ? `Instant sandbox preview active (${vs.length} balanced voucher(s)). Save workspace to link live servers.` : null,
+                erpEmployeeCount: state.users.length || 3,
+                erpOfficeCount: 1,
+                vouchers: vs,
+                summary: {
+                    voucherCount: vs.length,
+                    totalGrossPosted: gross,
+                    totalNetPayable: net,
+                    totalStatutoryLiabilities: stat,
+                    totalRecoveries: rec,
+                    pendingDisbursement: Math.max(0, net - disb),
+                    disbursed: disb,
+                    pendingVouchers: vs.filter(v => v.paymentStatus !== "DisbursedAndReconciled").length,
+                    disbursedVouchers: vs.filter(v => v.paymentStatus === "DisbursedAndReconciled").length,
+                    advancesAndLoansReceivable: vs.filter(v => v.eventType === "ADVANCE_APPROVED").reduce((s, v) => s + v.netPayableAmount, 0),
+                },
+            };
+        };
+
+        if (lowerPath.endsWith("/status")) return ok(buildGuestStatus());
+        if (lowerPath.endsWith("/connect")) {
+            guestHrm.isConnected = true;
+            sessionStorage.setItem("fzp_guest_hrm_v1", JSON.stringify(guestHrm));
+            return ok(buildGuestStatus());
+        }
+        if (lowerPath.endsWith("/sync-workforce")) {
+            guestHrm.isConnected = true;
+            sessionStorage.setItem("fzp_guest_hrm_v1", JSON.stringify(guestHrm));
+            return ok({ officesSent: 1, employeesSent: 3, hrmEmployeesCreated: 3, hrmEmployeesUpdated: 0, hrmTotalEmployees: 3, demoStaffSeeded: 0 });
+        }
+        if (lowerPath.endsWith("/pull-finances")) {
+            return ok({ eventsReceived: guestHrm.vouchers.length, vouchersPosted: 0, alreadyPosted: guestHrm.vouchers.length, failed: 0, errors: [] });
+        }
+        if (lowerPath.includes("/disburse")) {
+            const m = lowerPath.match(/vouchers\/(\d+)\/disburse/);
+            const id = m ? Number(m[1]) : 0;
+            const v = (guestHrm.vouchers || []).find((x: any) => x.id === id) || guestHrm.vouchers[0];
+            if (v) {
+                v.paymentStatus = "DisbursedAndReconciled";
+                v.disbursedAmount = v.netPayableAmount;
+                v.disbursedAt = new Date().toISOString();
+                v.paymentReference = `FieldZenPro ${v.voucherNumber} – ACH ${body.bankReference || "ACH-SANDBOX-01"}`;
+                sessionStorage.setItem("fzp_guest_hrm_v1", JSON.stringify(guestHrm));
+                return ok(v);
+            }
+        }
+        if (lowerPath.endsWith("/run-complete-workflow")) {
+            guestHrm.isConnected = true;
+            if (!guestHrm.vouchers.length) {
+                guestHrm.vouchers = [
+                    {
+                        id: 2, voucherNumber: "JV-FZP-202612-002", eventType: "PAYROLL_RUN_FINALIZED", hrmReferenceCode: "PR-2026-11",
+                        periodYear: 2026, periodMonth: 11, currency: "USD", summaryDescription: "Monthly statutory payroll for 3 field technicians",
+                        grossAmount: 16300, netPayableAmount: 14180, statutoryLiabilitiesAmount: 1120, recoveriesAmount: 1000,
+                        totalDebit: 16850, totalCredit: 16850, isBalanced: true, linkedArfNumber: "PAY-FZP-0002",
+                        paymentStatus: body.autoDisburseInAccounts ? "DisbursedAndReconciled" : "PostedPendingDisbursement",
+                        disbursedAmount: body.autoDisburseInAccounts ? 14180 : 0,
+                        paymentReference: body.autoDisburseInAccounts ? "FieldZenPro JV-FZP-202612-002 – ACH AUTO-RELEASE" : null,
+                        createdAt: new Date().toISOString(),
+                        lines: [
+                            { accountCode: "5100", accountName: "Field Wages, Salaries & Overtime Expense", accountCategory: "Expense", costCenterOrDepartment: "Field Service Operations", debit: 16300, credit: 0 },
+                            { accountCode: "5120", accountName: "Employer Statutory & Benefit Contributions", accountCategory: "Expense", costCenterOrDepartment: "Company-Wide", debit: 550, credit: 0 },
+                            { accountCode: "2100", accountName: "Net Crew Payroll Payable", accountCategory: "Liability", costCenterOrDepartment: "Accounts Payable", debit: 0, credit: 14180 },
+                            { accountCode: "2110", accountName: "Statutory Payroll Taxes & Contributions Payable", accountCategory: "Liability", costCenterOrDepartment: "Statutory", debit: 0, credit: 1670 },
+                            { accountCode: "1210", accountName: "Employee Advances Receivable (recovered)", accountCategory: "Asset", costCenterOrDepartment: "Receivables", debit: 0, credit: 1000 },
+                        ],
+                    },
+                    {
+                        id: 1, voucherNumber: "JV-FZP-202612-001", eventType: "ADVANCE_APPROVED", hrmReferenceCode: "ADV-00101",
+                        currency: "USD", summaryDescription: "Approved salary advance — Mike Reynolds",
+                        grossAmount: 1000, netPayableAmount: 1000, statutoryLiabilitiesAmount: 0, recoveriesAmount: 0,
+                        totalDebit: 1000, totalCredit: 1000, isBalanced: true, linkedArfNumber: "PAY-FZP-0001",
+                        paymentStatus: "DisbursedAndReconciled", disbursedAmount: 1000,
+                        paymentReference: "FieldZenPro JV-FZP-202612-001 – ACH ADVANCE",
+                        createdAt: new Date().toISOString(),
+                        lines: [
+                            { accountCode: "1210", accountName: "Employee Advances Receivable", accountCategory: "Asset", costCenterOrDepartment: "Field Service Operations", employeeName: "Mike Reynolds", debit: 1000, credit: 0 },
+                            { accountCode: "2105", accountName: "Employee Advance Payable", accountCategory: "Liability", costCenterOrDepartment: "Field Service Operations", employeeName: "Mike Reynolds", debit: 0, credit: 1000 },
+                        ],
+                    },
+                ];
+            }
+            sessionStorage.setItem("fzp_guest_hrm_v1", JSON.stringify(guestHrm));
+            return ok({
+                success: true, year: 2026, month: 11, vouchers: guestHrm.vouchers,
+                stages: [
+                    { stage: 1, title: "Isolated company link", status: "done", detail: `Linked '${state.companySettings.companyName}' to isolated HRM workspace #101.`, elapsedMs: 38 },
+                    { stage: 2, title: "Field crew & cost-center sync", status: "done", detail: "Synced 3 field technicians & base compensation profiles.", elapsedMs: 54 },
+                    { stage: 3, title: "Truck TimeLogs & bonuses → payroll", status: "done", detail: "Pushed verified truck GPS check-in hours & job bonuses.", elapsedMs: 29 },
+                    { stage: 4, title: "HRM 13-step statutory payroll & advances", status: "done", detail: "Finalized 2026-11 statutory payroll & $1,000 advance recovery.", elapsedMs: 112 },
+                    { stage: 5, title: "Balanced double-entry vouchers & payslips", status: "done", detail: "Posted 2 balanced Dr = Cr journal vouchers ($16,850.00 & $1,000.00).", elapsedMs: 41 },
+                    { stage: 6, title: "Payout release & closed-loop HRM reconciliation", status: body.autoDisburseInAccounts ? "done" : "skipped", detail: body.autoDisburseInAccounts ? "Released ACH batch and reconciled back to HRM." : "(skipped) Click Release Payout below to test closed-loop reconciliation.", elapsedMs: 19 },
+                ],
+            });
+        }
+    }
+
     // Fallback empty list/object for any secondary endpoint in guest mode
     return ok(method === "get" ? [] : { success: true });
 }

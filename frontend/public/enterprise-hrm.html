@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Enterprise HRM &amp; Statutory Payroll | FieldZenPro Product Suite</title>
+<meta name="description" content="Enterprise HRM &amp; Payroll runs standalone or syncs in one click with FieldZenPro and MytechERP. 13-step statutory payroll, biometric attendance, advances, loans, settlements, and balanced double-entry ledger sync." />
+<link rel="canonical" href="https://fieldzenpro.com/enterprise-hrm" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<meta property="og:title" content="Enterprise HRM &amp; Statutory Payroll | FieldZenPro Suite" />
+<meta property="og:description" content="13-step statutory payroll engine, biometric &amp; field attendance, advances, loans, settlements, and automatic double-entry finance reconciliation." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://fieldzenpro.com/enterprise-hrm" />
+<meta property="og:image" content="https://fieldzenpro.com/og-image.png" />
+<meta name="robots" content="index, follow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Enterprise HRM & Payroll","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"Standalone and ERP-connected Enterprise HRM and 13-step statutory payroll software with strict per-company isolation, biometric attendance, employee loans, salary advances, settlements, and balanced double-entry journal posting.","url":"https://fieldzenpro.com/enterprise-hrm","publisher":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can Enterprise HRM run standalone without an ERP?","acceptedAnswer":{"@type":"Answer","text":"Yes. Enterprise HRM works 100% independently as a full HR, biometric attendance, loan/advance, and 13-step statutory payroll system. When you connect FieldZenPro or MytechERP, each company receives an isolated workspace and 256-bit HMAC finance bridge."}},{"@type":"Question","name":"How is company data isolated across FieldZenPro and MytechERP?","acceptedAnswer":{"@type":"Answer","text":"Every connected tenant is isolated by product key, company ID, composite database constraints, and a unique 256-bit HMAC secret. Data from one company or product can never be read or modified by another."}},{"@type":"Question","name":"How do payroll finances reconcile back from the ERP?","acceptedAnswer":{"@type":"Answer","text":"Finalized payroll runs, approved advances, issued loans, and end-of-service settlements post balanced double-entry journal vouchers (Total Debit = Total Credit). When Accounts releases bank or cheque payout, the voucher, ARF, and bank reference sync automatically back into HRM."}}]}</script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #FFFFFF; --slate-50: #F8FAFC; --slate-100: #F1F5F9;
+    --border: #E2E8F0; --border-strong: #CBD5E1;
+    --ink: #0F172A; --ink-sec: #334155; --ink-muted: #475569;
+    --navy: #1E3A8A; --navy-hover: #1E40AF; --navy-soft: #EFF6FF; --navy-border: #BFDBFE;
+    --orange: #F97316; --orange-hover: #EA580C; --orange-text: #9A3412; --orange-soft: #FFF7ED; --orange-border: #FED7AA;
+    --green: #15803D; --green-soft: #DCFCE7; --green-border: #86EFAC;
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --max: 1240px;
+  }
+  body { font-family: var(--font-body); font-size: 16px; line-height: 1.6; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, h4 { font-family: var(--font-display); color: var(--ink); letter-spacing: -0.025em; line-height: 1.18; }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .container { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 1.5rem; }
+
+  nav.site-nav { position: sticky; top: 0; z-index: 95; background: rgba(255,255,255,0.97); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-inner { max-width: var(--max); margin: 0 auto; padding: 0 1.5rem; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .brand-link { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; white-space: nowrap; }
+  .header-logo { height: 36px; width: auto; }
+  .brand-wordmark { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; }
+  .w-navy { color: var(--navy); } .w-orange { color: var(--orange); }
+  .nav-links { display: flex; align-items: center; gap: 0.15rem; list-style: none; }
+  .nav-links > li > a { display: inline-flex; align-items: center; height: 38px; padding: 0 0.75rem; font-size: 0.9rem; font-weight: 600; color: var(--ink-sec); text-decoration: none; border-radius: 9px; white-space: nowrap; }
+  .nav-links > li > a:hover { background: var(--slate-100); color: var(--navy); }
+  .nav-actions { display: flex; align-items: center; gap: 0.5rem; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; height: 40px; padding: 0 1.1rem; border-radius: 9px; font-weight: 700; font-size: 0.92rem; text-decoration: none; border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: all 0.14s ease; }
+  .btn-lg { height: 48px; padding: 0 1.5rem; font-size: 1rem; border-radius: 11px; }
+  .btn-navy { background: var(--navy); color: #FFFFFF; } .btn-navy:hover { background: var(--navy-hover); }
+  .btn-orange { background: var(--orange); color: #FFFFFF; } .btn-orange:hover { background: var(--orange-hover); }
+  .btn-outline { background: #FFFFFF; color: var(--ink); border-color: var(--border-strong); } .btn-outline:hover { border-color: var(--navy); color: var(--navy); }
+
+  .nav-dropdown { position: relative; }
+  .nav-drop-btn { display: inline-flex; align-items: center; gap: 0.35rem; height: 38px; padding: 0 0.75rem; background: var(--navy-soft); border: 1px solid var(--navy-border); border-radius: 9px; font-family: var(--font-body); font-size: 0.9rem; font-weight: 700; color: var(--navy); cursor: pointer; }
+  .nav-drop-caret { width: 14px; height: 14px; }
+  .nav-mega { display: none; position: absolute; top: calc(100% + 10px); left: 0; width: 650px; max-width: calc(100vw - 2rem); background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 16px; box-shadow: 0 22px 48px rgba(15,23,42,0.14); padding: 0.85rem; z-index: 120; }
+  .nav-dropdown.open .nav-mega { display: block; }
+  @media (min-width: 1041px) { .nav-dropdown:hover .nav-mega { display: block; } .nav-dropdown::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } }
+  .mega-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); padding: 0.25rem 0.55rem 0.5rem; }
+  .mega-item { display: flex; align-items: flex-start; gap: 0.85rem; padding: 0.75rem 0.85rem; border-radius: 12px; border: 1px solid transparent; text-decoration: none; }
+  .mega-item:hover, .mega-item.current { background: var(--slate-50); border-color: var(--border-strong); }
+  .mega-icon { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.82rem; }
+  .mega-icon.fzp { background: var(--navy-soft); color: var(--navy); border: 1px solid var(--navy-border); }
+  .mega-icon.hrm { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+  .mega-icon.erp { background: var(--orange-soft); color: var(--orange-text); border: 1px solid var(--orange-border); }
+  .mega-title { font-family: var(--font-display); font-size: 0.96rem; font-weight: 800; color: var(--ink); display: block; }
+  .mega-desc { font-size: 0.83rem; line-height: 1.45; color: var(--ink-muted); display: block; margin-top: 0.12rem; }
+
+  .hero { padding: 3.75rem 0 3rem; background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 100%); border-bottom: 1px solid var(--border); }
+  .hero-grid { display: grid; grid-template-columns: 1.08fr 1fr; gap: 2.5rem; align-items: center; }
+  .pill { display: inline-flex; align-items: center; gap: 0.45rem; background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.8rem; font-weight: 800; margin-bottom: 1rem; }
+  .hero h1 { font-size: clamp(2rem, 3.8vw, 3.05rem); margin-bottom: 1rem; }
+  .hero p { font-size: 1.08rem; color: var(--ink-sec); margin-bottom: 1.5rem; }
+  .cta-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+  .shot-card { background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 16px; padding: 0.85rem; box-shadow: 0 18px 40px rgba(15,23,42,0.08); }
+  .shot-card img { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; }
+
+  .sec { padding: 4.25rem 0; }
+  .sec-slate { background: var(--slate-50); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .sec-head { max-width: 760px; margin: 0 auto 2.5rem; text-align: center; }
+  .kicker { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: var(--navy); display: block; margin-bottom: 0.45rem; }
+  .sec-head h2 { font-size: clamp(1.65rem, 3vw, 2.35rem); margin-bottom: 0.65rem; }
+  .sec-head p { color: var(--ink-muted); font-size: 1.02rem; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+  .card { background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 14px; padding: 1.45rem; }
+  .card h3 { font-size: 1.1rem; margin-bottom: 0.45rem; }
+  .card p { font-size: 0.92rem; color: var(--ink-sec); }
+
+  .jv-box { background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 16px; overflow: hidden; box-shadow: 0 10px 26px rgba(15,23,42,0.05); }
+  .jv-head { background: var(--slate-50); padding: 1rem 1.35rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
+  .jv-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .jv-table th, .jv-table td { padding: 0.75rem 1.2rem; border-bottom: 1px solid var(--border); text-align: left; }
+  .jv-table th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); background: #FFFFFF; }
+  .num { text-align: right !important; font-family: var(--font-mono); }
+
+  footer.site-footer { background: var(--slate-50); border-top: 1px solid var(--border); padding: 2.5rem 0; font-size: 0.9rem; color: var(--ink-muted); }
+  @media (max-width: 960px) { .hero-grid, .grid-3 { grid-template-columns: 1fr; } .nav-links { display: none; } }
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Primary Navigation">
+  <div class="nav-inner">
+    <a href="/" class="brand-link">
+      <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="36" height="36" />
+      <span class="brand-wordmark"><span class="w-navy">Field</span><span class="w-orange">Zen</span><span class="w-navy">Pro</span></span>
+    </a>
+    <ul class="nav-links">
+      <li class="nav-dropdown" id="productsDropdown">
+        <button type="button" class="nav-drop-btn" id="productsDropBtn" aria-expanded="false">
+          <span>Products</span>
+          <svg class="nav-drop-caret" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+        </button>
+        <div class="nav-mega" role="menu">
+          <div class="mega-kicker">FieldZenPro Connected Suite</div>
+          <a href="/try" class="mega-item"><span class="mega-icon fzp">FSM</span><span><span class="mega-title">FieldZenPro FSM</span><span class="mega-desc">1-Screen Dispatch, Truck Simple Mode, Muse AI &amp; instant invoicing.</span></span></a>
+          <a href="/enterprise-hrm" class="mega-item current"><span class="mega-icon hrm">HRM</span><span><span class="mega-title">Enterprise HRM &amp; Payroll (Viewing)</span><span class="mega-desc">13-step statutory payroll, biometric attendance, loans, advances &amp; ledger sync.</span></span></a>
+          <a href="/enterprise-erp" class="mega-item"><span class="mega-icon erp">ERP</span><span><span class="mega-title">MytechERP Cloud</span><span class="mega-desc">Industrial &amp; multi-branch ERP: quotations, AMCs, warehouses, POs &amp; ARF payables.</span></span></a>
+        </div>
+      </li>
+      <li><a href="/#live-sandbox">FieldZenPro Sandbox</a></li>
+      <li><a href="/enterprise-erp">MytechERP Cloud</a></li>
+      <li><a href="/#pricing">Pricing</a></li>
+      <li><a href="/blog">Blog</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a href="/login" class="btn btn-outline">Sign In</a>
+      <a href="/try" class="btn btn-navy">Try FieldZenPro Free &rarr;</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="pill">FieldZenPro Product Suite &middot; Standalone or 1-Click Connected</span>
+        <h1>Enterprise HRM &amp; 13-Step Statutory Payroll that posts straight to your books.</h1>
+        <p>Run Enterprise HRM completely standalone for your HR team, or link it across cloud servers to <strong>FieldZenPro FSM</strong> and <strong>MytechERP Cloud</strong> so field attendance, advances, loans, settlements, and balanced double-entry journal vouchers reconcile in one click.</p>
+        <div class="cta-row">
+          <a href="/try" class="btn btn-orange btn-lg">Test Connected Suite in FieldZenPro &rarr;</a>
+          <a href="mailto:fieldzenpro@gmail.com?subject=Enterprise%20HRM%20Deployment" class="btn btn-outline btn-lg">Request Dedicated HRM Server</a>
+        </div>
+      </div>
+      <div class="shot-card">
+        <img src="/products/payroll%20and%20compensation.PNG" alt="Enterprise HRM Payroll and Compensation Engine" />
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="container">
+      <div class="sec-head">
+        <span class="kicker">Complete Workforce &amp; Compensation Lifecycle</span>
+        <h2>Built for real statutory accuracy &mdash; zero spreadsheet reconciliation</h2>
+        <p>Every company operates inside a cryptographically isolated workspace with composite tenant constraints and its own 256-bit HMAC finance bridge.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card">
+          <h3>13-Step Statutory Payroll Engine</h3>
+          <p>Calculates base pay, grade &amp; monthly allowances, technician field overtime, absent/late deductions, EOBI, SESSI, provident/gratuity funds, loan installments, and salary advance recoveries automatically.</p>
+        </article>
+        <article class="card">
+          <h3>Biometric &amp; Field TimeLog Sync</h3>
+          <p>Import ZKTeco / CSV biometric punches, manage shifts, rosters, and seasonal schedules, or pull verified GPS technician TimeLogs directly from FieldZenPro.</p>
+        </article>
+        <article class="card">
+          <h3>Advances, Loans &amp; Final Settlements</h3>
+          <p>Approve employee salary advances, multi-month installment loans, leave encashments, and end-of-service gratuity settlements &mdash; each generating an instant payable voucher.</p>
+        </article>
+        <article class="card">
+          <h3>100% Standalone or Multi-Server Linked</h3>
+          <p>Works independently even when no ERP is connected or if a remote ERP server is offline, queuing financial events safely in an idempotent transactional outbox.</p>
+        </article>
+        <article class="card">
+          <h3>Closed-Loop Bank &amp; Cheque Reconciliation</h3>
+          <p>When Accounts releases an ACH transfer or cheque in MytechERP or FieldZenPro, the voucher number, ARF reference, and bank transaction ID appear automatically on HRM payslips.</p>
+        </article>
+        <article class="card">
+          <h3>Zero-Trust 60-Second Single-Use SSO</h3>
+          <p>Authorized executives jump from FieldZenPro or MytechERP straight into their company&apos;s isolated HRM workspace using hashed single-use database tickets.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-slate">
+    <div class="container">
+      <div class="sec-head">
+        <span class="kicker">Automatic Double-Entry Accounting</span>
+        <h2>Every finalized payroll posts a balanced <span class="mono">Debit = Credit</span> voucher</h2>
+        <p>No manual journal entry re-typing between HR and Finance. Department cost centers split automatically.</p>
+      </div>
+      <div class="jv-box">
+        <div class="jv-head">
+          <div><strong>Sample Posted Voucher: <span class="mono">JV-HRM-202612-002</span></strong> &middot; Monthly Statutory Payroll Run</div>
+          <span class="pill" style="margin:0;">Balanced &middot; Total Dr = Total Cr</span>
+        </div>
+        <table class="jv-table">
+          <thead>
+            <tr><th>GL Code</th><th>Account Head</th><th>Cost Center</th><th class="num">Debit</th><th class="num">Credit</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">5100</td><td>Salaries, Field Wages &amp; Overtime Expense</td><td>Field Service Operations</td><td class="num">150,000.00</td><td class="num">&mdash;</td></tr>
+            <tr><td class="mono">5100</td><td>Salaries, Field Wages &amp; Overtime Expense</td><td>Administration &amp; Dispatch</td><td class="num">100,000.00</td><td class="num">&mdash;</td></tr>
+            <tr><td class="mono">5120</td><td>Employer Statutory &amp; Provident Fund Expense</td><td>Company-Wide</td><td class="num">8,700.00</td><td class="num">&mdash;</td></tr>
+            <tr><td class="mono">2100</td><td>Net Salaries Payable (Auto-creates Accounts ARF)</td><td>Accounts Payable</td><td class="num">&mdash;</td><td class="num">215,000.00</td></tr>
+            <tr><td class="mono">2110 / 2120</td><td>Statutory Taxes, EOBI, SESSI &amp; Fund Liabilities</td><td>Statutory Liabilities</td><td class="num">&mdash;</td><td class="num">15,700.00</td></tr>
+            <tr><td class="mono">1210 / 1220</td><td>Employee Advances &amp; Loan Installments Recovered</td><td>Receivables Recovery</td><td class="num">&mdash;</td><td class="num">25,000.00</td></tr>
+            <tr><td class="mono">2130</td><td>Withholding &amp; Other Payroll Deductions Payable</td><td>Tax Payable</td><td class="num">&mdash;</td><td class="num">3,000.00</td></tr>
+            <tr style="background:var(--slate-50);font-weight:800;"><td colspan="3">Voucher Totals</td><td class="num" style="color:var(--green);">258,700.00</td><td class="num" style="color:var(--green);">258,700.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div><strong>FieldZenPro Product Suite</strong> &mdash; <a href="/" style="color:var(--navy);">FieldZenPro FSM</a> &middot; <a href="/enterprise-hrm" style="color:var(--navy);">Enterprise HRM</a> &middot; <a href="/enterprise-erp" style="color:var(--navy);">MytechERP Cloud</a></div>
+    <div>&copy; 2026 FieldZenPro. All rights reserved.</div>
+  </div>
+</footer>
+<script>
+  (function(){
+    var d = document.getElementById('productsDropdown'), b = document.getElementById('productsDropBtn');
+    if (d && b) {
+      b.addEventListener('click', function(e){ e.stopPropagation(); d.classList.toggle('open'); });
+      document.addEventListener('click', function(e){ if (!d.contains(e.target)) d.classList.remove('open'); });
+    }
+  })();
+</script>
+</body>
+</html>

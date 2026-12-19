@@ -4,7 +4,7 @@ import { isGuestSandboxActive, handleGuestApiRequest } from "./guestSandboxStore
 const defaultAdapter = axios.defaults.adapter;
 
 export const apiClient = axios.create({
-    baseURL: import.meta.env.PROD ? "/api" : (import.meta.env.VITE_API_URL || "http://localhost:5269/api"),
+    baseURL: import.meta.env.PROD ? "/api" : (import.meta.env.VITE_API_URL || "http://localhost:5279/api"),
     headers: {
         "Content-Type": "application/json",
     },
@@ -60,7 +60,7 @@ apiClient.interceptors.response.use(
             if (savedCredsStr) {
                 try {
                     const creds = JSON.parse(atob(savedCredsStr));
-                    const apiUrl = import.meta.env.PROD ? "/api" : (import.meta.env.VITE_API_URL || "http://localhost:5269/api");
+                    const apiUrl = import.meta.env.PROD ? "/api" : (import.meta.env.VITE_API_URL || "http://localhost:5279/api");
                     const res = await axios.post(`${apiUrl}/Auth/login`, creds, { timeout: 5000 });
 
                     if (res.data?.token) {
