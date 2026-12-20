@@ -134,8 +134,8 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
             )}
 
             <header className="h-12 border-b border-slate-200 bg-white flex items-center">
-                <div className="w-full px-2.5 sm:px-3 lg:px-5 flex items-center justify-between gap-1.5 sm:gap-2.5">
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                <div className="w-full px-2.5 sm:px-3 lg:px-4 xl:px-5 flex items-center justify-between gap-1.5 sm:gap-2">
+                    <div className="flex items-center gap-2 flex-1 min-w-[36px]">
                         <button
                             onClick={onMenuClick}
                             className="lg:hidden h-9 w-9 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0"
@@ -153,7 +153,7 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
                         </button>
 
                         {/* Quick Global Search */}
-                        <div className="relative hidden sm:block w-60 lg:w-72 xl:w-80 min-w-0" ref={searchRef}>
+                        <div className="relative hidden md:block flex-1 min-w-[140px] max-w-[300px]" ref={searchRef}>
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                             <input
                                 type="text"
@@ -280,7 +280,7 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
                                 <button
                                     type="button"
                                     onClick={() => navigate("/dashboard")}
-                                    className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold whitespace-nowrap shrink-0"
+                                    className="hidden xl:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold whitespace-nowrap shrink-0"
                                 >
                                     <LayoutGrid className="h-4 w-4 text-primary" />
                                     <span>1-Screen Cockpit</span>
@@ -289,7 +289,7 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
                                 <button
                                     type="button"
                                     onClick={() => navigate("/work-orders")}
-                                    className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold whitespace-nowrap shrink-0"
+                                    className="hidden xl:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold whitespace-nowrap shrink-0"
                                 >
                                     <CalendarRange className="h-4 w-4 text-primary" />
                                     <span>Dispatch Board</span>
@@ -319,7 +319,8 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
                             ) : (
                                 <>
                                     <Wifi className="h-4 w-4 text-emerald-600" />
-                                    <span className="hidden sm:inline">Offline Ready</span>
+                                    <span className="hidden xl:inline">Offline Ready</span>
+                                    <span className="hidden sm:inline xl:hidden">Offline</span>
                                 </>
                             )}
                         </button>
@@ -343,8 +344,8 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
                             >
                                 <Save className="h-4 w-4" />
                                 <span>
-                                    <span className="hidden sm:inline">Save Workspace</span>
-                                    <span className="sm:hidden">Save</span>
+                                    <span className="hidden xl:inline">Save Workspace</span>
+                                    <span className="xl:hidden">Save</span>
                                     {unsavedGuestChanges > 0 ? ` (${unsavedGuestChanges})` : ""}
                                 </span>
                             </button>

@@ -12,7 +12,7 @@ import { invoiceService } from "../services/invoiceService";
 import { WorkOrderDto } from "../types/field";
 import { CustomerDto } from "../types/customer";
 import {
-    RefreshCw, PlusCircle, Phone, MapPin, Receipt,
+    RefreshCw, PlusCircle, Phone, MapPin, Receipt, Search,
     Wrench, BarChart3, LayoutGrid, Save, UserPlus, Sparkles, Clock, CalendarRange, Upload, Download
 } from "lucide-react";
 import { format, subMonths } from "date-fns";
@@ -337,21 +337,21 @@ export const DashboardPage: React.FC = () => {
                 {...invoiceModalProps}
             />
 
-            {/* ONE compact command bar: title + filters + search + actions (no stacked header cards) */}
-            <div className="bg-white border border-slate-200 rounded-xl px-3 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 lg:overflow-hidden">
-                <div className="flex items-center gap-2.5 min-w-0 flex-wrap lg:flex-nowrap">
-                    <div className="flex items-center gap-2 min-w-0 shrink-0">
-                        <h1 className="hidden xl:block text-sm xl:text-base font-extrabold text-slate-900 truncate max-w-[120px] xl:max-w-[200px] 2xl:max-w-[280px]">
+            {/* ONE compact command bar: all 5 status pills always visible & never overlapped across sidebar toggle */}
+            <div className="bg-white border border-slate-200 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="hidden 2xl:flex items-center gap-2 shrink-0">
+                        <h1 className="text-base font-extrabold text-slate-900 truncate max-w-[240px]">
                             {profile?.companyName || "Operations Command Center"}
                         </h1>
                         {isGuestSandbox && (
-                            <span className="hidden 2xl:inline text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full whitespace-nowrap">
+                            <span className="text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full whitespace-nowrap">
                                 Live demo
                             </span>
                         )}
                     </div>
                     {tab === "cockpit" && (
-                        <div className="flex items-center gap-1.5 flex-wrap lg:flex-nowrap">
+                        <div className="flex flex-wrap items-center gap-1 xl:gap-1.5">
                             {([
                                 { key: "active", label: "Active", count: activeJobs.length },
                                 { key: "priority", label: "Dispatch", count: priorityJobs.length },
@@ -363,7 +363,7 @@ export const DashboardPage: React.FC = () => {
                                     key={pill.key}
                                     type="button"
                                     onClick={() => setFilter(pill.key)}
-                                    className={`h-8 px-2.5 rounded-lg text-xs font-extrabold border transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                                    className={`shrink-0 h-8 px-2 xl:px-2.5 rounded-lg text-xs font-extrabold border transition-all inline-flex items-center gap-1 whitespace-nowrap ${
                                         filter === pill.key
                                             ? "bg-primary text-white border-primary"
                                             : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
@@ -379,21 +379,12 @@ export const DashboardPage: React.FC = () => {
                     )}
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                    {tab === "cockpit" && (
-                        <input
-                            type="text"
-                            value={searchText}
-                            onChange={(e) => setSearchText(e.target.value)}
-                            placeholder="Filter jobs..."
-                            className="h-8 w-28 xl:w-36 2xl:w-44 bg-white border border-slate-300 rounded-lg px-2.5 text-xs font-medium text-slate-900 focus:outline-none focus:border-primary"
-                        />
-                    )}
-                    <div className="inline-flex bg-slate-100 border border-slate-300 rounded-lg p-0.5">
+                <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+                    <div className="inline-flex shrink-0 bg-slate-100 border border-slate-300 rounded-lg p-0.5">
                         <button
                             type="button"
                             onClick={() => setTab("cockpit")}
-                            className={`h-7 px-2.5 rounded-md text-xs font-extrabold flex items-center gap-1 whitespace-nowrap ${tab === "cockpit" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}
+                            className={`h-7 px-2 xl:px-2.5 rounded-md text-xs font-extrabold flex items-center gap-1 whitespace-nowrap ${tab === "cockpit" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}
                         >
                             <LayoutGrid className="h-3.5 w-3.5" />
                             <span>Cockpit</span>
@@ -401,7 +392,7 @@ export const DashboardPage: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setTab("charts")}
-                            className={`h-7 px-2.5 rounded-md text-xs font-bold flex items-center gap-1 whitespace-nowrap ${tab === "charts" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}
+                            className={`h-7 px-2 xl:px-2.5 rounded-md text-xs font-bold flex items-center gap-1 whitespace-nowrap ${tab === "charts" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}
                         >
                             <BarChart3 className="h-3.5 w-3.5" />
                             <span>Charts</span>
@@ -411,7 +402,7 @@ export const DashboardPage: React.FC = () => {
                         type="button"
                         onClick={() => navigate("/import")}
                         title="Test 1-Click Sample CSV Import or upload your jobs"
-                        className="hidden lg:inline-flex h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold items-center gap-1 whitespace-nowrap"
+                        className="hidden xl:inline-flex shrink-0 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold items-center gap-1 whitespace-nowrap"
                     >
                         <Upload className="h-3.5 w-3.5 text-primary" />
                         <span>Import CSV</span>
@@ -420,7 +411,7 @@ export const DashboardPage: React.FC = () => {
                         type="button"
                         onClick={() => navigate("/invoices?qb=1")}
                         title="Export QuickBooks Online CSV or Desktop IIF"
-                        className="hidden xl:inline-flex h-8 px-2.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold items-center gap-1 whitespace-nowrap"
+                        className="hidden 2xl:inline-flex shrink-0 h-8 px-2.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold items-center gap-1 whitespace-nowrap"
                     >
                         <Download className="h-3.5 w-3.5 text-emerald-700" />
                         <span>QuickBooks</span>
@@ -428,7 +419,7 @@ export const DashboardPage: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => navigate("/work-orders")}
-                        className="hidden 2xl:inline-flex h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold items-center gap-1 whitespace-nowrap"
+                        className="hidden 2xl:inline-flex shrink-0 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold items-center gap-1 whitespace-nowrap"
                     >
                         <CalendarRange className="h-3.5 w-3.5 text-primary" />
                         <span>Schedule Board</span>
@@ -439,7 +430,7 @@ export const DashboardPage: React.FC = () => {
                             setTab("cockpit");
                             setDrawerMode("create");
                         }}
-                        className="h-8 px-3 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center gap-1 whitespace-nowrap"
+                        className="shrink-0 h-8 px-3 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap"
                     >
                         <PlusCircle className="h-3.5 w-3.5" />
                         <span>New Job</span>
@@ -447,7 +438,7 @@ export const DashboardPage: React.FC = () => {
                     <button
                         type="button"
                         onClick={loadAllData}
-                        className="h-8 w-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center"
+                        className="shrink-0 h-8 w-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center"
                         title="Refresh board"
                     >
                         <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-primary" : ""}`} />
@@ -461,18 +452,31 @@ export const DashboardPage: React.FC = () => {
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:h-[calc(100vh-9rem)] lg:min-h-[440px]">
                         {/* LEFT 7 COLS: High-Contrast Master Jobs List with Inline Controls */}
                         <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col lg:h-full min-h-[320px]">
-                            <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
-                                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
-                                    {labels.workOrders || "Jobs & Dispatch"} ({filteredList.length}) &mdash; Click Any Row to Inspect Inline
+                            <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 whitespace-nowrap">
+                                    {labels.workOrders || "Jobs & Dispatch"} ({filteredList.length})
                                 </span>
-                                <button
-                                    type="button"
-                                    onClick={() => window.dispatchEvent(new CustomEvent("fzp-toggle-muse"))}
-                                    className="text-xs font-extrabold text-primary hover:underline inline-flex items-center gap-1"
-                                >
-                                    <Sparkles className="h-3.5 w-3.5 text-orange-500" />
-                                    <span>Dispatch with Muse AI</span>
-                                </button>
+                                <div className="flex items-center gap-2 ml-auto">
+                                    <div className="relative">
+                                        <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                        <input
+                                            type="text"
+                                            value={searchText}
+                                            onChange={(e) => setSearchText(e.target.value)}
+                                            placeholder="Filter jobs..."
+                                            className="h-7 w-28 sm:w-32 xl:w-44 2xl:w-52 bg-white border border-slate-300 rounded-lg pl-7 pr-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-primary"
+                                        />
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => window.dispatchEvent(new CustomEvent("fzp-toggle-muse"))}
+                                        className="text-xs font-extrabold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                                    >
+                                        <Sparkles className="h-3.5 w-3.5 text-orange-500" />
+                                        <span className="hidden xl:inline">Dispatch with Muse AI</span>
+                                        <span className="xl:hidden">Muse AI</span>
+                                    </button>
+                                </div>
                             </div>
 
                             {filteredList.length === 0 ? (
