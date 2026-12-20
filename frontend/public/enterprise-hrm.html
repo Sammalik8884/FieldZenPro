@@ -54,7 +54,8 @@
   .btn-outline { background: #FFFFFF; color: var(--ink); border-color: var(--border-strong); } .btn-outline:hover { border-color: var(--navy); color: var(--navy); }
 
   .nav-dropdown { position: relative; }
-  .nav-drop-btn { display: inline-flex; align-items: center; gap: 0.35rem; height: 38px; padding: 0 0.75rem; background: var(--navy-soft); border: 1px solid var(--navy-border); border-radius: 9px; font-family: var(--font-body); font-size: 0.9rem; font-weight: 700; color: var(--navy); cursor: pointer; }
+  .nav-drop-btn { display: inline-flex; align-items: center; gap: 0.35rem; height: 38px; padding: 0 0.75rem; background: transparent; border: 1px solid transparent; border-radius: 9px; font-family: var(--font-body); font-size: 0.9rem; font-weight: 600; color: var(--ink-sec); cursor: pointer; transition: background-color 0.14s ease, color 0.14s ease; }
+  .nav-drop-btn:hover, .nav-dropdown.open .nav-drop-btn { background: var(--slate-100); color: var(--navy); }
   .nav-drop-caret { width: 14px; height: 14px; }
   .nav-mega { display: none; position: absolute; top: calc(100% + 10px); left: 0; width: 650px; max-width: calc(100vw - 2rem); background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 16px; box-shadow: 0 22px 48px rgba(15,23,42,0.14); padding: 0.85rem; z-index: 120; }
   .nav-dropdown.open .nav-mega { display: block; }
@@ -146,7 +147,7 @@
         </div>
       </div>
       <div class="shot-card">
-        <img src="/products/payroll%20and%20compensation.PNG" alt="Enterprise HRM Payroll and Compensation Engine" />
+        <img src="/products/payroll%20and%20compensation.PNG?v=2025" alt="Enterprise HRM Payroll and Compensation Engine" />
       </div>
     </div>
   </section>
@@ -196,7 +197,7 @@
       </div>
       <div class="jv-box">
         <div class="jv-head">
-          <div><strong>Sample Posted Voucher: <span class="mono">JV-HRM-202612-002</span></strong> &middot; Monthly Statutory Payroll Run</div>
+          <div><strong>Sample Posted Voucher: <span class="mono">JV-HRM-202512-002</span></strong> &middot; Monthly Statutory Payroll Run</div>
           <span class="pill" style="margin:0;">Balanced &middot; Total Dr = Total Cr</span>
         </div>
         <table class="jv-table">
@@ -222,7 +223,7 @@
 <footer class="site-footer">
   <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
     <div><strong>FieldZenPro Product Suite</strong> &mdash; <a href="/" style="color:var(--navy);">FieldZenPro FSM</a> &middot; <a href="/enterprise-hrm" style="color:var(--navy);">Enterprise HRM</a> &middot; <a href="/enterprise-erp" style="color:var(--navy);">MytechERP Cloud</a></div>
-    <div>&copy; 2026 FieldZenPro. All rights reserved.</div>
+    <div>&copy; 2025 FieldZenPro. All rights reserved.</div>
   </div>
 </footer>
 <script>

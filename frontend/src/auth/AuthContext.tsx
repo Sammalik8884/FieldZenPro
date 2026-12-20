@@ -4,6 +4,12 @@ import { authService } from "../services/authService";
 import { apiClient } from "../services/apiClient";
 import { clearTrialCache } from "../components/TrialBanner";
 import {
+    clearTabSession,
+    setTabImpersonatingCompany,
+    setTabSession,
+    updateTabUser,
+} from "./tabAuthStorage";
+import {
     isGuestSandboxActive,
     initGuestSandboxSession,
     clearGuestSandboxSession,
@@ -42,7 +48,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const onMutated = (e: any) => {
             const count = e?.detail?.count ?? 1;
             setUnsavedGuestChanges(count);
-            // Automatically prompt user to save their project via 2-step email verification on their first save/create action!
             if (count === 1) {
                 setSaveModalOpen(true);
             }
@@ -61,7 +66,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             setUser(prev => {
                 if (!prev) return prev;
                 const updated = { ...prev, planFeatures };
-                localStorage.setItem("user", JSON.stringify(updated));
+                updateTabUser(updated);
                 return updated;
             });
         } catch {
@@ -85,32 +90,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const applyDirectAuthToken = (data: any) => {
         clearGuestSandboxSession();
         setIsGuestSandbox(false);
-        localStorage.setItem("token", data.token);
         const userObj = {
             email: data.email,
             fullName: data.fullName,
             roles: data.roles || ["Admin"],
             planFeatures: data.planFeatures ?? 31,
         };
-        localStorage.setItem("user", JSON.stringify(userObj));
+        setTabSession(data.token, userObj, { isGuest: false, persistAsLastDefault: false });
         setUser(userObj as any);
         setIsAuthenticated(true);
     };
 
-    const completeGuestClaim = (data: AuthResponse, email: string, password?: string) => {
+    const completeGuestClaim = (data: AuthResponse, _email: string, _password?: string) => {
         clearGuestSandboxSession();
         setIsGuestSandbox(false);
         setUnsavedGuestChanges(0);
         setSaveModalOpen(false);
-        localStorage.setItem("token", data.token);
-        if (password) localStorage.setItem("erp_creds", btoa(JSON.stringify({ email, password })));
         const userObj = {
             email: data.email,
             fullName: data.fullName,
             roles: data.roles,
             planFeatures: data.planFeatures,
         };
-        localStorage.setItem("user", JSON.stringify(userObj));
+        setTabSession(data.token, userObj, { isGuest: false, persistAsLastDefault: true });
         setUser(userObj as any);
         setIsAuthenticated(true);
     };
@@ -119,23 +121,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         try {
             clearGuestSandboxSession();
             setIsGuestSandbox(false);
+            setTabImpersonatingCompany(null);
             const data = await authService.login(credentials);
             if (data.requiresTenantSelection) {
                 return data;
             }
             if (data.token) {
-                localStorage.setItem("token", data.token);
-                localStorage.setItem("erp_creds", btoa(JSON.stringify(credentials)));
-
                 const userObj = {
                     email: data.email,
                     fullName: data.fullName,
                     roles: data.roles,
                     planFeatures: data.planFeatures,
                 };
-                localStorage.setItem("user", JSON.stringify(userObj));
+                setTabSession(data.token, userObj, { isGuest: false, persistAsLastDefault: true });
                 setUser(userObj as any);
                 setIsAuthenticated(true);
+                return data;
             } else {
                 throw new Error("Invalid email or password.");
             }
@@ -147,22 +148,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
-    const loginStepTwo = async (tempToken: string, tenantId: number, credentials: LoginDto) => {
+    const loginStepTwo = async (tempToken: string, tenantId: number, _credentials: LoginDto) => {
         try {
             clearGuestSandboxSession();
             setIsGuestSandbox(false);
+            setTabImpersonatingCompany(null);
             const data = await authService.loginStepTwo(tempToken, tenantId);
             if (data.token) {
-                localStorage.setItem("token", data.token);
-                localStorage.setItem("erp_creds", btoa(JSON.stringify(credentials)));
-
                 const userObj = {
                     email: data.email,
                     fullName: data.fullName,
                     roles: data.roles,
                     planFeatures: data.planFeatures,
                 };
-                localStorage.setItem("user", JSON.stringify(userObj));
+                setTabSession(data.token, userObj, { isGuest: false, persistAsLastDefault: true });
                 setUser(userObj as any);
                 setIsAuthenticated(true);
             } else {
@@ -179,9 +178,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const logout = () => {
         clearGuestSandboxSession();
-        authService.logout();
-        localStorage.removeItem("erp_creds");
-        localStorage.removeItem("fzp_impersonating_company");
+        clearTabSession(true);
+        setTabImpersonatingCompany(null);
         clearTrialCache();
         setIsGuestSandbox(false);
         setUser(null);

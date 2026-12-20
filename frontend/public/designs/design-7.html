@@ -1692,7 +1692,7 @@
             Draft PO Queue: 0 items staged &middot; $0.00 wholesale cost
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
-            <span class="num" style="font-size:0.84rem;color:var(--fzp-ink-muted);" id="poMarginNote">Trigger any row above to stage PO #PO-2026-418</span>
+            <span class="num" style="font-size:0.84rem;color:var(--fzp-ink-muted);" id="poMarginNote">Trigger any row above to stage PO #PO-2025-418</span>
             <button type="button" class="btn-reset-demo" id="resetPoBtn">Reset Demo</button>
           </div>
         </div>
@@ -1809,7 +1809,7 @@
         <div class="flow-artifact-box" id="stageMetrics">
           <div class="flow-artifact-row">
             <span style="color:var(--fzp-ink-muted);">Record Created</span>
-            <span class="num" style="font-weight:600;">PO #PO-2026-418</span>
+            <span class="num" style="font-weight:600;">PO #PO-2025-418</span>
           </div>
           <div class="flow-artifact-row">
             <span style="color:var(--fzp-ink-muted);">Ledger Action</span>
@@ -2132,7 +2132,7 @@
     </div>
 
     <div class="footer-bottom">
-      <span>&copy; 2026 FieldZenPro. Built on .NET &amp; Microsoft Azure.</span>
+      <span>&copy; 2025 FieldZenPro. Built on .NET &amp; Microsoft Azure.</span>
       <span>Design Concept 07 · Shopify B2B / Modern Trade Light</span>
     </div>
   </div>
@@ -2294,7 +2294,7 @@
     if (stagedLines > 0) {
       poMarginNote.textContent = "Est. billed value once installed: $" + totalRetail.toFixed(2);
     } else {
-      poMarginNote.textContent = "Trigger any row above to stage PO #PO-2026-418";
+      poMarginNote.textContent = "Trigger any row above to stage PO #PO-2025-418";
     }
   }
 
@@ -2306,7 +2306,7 @@
     var actionCell = row.querySelector(".action-cell");
     row.setAttribute("data-po-staged", "true");
     actionCell.innerHTML =
-      '<span class="po-draft-badge">Draft PO #PO-2026-' + poCounter + ' &middot; +' + qty + ' units</span>';
+      '<span class="po-draft-badge">Draft PO #PO-2025-' + poCounter + ' &middot; +' + qty + ' units</span>';
     updatePoSummary();
   }
 
@@ -2356,7 +2356,7 @@
       title: "01 \u00B7 Draft & Issue Supplier Purchase Order",
       desc: "When warehouse bins or service vans fall below minimum par thresholds, parts managers generate a vendor Purchase Order directly from the Procurement console with supplier SKU, wholesale unit cost, and target receiving warehouse.",
       rows: [
-        ["Record Created", "PO #PO-2026-418"],
+        ["Record Created", "PO #PO-2025-418"],
         ["Ledger Action", "Locks agreed vendor unit cost"],
         ["Audit Trail", "Timestamped user & vendor ID"]
       ]
@@ -2392,9 +2392,9 @@
       title: "05 \u00B7 Customer Invoice & Weekly QuickBooks CSV",
       desc: "Completed labor, parts markup, and tax convert straight into a customer invoice with online Stripe payment link support—then compile into structured weekly QuickBooks-compatible CSV exports with job COGS intact.",
       rows: [
-        ["Invoice Issued", "#INV-2026-0892 \u00B7 Net Margin 64%"],
+        ["Invoice Issued", "#INV-2025-0892 \u00B7 Net Margin 64%"],
         ["Payment Portal", "Stripe link + customer AR status"],
-        ["Accounting Batch", "Weekly_QB_Export_2026W49.csv"]
+        ["Accounting Batch", "Weekly_QB_Export_2025W49.csv"]
       ]
     }
   };

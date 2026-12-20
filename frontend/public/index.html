@@ -844,17 +844,17 @@
   .st-overdue { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
   .st-issued { background: var(--navy-soft); color: var(--navy); border: 1px solid var(--navy-border); }
 
-  /* ===== ENTERPRISE PRODUCTS MEGA-DROPDOWN (STRIPE / RIPPLING STYLE LIGHT THEME) ===== */
+  /* ===== ENTERPRISE PRODUCTS MEGA-DROPDOWN (MATCHES HEADER NAV LINKS) ===== */
   .nav-dropdown { position: relative; }
   .nav-drop-btn {
     display: inline-flex; align-items: center; gap: 0.35rem;
-    height: 38px; min-height: 38px; padding: 0 0.75rem;
-    background: transparent; border: 1px solid transparent; border-radius: 9px;
-    font-family: var(--font-body); font-size: 0.9rem; font-weight: 700; color: var(--ink);
-    cursor: pointer; white-space: nowrap; transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    min-height: 44px; padding: 0 0.85rem;
+    background: transparent; border: none; border-radius: 8px;
+    font-family: var(--font-body); font-size: 0.95rem; font-weight: 600; color: var(--ink-sec);
+    cursor: pointer; white-space: nowrap; transition: background-color 0.14s ease, color 0.14s ease;
   }
   .nav-drop-btn:hover, .nav-dropdown.open .nav-drop-btn {
-    background: var(--navy-soft); color: var(--navy); border-color: var(--navy-border);
+    background: var(--slate-50); color: var(--navy);
   }
   .nav-drop-caret { width: 14px; height: 14px; transition: transform 0.16s ease; }
   .nav-dropdown.open .nav-drop-caret { transform: rotate(180deg); }
@@ -1077,8 +1077,8 @@
           <div class="sandbox-tabs" role="tablist" aria-label="Interactive Product Views">
             <button class="sb-tab active" type="button" data-sbtab="board">1. Weekly Dispatch Board</button>
             <button class="sb-tab" type="button" data-sbtab="cockpit">2. 1-Screen Cockpit</button>
-            <button class="sb-tab" type="button" data-sbtab="truck">3. Truck Simple Mode</button>
-            <button class="sb-tab" type="button" data-sbtab="invoices">4. Invoices &amp; CSV</button>
+            <button class="sb-tab" type="button" data-sbtab="truck">3. Truck &amp; Offline Mode</button>
+            <button class="sb-tab" type="button" data-sbtab="invoices">4. Invoices &amp; QuickBooks</button>
             <button class="sb-tab" type="button" data-sbtab="muse">5. Muse AI</button>
             <button class="sb-tab" type="button" data-sbtab="workflow">6. Custom Workflow</button>
           </div>
@@ -1099,6 +1099,8 @@
                 <button class="btn btn-outline" type="submit">+ Add stop</button>
               </form>
               <button class="btn btn-orange" type="button" id="bdBuildWeek">&#9889; Build Week</button>
+              <button class="btn btn-navy" type="button" id="bdImportSampleCsv">1-Click Import Sample CSV</button>
+              <a class="btn btn-outline" href="/sample-fieldzenpro-import.csv" download="sample-fieldzenpro-import.csv" id="bdDownloadSampleCsv">Sample CSV</a>
               <button class="btn btn-outline" type="button" id="bdExport">Export Route CSV</button>
             </div>
           </div>
@@ -1149,8 +1151,18 @@
           </div>
         </div>
 
-        <!-- TAB 2: 50+ TRUCK SIMPLE VIEW + CUSTOMER PORTAL PROOF -->
+        <!-- TAB 3: 50+ TRUCK SIMPLE VIEW + OFFLINE BASEMENT SIMULATOR + CUSTOMER PORTAL PROOF -->
         <div class="sb-panel" id="sb-truck">
+          <div id="trkOfflineBar" style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;padding:0.75rem 1rem;margin-bottom:0.9rem;border-radius:12px;border:2px solid #BBF7D0;background:#F0FDF4;">
+            <div>
+              <strong id="trkOfflineTitle" style="font-size:0.92rem;color:#0F172A;display:block;">Offline-First IndexedDB Truck Cache Ready (Works With Zero Cell Signal)</strong>
+              <span id="trkOfflineSub" style="font-size:0.82rem;color:#475569;">Click &ldquo;Simulate 0-Signal Basement&rdquo; to test completing stops offline and auto-syncing when signal returns.</span>
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+              <button class="btn btn-outline" type="button" id="trkOfflineToggle" style="min-height:38px;height:38px;padding:0 0.9rem;font-size:0.84rem;">Simulate 0-Signal Basement</button>
+              <button class="btn btn-navy" type="button" id="trkOfflineSyncBtn" style="display:none;min-height:38px;height:38px;padding:0 0.9rem;font-size:0.84rem;">Reconnect &amp; Auto-Sync (0)</button>
+            </div>
+          </div>
           <div class="truck-split">
             <div class="truck-card">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
@@ -1158,7 +1170,7 @@
                 <span class="badge-st st-assigned" id="truckStatusBadge">On Site</span>
               </div>
               <h3 style="font-size:1.35rem;margin-bottom:0.25rem;" id="truckJobTitle">Hydraulic Lift &amp; Generator Service</h3>
-              <p style="font-size:0.98rem;color:var(--ink-sec);margin-bottom:0.85rem;" id="truckJobAddr">1958 Washington Ave &middot; Tap below from the truck cab (no scrolling required):</p>
+              <p style="font-size:0.98rem;color:var(--ink-sec);margin-bottom:0.85rem;" id="truckJobAddr">410 Industrial Pkwy &middot; Tap below from the truck cab (no scrolling required):</p>
 
               <button class="truck-big-btn" type="button" id="trkStep1">
                 <span>1. GPS Check-In &amp; Start Timer</span>
@@ -1197,16 +1209,18 @@
           </div>
         </div>
 
-        <!-- TAB 4: INVOICES & QUICKBOOKS CSV -->
+        <!-- TAB 4: INVOICES & QUICKBOOKS SYNC -->
         <div class="sb-panel" id="sb-invoices">
-          <h3 style="font-size:1.12rem;margin-bottom:0.3rem;">Invoice from the truck, chase unpaid work, export for QuickBooks</h3>
-          <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:0.9rem;">Every completed job becomes an invoice. Overdue ones go to your chase list. One click exports the week for your bookkeeper.</p>
+          <h3 style="font-size:1.12rem;margin-bottom:0.3rem;">Invoice from the truck, chase unpaid work, sync 1-click with QuickBooks</h3>
+          <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:0.9rem;">Every completed job becomes a FieldZenPro PDF invoice. Overdue ones go to your chase list. Export official QuickBooks Online CSV, QuickBooks Desktop (.IIF) double-entry batches, or weekly accounting summaries in one click.</p>
           <div class="table-wrap"><table class="iv-table">
             <thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Status</th><th></th></tr></thead>
             <tbody id="ivBody"></tbody>
           </table></div>
           <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.9rem;align-items:center;">
-            <button class="btn btn-navy" type="button" id="ivCsv" style="min-height:40px;">Download QuickBooks weekly CSV</button>
+            <button class="btn btn-navy" type="button" id="ivQboCsv" style="min-height:40px;">QuickBooks Online (.CSV)</button>
+            <button class="btn btn-outline" type="button" id="ivQbIif" style="min-height:40px;">QuickBooks Desktop (.IIF)</button>
+            <button class="btn btn-outline" type="button" id="ivCsv" style="min-height:40px;">Weekly Accounting CSV</button>
             <span id="ivNote" style="font-size:0.88rem;font-weight:700;color:var(--green);"></span>
           </div>
         </div>
@@ -1334,7 +1348,7 @@
         </div>
 
         <div class="product-frame">
-          <img src="/products/workorders.PNG" alt="FieldZenPro Single-Screen Work Order Dispatch and Scheduling Board" width="1364" height="625" loading="lazy" />
+          <img src="/products/workorders.PNG?v=2025" alt="FieldZenPro Single-Screen Work Order Dispatch and Scheduling Board" width="1364" height="625" loading="lazy" />
         </div>
       </div>
     </div>
@@ -1460,7 +1474,7 @@
           </div>
         </div>
         <div class="suite-flow">
-          <img src="/products/payroll%20and%20compensation.PNG" alt="Enterprise HRM and Payroll Compensation Dashboard" loading="lazy" style="width:100%;border-radius:12px;border:1px solid var(--border-strong);" />
+          <img src="/products/payroll%20and%20compensation.PNG?v=2025" alt="Enterprise HRM and Payroll Compensation Dashboard" loading="lazy" style="width:100%;border-radius:12px;border:1px solid var(--border-strong);" />
         </div>
       </div>
 
@@ -1480,7 +1494,7 @@
           </div>
         </div>
         <div class="suite-flow">
-          <img src="/products/dashboard.PNG" alt="MytechERP Cloud Executive Financial and Operations Dashboard" loading="lazy" style="width:100%;border-radius:12px;border:1px solid var(--border-strong);" />
+          <img src="/products/dashboard.PNG?v=2025" alt="MytechERP Cloud Executive Financial and Operations Dashboard" loading="lazy" style="width:100%;border-radius:12px;border:1px solid var(--border-strong);" />
         </div>
       </div>
     </div>
@@ -1603,11 +1617,11 @@
       <div class="footer-col">
         <h4>Products &amp; Guides</h4>
         <ul>
-          <li><a href="/try" style="font-weight:700;color:var(--navy);">FieldZenPro FSM (Live App)</a></li>
-          <li><a href="/enterprise-hrm" style="font-weight:700;color:var(--navy);">Enterprise HRM &amp; Payroll</a></li>
-          <li><a href="/enterprise-erp" style="font-weight:700;color:var(--navy);">MytechERP Cloud</a></li>
+          <li><a href="/try">FieldZenPro FSM (Live App)</a></li>
+          <li><a href="/enterprise-hrm">Enterprise HRM &amp; Payroll</a></li>
+          <li><a href="/enterprise-erp">MytechERP Cloud</a></li>
           <li><a href="/field-service-management-software">Field Service Software Guide</a></li>
-          <li><a href="/best-field-service-management-software">Best FSM Software (2026)</a></li>
+          <li><a href="/best-field-service-management-software">Best FSM Software (2025)</a></li>
           <li><a href="/field-service-scheduling-software">Scheduling &amp; Dispatch</a></li>
           <li><a href="/field-service-invoicing-software">Field Invoicing &amp; Billing</a></li>
         </ul>
@@ -1640,7 +1654,7 @@
           <li><a href="/field-service-roi-calculator">FSM ROI Calculator</a></li>
           <li><a href="/field-service-software-cost-calculator">Software Cost Calculator</a></li>
           <li><a href="/free-field-service-templates">Free Work Order Templates</a></li>
-          <li><a href="/field-service-industry-statistics">2026 Industry Statistics</a></li>
+          <li><a href="/field-service-industry-statistics">2025 Industry Statistics</a></li>
           <li><a href="/blog">Field Service Blog</a></li>
           <li><a href="/about">About FieldZenPro</a></li>
           <li><a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/security">Security</a></li>
@@ -1648,13 +1662,13 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <span>&copy; 2026 FieldZenPro. All rights reserved.</span>
+      <span>&copy; 2025 FieldZenPro. All rights reserved.</span>
       <span>Engineered for fast single-screen clarity across Web, iOS &amp; Android.</span>
     </div>
   </div>
 </footer>
 
-<script src="/assets/fzp-pip.js" defer></script>
+<script src="/assets/fzp-pip.js?v=2025" defer></script>
 <script>
 (function () {
   'use strict';
@@ -1774,8 +1788,8 @@
       initialJobs[0] = {
         id: 1041,
         cust: 'Casco Bay Property Care',
-        addr: magic.address || '1958 Washington Ave, Portland, ME',
-        phone: magic.phone || '(207) 245-0780',
+        addr: magic.address || '410 Industrial Pkwy, Portland, ME',
+        phone: magic.phone || '(207) 555-0140',
         desc: 'On-site mobile workshop tune-up: zero-turn mower & standby generator',
         custom: 'Kohler Command PRO 25HP | Hydraulic Liftgate Truck #1',
         tech: 'Unassigned',
@@ -1933,25 +1947,108 @@
 
   renderJobs();
 
-  // 4. SANDBOX TAB 2: TRUCK SIMPLE VIEW
+  // 4. SANDBOX TAB 3: TRUCK SIMPLE VIEW + OFFLINE BASEMENT SIMULATOR
+  var trkOffline = false;
+  var trkQueue = [];
+  var trkBar = document.getElementById('trkOfflineBar');
+  var trkTitle = document.getElementById('trkOfflineTitle');
+  var trkSub = document.getElementById('trkOfflineSub');
+  var trkToggleBtn = document.getElementById('trkOfflineToggle');
+  var trkSyncBtn = document.getElementById('trkOfflineSyncBtn');
+
+  function updateTrkOfflineUi() {
+    if (!trkBar) return;
+    if (trkOffline) {
+      trkBar.style.background = '#FFFBEB';
+      trkBar.style.borderColor = '#F59E0B';
+      trkTitle.textContent = 'OFFLINE TRUCK MODE ACTIVE (0 Cell Bars) \u2014 ' + trkQueue.length + ' action(s) saved in local IndexedDB';
+      trkSub.textContent = 'Tap steps 1\u20133 below while offline. Nothing is lost; click Reconnect & Auto-Sync to push to office & customer.';
+      trkToggleBtn.textContent = 'Offline Active (0 Bars)';
+      trkSyncBtn.style.display = 'inline-flex';
+      trkSyncBtn.textContent = 'Reconnect & Auto-Sync (' + trkQueue.length + ')';
+    } else {
+      trkBar.style.background = '#F0FDF4';
+      trkBar.style.borderColor = '#BBF7D0';
+      trkTitle.textContent = 'Offline-First IndexedDB Truck Cache Ready (Works With Zero Cell Signal)';
+      trkSub.textContent = 'Click \u201CSimulate 0-Signal Basement\u201D to test completing stops offline and auto-syncing when signal returns.';
+      trkToggleBtn.textContent = 'Simulate 0-Signal Basement';
+      trkSyncBtn.style.display = 'none';
+    }
+  }
+  if (trkToggleBtn) {
+    trkToggleBtn.addEventListener('click', function () {
+      trkOffline = !trkOffline;
+      if (!trkOffline && trkQueue.length) {
+        trkQueue.forEach(function (fn) { fn(); });
+        document.getElementById('rcptToast').textContent = '\u2713 Signal restored! Auto-synced ' + trkQueue.length + ' offline truck action(s) to office & customer portal.';
+        trkQueue = [];
+      }
+      updateTrkOfflineUi();
+      if (typeof track === 'function') track('sandbox_offline_toggle', 'Toggled Offline Truck Mode');
+    });
+  }
+  if (trkSyncBtn) {
+    trkSyncBtn.addEventListener('click', function () {
+      var n = trkQueue.length;
+      trkOffline = false;
+      trkQueue.forEach(function (fn) { fn(); });
+      trkQueue = [];
+      updateTrkOfflineUi();
+      document.getElementById('rcptToast').textContent = '\u2713 Signal restored! Auto-synced ' + n + ' offline truck action(s) to office & customer portal.';
+      if (typeof track === 'function') track('sandbox_offline_sync', 'Synced offline truck actions');
+    });
+  }
+
   document.getElementById('trkStep1').addEventListener('click', function () {
     this.classList.add('done');
-    document.getElementById('trkStep1Tag').textContent = 'CHECKED IN 8:59 AM ✓';
-    document.getElementById('rcptCheckin').textContent = 'Verified 8:59 AM (GPS On-Site)';
-    document.getElementById('truckStatusBadge').textContent = 'In Progress';
+    if (trkOffline) {
+      document.getElementById('trkStep1Tag').textContent = 'SAVED OFFLINE \u2713';
+      document.getElementById('rcptCheckin').textContent = 'Queued on truck (0 signal)';
+      trkQueue.push(function () {
+        document.getElementById('trkStep1Tag').textContent = 'CHECKED IN 8:59 AM \u2713';
+        document.getElementById('rcptCheckin').textContent = 'Verified 8:59 AM (Synced from Offline)';
+        document.getElementById('truckStatusBadge').textContent = 'In Progress';
+      });
+      updateTrkOfflineUi();
+    } else {
+      document.getElementById('trkStep1Tag').textContent = 'CHECKED IN 8:59 AM \u2713';
+      document.getElementById('rcptCheckin').textContent = 'Verified 8:59 AM (GPS On-Site)';
+      document.getElementById('truckStatusBadge').textContent = 'In Progress';
+    }
   });
   document.getElementById('trkStep2').addEventListener('click', function () {
     this.classList.add('done');
-    document.getElementById('trkStep2Tag').textContent = '3/3 PASSED ✓';
-    document.getElementById('rcptChecklist').textContent = '3/3 Safety & Parts Verified ✓';
+    if (trkOffline) {
+      document.getElementById('trkStep2Tag').textContent = 'SAVED OFFLINE \u2713';
+      document.getElementById('rcptChecklist').textContent = 'Queued on truck (0 signal)';
+      trkQueue.push(function () {
+        document.getElementById('trkStep2Tag').textContent = '3/3 PASSED \u2713';
+        document.getElementById('rcptChecklist').textContent = '3/3 Safety & Parts Verified (Synced) \u2713';
+      });
+      updateTrkOfflineUi();
+    } else {
+      document.getElementById('trkStep2Tag').textContent = '3/3 PASSED \u2713';
+      document.getElementById('rcptChecklist').textContent = '3/3 Safety & Parts Verified \u2713';
+    }
   });
   document.getElementById('trkStep3').addEventListener('click', function () {
     this.classList.add('done');
     this.classList.remove('primary-act');
-    document.getElementById('trkStep3Tag').textContent = 'SENT ✓';
-    document.getElementById('rcptInvoice').textContent = 'INV-2041 Sent ($285.00 Pay Link Active)';
-    document.getElementById('truckStatusBadge').textContent = 'Completed';
-    document.getElementById('rcptToast').textContent = 'Completed in 3 taps on one screen — zero menu hunting!';
+    if (trkOffline) {
+      document.getElementById('trkStep3Tag').textContent = 'QUEUED OFFLINE \u2713';
+      document.getElementById('rcptInvoice').textContent = 'INV-2041 Queued Offline ($285.00)';
+      trkQueue.push(function () {
+        document.getElementById('trkStep3Tag').textContent = 'SENT \u2713';
+        document.getElementById('rcptInvoice').textContent = 'INV-2041 Sent ($285.00 Pay Link Active)';
+        document.getElementById('truckStatusBadge').textContent = 'Completed';
+      });
+      updateTrkOfflineUi();
+    } else {
+      document.getElementById('trkStep3Tag').textContent = 'SENT \u2713';
+      document.getElementById('rcptInvoice').textContent = 'INV-2041 Sent ($285.00 Pay Link Active)';
+      document.getElementById('truckStatusBadge').textContent = 'Completed';
+      document.getElementById('rcptToast').textContent = 'Completed in 3 taps on one screen \u2014 zero menu hunting!';
+    }
   });
 
   // 5. SANDBOX TAB 3: MUSE AI COMMANDS
@@ -2135,7 +2232,7 @@
       c.appendChild(ctl);
     }
     var mv = document.createElement('select'); mv.className = 'bd-move'; mv.setAttribute('aria-label', 'Move stop to a day');
-    var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Move to\u2026'; mv.appendChild(o0);
+    var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Move to\u2025'; mv.appendChild(o0);
     var oq = document.createElement('option'); oq.value = 'q'; oq.textContent = 'Unscheduled queue'; mv.appendChild(oq);
     DAY_NAMES.forEach(function (n, i) { var o = document.createElement('option'); o.value = String(i); o.textContent = n; mv.appendChild(o); });
     mv.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -2236,6 +2333,43 @@
     track('sandbox_build_week', 'Build Week (auto-route)');
   });
 
+  var sampleImported = false;
+  var sampleCsvBtn = document.getElementById('bdImportSampleCsv');
+  if (sampleCsvBtn) {
+    sampleCsvBtn.addEventListener('click', function () {
+      if (sampleImported) {
+        bdNote('Sample CSV stops are already on your board \u2014 click Build Week or drag them onto Mon\u2013Fri!');
+        return;
+      }
+      sampleImported = true;
+      var sampleStops = [
+        { cust: 'Northstar Medical Clinic', addr: '410 Congress St, Portland, ME', phone: '(207) 555-0181', desc: 'Rooftop RTU #1 blower belt & dual run capacitor replacement', amount: 345 },
+        { cust: 'Bayside Seafood Market', addr: '72 Commercial St, Portland, ME', phone: '(207) 555-0182', desc: 'Walk-in freezer defrost heater & thermostat check', amount: 290 },
+        { cust: 'Cumberland Fleet Services', addr: '185 Warren Ave, Westbrook, ME', phone: '(207) 555-0183', desc: 'Hydraulic truck liftgate seal & standby generator tune-up', amount: 420 }
+      ];
+      var baseId = jobs.reduce(function (m, j) { return Math.max(m, j.id); }, 1040);
+      sampleStops.forEach(function (s, idx) {
+        jobs.unshift({
+          id: baseId + idx + 1,
+          cust: s.cust,
+          addr: s.addr,
+          phone: s.phone,
+          desc: s.desc,
+          custom: 'Imported from Sample CSV',
+          tech: 'Unassigned',
+          status: 'Priority',
+          amount: s.amount,
+          day: null,
+          seq: 0
+        });
+      });
+      boardSel = jobs[0].id;
+      persistSandboxHandoff(); renderBoard(); renderJobs();
+      bdNote('\u2713 Imported 3 sample CSV customer stops into your Unscheduled queue (0 duplicates)! Drag them or click Build Week.');
+      track('sandbox_import_sample_csv', '1-Click Import Sample CSV');
+    });
+  }
+
   document.getElementById('bdExport').addEventListener('click', function () {
     var rows = [['Name', 'Address', 'Phone', 'Notes', 'Order ID']];
     for (var d = 0; d < 5; d++) inDay(d).forEach(function (j) { rows.push([j.cust, j.addr, j.phone, j.desc, 'WO-' + j.id]); });
@@ -2288,6 +2422,41 @@
     });
   }
   renderInvoices();
+  var qboBtn = document.getElementById('ivQboCsv');
+  if (qboBtn) {
+    qboBtn.addEventListener('click', function () {
+      var rows = [['*InvoiceNo', '*Customer', '*InvoiceDate', '*DueDate', 'Terms', 'Item(Product/Service)', 'ItemDescription', 'ItemQuantity', 'ItemRate', '*ItemAmount', '*ItemTaxCode']];
+      invoices.forEach(function (i) { rows.push([i.n, i.c, '12/20/2025', '01/03/2025'.replace('2025', '2025'), 'Net 14', 'Field Service Labor', 'Field service work completed', '1', i.a.toFixed(2), i.a.toFixed(2), 'NON']); });
+      var csv = rows.map(function (r) { return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'FieldZenPro_QuickBooks_Online_Invoices_2025.csv';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      document.getElementById('ivNote').textContent = 'QuickBooks Online (QBO) CSV downloaded \u2014 ready for QBO Import Data \u2192 Invoices.';
+      track('sandbox_qbo_csv', 'Download QuickBooks Online CSV');
+    });
+  }
+  var iifBtn = document.getElementById('ivQbIif');
+  if (iifBtn) {
+    iifBtn.addEventListener('click', function () {
+      var lines = [
+        '!TRNS\tTRNSID\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tDOCNUM\tMEMO',
+        '!SPL\tSPLID\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tDOCNUM\tMEMO',
+        '!ENDTRNS'
+      ];
+      invoices.forEach(function (i) {
+        lines.push('TRNS\t\tINVOICE\t12/20/2025\tAccounts Receivable\t' + i.c + '\t' + i.a.toFixed(2) + '\t' + i.n + '\tFieldZenPro Service Invoice');
+        lines.push('SPL\t\tINVOICE\t12/20/2025\tField Service Labor Income\t' + i.c + '\t-' + i.a.toFixed(2) + '\t' + i.n + '\tField service work');
+        lines.push('ENDTRNS');
+      });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8;' }));
+      a.download = 'FieldZenPro_QuickBooks_Desktop_2025.iif';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      document.getElementById('ivNote').textContent = 'QuickBooks Desktop (.IIF) double-entry batch downloaded!';
+      track('sandbox_qb_iif', 'Download QuickBooks Desktop IIF');
+    });
+  }
   document.getElementById('ivCsv').addEventListener('click', function () {
     var rows = [['Category', 'Invoice Number', 'Customer', 'Description', 'Total']];
     invoices.forEach(function (i) { rows.push(['Labor/Service', i.n, i.c, 'Field service work', i.a.toFixed(2)]); });

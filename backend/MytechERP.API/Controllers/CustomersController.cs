@@ -20,11 +20,19 @@ namespace MytechERP.API.Controllers
         private readonly ApplicationDbContext _context;
         public CustomersController(ApplicationDbContext context)
         { _context = context; }
+        private static string CleanCustomerName(string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+            var cleaned = raw.Trim('\uFEFF', '\uFFFD', ' ', '\t');
+            while (cleaned.StartsWith("? ")) cleaned = cleaned.Substring(2).Trim();
+            return cleaned;
+        }
+
         [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician)]
         [HttpGet]
         public async Task<ActionResult<List<CustomerDto>>> GetAll()
         {
-            var customers = await _context.Customers.OrderByDescending(x => x.Id).Select(x => new CustomerDto
+            var rawCustomers = await _context.Customers.OrderByDescending(x => x.Id).Select(x => new CustomerDto
             {
                 Id = x.Id,
                 Name = x.Name,
@@ -33,17 +41,19 @@ namespace MytechERP.API.Controllers
                 Address = x.Address,
                 IsActive = x.IsActive
             }).ToListAsync();
-            return Ok(customers);
+            foreach (var c in rawCustomers)
+            {
+                c.Name = CleanCustomerName(c.Name);
+            }
+            return Ok(rawCustomers);
         }
         [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
         [HttpPost]
         public async Task<ActionResult> Create(CreateCustomerDto request)
         {
-
-
             var customer = new Customer
             {
-                Name = request.Name,
+                Name = CleanCustomerName(request.Name),
                 Email = request.Email,
                 Phone = request.Phone,
                 Address = request.Address,
@@ -62,7 +72,7 @@ namespace MytechERP.API.Controllers
             var dto = new Customer
             {
                 Id = customer.Id,
-                Name = customer.Name,
+                Name = CleanCustomerName(customer.Name),
                 Email = customer.Email,
                 Phone = customer.Phone,
                 Address = customer.Address
@@ -76,7 +86,7 @@ namespace MytechERP.API.Controllers
         {
             var customer = await _context.Customers.FindAsync(id);
             if (customer == null) { return NotFound(); };
-            customer.Name = request.Name;
+            customer.Name = CleanCustomerName(request.Name);
             customer.Email = request.Email;
             customer.Phone = request.Phone;
             customer.Address = request.Address;

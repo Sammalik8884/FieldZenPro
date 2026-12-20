@@ -1,8 +1,9 @@
 import { ModalPortal } from "../components/common/ModalPortal";
+import { CustomerSearchSelect } from "../components/common/CustomerSearchSelect";
 import { NoShowReceiptModal } from "../components/NoShowReceiptModal";
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { Loader2, Search, BriefcaseBusiness, CheckCircle, XCircle, Receipt, Trash2, Edit, Briefcase, PlusCircle, X, Wrench, FileDown, CalendarRange, RotateCcw, FileText } from "lucide-react";
+import { Loader2, Search, BriefcaseBusiness, CheckCircle, CheckCircle2, AlertTriangle, XCircle, Receipt, Trash2, Edit, Briefcase, PlusCircle, X, Wrench, FileDown, CalendarRange, RotateCcw, FileText } from "lucide-react";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 import { workOrderService } from "../services/workOrderService";
 import { invoiceService } from "../services/invoiceService";
@@ -140,7 +141,6 @@ export const WorkOrdersPage = () => {
  });
  const [createCustomerSearch, setCreateCustomerSearch] = useState("");
  const [createTechSearch, setCreateTechSearch] = useState("");
- const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
  const [showTechDropdown, setShowTechDropdown] = useState(false);
 
  // Quick-create customer sub-modal (inside Create WO modal)
@@ -488,7 +488,7 @@ export const WorkOrdersPage = () => {
            <div className="flex items-center gap-2 flex-wrap mb-1">
             <span className="font-bold text-foreground text-sm">WO-{wo.id.toString().padStart(4, '0')}</span>
             <span className={`text-xs font-semibold border px-2 py-0.5 rounded-full ${statusStyle(wo.status)}`}>{statusLabel(wo.status)}</span>
-           {wo.isPriority && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/30">? Priority</span>}
+           {wo.isPriority && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/30"><AlertTriangle className="h-3 w-3 inline mr-1" />Priority</span>}
            </div>
            <p className="text-sm font-medium text-foreground line-clamp-2 leading-snug">{wo.description}</p>
            <p className="text-xs text-muted-foreground mt-1">{wo.customerName}{wo.siteName ? `  -  ${wo.siteName}` : ''}</p>
@@ -733,23 +733,22 @@ export const WorkOrdersPage = () => {
           </button>
          </div>
         ) : (
-         <div className="relative">
-          <input type="text" required placeholder="Search customer..." value={createCustomerSearch}
-           onChange={e => { setCreateCustomerSearch(e.target.value); setShowCustomerDropdown(true); if (!e.target.value) setCreateForm({ ...createForm, customerId: 0 }); }}
-           onFocus={() => setShowCustomerDropdown(true)} onBlur={() => setTimeout(() => setShowCustomerDropdown(false), 150)}
-           className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary text-base min-h-[52px]" />
-          {showCustomerDropdown && (
-           <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-xl shadow-lg max-h-48 overflow-y-auto">
-            {customers.filter(c => c.isActive !== false && (c.companyName || c.name).toLowerCase().includes(createCustomerSearch.toLowerCase())).length === 0
-             ? <div className="px-3 py-2 text-sm text-muted-foreground">No customers found  -  use "+ New Customer" above</div>
-             : customers.filter(c => c.isActive !== false && (c.companyName || c.name).toLowerCase().includes(createCustomerSearch.toLowerCase())).map(c => (
-              <button key={c.id} type="button" onMouseDown={() => { setCreateForm({ ...createForm, customerId: c.id }); setCreateCustomerSearch(c.companyName || c.name); setShowCustomerDropdown(false); }} className="w-full text-left px-3 py-3 text-sm hover:bg-muted transition-colors">{c.companyName || c.name}</button>
-             ))}
-           </div>
-          )}
-         </div>
+         <CustomerSearchSelect
+          customers={customers}
+          value={createForm.customerId > 0 ? createForm.customerId : ""}
+          placeholder="Search customer by name, phone, email, or address..."
+          onChange={(cid, cust) => {
+           setCreateForm({ ...createForm, customerId: cid ? Number(cid) : 0 });
+           setCreateCustomerSearch(cust ? (cust.companyName || cust.name) : "");
+          }}
+         />
         )}
-        {createForm.customerId > 0 && <p className="text-xs text-green-600 mt-1 font-medium">? Customer selected</p>}
+        {createForm.customerId > 0 && (
+         <p className="text-xs text-emerald-700 mt-1.5 font-bold inline-flex items-center gap-1">
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+          <span>Customer selected</span>
+         </p>
+        )}
        </div>
 
        {/* Description */}

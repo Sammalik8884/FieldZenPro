@@ -163,9 +163,15 @@ namespace MytechERP.API.Services
                     IF OBJECT_ID(N'dbo.Categories', N'U') IS NOT NULL AND COL_LENGTH('dbo.Categories', 'CategoryType') IS NULL
                         EXEC(N'ALTER TABLE [dbo].[Categories] ADD [CategoryType] NVARCHAR(50) NOT NULL CONSTRAINT [DF_Cat_Type] DEFAULT N''Material''');"),
 
-                    ("Customers.AltPhone", @"
+                    ("Customers columns", @"
                     IF OBJECT_ID(N'dbo.Customers', N'U') IS NOT NULL AND COL_LENGTH('dbo.Customers', 'AltPhone') IS NULL
-                        EXEC(N'ALTER TABLE [dbo].[Customers] ADD [AltPhone] NVARCHAR(MAX) NULL');"),
+                        EXEC(N'ALTER TABLE [dbo].[Customers] ADD [AltPhone] NVARCHAR(MAX) NULL');
+                    IF OBJECT_ID(N'dbo.Customers', N'U') IS NOT NULL AND COL_LENGTH('dbo.Customers', 'IsActive') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Customers] ADD [IsActive] BIT NOT NULL CONSTRAINT [DF_Cust_Active] DEFAULT 1');
+                    IF OBJECT_ID(N'dbo.Customers', N'U') IS NOT NULL AND COL_LENGTH('dbo.Customers', 'CompanyName') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Customers] ADD [CompanyName] NVARCHAR(200) NULL');
+                    IF OBJECT_ID(N'dbo.Customers', N'U') IS NOT NULL AND COL_LENGTH('dbo.Customers', 'SiteName') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Customers] ADD [SiteName] NVARCHAR(100) NOT NULL CONSTRAINT [DF_Cust_Site] DEFAULT N''''');"),
 
                     ("WorkOrders columns", @"
                     IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.WorkOrders') AND name = N'ScheduledDate' AND is_nullable = 0)
@@ -180,12 +186,24 @@ namespace MytechERP.API.Services
                     ("Invoices columns", @"
                     IF OBJECT_ID(N'dbo.Invoices', N'U') IS NOT NULL AND COL_LENGTH('dbo.Invoices', 'PaymentReference') IS NULL
                         EXEC(N'ALTER TABLE [dbo].[Invoices] ADD [PaymentReference] NVARCHAR(MAX) NULL');
+                    IF OBJECT_ID(N'dbo.Invoices', N'U') IS NOT NULL AND COL_LENGTH('dbo.Invoices', 'PaymentMethod') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Invoices] ADD [PaymentMethod] NVARCHAR(100) NULL');
                     IF OBJECT_ID(N'dbo.Invoices', N'U') IS NOT NULL AND COL_LENGTH('dbo.Invoices', 'TechnicianNotes') IS NULL
                         EXEC(N'ALTER TABLE [dbo].[Invoices] ADD [TechnicianNotes] NVARCHAR(MAX) NULL');"),
 
-                    ("InvoiceItem.ItemCategory", @"
+                    ("InvoiceItem columns", @"
                     IF OBJECT_ID(N'dbo.InvoiceItem', N'U') IS NOT NULL AND COL_LENGTH('dbo.InvoiceItem', 'ItemCategory') IS NULL
-                        EXEC(N'ALTER TABLE [dbo].[InvoiceItem] ADD [ItemCategory] INT NOT NULL CONSTRAINT [DF_II_Cat] DEFAULT 0');"),
+                        EXEC(N'ALTER TABLE [dbo].[InvoiceItem] ADD [ItemCategory] INT NOT NULL CONSTRAINT [DF_II_Cat] DEFAULT 0');
+                    IF OBJECT_ID(N'dbo.InvoiceItem', N'U') IS NOT NULL AND COL_LENGTH('dbo.InvoiceItem', 'TotalPrice') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[InvoiceItem] ADD [TotalPrice] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_II_Tot] DEFAULT 0');
+                    IF OBJECT_ID(N'dbo.InvoiceItems', N'U') IS NOT NULL AND COL_LENGTH('dbo.InvoiceItems', 'ItemCategory') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[InvoiceItems] ADD [ItemCategory] INT NOT NULL CONSTRAINT [DF_IIs_Cat] DEFAULT 0');
+                    IF OBJECT_ID(N'dbo.InvoiceItems', N'U') IS NOT NULL AND COL_LENGTH('dbo.InvoiceItems', 'TotalPrice') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[InvoiceItems] ADD [TotalPrice] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_IIs_Tot] DEFAULT 0');"),
+
+                    ("Sanitize legacy Acumen seed in CompanySettings", @"
+                    IF OBJECT_ID(N'dbo.CompanySettings', N'U') IS NOT NULL
+                        EXEC(N'UPDATE [dbo].[CompanySettings] SET [CompanyName] = N''FieldZenPro'' WHERE [CompanyName] LIKE N''%Acumen%''');"),
 
                     ("Create HrmTenantConnections", @"
                     IF OBJECT_ID(N'dbo.HrmTenantConnections', N'U') IS NULL
@@ -290,7 +308,8 @@ namespace MytechERP.API.Services
                 _ = await context.HrmTenantConnections.IgnoreQueryFilters().AsNoTracking().AnyAsync();
                 _ = await context.HrmFinancialVouchers.IgnoreQueryFilters().AsNoTracking().AnyAsync();
                 _ = await context.WorkOrders.IgnoreQueryFilters().AsNoTracking().Select(w => new { w.Id, w.IsPriority, w.SequenceOrder, w.ServiceRequested }).Take(1).ToListAsync();
-                _ = await context.Customers.IgnoreQueryFilters().AsNoTracking().Select(c => new { c.Id, c.AltPhone }).Take(1).ToListAsync();
+                _ = await context.Customers.IgnoreQueryFilters().AsNoTracking().Select(c => new { c.Id, c.AltPhone, c.IsActive, c.CompanyName, c.SiteName }).Take(1).ToListAsync();
+                _ = await context.Invoices.IgnoreQueryFilters().AsNoTracking().Select(i => new { i.Id, i.PaymentReference, i.PaymentMethod, i.TechnicianNotes }).Take(1).ToListAsync();
 
                 _verified = true;
                 LastError = null;

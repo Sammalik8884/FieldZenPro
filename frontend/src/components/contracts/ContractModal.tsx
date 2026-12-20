@@ -5,6 +5,7 @@ import { toast } from "react-hot-toast";
 import { CreateContractDto } from "../../types/contract";
 import { apiClient } from "../../services/apiClient";
 import { CustomerDto } from "../../types/customer";
+import { CustomerSearchSelect } from "../common/CustomerSearchSelect";
 
 interface ContractModalProps {
     isOpen: boolean;
@@ -113,20 +114,12 @@ export const ContractModal: React.FC<ContractModalProps> = ({
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
                     <div className="space-y-2">
                         <label className="text-sm font-medium">Customer <span className="text-red-500">*</span></label>
-                        <select
-                            name="customerId"
-                            value={formData.customerId}
-                            onChange={handleChange}
-                            className="w-full bg-secondary/50 border border-border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                            required
-                        >
-                            <option value={0}>Select a Customer</option>
-                            {customers.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.name}
-                                </option>
-                            ))}
-                        </select>
+                        <CustomerSearchSelect
+                            customers={customers}
+                            value={formData.customerId > 0 ? formData.customerId : ""}
+                            placeholder="Search or select a customer..."
+                            onChange={(cid) => setFormData((prev) => ({ ...prev, customerId: cid ? Number(cid) : 0 }))}
+                        />
                     </div>
 
                     <div className="space-y-2">

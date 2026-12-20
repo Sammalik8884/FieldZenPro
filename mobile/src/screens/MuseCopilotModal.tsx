@@ -91,7 +91,7 @@ export const MuseCopilotModal: React.FC = () => {
             "Build my week",
           ].map((c) => (
             <TouchableOpacity key={c} style={styles.chip} onPress={() => runCommand(c)}>
-              <Text style={styles.chipTxt}>â†’ {c}</Text>
+              <Text style={styles.chipTxt}>{"\u2192"} {c}</Text>
             </TouchableOpacity>
           ))}
         </View>

@@ -1,67 +1,83 @@
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useSync } from '../../contexts/SyncContext';
-import { Cloud, CloudOff, RefreshCw, CheckCircle } from 'lucide-react';
+import React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useSync } from "../../contexts/SyncContext";
+import { Cloud, CloudOff, RefreshCw, CheckCircle, Wifi } from "lucide-react";
 
 const SyncStatusWidget: React.FC = () => {
-    const { isOnline, pendingCount, isSyncing, forceSync } = useSync();
+    const { isOnline, isSimulatedOffline, setSimulatedOffline, pendingCount, isSyncing, forceSync } = useSync();
 
     const isIdleOnline = isOnline && pendingCount === 0 && !isSyncing;
     const isPending = isOnline && pendingCount > 0 && !isSyncing;
-    // Nothing to report: stay out of the way (it used to cover action buttons on laptops)
+
     if (isIdleOnline) return null;
-    
-    // We only show the widget heavily when offline, syncing, or pending. 
-    // If completely idle and online, we can show a minimalist green dot or hide it.
-    // Let's make it a small pill that expands on hover, but always visible if offline/pending.
 
     return (
         <div className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50 flex flex-col items-end space-y-2 pointer-events-none">
             <AnimatePresence>
                 {!isOnline && (
-                    <motion.div 
+                    <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 20 }}
-                        className="bg-red-500 text-white px-4 py-3 rounded-xl shadow-lg flex items-center space-x-3 pointer-events-auto"
+                        className="bg-amber-600 text-white px-4 py-3 rounded-2xl shadow-xl border border-amber-400/40 flex items-center gap-3 pointer-events-auto max-w-sm"
                     >
-                        <CloudOff className="animate-pulse" size={20} />
-                        <div>
-                            <p className="font-semibold text-sm">You are Offline</p>
-                            <p className="text-xs opacity-90">Changes will be saved locally.</p>
+                        <CloudOff className="animate-pulse shrink-0" size={20} />
+                        <div className="min-w-0">
+                            <p className="font-extrabold text-sm leading-tight">
+                                {isSimulatedOffline ? "Offline Basement Mode (Test)" : "Offline Truck Mode"}
+                            </p>
+                            <p className="text-xs opacity-95 mt-0.5">
+                                {pendingCount} action{pendingCount === 1 ? "" : "s"} saved locally in IndexedDB.
+                            </p>
                         </div>
+                        {isSimulatedOffline && (
+                            <button
+                                type="button"
+                                onClick={() => void setSimulatedOffline(false)}
+                                className="ml-1 px-3 py-1.5 rounded-xl bg-white text-amber-900 font-extrabold text-xs whitespace-nowrap hover:bg-amber-50 shrink-0 inline-flex items-center gap-1 shadow-xs"
+                            >
+                                <Wifi size={13} />
+                                <span>Reconnect &amp; Sync</span>
+                            </button>
+                        )}
                     </motion.div>
                 )}
             </AnimatePresence>
 
             <motion.button
                 layout
-                onClick={forceSync}
-                disabled={!isOnline || isSyncing || (isIdleOnline && pendingCount === 0)}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-full shadow-lg font-medium text-sm transition-all pointer-events-auto
-                    ${isSyncing ? 'bg-blue-500 text-white cursor-wait' : ''}
-                    ${isPending ? 'bg-amber-500 hover:bg-amber-400 text-white cursor-pointer' : ''}
-                    ${!isOnline ? 'bg-gray-800 text-gray-300 cursor-not-allowed opacity-50' : ''}
-                    ${isIdleOnline ? 'bg-white/80 backdrop-blur text-gray-700 hover:bg-white border border-gray-200 cursor-default' : ''}
+                onClick={() => {
+                    if (!isOnline && isSimulatedOffline) {
+                        void setSimulatedOffline(false);
+                    } else {
+                        void forceSync();
+                    }
+                }}
+                disabled={(!isOnline && !isSimulatedOffline) || isSyncing}
+                className={`flex items-center space-x-2 px-4 py-2 rounded-full shadow-lg font-bold text-xs sm:text-sm transition-all pointer-events-auto
+                    ${isSyncing ? "bg-blue-600 text-white cursor-wait" : ""}
+                    ${isPending ? "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer" : ""}
+                    ${!isOnline ? "bg-slate-900 text-white border border-slate-700 cursor-pointer hover:bg-slate-800" : ""}
                 `}
-                whileHover={(!isIdleOnline && isOnline && !isSyncing) ? { scale: 1.05 } : {}}
-                whileTap={(!isIdleOnline && isOnline && !isSyncing) ? { scale: 0.95 } : {}}
             >
                 {isSyncing ? (
-                    <RefreshCw size={16} className="animate-spin" />
+                    <RefreshCw size={15} className="animate-spin" />
                 ) : !isOnline ? (
-                    <CloudOff size={16} />
+                    <CloudOff size={15} className="text-amber-400" />
                 ) : pendingCount > 0 ? (
-                    <Cloud size={16} />
+                    <Cloud size={15} />
                 ) : (
-                    <CheckCircle size={16} className="text-emerald-500" />
+                    <CheckCircle size={15} className="text-emerald-400" />
                 )}
 
                 <span>
-                    {isSyncing ? 'Syncing...' : 
-                     !isOnline ? `Queued: ${pendingCount}` : 
-                     pendingCount > 0 ? `Sync ${pendingCount} items` : 
-                     'Up to date'}
+                    {isSyncing
+                        ? "Syncing offline queue..."
+                        : !isOnline
+                        ? `Offline Queue: ${pendingCount}${isSimulatedOffline ? " · Click to Sync" : ""}`
+                        : pendingCount > 0
+                        ? `Sync ${pendingCount} offline item${pendingCount === 1 ? "" : "s"}`
+                        : "Up to date"}
                 </span>
             </motion.button>
         </div>

@@ -7,6 +7,7 @@ export interface QueuedOfflineMutation {
   payload: Record<string, any>;
   createdAt: string;
   summary: string;
+  demoOnly?: boolean;
 }
 
 const QUEUE_KEY = "fzp_mobile_offline_queue_v1";
@@ -33,7 +34,11 @@ export const offlineQueue = {
     return updated;
   },
 
-  async flush(baseUrl: string, token: string): Promise<{ synced: number; remaining: number }> {
+  async clear(): Promise<void> {
+    await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify([]));
+  },
+
+  async flush(baseUrl: string, token: string | null): Promise<{ synced: number; remaining: number }> {
     const current = await this.list();
     if (current.length === 0) return { synced: 0, remaining: 0 };
 
@@ -41,6 +46,10 @@ export const offlineQueue = {
     let synced = 0;
 
     for (const item of current) {
+      if (item.demoOnly || !token) {
+        synced++;
+        continue;
+      }
       try {
         const res = await fetch(`${baseUrl}${item.endpoint}`, {
           method: item.method,

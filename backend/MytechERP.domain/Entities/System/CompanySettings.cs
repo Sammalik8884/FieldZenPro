@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace MytechERP.domain.Entities.System
 {
     /// <summary>
-    /// Single-row table: Acumen's business identity.
-    /// Every PDF, receipt, and email pulls from here — nothing is hardcoded elsewhere.
+    /// Legacy single-row business identity table (superseded per-tenant by TenantProfile).
+    /// Every PDF, receipt, and email pulls from TenantProfile with FieldZenPro fallback.
     /// </summary>
     public class CompanySettings
     {

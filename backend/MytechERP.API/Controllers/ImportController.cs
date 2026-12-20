@@ -55,6 +55,14 @@ namespace MytechERP.API.Controllers
             return fields;
         }
 
+        private static string SanitizeText(string? val)
+        {
+            if (string.IsNullOrWhiteSpace(val)) return string.Empty;
+            var cleaned = val.Trim('\uFEFF', '\uFFFD', ' ', '\t');
+            while (cleaned.StartsWith("? ")) cleaned = cleaned.Substring(2).Trim();
+            return cleaned;
+        }
+
         // ══ POST /api/import/preview ═══════════════════════════════════════
         [HttpPost("preview")]
         public async Task<IActionResult> Preview([FromForm] IFormFile file)
@@ -67,7 +75,7 @@ namespace MytechERP.API.Controllers
                 .ToListAsync();
 
             var rows = new List<object>();
-            using var reader = new StreamReader(file.OpenReadStream());
+            using var reader = new StreamReader(file.OpenReadStream(), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
             var headerLine = await reader.ReadLineAsync(); // skip header
             int rowIndex = 0;
 
@@ -78,14 +86,14 @@ namespace MytechERP.API.Controllers
                 var cols = ParseCsvLine(line);
                 if (cols.Count < 9) continue;
 
-                var customerName = cols[0];
-                var street = cols[1];
-                var city = cols[2];
-                var state = cols[3];
-                var phone = cols[4];
-                var date = cols[5];
+                var customerName = SanitizeText(cols[0]);
+                var street = SanitizeText(cols[1]);
+                var city = SanitizeText(cols[2]);
+                var state = SanitizeText(cols[3]);
+                var phone = SanitizeText(cols[4]);
+                var date = SanitizeText(cols[5]);
                 // cols[6] = Item (type, ignored)
-                var description = cols[7];
+                var description = SanitizeText(cols[7]);
                 // cols[8] = Status (ignored, set to Assigned)
 
                 var fullAddress = $"{street}, {city}, {state}".Trim(',', ' ');
@@ -184,9 +192,9 @@ namespace MytechERP.API.Controllers
                         // Create new customer
                         var customer = new Customer
                         {
-                            Name = row.CustomerName,
-                            Phone = row.Phone,
-                            Address = row.FullAddress,
+                            Name = SanitizeText(row.CustomerName),
+                            Phone = SanitizeText(row.Phone),
+                            Address = SanitizeText(row.FullAddress),
                             IsActive = true
                         };
                         _context.Customers.Add(customer);

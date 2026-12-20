@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Loader2, Wrench, MapPin, Phone, Calendar, List, Camera, CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Loader2, Wrench, MapPin, Phone, Calendar, List, Camera, CheckCircle2, ChevronLeft, ChevronRight, CloudOff, Wifi } from "lucide-react";
 import { startOfWeek, addDays, format, isSameDay } from "date-fns";
 import { getNYDate } from "../utils/dateUtils";
 import { workOrderService } from "../services/workOrderService";
@@ -8,6 +8,7 @@ import { WorkOrderDto } from "../types/field";
 import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
+import { useSync } from "../contexts/SyncContext";
 
 export const MyJobsPage = () => {
     const [jobs, setJobs] = useState<WorkOrderDto[]>([]);
@@ -15,6 +16,7 @@ export const MyJobsPage = () => {
     const [busyId, setBusyId] = useState<number | null>(null);
     const navigate = useNavigate();
     const { enabledModules } = useTenantCustomization();
+    const { isOnline, isSimulatedOffline, toggleSimulatedOffline, pendingCount } = useSync();
 
     // Default to simple list view for 50+ truck technicians (zero tiny calendar dot hunting!)
     const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
@@ -36,6 +38,9 @@ export const MyJobsPage = () => {
 
     useEffect(() => {
         fetchJobs();
+        const onSynced = () => { void fetchJobs(); };
+        window.addEventListener("fzp-offline-synced", onSynced);
+        return () => window.removeEventListener("fzp-offline-synced", onSynced);
     }, []);
 
     const handleQuickStart = async (e: React.MouseEvent, job: WorkOrderDto) => {
@@ -129,6 +134,50 @@ export const MyJobsPage = () => {
                         <Calendar className="h-4 w-4" /> By Day
                     </button>
                 </div>
+            </div>
+
+            {/* Offline Basement / Zero-Signal Field Banner & 1-Tap Simulator */}
+            <div
+                className={`rounded-2xl border-2 p-4 flex flex-wrap items-center justify-between gap-3 ${
+                    !isOnline
+                        ? "bg-amber-50 border-amber-400 text-amber-950"
+                        : "bg-emerald-50/60 border-emerald-200 text-slate-800"
+                }`}
+            >
+                <div className="flex items-center gap-3 min-w-0">
+                    {!isOnline ? (
+                        <CloudOff className="h-6 w-6 text-amber-600 shrink-0" />
+                    ) : (
+                        <Wifi className="h-6 w-6 text-emerald-600 shrink-0" />
+                    )}
+                    <div className="min-w-0">
+                        <p className="text-sm font-extrabold">
+                            {!isOnline
+                                ? `Offline Truck Mode Active — ${pendingCount} action${pendingCount === 1 ? "" : "s"} saved locally on device`
+                                : "Offline-First IndexedDB Cache Ready (Works in Zero-Signal Basements)"}
+                        </p>
+                        <p className="text-xs text-slate-600 mt-0.5">
+                            {!isOnline
+                                ? "Check into stops, complete checklists, and finish jobs offline. Reconnect anytime to auto-sync."
+                                : "Tap 'Test Offline Mode' to simulate zero cell bars and verify offline check-in & auto-sync."}
+                        </p>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    onClick={() => void toggleSimulatedOffline()}
+                    className={`px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm min-h-[44px] shrink-0 transition-colors ${
+                        !isOnline
+                            ? "bg-amber-600 hover:bg-amber-700 text-white"
+                            : "bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300"
+                    }`}
+                >
+                    {!isOnline
+                        ? isSimulatedOffline
+                            ? `Reconnect & Sync (${pendingCount})`
+                            : "Waiting for Signal..."
+                        : "Test Offline Mode"}
+                </button>
             </div>
 
             {/* Large High-Contrast Filter Tabs */}

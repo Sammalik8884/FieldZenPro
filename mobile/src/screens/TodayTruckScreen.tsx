@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, useWindowDimensions } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, Alert, useWindowDimensions } from "react-native";
 import { COLORS } from "../theme/colors";
 import { useMobileApp } from "../context/MobileAppContext";
 import { mondayOf, addDays, sameDay } from "../api/mobileApi";
@@ -8,7 +8,17 @@ import { trackMobileFeature } from "../services/mobileEngagementTracker";
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export const TodayTruckScreen: React.FC = () => {
-  const { jobs, workOrdersLabel, updateJob, setSelectedJob, enabledModules, completeJobAndInvoice } = useMobileApp();
+  const {
+    jobs,
+    workOrdersLabel,
+    updateJob,
+    setSelectedJob,
+    enabledModules,
+    completeJobAndInvoice,
+    isSimulatedOffline,
+    toggleSimulatedOffline,
+    pendingSyncCount,
+  } = useMobileApp();
   const { width } = useWindowDimensions();
   const wide = width >= 700;
 
@@ -64,6 +74,35 @@ export const TodayTruckScreen: React.FC = () => {
             <Text style={[styles.toggleTxt, viewMode === "day" && { color: "#FFFFFF" }]} numberOfLines={1}>By Day</Text>
           </TouchableOpacity>
         </View>
+      </View>
+
+      {/* 1-Tap Offline Basement / Dead-Zone Mode Bar */}
+      <View style={[styles.offlineBar, isSimulatedOffline && styles.offlineBarActive]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.offlineTitle, isSimulatedOffline && { color: COLORS.amber }]} numberOfLines={1}>
+            {isSimulatedOffline
+              ? `0-SIGNAL OFFLINE MODE · ${pendingSyncCount} queued`
+              : `Offline Cache Ready (${jobs.length} stops cached)`}
+          </Text>
+          <Text style={styles.offlineSub} numberOfLines={1}>
+            {isSimulatedOffline
+              ? "Start or complete stops — changes save on phone & sync automatically."
+              : "Works in basements & rural dead zones with zero signal."}
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={[styles.offlineBtn, isSimulatedOffline && styles.offlineBtnReconnect]}
+          onPress={async () => {
+            const res = await toggleSimulatedOffline();
+            if (isSimulatedOffline && res.synced > 0) {
+              Alert.alert("Offline Queue Synced", `${res.synced} offline field update(s) synced cleanly.`);
+            }
+          }}
+        >
+          <Text style={[styles.offlineBtnTxt, isSimulatedOffline && { color: "#FFFFFF" }]} numberOfLines={1}>
+            {isSimulatedOffline ? "Reconnect & Sync" : "Test 0-Signal"}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Filter tabs */}
@@ -171,6 +210,13 @@ const styles = StyleSheet.create({
   toggleBtn: { paddingHorizontal: 14, height: 40, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   toggleActive: { backgroundColor: COLORS.navy },
   toggleTxt: { fontSize: 14, fontWeight: "800", color: COLORS.ink },
+  offlineBar: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: COLORS.greenSoft, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1.5, borderColor: COLORS.greenBorder, marginBottom: 10 },
+  offlineBarActive: { backgroundColor: COLORS.amberSoft, borderColor: COLORS.amber },
+  offlineTitle: { fontSize: 13, fontWeight: "900", color: COLORS.green },
+  offlineSub: { fontSize: 12, fontWeight: "600", color: COLORS.inkSecondary, marginTop: 1 },
+  offlineBtn: { backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 12, height: 38, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  offlineBtnReconnect: { backgroundColor: COLORS.amber, borderColor: COLORS.amber },
+  offlineBtnTxt: { fontSize: 12, fontWeight: "800", color: COLORS.navy },
   filterRow: { flexDirection: "row", gap: 8, marginBottom: 10 },
   filterBtn: { flex: 1, minHeight: 50, borderRadius: 13, backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.border, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   filterActiveNavy: { backgroundColor: COLORS.navy, borderColor: COLORS.navy },

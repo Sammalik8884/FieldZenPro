@@ -19,6 +19,8 @@ const MainShell: React.FC = () => {
     enabledModules,
     companyName,
     pendingSyncCount,
+    isSimulatedOffline,
+    toggleSimulatedOffline,
     unsavedGuestChanges,
     setSaveOtpVisible,
     syncOfflineNow,
@@ -54,10 +56,13 @@ const MainShell: React.FC = () => {
           <Text style={styles.companyTxt}>{companyName}</Text>
         </Text>
 
-        {pendingSyncCount > 0 && (
-          <TouchableOpacity style={styles.syncPill} onPress={syncOfflineNow}>
-            <Text style={styles.syncTxt} numberOfLines={1}>
-              Sync ({pendingSyncCount})
+        {(isSimulatedOffline || pendingSyncCount > 0) && (
+          <TouchableOpacity
+            style={[styles.syncPill, isSimulatedOffline && styles.offlinePill]}
+            onPress={() => (isSimulatedOffline ? toggleSimulatedOffline() : syncOfflineNow())}
+          >
+            <Text style={[styles.syncTxt, isSimulatedOffline && styles.offlineTxt]} numberOfLines={1}>
+              {isSimulatedOffline ? `Offline (${pendingSyncCount})` : `Sync (${pendingSyncCount})`}
             </Text>
           </TouchableOpacity>
         )}
@@ -130,6 +135,8 @@ const styles = StyleSheet.create({
   companyTxt: { color: COLORS.ink, fontWeight: "800", fontSize: 15 },
   syncPill: { backgroundColor: COLORS.navySoft, borderWidth: 1, borderColor: COLORS.navyBorder, paddingHorizontal: 10, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   syncTxt: { color: COLORS.navy, fontSize: 12, fontWeight: "800" },
+  offlinePill: { backgroundColor: COLORS.amberSoft, borderColor: COLORS.amber },
+  offlineTxt: { color: COLORS.amber },
   savePill: { backgroundColor: COLORS.orange, paddingHorizontal: 12, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   saveTxt: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   outBtn: { paddingHorizontal: 12, height: 36, borderRadius: 10, backgroundColor: COLORS.slate100, alignItems: "center", justifyContent: "center", flexShrink: 0 },

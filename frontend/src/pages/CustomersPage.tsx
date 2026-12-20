@@ -1,7 +1,7 @@
 ﻿import { ModalPortal } from "../components/common/ModalPortal";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Edit, Trash2, Loader2, Search, Users, Phone, Mail, MapPin, UserX, UserCheck } from "lucide-react";
+import { Plus, Edit, Trash2, Loader2, Search, Users, Phone, Mail, MapPin, UserX, UserCheck, Upload } from "lucide-react";
 import { StatCard } from "../components/dashboard/StatCard";
 import { customerService } from "../services/customerService";
 import { CustomerDto, CreateCustomerDto } from "../types/customer";
@@ -143,13 +143,23 @@ export const CustomersPage = () => {
      <h1 className="text-2xl md:text-3xl font-bold text-foreground">Customers</h1>
      <p className="text-muted-foreground mt-0.5 text-sm">Manage your client base and contacts.</p>
     </div>
-    <button
-     onClick={() => handleOpenModal()}
-     className="bg-primary text-primary-foreground px-3 py-2 md:px-4 md:py-2.5 rounded-xl font-medium hover:bg-primary/90 active:scale-95 transition-all shadow-sm flex items-center gap-2 min-h-[44px]"
-    >
-     <Plus className="h-5 w-5" />
-     <span className="hidden sm:inline">Add Customer</span>
-    </button>
+    <div className="flex items-center gap-2">
+     <button
+      type="button"
+      onClick={() => navigate("/import")}
+      className="bg-white border border-slate-300 text-slate-800 px-3 py-2 md:px-4 md:py-2.5 rounded-xl font-bold hover:bg-slate-50 active:scale-95 transition-all shadow-xs flex items-center gap-2 min-h-[44px] text-xs sm:text-sm"
+     >
+      <Upload className="h-4 w-4 text-primary" />
+      <span>Import CSV</span>
+     </button>
+     <button
+      onClick={() => handleOpenModal()}
+      className="bg-primary text-primary-foreground px-3 py-2 md:px-4 md:py-2.5 rounded-xl font-medium hover:bg-primary/90 active:scale-95 transition-all shadow-sm flex items-center gap-2 min-h-[44px]"
+     >
+      <Plus className="h-5 w-5" />
+      <span className="hidden sm:inline">Add Customer</span>
+     </button>
+    </div>
    </div>
 
    {/* Stats */}

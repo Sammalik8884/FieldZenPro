@@ -120,7 +120,23 @@ export const dayIso9 = (d: Date): string => `${isoDay(d)}T09:00:00`;
 
 export const sameDay = (iso: string | null | undefined, d: Date): boolean => !!iso && String(iso).slice(0, 10) === isoDay(d);
 
-// ───────────────────────── Magic Link ─────────────────────────
+/** Strips UTF-8 replacement chars or mojibake '? ' prefixes from customer or company names. */
+export function sanitizeCustomerName(raw?: string | null, fallback = "Service Client"): string {
+  const cleaned = String(raw ?? "")
+    .replace(/\uFFFD+/g, "")
+    .replace(/^\?+\s*/, "")
+    .replace(/\s+\?+(?=\s|$)/g, "")
+    .trim();
+  return cleaned || fallback;
+}
+
+export function sanitizeBrandCompanyName(raw?: string | null, fallback = "FieldZenPro"): string {
+  const cleaned = sanitizeCustomerName(raw, "");
+  if (!cleaned || /acumen/i.test(cleaned)) return fallback;
+  return cleaned;
+}
+
+// ───────────────────────── Magic Link & JWT ─────────────────────────
 
 function decodeBase64Utf8(input: string): string {
   let b64 = input.replace(/-/g, "+").replace(/_/g, "/");
@@ -186,6 +202,21 @@ export function decodeMagicLinkInput(input: string): MobileMagicProfile | null {
     return null;
   } catch {
     return null;
+  }
+}
+
+/** Checks whether a JWT token is expired (with a 30-second clock-skew buffer). */
+export function isMobileJwtExpired(token?: string | null): boolean {
+  if (!token) return true;
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2) return false;
+    const payload = JSON.parse(decodeBase64Utf8(parts[1]));
+    if (!payload || typeof payload.exp !== "number") return false;
+    const nowSec = Math.floor(Date.now() / 1000);
+    return payload.exp <= nowSec + 30;
+  } catch {
+    return false;
   }
 }
 
@@ -287,7 +318,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
   const invoices: MobileInvoice[] = [
     {
       id: 501,
-      invoiceNumber: "INV-2026-1040",
+      invoiceNumber: "INV-2025-1040",
       customerId: 4,
       customerName: customers[3].name,
       workOrderId: 1044,
@@ -307,7 +338,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
     },
     {
       id: 503,
-      invoiceNumber: "INV-2026-1041",
+      invoiceNumber: "INV-2025-1041",
       customerId: 1,
       customerName: customers[0].name,
       workOrderId: 1041,
@@ -325,7 +356,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
     },
     {
       id: 502,
-      invoiceNumber: "INV-2026-1038",
+      invoiceNumber: "INV-2025-1038",
       customerId: 2,
       customerName: customers[1].name,
       workOrderId: 1042,
@@ -448,6 +479,207 @@ export function buildWeeklyInvoicesExportText(invoices: MobileInvoice[], company
   return lines.join("\n");
 }
 
+/** QuickBooks Online standard Invoice Import CSV (matches web quickbooksExport.ts). */
+export function buildQuickBooksOnlineInvoicesCsv(invoices: MobileInvoice[]): string {
+  const q = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const fmtDate = (iso?: string) => {
+    const d = iso ? new Date(iso) : new Date();
+    const valid = Number.isNaN(d.getTime()) ? new Date() : d;
+    return `${String(valid.getMonth() + 1).padStart(2, "0")}/${String(valid.getDate()).padStart(2, "0")}/${valid.getFullYear()}`;
+  };
+  const header = [
+    "*InvoiceNo",
+    "*Customer",
+    "*InvoiceDate",
+    "*DueDate",
+    "Terms",
+    "Item(Product/Service)",
+    "ItemDescription",
+    "ItemQuantity",
+    "ItemRate",
+    "*ItemAmount",
+    "ItemTaxCode",
+    "TaxAmount",
+    "Status",
+  ].join(",");
+  const rows: string[] = [header];
+  for (const inv of invoices) {
+    const invNo = String(inv.invoiceNumber || `INV-${inv.id}`).replace("2026", "2025");
+    const cust = sanitizeCustomerName(inv.customerName);
+    const items = inv.items && inv.items.length > 0
+      ? inv.items
+      : [{ id: 1, description: "Field Service Work", quantity: 1, unitPrice: inv.subTotal || inv.totalAmount, totalPrice: inv.subTotal || inv.totalAmount, itemCategory: 1 as const }];
+    items.forEach((it, idx) => {
+      rows.push([
+        q(invNo),
+        q(cust),
+        q(fmtDate(inv.issueDate)),
+        q(fmtDate(inv.dueDate || inv.issueDate)),
+        q("Net 14"),
+        q(it.itemCategory === 0 ? "Parts & Materials" : "Field Service Labor"),
+        q(it.description),
+        it.quantity,
+        Number(it.unitPrice || 0).toFixed(2),
+        Number(it.totalPrice || 0).toFixed(2),
+        q(inv.taxAmount > 0 ? "TAX" : "NON"),
+        idx === 0 ? Number(inv.taxAmount || 0).toFixed(2) : "0.00",
+        q(inv.status === 2 ? "Paid" : inv.status === 3 ? "Overdue" : "Issued"),
+      ].join(","));
+    });
+  }
+  return rows.join("\r\n");
+}
+
+/** QuickBooks Desktop double-entry .IIF batch (AR, Service Labor Income, Parts & Materials Income, Sales Tax Payable). */
+export function buildQuickBooksDesktopIif(invoices: MobileInvoice[], companyName = "FieldZenPro"): string {
+  const cleanTab = (v: unknown) => String(v ?? "").replace(/[\t\r\n]+/g, " ").trim();
+  const fmtDate = (iso?: string) => {
+    const d = iso ? new Date(iso) : new Date();
+    const valid = Number.isNaN(d.getTime()) ? new Date() : d;
+    return `${String(valid.getMonth() + 1).padStart(2, "0")}/${String(valid.getDate()).padStart(2, "0")}/${valid.getFullYear()}`;
+  };
+  const brand = sanitizeBrandCompanyName(companyName, "FieldZenPro");
+  const lines: string[] = [
+    "!TRNS\tTRNSID\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tDOCNUM\tMEMO\tCLEAR\tTOPRINT",
+    "!SPL\tSPLID\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tDOCNUM\tMEMO\tCLEAR\tQNTY\tPRICE",
+    "!ENDTRNS",
+  ];
+  invoices.forEach((inv, idx) => {
+    const docNum = cleanTab(String(inv.invoiceNumber || `INV-${inv.id}`).replace("2026", "2025"));
+    const cust = cleanTab(sanitizeCustomerName(inv.customerName));
+    const dt = fmtDate(inv.issueDate);
+    lines.push([
+      "TRNS",
+      idx + 1,
+      "INVOICE",
+      dt,
+      "Accounts Receivable",
+      cust,
+      Number(inv.totalAmount || 0).toFixed(2),
+      docNum,
+      cleanTab(`${brand} Field Invoice`),
+      "N",
+      "N",
+    ].join("\t"));
+    const items = inv.items && inv.items.length > 0
+      ? inv.items
+      : [{ id: 1, description: "Field Service Labor", quantity: 1, unitPrice: inv.subTotal || inv.totalAmount, totalPrice: inv.subTotal || inv.totalAmount, itemCategory: 1 as const }];
+    items.forEach((it, sIdx) => {
+      const accnt = it.itemCategory === 0 ? "Parts & Materials Income" : "Service Labor Income";
+      lines.push([
+        "SPL",
+        (idx + 1) * 100 + sIdx + 1,
+        "INVOICE",
+        dt,
+        accnt,
+        cust,
+        (-Math.abs(Number(it.totalPrice || 0))).toFixed(2),
+        docNum,
+        cleanTab(it.description),
+        "N",
+        -Math.abs(Number(it.quantity || 1)),
+        Number(it.unitPrice || 0).toFixed(2),
+      ].join("\t"));
+    });
+    if (Number(inv.taxAmount || 0) > 0) {
+      lines.push([
+        "SPL",
+        (idx + 1) * 100 + 99,
+        "INVOICE",
+        dt,
+        "Sales Tax Payable",
+        "State Tax Agency",
+        (-Math.abs(Number(inv.taxAmount))).toFixed(2),
+        docNum,
+        "Sales Tax",
+        "N",
+        -1,
+        Number(inv.taxAmount).toFixed(2),
+      ].join("\t"));
+    }
+    lines.push("ENDTRNS");
+  });
+  return lines.join("\r\n");
+}
+
+// ───────────────────────── 1-Click Sample CSV Data (matches sample-fieldzenpro-import.csv) ─────────────────────────
+
+export interface SampleMobileCsvStop {
+  customerName: string;
+  phone: string;
+  email: string;
+  address: string;
+  description: string;
+  notes: string;
+  priority: boolean;
+}
+
+export const SAMPLE_MOBILE_CSV_ROWS: SampleMobileCsvStop[] = [
+  {
+    customerName: "Summit Commercial Properties",
+    phone: "(207) 555-0131",
+    email: "facilities@summitprops.example.com",
+    address: "210 Marginal Way, Portland, ME 04101",
+    description: "Rooftop HVAC Unit #3 — low airflow & belt tension inspection",
+    notes: "Carrier 10-Ton RTU | Roof hatch code 4412",
+    priority: true,
+  },
+  {
+    customerName: "Bayside Pediatric Dental",
+    phone: "(207) 555-0164",
+    email: "office@baysidedental.example.com",
+    address: "75 Pearl St, Portland, ME 04101",
+    description: " quarterly preventive maintenance & thermostat calibration",
+    notes: "Check suite B compressor contactor",
+    priority: false,
+  },
+  {
+    customerName: "Kennebec Brewery & Taproom",
+    phone: "(207) 555-0183",
+    email: "ops@kennebecbrew.example.com",
+    address: "320 Commercial St, Portland, ME 04101",
+    description: "Walk-in glycol chiller temperature alarm — inspect solenoid valve",
+    notes: "Urgent cold-room check before noon delivery",
+    priority: true,
+  },
+  {
+    customerName: "Casco Bay Marine Supply",
+    phone: "(207) 555-0129",
+    email: "service@cascobaymarine.example.com",
+    address: "118 Custom House Wharf, Portland, ME 04101",
+    description: "Standby diesel generator annual load-bank & transfer switch test",
+    notes: "Generac 60kW | Dockside gate unlocked",
+    priority: false,
+  },
+  {
+    customerName: "Northstar Logistics Warehouse",
+    phone: "(207) 555-0156",
+    email: "maint@northstarwhse.example.com",
+    address: "480 Riverside St, Portland, ME 04103",
+    description: "Loading bay unit heater ignition lockout & gas valve test",
+    notes: "Bay 4 overhead Reznor heater — scissor lift on site",
+    priority: false,
+  },
+  {
+    customerName: "Scarborough Senior Living",
+    phone: "(207) 555-0198",
+    email: "director@scarboroughliving.example.com",
+    address: "145 US Route 1, Scarborough, ME 04074",
+    description: "Commercial kitchen make-up air fan bearing replacement",
+    notes: "Check in at reception desk",
+    priority: false,
+  },
+];
+
+export const SAMPLE_MOBILE_CSV_TEXT = [
+  "Customer Name,Phone,Email,Service Address,Job Description,Equipment Notes,Priority",
+  ...SAMPLE_MOBILE_CSV_ROWS.map((r) =>
+    [r.customerName, r.phone, r.email, r.address, r.description.trim(), r.notes, r.priority ? "Priority" : "Standard"]
+      .map((v) => `"${v.replace(/"/g, '""')}"`)
+      .join(",")
+  ),
+].join("\r\n");
+
 // ───────────────────────── Build Week (local auto-router) ─────────────────────────
 
 const OPEN_STATUSES_EXCLUDED = ["Completed", "Approved", "Cancelled"];
@@ -561,9 +793,19 @@ export const mobileApi = {
     return this.request<any>("/Auth/instant-verify-claim", "POST", payload);
   },
 
-  async updateJobResilient(isGuest: boolean, jobId: number, patch: Partial<MobileWorkOrder>) {
-    if (isGuest) return { offlineQueued: false };
+  async updateJobResilient(isGuest: boolean, jobId: number, patch: Partial<MobileWorkOrder>, forceOffline = false) {
     const payload = toServerPatch(jobId, patch);
+    if (forceOffline) {
+      await offlineQueue.enqueue({
+        endpoint: `/WorkOrders/${jobId}`,
+        method: "PUT",
+        payload,
+        summary: `Update WO-${String(jobId).padStart(4, "0")} (${patch.status || "details"})`,
+        demoOnly: isGuest,
+      });
+      return { offlineQueued: true };
+    }
+    if (isGuest) return { offlineQueued: false };
     try {
       await this.request(`/WorkOrders/${jobId}`, "PUT", payload);
       return { offlineQueued: false };
@@ -578,9 +820,19 @@ export const mobileApi = {
     }
   },
 
-  async completeJobResilient(isGuest: boolean, jobId: number, notes: string) {
-    if (isGuest) return { offlineQueued: false };
+  async completeJobResilient(isGuest: boolean, jobId: number, notes: string, forceOffline = false) {
     const payload = { notes, result: 1 };
+    if (forceOffline) {
+      await offlineQueue.enqueue({
+        endpoint: `/WorkOrders/${jobId}/complete`,
+        method: "POST",
+        payload,
+        summary: `Complete WO-${String(jobId).padStart(4, "0")}`,
+        demoOnly: isGuest,
+      });
+      return { offlineQueued: true };
+    }
+    if (isGuest) return { offlineQueued: false };
     try {
       await this.request(`/WorkOrders/${jobId}/complete`, "POST", payload);
       return { offlineQueued: false };
@@ -595,9 +847,19 @@ export const mobileApi = {
     }
   },
 
-  async markNotDoneResilient(isGuest: boolean, jobId: number, notes: string) {
-    if (isGuest) return { offlineQueued: false };
+  async markNotDoneResilient(isGuest: boolean, jobId: number, notes: string, forceOffline = false) {
     const payload = { notes };
+    if (forceOffline) {
+      await offlineQueue.enqueue({
+        endpoint: `/WorkOrders/${jobId}/not-done`,
+        method: "POST",
+        payload,
+        summary: `Not done: WO-${String(jobId).padStart(4, "0")}`,
+        demoOnly: isGuest,
+      });
+      return { offlineQueued: true };
+    }
+    if (isGuest) return { offlineQueued: false };
     try {
       await this.request(`/WorkOrders/${jobId}/not-done`, "POST", payload);
       return { offlineQueued: false };

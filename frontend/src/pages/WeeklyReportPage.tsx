@@ -5,6 +5,11 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { apiClient } from "../services/apiClient";
+import {
+    downloadQuickBooksDesktopIif,
+    downloadQuickBooksOnlineInvoicesCsv,
+    QbInvoiceLike,
+} from "../utils/quickbooksExport";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -229,7 +234,7 @@ export function WeeklyReportPage() {
                         Materials & labor totals from paid invoices — ready for your books.
                     </p>
                 </div>
-                <div className="flex gap-2 shrink-0">
+                <div className="flex flex-wrap gap-2 shrink-0">
                     <button
                         onClick={fetchReport}
                         disabled={loading}
@@ -239,13 +244,67 @@ export function WeeklyReportPage() {
                         <span className="hidden sm:inline">Refresh</span>
                     </button>
                     {report && (
-                        <button
-                            onClick={() => downloadCsv(report)}
-                            className="bg-primary text-primary-foreground px-3 py-2 rounded-xl text-sm font-medium flex items-center gap-1.5 min-h-[44px] active:scale-95 transition-all hover:bg-primary/90"
-                        >
-                            <Download size={15} />
-                            <span className="hidden sm:inline">CSV</span>
-                        </button>
+                        <>
+                            <button
+                                onClick={() => {
+                                    const asQb: QbInvoiceLike[] = [
+                                        ...report.materialsBreakdown.map((r) => ({
+                                            invoiceNumber: r.invoiceNumber,
+                                            customerName: r.customerName,
+                                            issueDate: r.invoiceDate,
+                                            totalAmount: r.lineTotal,
+                                            items: [{ description: r.description, quantity: r.quantity, unitPrice: r.unitPrice, totalPrice: r.lineTotal, itemCategory: 0 }],
+                                        })),
+                                        ...report.laborServicesBreakdown.map((r) => ({
+                                            invoiceNumber: r.invoiceNumber,
+                                            customerName: r.customerName,
+                                            issueDate: r.invoiceDate,
+                                            totalAmount: r.lineTotal,
+                                            items: [{ description: r.description, quantity: r.quantity, unitPrice: r.unitPrice, totalPrice: r.lineTotal, itemCategory: 1 }],
+                                        })),
+                                    ];
+                                    downloadQuickBooksOnlineInvoicesCsv(asQb.length ? asQb : undefined);
+                                    toast.success("Downloaded QuickBooks Online (QBO) CSV!");
+                                }}
+                                className="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 min-h-[44px] active:scale-95 transition-all"
+                            >
+                                <Download size={15} />
+                                <span>QuickBooks CSV</span>
+                            </button>
+                            <button
+                                onClick={() => {
+                                    const asQb: QbInvoiceLike[] = [
+                                        ...report.materialsBreakdown.map((r) => ({
+                                            invoiceNumber: r.invoiceNumber,
+                                            customerName: r.customerName,
+                                            issueDate: r.invoiceDate,
+                                            totalAmount: r.lineTotal,
+                                            items: [{ description: r.description, quantity: r.quantity, unitPrice: r.unitPrice, totalPrice: r.lineTotal, itemCategory: 0 }],
+                                        })),
+                                        ...report.laborServicesBreakdown.map((r) => ({
+                                            invoiceNumber: r.invoiceNumber,
+                                            customerName: r.customerName,
+                                            issueDate: r.invoiceDate,
+                                            totalAmount: r.lineTotal,
+                                            items: [{ description: r.description, quantity: r.quantity, unitPrice: r.unitPrice, totalPrice: r.lineTotal, itemCategory: 1 }],
+                                        })),
+                                    ];
+                                    downloadQuickBooksDesktopIif(asQb.length ? asQb : undefined, "FieldZenPro");
+                                    toast.success("Downloaded QuickBooks Desktop (.IIF) batch!");
+                                }}
+                                className="border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 min-h-[44px] active:scale-95 transition-all"
+                            >
+                                <Download size={15} />
+                                <span>QB Desktop .IIF</span>
+                            </button>
+                            <button
+                                onClick={() => downloadCsv(report)}
+                                className="bg-primary text-primary-foreground px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 min-h-[44px] active:scale-95 transition-all hover:bg-primary/90"
+                            >
+                                <Download size={15} />
+                                <span className="hidden sm:inline">Summary CSV</span>
+                            </button>
+                        </>
                     )}
                 </div>
             </div>

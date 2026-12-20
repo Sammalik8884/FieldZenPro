@@ -110,7 +110,7 @@ export const WelcomeAuthScreen: React.FC = () => {
           <Text style={styles.badge}>ZERO SIGNUP WALL</Text>
           <Text style={styles.cardTitle}>Test FieldZenPro Immediately</Text>
           <Text style={styles.cardBody}>
-            Tap below to open a preloaded service truck route, test 1-screen dispatch, and run Muse AI commands. We only verify your email when you save your workspace.
+            Tap below to open a preloaded service truck route, test 1-screen dispatch, simulate 0-signal Offline Mode, import the 1-click Sample CSV, and export QuickBooks (.CSV / .IIF). We only verify your email when you save your workspace.
           </Text>
           <TouchableOpacity style={styles.orangeBtn} onPress={() => startInstantDemo(null)}>
             <Text style={styles.orangeBtnTxt}>Open Live Truck Workspace →</Text>
@@ -206,6 +206,8 @@ export const WelcomeAuthScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
       )}
+
+      <Text style={styles.footerCopy}>© 2025 FieldZenPro · Custom 1-Screen Field Service Software</Text>
     </ScrollView>
   );
 };
@@ -240,4 +242,5 @@ const styles = StyleSheet.create({
   orangeBtnTxt: { color: "#FFFFFF", fontSize: 17, fontWeight: "800" },
   navyBtn: { backgroundColor: COLORS.navy, borderRadius: 14, minHeight: 56, alignItems: "center", justifyContent: "center", marginTop: 18 },
   navyBtnTxt: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
+  footerCopy: { textAlign: "center", color: COLORS.inkMuted, fontSize: 12, fontWeight: "700", marginTop: 22, marginBottom: 12 },
 });

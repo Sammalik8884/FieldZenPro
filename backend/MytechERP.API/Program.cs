@@ -332,7 +332,7 @@ using (var scope = app.Services.CreateScope())
                     context.TenantProfiles.Add(new MytechERP.domain.Entities.System.TenantProfile
                     {
                         TenantId = t.Id,
-                        CompanyName = !usedLegacy && legacySettings != null && !string.IsNullOrWhiteSpace(legacySettings.CompanyName)
+                        CompanyName = !usedLegacy && legacySettings != null && !string.IsNullOrWhiteSpace(legacySettings.CompanyName) && !legacySettings.CompanyName.Contains("Acumen", StringComparison.OrdinalIgnoreCase)
                             ? legacySettings.CompanyName
                             : t.CompanyName,
                         Address = !usedLegacy && legacySettings != null ? legacySettings.Address : "",

@@ -20,7 +20,7 @@ export const UsersPage = () => {
  fullName: "",
  email: "",
  password: "",
- role: ""
+ role: "Technician"
  });
 
  const [confirmModal, setConfirmModal] = useState<{ isOpen: boolean; title: string; message: string; type: 'info'|'warning'|'danger'; confirmText: string; onConfirm: () => void }>({ isOpen: false, title: "", message: "", type: "info", confirmText: "Confirm", onConfirm: () => {} });
@@ -43,13 +43,13 @@ export const UsersPage = () => {
  authService.getRoles()
  ]);
  setUsers(usersData);
- // Only show the official backend roles — filter out stale DB entries like Worker, Client, Customers
- const validRoles = ["Manager", "Engineer", "Technician", "Customer", "PhotoUpload"];
- const filteredRoles = rolesData.filter((r: string) => validRoles.includes(r));
- setRoles(filteredRoles);
- if (filteredRoles.length > 0) {
- setFormData(prev => ({ ...prev, role: filteredRoles[0] }));
- }
+ // Only show the official backend roles — order Technician first as the default crew role
+ const validRoles = ["Technician", "Manager", "Engineer", "Customer", "PhotoUpload"];
+ const filteredRoles = validRoles.filter((r: string) => rolesData.includes(r));
+ const resolvedRoles = filteredRoles.length > 0 ? filteredRoles : ["Technician", "Manager", "Engineer"];
+ setRoles(resolvedRoles);
+ const defaultRole = resolvedRoles.includes("Technician") ? "Technician" : resolvedRoles[0];
+ setFormData(prev => ({ ...prev, role: defaultRole }));
  } catch (error) {
  toast.error("Failed to load users or roles. You may not have permission.");
  } finally {
@@ -64,11 +64,12 @@ export const UsersPage = () => {
  const handleOpenModal = () => {
  setIsEditMode(false);
  setEditingUserId(null);
+ const defaultRole = roles.includes("Technician") ? "Technician" : (roles[0] || "Technician");
  setFormData({
  fullName: "",
  email: "",
  password: "",
- role: roles.length > 0 ? roles[0] : ""
+ role: defaultRole
  });
  setIsModalOpen(true);
  };

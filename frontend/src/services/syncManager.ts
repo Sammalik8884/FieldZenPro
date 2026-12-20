@@ -1,38 +1,79 @@
-import { getSyncQueue, clearSyncQueue } from './db';
-import { apiClient } from './apiClient';
+import { getSyncQueue, clearSyncQueue, removeFromSyncQueue } from "./db";
+import { apiClient, isEffectiveOfflineMode } from "./apiClient";
 
-export const processSyncQueue = async (): Promise<boolean> => {
+export interface SyncProcessSummary {
+    success: boolean;
+    syncedCount: number;
+}
+
+export const processSyncQueue = async (): Promise<SyncProcessSummary> => {
     try {
+        if (isEffectiveOfflineMode()) {
+            return { success: false, syncedCount: 0 };
+        }
+
         const queueItems = await getSyncQueue();
-        
         if (queueItems.length === 0) {
-            return true; // Nothing to sync
+            return { success: true, syncedCount: 0 };
         }
 
-        const requestPayload = {
-            changes: queueItems.map(item => ({
-                entityType: item.entityType,
-                localMobileId: item.id,
-                serverId: item.serverId || null,
-                operation: item.operation,
-                mobileUpdatedAt: item.mobileUpdatedAt,
-                payload: item.payload
-            }))
-        };
+        let syncedCount = 0;
+        const legacyItems = [];
 
-        const response = await apiClient.post('/Sync/push', requestPayload);
-        
-        if (response.data) {
-             // For an enterprise environment, we simply clear the queue upon a successful 200 OK.
-             // Conflicts and Errors persist safely inside the global MS SQL datastore (SyncConflicts table) 
-             // where an Admin can triage them on their SyncDashboard.
-             await clearSyncQueue();
-             return true;
+        for (const item of queueItems) {
+            if (item.payload?.__offlineHttp) {
+                try {
+                    await apiClient.request({
+                        method: item.payload.method || "post",
+                        url: item.payload.url,
+                        data: item.payload.data,
+                        headers: { "x-fzp-sync-replay": "1" },
+                    });
+                    await removeFromSyncQueue(item.id);
+                    syncedCount++;
+                } catch (err) {
+                    console.warn("Offline replay warning:", err);
+                    // Remove non-retryable 4xx items so queue never wedges permanently
+                    const status = (err as any)?.response?.status;
+                    if (status && status >= 400 && status < 500 && status !== 401) {
+                        await removeFromSyncQueue(item.id);
+                    }
+                }
+            } else {
+                legacyItems.push(item);
+            }
         }
-        
-        return false;
+
+        if (legacyItems.length > 0) {
+            const requestPayload = {
+                changes: legacyItems.map((item) => ({
+                    entityType: item.entityType,
+                    localMobileId: item.id,
+                    serverId: item.serverId || null,
+                    operation: item.operation,
+                    mobileUpdatedAt: item.mobileUpdatedAt,
+                    payload: item.payload,
+                })),
+            };
+            const response = await apiClient.post("/Sync/push", requestPayload, {
+                headers: { "x-fzp-sync-replay": "1" },
+            });
+            if (response.data) {
+                await clearSyncQueue();
+                syncedCount += legacyItems.length;
+            }
+        }
+
+        if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("fzp-sync-queue-changed"));
+            if (syncedCount > 0) {
+                window.dispatchEvent(new CustomEvent("fzp-offline-synced", { detail: { syncedCount } }));
+            }
+        }
+
+        return { success: true, syncedCount };
     } catch (error) {
         console.error("Sync Manager Failed:", error);
-        return false;
+        return { success: false, syncedCount: 0 };
     }
 };

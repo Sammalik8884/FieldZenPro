@@ -167,7 +167,8 @@ namespace MyTechERP.Infrastructure.Services
             }
 
             await EnsureRolesExist();
-            string roleToAssign = (await _roleManager.RoleExistsAsync(request.Role)) ? request.Role : "Technician";
+            var requestedRole = string.IsNullOrWhiteSpace(request.Role) ? "Technician" : request.Role.Trim();
+            string roleToAssign = (await _roleManager.RoleExistsAsync(requestedRole)) ? requestedRole : "Technician";
             await _userManager.AddToRoleAsync(newUser, roleToAssign);
 
             // Technicians automatically get PhotoUpload access so they can upload photos from their phone
@@ -301,11 +302,14 @@ namespace MyTechERP.Infrastructure.Services
                 authClaims.Add(new Claim(ClaimTypes.Role, role));
             }
 
+            var durationMinutes = double.TryParse(_configuration["JwtSettings:DurationInMinutes"], out var parsedDuration) && parsedDuration > 0
+                ? parsedDuration
+                : 480;
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["JwtSettings:Key"]));
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(authClaims),
-                Expires = DateTime.UtcNow.AddMinutes(double.Parse(_configuration["JwtSettings:DurationInMinutes"])),
+                Expires = DateTime.UtcNow.AddMinutes(durationMinutes),
                 SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature),
                 Issuer = _configuration["JwtSettings:Issuer"],
                 Audience = _configuration["JwtSettings:Audience"]

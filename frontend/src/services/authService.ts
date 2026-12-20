@@ -1,5 +1,6 @@
 import { apiClient } from "./apiClient";
 import { LoginDto, RegisterDto, AuthResponse, ForgotPasswordDto, ResetPasswordDto } from "../types/auth";
+import { clearTabSession, getTabToken, getTabUser } from "../auth/tabAuthStorage";
 
 export const authService = {
     login: async (credentials: LoginDto): Promise<AuthResponse> => {
@@ -55,21 +56,14 @@ export const authService = {
     },
 
     logout: () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+        clearTabSession(true);
     },
 
     getCurrentUser: () => {
-        const userStr = localStorage.getItem("user");
-        if (!userStr) return null;
-        try {
-            return JSON.parse(userStr);
-        } catch {
-            return null;
-        }
+        return getTabUser();
     },
 
     isAuthenticated: (): boolean => {
-        return !!localStorage.getItem("token");
+        return !!getTabToken();
     }
 };

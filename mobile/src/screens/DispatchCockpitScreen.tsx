@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, ActivityIndicator } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, ActivityIndicator, Alert, Share } from "react-native";
 import { COLORS } from "../theme/colors";
 import { useMobileApp } from "../context/MobileAppContext";
 import {
@@ -10,6 +10,8 @@ import {
   addDays,
   dayIso9,
   sameDay,
+  SAMPLE_MOBILE_CSV_TEXT,
+  sanitizeCustomerName,
 } from "../api/mobileApi";
 import { trackMobileFeature } from "../services/mobileEngagementTracker";
 
@@ -20,7 +22,18 @@ const fmtShort = (d: Date) => `${MONTHS[d.getMonth()]} ${d.getDate()}`;
 type DayKey = "unsched" | 0 | 1 | 2 | 3 | 4 | 5;
 
 export const DispatchCockpitScreen: React.FC = () => {
-  const { jobs, technicians, isGuest, createQuickJob, updateJob, reorderStop, applyBuildWeekPlan, markNotDone } = useMobileApp();
+  const {
+    jobs,
+    customers,
+    technicians,
+    isGuest,
+    createQuickJob,
+    updateJob,
+    reorderStop,
+    applyBuildWeekPlan,
+    markNotDone,
+    importSampleCsvStops,
+  } = useMobileApp();
 
   const [view, setView] = useState<"week" | "all">("week");
   const [weekStart, setWeekStart] = useState<Date>(() => mondayOf(new Date()));
@@ -32,9 +45,24 @@ export const DispatchCockpitScreen: React.FC = () => {
   const [custName, setCustName] = useState("");
   const [custPhone, setCustPhone] = useState("");
   const [custAddr, setCustAddr] = useState("");
+  const [custSearch, setCustSearch] = useState("");
   const [desc, setDesc] = useState("");
   const [techName, setTechName] = useState(technicians[0]?.fullName || "Mike Reynolds");
   const [showCreator, setShowCreator] = useState(false);
+
+  const matchingCustomers = useMemo(() => {
+    const q = custSearch.trim().toLowerCase();
+    const list = customers.map((c) => ({ ...c, name: sanitizeCustomerName(c.name) }));
+    if (!q) return list.slice(0, 5);
+    return list
+      .filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          (c.phone || "").toLowerCase().includes(q) ||
+          (c.address || "").toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+  }, [customers, custSearch]);
 
   // Build Week modal
   const [buildOpen, setBuildOpen] = useState(false);
@@ -249,9 +277,67 @@ export const DispatchCockpitScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
+      {/* 1-Tap Sample CSV Import Bar */}
+      <View style={styles.csvBar}>
+        <TouchableOpacity
+          style={styles.csvImportBtn}
+          onPress={async () => {
+            const count = await importSampleCsvStops();
+            if (count > 0) {
+              Alert.alert("Sample CSV Imported", `Imported ${count} sample customer stop(s) onto your dispatch board!`);
+            } else {
+              Alert.alert("Already Imported", "All 6 sample CSV stops are already on your board.");
+            }
+          }}
+        >
+          <Text style={styles.csvImportTxt} numberOfLines={1}>1-Click Test Sample CSV (6 Stops)</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.csvShareBtn}
+          onPress={() => {
+            trackMobileFeature("mobile_download_sample_csv", "Shared sample CSV template");
+            Share.share({ title: "sample-fieldzenpro-import.csv", message: SAMPLE_MOBILE_CSV_TEXT }).catch(() => {});
+          }}
+        >
+          <Text style={styles.csvShareTxt} numberOfLines={1}>Sample .CSV</Text>
+        </TouchableOpacity>
+      </View>
+
       {showCreator && (
         <View style={styles.creatorCard}>
           <Text style={styles.secTitle}>Create Customer &amp; Dispatch Stop Together</Text>
+          {customers.length > 0 && (
+            <View style={styles.searchPickerBox}>
+              <Text style={styles.assignLbl}>Search &amp; Pick Existing Customer (or type new below):</Text>
+              <TextInput
+                style={styles.searchInput}
+                value={custSearch}
+                onChangeText={setCustSearch}
+                placeholder="Search customer by name, phone, or address..."
+                placeholderTextColor={COLORS.inkMuted}
+              />
+              <View style={styles.techRow}>
+                {matchingCustomers.map((c) => {
+                  const isPicked = custName.trim().toLowerCase() === c.name.toLowerCase();
+                  return (
+                    <TouchableOpacity
+                      key={c.id}
+                      style={[styles.chip, isPicked && styles.chipActive]}
+                      onPress={() => {
+                        setCustName(c.name);
+                        setCustPhone(c.phone || "");
+                        setCustAddr(c.address || "");
+                      }}
+                    >
+                      <Text style={[styles.chipTxt, isPicked && { color: "#FFF" }]} numberOfLines={1}>
+                        {isPicked ? "\u2713 " : ""}{c.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          )}
           <TextInput style={styles.input} value={custName} onChangeText={setCustName} placeholder="Customer or Business Name *" placeholderTextColor={COLORS.inkMuted} />
           <TextInput style={styles.input} value={custPhone} onChangeText={setCustPhone} placeholder="Phone (207) 555-0100" keyboardType="phone-pad" placeholderTextColor={COLORS.inkMuted} />
           <TextInput style={styles.input} value={custAddr} onChangeText={setCustAddr} placeholder="Service Street Address" placeholderTextColor={COLORS.inkMuted} />
@@ -396,6 +482,13 @@ const styles = StyleSheet.create({
   buildBtn: { backgroundColor: COLORS.navy, paddingHorizontal: 14, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   addBtn: { backgroundColor: COLORS.orange, paddingHorizontal: 14, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   addBtnTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
+  csvBar: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
+  csvImportBtn: { flex: 1, minHeight: 42, borderRadius: 12, backgroundColor: COLORS.navySoft, borderWidth: 1.5, borderColor: COLORS.navyBorder, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  csvImportTxt: { fontSize: 13, fontWeight: "800", color: COLORS.navy },
+  csvShareBtn: { minHeight: 42, borderRadius: 12, backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.border, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+  csvShareTxt: { fontSize: 13, fontWeight: "800", color: COLORS.inkSecondary },
+  searchPickerBox: { backgroundColor: COLORS.slate50, borderRadius: 12, padding: 10, borderWidth: 1, borderColor: COLORS.border, marginBottom: 10 },
+  searchInput: { borderWidth: 1.5, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: COLORS.ink, backgroundColor: COLORS.white, marginBottom: 8 },
   creatorCard: { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, borderWidth: 2, borderColor: COLORS.navyBorder, marginBottom: 12 },
   secTitle: { fontSize: 15, fontWeight: "800", color: COLORS.ink, marginBottom: 8 },
   input: { borderWidth: 1.5, borderColor: COLORS.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: COLORS.ink, backgroundColor: COLORS.slate50, marginBottom: 9 },

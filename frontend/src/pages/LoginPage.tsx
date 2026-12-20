@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../auth/AuthContext";
-import { Navigate, useNavigate, Link } from "react-router-dom";
-import { Briefcase, KeyRound, Mail, AlertCircle, Loader2, X, Eye, EyeOff, ArrowRight, PlayCircle } from "lucide-react";
+import { useNavigate, Link } from "react-router-dom";
+import { Briefcase, KeyRound, Mail, AlertCircle, Loader2, X, Eye, EyeOff, ArrowRight, PlayCircle, CheckCircle2 } from "lucide-react";
 import { apiClient } from "../services/apiClient";
 
 export const LoginPage = () => {
-    const { login, loginStepTwo, isAuthenticated, isGuestSandbox } = useAuth();
+    const { login, loginStepTwo, isAuthenticated, isGuestSandbox, user } = useAuth();
     const navigate = useNavigate();
 
     const [email, setEmail] = useState("");
@@ -22,9 +22,11 @@ export const LoginPage = () => {
         apiClient.get("/health").catch(() => {});
     }, []);
 
-    if (isAuthenticated && !isGuestSandbox) {
-        return <Navigate to="/app" replace />;
-    }
+    const routeForRoles = (roles?: string[]) => {
+        const list = Array.isArray(roles) ? roles : [];
+        const isTechOnly = list.includes("Technician") && !list.some(r => r === "Admin" || r === "Manager" || r === "SuperAdmin");
+        return isTechOnly ? "/my-jobs" : "/app";
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -37,7 +39,7 @@ export const LoginPage = () => {
                 setTenants(data.tenants);
                 setStep("tenant-selection");
             } else {
-                navigate("/app");
+                navigate(routeForRoles(data?.roles), { replace: true });
             }
         } catch (err: any) {
             setError(err?.message || "Invalid email or password.");
@@ -83,6 +85,26 @@ export const LoginPage = () => {
                 </div>
 
                 <div className="bg-white border-2 border-slate-200 rounded-2xl p-7 sm:p-8 shadow-sm">
+                    {isAuthenticated && !isGuestSandbox && user && step === "credentials" && (
+                        <div className="mb-5 p-3.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="text-xs font-extrabold text-primary flex items-center gap-1.5">
+                                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                                    <span>Signed in on this tab</span>
+                                </p>
+                                <p className="text-xs text-slate-700 truncate mt-0.5">
+                                    {user.email} ({(user.roles || []).join(", ")})
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => navigate(routeForRoles(user.roles))}
+                                className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-extrabold shrink-0 hover:bg-primary/90"
+                            >
+                                Open Workspace &rarr;
+                            </button>
+                        </div>
+                    )}
                     {step === "credentials" ? (
                         <>
                             <div className="mb-6">

@@ -1,4 +1,5 @@
 ﻿import { ModalPortal } from "./common/ModalPortal";
+import { CustomerSearchSelect } from "./common/CustomerSearchSelect";
 import { useState, useEffect } from "react";
 import { X, Plus, Trash2, Loader2, CheckCircle2, Smartphone, Mail, Printer, Send, DollarSign, Package, Search } from "lucide-react";
 import { CreateInvoiceDto, CreateInvoiceItemDto } from "../types/finance";
@@ -45,7 +46,6 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
 
     // Form State
     const [customerId, setCustomerId] = useState<number | "">(initialCustomerId || "");
-    const [customerSearch, setCustomerSearch] = useState("");
     const [issueDate, setIssueDate] = useState(new Date().toISOString().split("T")[0]);
     const [dueDate, setDueDate] = useState(new Date().toISOString().split("T")[0]);
     const [technicianNotes, setTechnicianNotes] = useState("");
@@ -92,9 +92,8 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
                     if (initialCustomerId) {
                         const matched = custs.find(c => c.id === initialCustomerId);
                         if (matched) {
-                            setCustomerSearch(matched.name);
-                            setCustomerId(matched.id); 
-                            if(matched.email) setCustomerEmail(matched.email);
+                            setCustomerId(matched.id);
+                            if (matched.email) setCustomerEmail(matched.email);
                         }
                     }
                 } catch (error) {
@@ -368,62 +367,52 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
                         {/* Header Info */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             <div>
-                                <label className="block text-sm font-medium text-muted-foreground mb-1">Customer</label>
-                                <input
-                                    list="customer-options"
-                                    required
-                                    placeholder="Search or select a Customer..."
-                                    value={customerSearch}
-                                    onChange={(e) => {
-                                        setCustomerSearch(e.target.value);
-                                        const matched = customers.find(c => c.name === e.target.value);
-                                        if (matched) {
-                                            setCustomerId(matched.id);
-                                            if (matched.email) setCustomerEmail(matched.email);
-                                        } else {
-                                            setCustomerId(0);
-                                            setCustomerEmail("");
-                                        }
-                                    }}
-                                    className="w-full bg-white/5 border border-border rounded-lg px-4 py-2 text-foreground focus:outline-none focus:border-primary/50 disabled:opacity-50"
+                                <label className="block text-sm font-semibold text-slate-700 mb-1">Customer *</label>
+                                <CustomerSearchSelect
+                                    customers={customers}
+                                    value={customerId}
                                     disabled={dataLoading}
+                                    allowQuickCreate
+                                    placeholder="Search or select customer..."
+                                    onCustomerCreated={(created) => {
+                                        setCustomers((prev) => [created, ...prev]);
+                                    }}
+                                    onChange={(cid, cust) => {
+                                        setCustomerId(cid);
+                                        setCustomerEmail(cust?.email || "");
+                                    }}
                                 />
-                                <datalist id="customer-options">
-                                    {customers.map(c => (
-                                        <option key={c.id} value={c.name} />
-                                    ))}
-                                </datalist>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-muted-foreground mb-1">Issue Date</label>
+                                <label className="block text-sm font-semibold text-slate-700 mb-1">Issue Date</label>
                                 <input
                                     type="date"
                                     required
                                     value={issueDate}
                                     onChange={(e) => setIssueDate(e.target.value)}
-                                    className="w-full bg-white/5 border border-border rounded-lg px-4 py-2 text-foreground focus:outline-none focus:border-primary/50"
+                                    className="w-full min-h-[44px] bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-primary"
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-muted-foreground mb-1">Due Date</label>
+                                <label className="block text-sm font-semibold text-slate-700 mb-1">Due Date</label>
                                 <input
                                     type="date"
                                     required
                                     value={dueDate}
                                     onChange={(e) => setDueDate(e.target.value)}
-                                    className="w-full bg-white/5 border border-border rounded-lg px-4 py-2 text-foreground focus:outline-none focus:border-primary/50"
+                                    className="w-full min-h-[44px] bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-primary"
                                 />
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-muted-foreground mb-1">Technician's Notes (Visible to Customer)</label>
+                            <label className="block text-sm font-semibold text-slate-700 mb-1">Technician&apos;s Notes (Visible to Customer)</label>
                             <textarea
                                 value={technicianNotes}
                                 onChange={(e) => setTechnicianNotes(e.target.value)}
                                 placeholder="e.g. Recommend new blades, needs carburetor replaced next season..."
                                 rows={2}
-                                className="w-full bg-white/5 border border-border rounded-lg px-4 py-2 text-foreground focus:outline-none focus:border-primary/50 resize-none"
+                                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-primary resize-none"
                             />
                         </div>
 
@@ -529,7 +518,7 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
                                             min="0" max="100" step="0.1"
                                             value={taxRate}
                                             onChange={(e) => setTaxRate(parseFloat(e.target.value) || 0)}
-                                            className="w-20 bg-white/5 border border-border rounded-lg text-right px-2 py-2 focus:outline-none min-h-[40px] text-sm"
+                                            className="w-20 bg-white border border-slate-300 rounded-lg text-right px-2 py-2 focus:outline-none min-h-[40px] text-sm text-slate-900"
                                         />
                                     </span>
                                     <span>${taxAmount.toFixed(2)}</span>

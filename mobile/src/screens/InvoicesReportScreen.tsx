@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Share, Alert, Linking, ActivityIndicator } from "react-native";
 import { COLORS } from "../theme/colors";
 import { useMobileApp } from "../context/MobileAppContext";
@@ -8,7 +8,11 @@ import {
   WeeklyReport,
   computeWeeklyAccountingReport,
   buildQuickBooksWeeklyCsv,
+  buildQuickBooksOnlineInvoicesCsv,
+  buildQuickBooksDesktopIif,
   buildWeeklyInvoicesExportText,
+  sanitizeCustomerName,
+  sanitizeBrandCompanyName,
   fmtMoney,
   mondayOf,
   addDays,
@@ -29,8 +33,8 @@ const statusColors = (s: number) => {
 
 const receiptText = (inv: MobileInvoice, company: string) =>
   [
-    `${company || "FieldZenPro"} - Invoice ${inv.invoiceNumber}`,
-    `Customer: ${inv.customerName}`,
+    `${sanitizeBrandCompanyName(company, "FieldZenPro")} - Invoice ${inv.invoiceNumber}`,
+    `Customer: ${sanitizeCustomerName(inv.customerName)}`,
     ...(inv.items || []).map((it) => `  ${it.description}  x${it.quantity}  ${fmtMoney(it.totalPrice)}`),
     `Total: ${fmtMoney(inv.totalAmount)}   Status: ${STATUS_LABEL[inv.status]}`,
   ].join("\n");
@@ -42,10 +46,29 @@ export const InvoicesReportScreen: React.FC = () => {
   // New invoice form
   const [showForm, setShowForm] = useState(false);
   const [custId, setCustId] = useState<number>(customers[0]?.id || 1);
+  const [custQuery, setCustQuery] = useState("");
+  const [custDropdownOpen, setCustDropdownOpen] = useState(false);
   const [desc, setDesc] = useState("");
   const [amount, setAmount] = useState("");
   const [isMaterial, setIsMaterial] = useState(false);
   const [formBusy, setFormBusy] = useState(false);
+
+  const selectedCustomer = useMemo(
+    () => customers.find((c) => c.id === custId) || customers[0] || null,
+    [customers, custId]
+  );
+
+  const filteredCustomers = useMemo(() => {
+    const q = custQuery.trim().toLowerCase();
+    const list = customers.map((c) => ({ ...c, name: sanitizeCustomerName(c.name) }));
+    if (!q) return list;
+    return list.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.phone || "").toLowerCase().includes(q) ||
+        (c.address || "").toLowerCase().includes(q)
+    );
+  }, [customers, custQuery]);
 
   // Weekly report
   const monday = mondayOf(new Date());
@@ -110,6 +133,30 @@ export const InvoicesReportScreen: React.FC = () => {
     trackMobileFeature("mobile_export_quickbooks_csv", "Exported QuickBooks CSV");
     try {
       await Share.share({ title: `WeeklyReport_${startIso}_to_${endIso}.csv`, message: buildQuickBooksWeeklyCsv(report) });
+    } catch {
+      Alert.alert("Could not share", "Please try again.");
+    }
+  };
+
+  const exportQboInvoicesCsv = async () => {
+    trackMobileFeature("mobile_export_qbo_invoices_csv", "Exported QuickBooks Online Invoices CSV");
+    try {
+      await Share.share({
+        title: `FieldZenPro_QBO_Invoices_${isoDay(new Date())}.csv`,
+        message: buildQuickBooksOnlineInvoicesCsv(invoices),
+      });
+    } catch {
+      Alert.alert("Could not share", "Please try again.");
+    }
+  };
+
+  const exportQbdIif = async () => {
+    trackMobileFeature("mobile_export_qbd_iif", "Exported QuickBooks Desktop IIF");
+    try {
+      await Share.share({
+        title: `FieldZenPro_QuickBooks_Desktop_${isoDay(new Date())}.iif`,
+        message: buildQuickBooksDesktopIif(invoices, companyName),
+      });
     } catch {
       Alert.alert("Could not share", "Please try again.");
     }
@@ -222,24 +269,85 @@ export const InvoicesReportScreen: React.FC = () => {
 
           <View style={styles.btnRow}>
             <TouchableOpacity style={[styles.btn, { flex: 1 }]} onPress={exportWeeklyInvoices}>
-              <Text style={styles.btnTxt} numberOfLines={1}>Export Weekly Invoices</Text>
+              <Text style={styles.btnTxt} numberOfLines={1}>Weekly Summary</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.btn, { backgroundColor: COLORS.orange, borderColor: COLORS.orange }]} onPress={() => setShowForm((v) => !v)}>
               <Text style={[styles.btnTxt, { color: "#FFF" }]} numberOfLines={1}>{showForm ? "Close" : "+ New Invoice"}</Text>
             </TouchableOpacity>
           </View>
 
+          <View style={styles.qbBar}>
+            <TouchableOpacity style={styles.qbBtn} onPress={exportQboInvoicesCsv}>
+              <Text style={styles.qbBtnTxt} numberOfLines={1}>QuickBooks Online (.CSV)</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.qbBtnOutline} onPress={exportQbdIif}>
+              <Text style={styles.qbBtnOutlineTxt} numberOfLines={1}>QB Desktop (.IIF)</Text>
+            </TouchableOpacity>
+          </View>
+
           {showForm && (
             <View style={[styles.card, { borderColor: COLORS.navyBorder, borderWidth: 2 }]}>
               <Text style={styles.formTitle}>New invoice</Text>
-              <Text style={styles.lbl}>Customer</Text>
-              <View style={styles.chipRow}>
-                {customers.map((c) => (
-                  <TouchableOpacity key={c.id} style={[styles.chip, custId === c.id && styles.chipActive]} onPress={() => setCustId(c.id)}>
-                    <Text style={[styles.chipTxt, custId === c.id && { color: "#FFF" }]} numberOfLines={1}>{c.name}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+              <Text style={styles.lbl}>Search &amp; Select Customer *</Text>
+              {selectedCustomer && !custDropdownOpen ? (
+                <TouchableOpacity
+                  style={styles.selectedCustBox}
+                  onPress={() => {
+                    setCustQuery("");
+                    setCustDropdownOpen(true);
+                  }}
+                >
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.selectedCustTag}>{"\u2713"} Customer selected</Text>
+                    <Text style={styles.selectedCustName} numberOfLines={1}>
+                      {sanitizeCustomerName(selectedCustomer.name)}
+                    </Text>
+                    {selectedCustomer.phone ? (
+                      <Text style={styles.meta} numberOfLines={1}>{selectedCustomer.phone}</Text>
+                    ) : null}
+                  </View>
+                  <Text style={styles.changeCustTxt}>Change</Text>
+                </TouchableOpacity>
+              ) : (
+                <View style={styles.dropdownBox}>
+                  <TextInput
+                    style={[styles.input, { marginBottom: 6, backgroundColor: COLORS.white }]}
+                    value={custQuery}
+                    onChangeText={setCustQuery}
+                    placeholder="Type customer name, phone, or address..."
+                    placeholderTextColor={COLORS.inkMuted}
+                  />
+                  {filteredCustomers.length === 0 ? (
+                    <Text style={styles.meta}>No matching customer found.</Text>
+                  ) : (
+                    filteredCustomers.slice(0, 8).map((c) => {
+                      const active = custId === c.id;
+                      return (
+                        <TouchableOpacity
+                          key={c.id}
+                          style={[styles.custOptionRow, active && styles.custOptionRowActive]}
+                          onPress={() => {
+                            setCustId(c.id);
+                            setCustDropdownOpen(false);
+                            setCustQuery("");
+                          }}
+                        >
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <Text style={[styles.custOptionName, active && { color: COLORS.navy }]} numberOfLines={1}>
+                              {active ? "\u2713 " : ""}{c.name}
+                            </Text>
+                            {(c.phone || c.address) ? (
+                              <Text style={styles.custOptionSub} numberOfLines={1}>
+                                {[c.phone, c.address].filter(Boolean).join(" · ")}
+                              </Text>
+                            ) : null}
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })
+                  )}
+                </View>
+              )}
               <TextInput style={styles.input} value={desc} onChangeText={setDesc} placeholder="What was done *" placeholderTextColor={COLORS.inkMuted} />
               <TextInput style={styles.input} value={amount} onChangeText={setAmount} placeholder="Amount (e.g. 185.00) *" keyboardType="decimal-pad" placeholderTextColor={COLORS.inkMuted} />
               <View style={styles.chipRow}>
@@ -289,8 +397,16 @@ export const InvoicesReportScreen: React.FC = () => {
                 ))}
 
                 <TouchableOpacity style={styles.primary} onPress={exportCsv}>
-                  <Text style={styles.primaryTxt}>Export QuickBooks CSV</Text>
+                  <Text style={styles.primaryTxt}>Export Weekly Accounting CSV</Text>
                 </TouchableOpacity>
+                <View style={styles.qbBar}>
+                  <TouchableOpacity style={styles.qbBtn} onPress={exportQboInvoicesCsv}>
+                    <Text style={styles.qbBtnTxt} numberOfLines={1}>QBO Invoices (.CSV)</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.qbBtnOutline} onPress={exportQbdIif}>
+                    <Text style={styles.qbBtnOutlineTxt} numberOfLines={1}>QB Desktop (.IIF)</Text>
+                  </TouchableOpacity>
+                </View>
               </>
             )}
           </View>
@@ -353,6 +469,20 @@ const styles = StyleSheet.create({
   btnRow: { flexDirection: "row", gap: 8, marginTop: 8, marginBottom: 4 },
   btn: { minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.white, alignItems: "center", justifyContent: "center", flexShrink: 1 },
   btnTxt: { fontSize: 14, fontWeight: "800", color: COLORS.ink },
+  qbBar: { flexDirection: "row", gap: 8, marginTop: 6, marginBottom: 6 },
+  qbBtn: { flex: 1, minHeight: 44, paddingHorizontal: 10, borderRadius: 12, backgroundColor: COLORS.greenSoft, borderWidth: 1.5, borderColor: COLORS.greenBorder, alignItems: "center", justifyContent: "center" },
+  qbBtnTxt: { fontSize: 13, fontWeight: "800", color: COLORS.green },
+  qbBtnOutline: { flex: 1, minHeight: 44, paddingHorizontal: 10, borderRadius: 12, backgroundColor: COLORS.navySoft, borderWidth: 1.5, borderColor: COLORS.navyBorder, alignItems: "center", justifyContent: "center" },
+  qbBtnOutlineTxt: { fontSize: 13, fontWeight: "800", color: COLORS.navy },
+  selectedCustBox: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 12, backgroundColor: COLORS.greenSoft, borderWidth: 1.5, borderColor: COLORS.greenBorder, marginBottom: 10 },
+  selectedCustTag: { fontSize: 11, fontWeight: "900", color: COLORS.green, textTransform: "uppercase" },
+  selectedCustName: { fontSize: 16, fontWeight: "800", color: COLORS.ink, marginTop: 1 },
+  changeCustTxt: { fontSize: 13, fontWeight: "800", color: COLORS.navy, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: COLORS.white, borderRadius: 8, overflow: "hidden" },
+  dropdownBox: { backgroundColor: COLORS.slate50, borderRadius: 12, padding: 10, borderWidth: 1.5, borderColor: COLORS.navyBorder, marginBottom: 10 },
+  custOptionRow: { paddingVertical: 10, paddingHorizontal: 10, borderRadius: 10, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, marginBottom: 6 },
+  custOptionRowActive: { backgroundColor: COLORS.navySoft, borderColor: COLORS.navyBorder },
+  custOptionName: { fontSize: 15, fontWeight: "800", color: COLORS.ink },
+  custOptionSub: { fontSize: 12, fontWeight: "600", color: COLORS.inkMuted, marginTop: 2 },
   card: { backgroundColor: COLORS.white, borderRadius: 16, padding: 14, borderWidth: 1.5, borderColor: COLORS.border, marginBottom: 10, marginTop: 6 },
   cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   invNo: { flex: 1, fontSize: 16, fontWeight: "800", color: COLORS.ink, minWidth: 0 },

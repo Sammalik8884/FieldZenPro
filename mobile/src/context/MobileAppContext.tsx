@@ -15,6 +15,10 @@ import {
   buildWeekAssignments,
   dayIso9,
   addDays,
+  isMobileJwtExpired,
+  sanitizeCustomerName,
+  sanitizeBrandCompanyName,
+  SAMPLE_MOBILE_CSV_ROWS,
 } from "../api/mobileApi";
 import { offlineQueue } from "../offline/offlineQueue";
 import {
@@ -59,6 +63,9 @@ interface MobileContextValue {
   customFields: CustomFieldDef[];
   workOrdersLabel: string;
   pendingSyncCount: number;
+  isSimulatedOffline: boolean;
+  toggleSimulatedOffline: () => Promise<{ synced: number }>;
+  importSampleCsvStops: () => Promise<number>;
   unsavedGuestChanges: number;
   saveOtpVisible: boolean;
   setSaveOtpVisible: (v: boolean) => void;
@@ -119,6 +126,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [workOrdersLabel, setWorkOrdersLabel] = useState("Truck Stops");
 
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
+  const [isSimulatedOffline, setIsSimulatedOffline] = useState(false);
   const [unsavedGuestChanges, setUnsavedGuestChanges] = useState(0);
   const [saveOtpVisible, setSaveOtpVisible] = useState(false);
   const [selectedJob, setSelectedJob] = useState<MobileWorkOrder | null>(null);
@@ -158,9 +166,14 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const savedToken = await AsyncStorage.getItem("fzp_mobile_token");
       const savedUser = await AsyncStorage.getItem("fzp_mobile_user");
       if (savedToken && savedUser) {
+        if (isMobileJwtExpired(savedToken)) {
+          await AsyncStorage.removeItem("fzp_mobile_token");
+          await AsyncStorage.removeItem("fzp_mobile_user");
+          return;
+        }
         const parsed = JSON.parse(savedUser);
         setUserEmail(parsed.email || "");
-        setCompanyName(parsed.companyName || "My Shop");
+        setCompanyName(sanitizeBrandCompanyName(parsed.companyName, "FieldZenPro"));
         setUserRoles(Array.isArray(parsed.roles) && parsed.roles.length ? parsed.roles : ["Admin"]);
         setIsGuest(false);
         setIsAuthenticated(true);
@@ -191,7 +204,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ]);
 
       if (settings) {
-        if (settings.companyName) setCompanyName(settings.companyName);
+        if (settings.companyName) setCompanyName(sanitizeBrandCompanyName(settings.companyName, "FieldZenPro"));
         if (settings.customizationJson && settings.customizationJson !== "{}") {
           try {
             const c = JSON.parse(settings.customizationJson);
@@ -203,9 +216,20 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
         }
       }
-      setJobs(wos);
-      await AsyncStorage.setItem("fzp_cached_jobs", JSON.stringify(wos));
-      if (Array.isArray(custs)) setCustomers(custs);
+      const cleanWos = wos.map((w: any) => ({
+        ...w,
+        customerName: sanitizeCustomerName(w.customerName || w.customer?.companyName || w.customer?.name),
+      }));
+      setJobs(cleanWos);
+      await AsyncStorage.setItem("fzp_cached_jobs", JSON.stringify(cleanWos));
+      if (Array.isArray(custs)) {
+        setCustomers(
+          custs.map((c: any) => ({
+            ...c,
+            name: sanitizeCustomerName(c.companyName || c.name),
+          }))
+        );
+      }
       if (Array.isArray(users) && users.length > 0) {
         setTechnicians(users.map((u: any) => ({ id: u.id, fullName: u.fullName || u.email })));
       }
@@ -213,6 +237,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setInvoices(
           invs.map((i: any) => ({
             ...i,
+            customerName: sanitizeCustomerName(i.customerName),
             status: Number(i.status) as 0 | 1 | 2 | 3,
             totalAmount: Number(i.totalAmount) || 0,
             amountPaid: Number(i.amountPaid) || 0,
@@ -246,9 +271,11 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const persistSession = async (data: any, company: string) => {
+    const safeCompany = sanitizeBrandCompanyName(company, "FieldZenPro");
     const roles = Array.isArray(data.roles) && data.roles.length ? data.roles : ["Admin"];
     await AsyncStorage.setItem("fzp_mobile_token", data.token);
-    await AsyncStorage.setItem("fzp_mobile_user", JSON.stringify({ email: data.email, companyName: company, roles }));
+    await AsyncStorage.setItem("fzp_mobile_user", JSON.stringify({ email: data.email, companyName: safeCompany, roles }));
+    setCompanyName(safeCompany);
     setUserEmail(data.email || "");
     setUserRoles(roles);
     setEnabledModules(DEFAULT_MOBILE_MODULES);
@@ -311,7 +338,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSelectedJob((prev) => (prev && prev.id === jobId ? { ...prev, ...patch } : prev));
     recordGuestMutation();
 
-    const res = await mobileApi.updateJobResilient(isGuest, jobId, patch);
+    const res = await mobileApi.updateJobResilient(isGuest, jobId, patch, isSimulatedOffline);
     if (res.offlineQueued) await refreshPending();
   };
 
@@ -366,7 +393,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     );
     setSelectedJob(null);
     recordGuestMutation();
-    const res = await mobileApi.markNotDoneResilient(isGuest, jobId, notes);
+    const res = await mobileApi.markNotDoneResilient(isGuest, jobId, notes, isSimulatedOffline);
     if (res.offlineQueued) await refreshPending();
     else if (!isGuest) await loadCloudWorkspace();
   };
@@ -388,10 +415,17 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSelectedJob(null);
     recordGuestMutation();
 
-    const res = await mobileApi.completeJobResilient(isGuest, jobId, notes);
+    const res = await mobileApi.completeJobResilient(isGuest, jobId, notes, isSimulatedOffline);
     if (res.offlineQueued) {
+      if (!isGuest) {
+        await offlineQueue.enqueue({
+          endpoint: `/Invoice/generate-from-job/${jobId}`,
+          method: "POST",
+          payload: {},
+          summary: `Generate invoice for WO-${String(jobId).padStart(4, "0")}`,
+        });
+      }
       await refreshPending();
-      return;
     }
 
     if (isGuest) {
@@ -400,9 +434,9 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const now = new Date();
       const inv: MobileInvoice = {
         id,
-        invoiceNumber: `INV-2026-${1040 + id - 500}`,
+        invoiceNumber: `INV-2025-${1040 + id - 500}`,
         customerId: job?.customerId || 1,
-        customerName: job?.customerName || "Service Client",
+        customerName: sanitizeCustomerName(job?.customerName),
         workOrderId: jobId,
         issueDate: now.toISOString(),
         dueDate: addDays(now, 14).toISOString(),
@@ -414,7 +448,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         items: [{ id: id * 10, description: (job?.description || "Service labor").slice(0, 80), quantity: 1, unitPrice: 245, totalPrice: 245, itemCategory: 1 }],
       };
       setInvoices((prev) => [inv, ...prev]);
-    } else {
+    } else if (!res.offlineQueued) {
       try {
         await mobileApi.request(`/Invoice/generate-from-job/${jobId}`, "POST");
       } catch {
@@ -428,6 +462,17 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     trackMobileFeature("mobile_mark_invoice_paid", "Marked invoice paid");
     setInvoices((prev) => prev.map((i) => (i.id === invoiceId ? { ...i, status: 2, amountPaid: i.totalAmount, paymentReference: methodLabel } : i)));
     recordGuestMutation();
+    if (isSimulatedOffline) {
+      await offlineQueue.enqueue({
+        endpoint: `/Invoice/${invoiceId}/mark-paid`,
+        method: "PUT",
+        payload: { paymentMethod: methodLabel },
+        summary: `Mark invoice ${invoiceId} paid`,
+        demoOnly: isGuest,
+      });
+      await refreshPending();
+      return;
+    }
     if (!isGuest) {
       try {
         await mobileApi.request(`/Invoice/${invoiceId}/mark-paid`, "PUT", { paymentMethod: methodLabel });
@@ -447,16 +492,17 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const createCustomInvoice = async (input: { customerId: number; customerName: string; description: string; amount: number; isMaterial?: boolean }) => {
     trackMobileFeature("mobile_new_invoice", "Created an invoice");
     const amount = Number(input.amount) || 0;
+    const cleanCustomerName = sanitizeCustomerName(input.customerName);
     recordGuestMutation();
-    if (isGuest) {
+    if (isGuest || isSimulatedOffline) {
       const id = nextInvoiceId();
       const now = new Date();
       setInvoices((prev) => [
         {
           id,
-          invoiceNumber: `INV-2026-${1040 + id - 500}`,
+          invoiceNumber: `INV-2025-${1040 + id - 500}`,
           customerId: input.customerId,
-          customerName: input.customerName,
+          customerName: cleanCustomerName,
           workOrderId: null,
           issueDate: now.toISOString(),
           dueDate: addDays(now, 14).toISOString(),
@@ -469,6 +515,27 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         },
         ...prev,
       ]);
+      if (isSimulatedOffline) {
+        const today = now.toISOString();
+        await offlineQueue.enqueue({
+          endpoint: "/Invoice/custom",
+          method: "POST",
+          payload: {
+            customerId: input.customerId,
+            issueDate: today,
+            dueDate: addDays(now, 14).toISOString(),
+            subTotal: amount,
+            taxAmount: 0,
+            totalAmount: amount,
+            status: 1,
+            technicianNotes: "",
+            items: [{ description: input.description || "Service", quantity: 1, unitPrice: amount, isTaxable: false, itemCategory: input.isMaterial ? 0 : 1 }],
+          },
+          summary: `Create invoice for ${cleanCustomerName}`,
+          demoOnly: isGuest,
+        });
+        await refreshPending();
+      }
       return;
     }
     const today = new Date().toISOString();
@@ -494,11 +561,18 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     technicianName?: string;
   }) => {
     trackMobileFeature("mobile_new_job", "Created a new job");
+    const cleanName = sanitizeCustomerName(input.customerName);
     const nextId = jobs.reduce((m, j) => Math.max(m, j.id), 1040) + 1;
     const tech = technicians.find((t) => t.fullName === input.technicianName);
+    const existingCust = customers.find((c) => c.name.toLowerCase() === cleanName.toLowerCase());
+    const custId = existingCust ? existingCust.id : customers.reduce((m, c) => Math.max(m, c.id), 10) + 1;
+    if (!existingCust) {
+      setCustomers((prev) => [...prev, { id: custId, name: cleanName, phone: input.customerPhone, address: input.customerAddress }]);
+    }
     const newJob: MobileWorkOrder = {
       id: nextId,
-      customerName: input.customerName,
+      customerId: custId,
+      customerName: cleanName,
       customerPhone: input.customerPhone,
       customerAddress: input.customerAddress,
       description: input.description,
@@ -511,16 +585,30 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setJobs((prev) => [newJob, ...prev]);
     recordGuestMutation();
 
+    if (isSimulatedOffline) {
+      await offlineQueue.enqueue({
+        endpoint: "/WorkOrders",
+        method: "POST",
+        payload: { customerId: existingCust?.id || customers[0]?.id || 1, description: `${cleanName}: ${input.description}` },
+        summary: `Create stop for ${cleanName}`,
+        demoOnly: isGuest,
+      });
+      await refreshPending();
+      return;
+    }
+
     if (!isGuest) {
       try {
-        const createdCust = await mobileApi.request<any>("/Customers", "POST", {
-          name: input.customerName,
-          companyName: input.customerName,
-          phone: input.customerPhone,
-          address: input.customerAddress,
-          email: "",
-          taxNumber: "",
-        });
+        const createdCust = existingCust
+          ? existingCust
+          : await mobileApi.request<any>("/Customers", "POST", {
+              name: cleanName,
+              companyName: cleanName,
+              phone: input.customerPhone,
+              address: input.customerAddress,
+              email: "",
+              taxNumber: "",
+            });
         await mobileApi.request<any>("/WorkOrders", "POST", {
           customerId: createdCust.id,
           description: input.description,
@@ -532,8 +620,8 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         await offlineQueue.enqueue({
           endpoint: "/WorkOrders",
           method: "POST",
-          payload: { customerId: customers[0]?.id || 1, description: `${input.customerName}: ${input.description}` },
-          summary: `Create stop for ${input.customerName}`,
+          payload: { customerId: customers[0]?.id || 1, description: `${cleanName}: ${input.description}` },
+          summary: `Create stop for ${cleanName}`,
         });
         await refreshPending();
       }
@@ -542,11 +630,88 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const syncOfflineNow = async (): Promise<number> => {
     const token = await mobileApi.getToken();
-    if (!token) return 0;
     const res = await offlineQueue.flush(API_BASE_URL, token);
     setPendingSyncCount(res.remaining);
-    if (res.synced > 0) await loadCloudWorkspace();
+    if (res.synced > 0 && !isGuest && token) await loadCloudWorkspace();
     return res.synced;
+  };
+
+  const toggleSimulatedOffline = async (): Promise<{ synced: number }> => {
+    if (isSimulatedOffline) {
+      setIsSimulatedOffline(false);
+      trackMobileFeature("mobile_offline_reconnect", "Reconnected & synced offline queue");
+      const synced = await syncOfflineNow();
+      return { synced };
+    }
+    setIsSimulatedOffline(true);
+    trackMobileFeature("mobile_offline_simulate", "Enabled simulated 0-signal offline mode");
+    return { synced: 0 };
+  };
+
+  const importSampleCsvStops = async (): Promise<number> => {
+    trackMobileFeature("mobile_import_sample_csv", "Imported 1-click sample CSV stops");
+    let nextCustId = customers.reduce((m, c) => Math.max(m, c.id), 10) + 1;
+    let nextJobId = jobs.reduce((m, j) => Math.max(m, j.id), 1050) + 1;
+    const addedCusts: MobileCustomer[] = [];
+    const addedJobs: MobileWorkOrder[] = [];
+    const todaySchedule = dayIso9(new Date());
+
+    for (const row of SAMPLE_MOBILE_CSV_ROWS) {
+      const cleanName = sanitizeCustomerName(row.customerName);
+      const cleanDesc = row.description.trim();
+      const dupJob = jobs.some(
+        (j) => j.customerName.toLowerCase() === cleanName.toLowerCase() && j.description.toLowerCase() === cleanDesc.toLowerCase()
+      );
+      if (dupJob) continue;
+
+      let matchCust =
+        customers.find((c) => c.name.toLowerCase() === cleanName.toLowerCase() || (row.phone && c.phone === row.phone)) ||
+        addedCusts.find((c) => c.name.toLowerCase() === cleanName.toLowerCase());
+      if (!matchCust) {
+        matchCust = {
+          id: nextCustId++,
+          name: cleanName,
+          phone: row.phone,
+          address: row.address,
+          email: row.email,
+        };
+        addedCusts.push(matchCust);
+      }
+
+      const assignedTech = technicians[addedJobs.length % Math.max(1, technicians.length)];
+      addedJobs.push({
+        id: nextJobId++,
+        customerId: matchCust.id,
+        customerName: cleanName,
+        customerPhone: row.phone,
+        customerAddress: row.address,
+        description: cleanDesc,
+        status: row.priority ? "Created" : "Assigned",
+        scheduledDate: row.priority ? null : todaySchedule,
+        sequenceOrder: jobs.length + addedJobs.length + 1,
+        technicianId: row.priority ? undefined : assignedTech?.id,
+        technicianName: row.priority ? undefined : assignedTech?.fullName,
+        technicianNotes: row.notes,
+        isPriority: row.priority,
+      });
+    }
+
+    if (addedCusts.length > 0) setCustomers((prev) => [...prev, ...addedCusts]);
+    if (addedJobs.length > 0) {
+      setJobs((prev) => [...addedJobs, ...prev]);
+      recordGuestMutation();
+      if (isSimulatedOffline) {
+        await offlineQueue.enqueue({
+          endpoint: "/import/confirm",
+          method: "POST",
+          payload: { count: addedJobs.length },
+          summary: `Import ${addedJobs.length} sample CSV stops`,
+          demoOnly: isGuest,
+        });
+        await refreshPending();
+      }
+    }
+    return addedJobs.length;
   };
 
   return (
@@ -567,6 +732,9 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         customFields,
         workOrdersLabel,
         pendingSyncCount,
+        isSimulatedOffline,
+        toggleSimulatedOffline,
+        importSampleCsvStops,
         unsavedGuestChanges,
         saveOtpVisible,
         setSaveOtpVisible,

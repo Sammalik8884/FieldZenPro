@@ -3,6 +3,7 @@ import { useAuth } from "../auth/AuthContext";
 import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
 import { PremiumChart } from "../components/dashboard/PremiumChart";
 import { CreateInvoiceModal } from "../components/CreateInvoiceModal";
+import { CustomerSearchSelect } from "../components/common/CustomerSearchSelect";
 import { apiClient } from "../services/apiClient";
 import { workOrderService } from "../services/workOrderService";
 import { customerService } from "../services/customerService";
@@ -12,7 +13,7 @@ import { WorkOrderDto } from "../types/field";
 import { CustomerDto } from "../types/customer";
 import {
     RefreshCw, PlusCircle, Phone, MapPin, Receipt,
-    Wrench, BarChart3, LayoutGrid, Save, UserPlus, Sparkles, Clock, CalendarRange
+    Wrench, BarChart3, LayoutGrid, Save, UserPlus, Sparkles, Clock, CalendarRange, Upload, Download
 } from "lucide-react";
 import { format, subMonths } from "date-fns";
 import { toast } from "react-hot-toast";
@@ -408,6 +409,24 @@ export const DashboardPage: React.FC = () => {
                     </div>
                     <button
                         type="button"
+                        onClick={() => navigate("/import")}
+                        title="Test 1-Click Sample CSV Import or upload your jobs"
+                        className="hidden lg:inline-flex h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold items-center gap-1 whitespace-nowrap"
+                    >
+                        <Upload className="h-3.5 w-3.5 text-primary" />
+                        <span>Import CSV</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => navigate("/invoices?qb=1")}
+                        title="Export QuickBooks Online CSV or Desktop IIF"
+                        className="hidden xl:inline-flex h-8 px-2.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold items-center gap-1 whitespace-nowrap"
+                    >
+                        <Download className="h-3.5 w-3.5 text-emerald-700" />
+                        <span>QuickBooks</span>
+                    </button>
+                    <button
+                        type="button"
                         onClick={() => navigate("/work-orders")}
                         className="hidden 2xl:inline-flex h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold items-center gap-1 whitespace-nowrap"
                     >
@@ -613,17 +632,12 @@ export const DashboardPage: React.FC = () => {
                                         </div>
 
                                         {!inlineNewCustMode && customers.length > 0 ? (
-                                            <select
-                                                value={selectedCustId}
-                                                onChange={(e) => setSelectedCustId(Number(e.target.value))}
-                                                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-3 text-base font-semibold text-slate-900"
-                                            >
-                                                {customers.map((c) => (
-                                                    <option key={c.id} value={c.id}>
-                                                        {c.name} {c.phone ? `(${c.phone})` : ""}
-                                                    </option>
-                                                ))}
-                                            </select>
+                                            <CustomerSearchSelect
+                                                customers={customers}
+                                                value={selectedCustId || ""}
+                                                placeholder="Search customer by name, phone, or address..."
+                                                onChange={(cid) => setSelectedCustId(cid ? Number(cid) : 0)}
+                                            />
                                         ) : (
                                             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-300 space-y-2.5">
                                                 <input

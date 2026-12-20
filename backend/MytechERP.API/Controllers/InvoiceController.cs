@@ -231,15 +231,21 @@ namespace MytechERP.API.Controllers
         {
             try
             {
-                var settings = await _context.CompanySettings.FirstOrDefaultAsync();
-                var laborFee  = settings?.NoShowLaborFee ?? 45.00m;
-                var truckFee  = settings?.NoShowTruckFee ?? 40.00m;
-                var taxRate   = settings?.TaxRate ?? 0.055m;
-
                 var wo = await _context.WorkOrders
                     .Include(w => w.Customer)
                     .FirstOrDefaultAsync(w => w.Id == workOrderId);
                 if (wo == null) return NotFound(new { Error = "Work order not found." });
+
+                MytechERP.domain.Entities.System.TenantProfile? profile = null;
+                try
+                {
+                    profile = await _context.TenantProfiles.AsNoTracking().FirstOrDefaultAsync(tp => tp.TenantId == wo.TenantId);
+                }
+                catch { /* ignore if table not initialized */ }
+
+                var laborFee = profile?.NoShowLaborFee ?? 45.00m;
+                var truckFee = profile?.NoShowTruckFee ?? 40.00m;
+                var taxRate  = profile?.TaxRate ?? 0.055m;
 
                 // Avoid duplicate invoices for the same WO
                 var existing = await _context.Invoices
@@ -273,6 +279,16 @@ namespace MytechERP.API.Controllers
                     await _context.SaveChangesAsync();
                 }
 
+                var rawCompanyName = profile?.CompanyName?.Trim();
+                if (string.IsNullOrWhiteSpace(rawCompanyName) || rawCompanyName.Contains("Acumen", StringComparison.OrdinalIgnoreCase))
+                {
+                    var tenant = await _context.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == wo.TenantId);
+                    var tenantName = tenant?.CompanyName?.Trim();
+                    rawCompanyName = (!string.IsNullOrWhiteSpace(tenantName) && !tenantName.Contains("Acumen", StringComparison.OrdinalIgnoreCase))
+                        ? tenantName
+                        : "FieldZenPro";
+                }
+
                 return Ok(new
                 {
                     ReceiptType    = "NoShow",
@@ -282,12 +298,12 @@ namespace MytechERP.API.Controllers
                     Date           = DateTime.Now.ToString("MMMM d, yyyy h:mm tt"),
                     Company = new
                     {
-                        Name    = settings?.CompanyName ?? "",
-                        Address = settings?.Address ?? "",
-                        City    = settings?.City ?? "",
-                        State   = settings?.State ?? "",
-                        Zip     = settings?.Zip ?? "",
-                        Phone   = settings?.Phone ?? ""
+                        Name    = rawCompanyName,
+                        Address = profile?.Address ?? "",
+                        City    = profile?.City ?? "",
+                        State   = profile?.State ?? "",
+                        Zip     = profile?.Zip ?? "",
+                        Phone   = profile?.Phone ?? ""
                     },
                     Customer = new
                     {
@@ -305,9 +321,9 @@ namespace MytechERP.API.Controllers
                     TaxRate        = taxRate,
                     TotalAmount    = existing.TotalAmount,
                     Note           = "Customer was not present at scheduled appointment time.",
-                    SumUpPaymentLink = string.IsNullOrWhiteSpace(settings?.SumUpPaymentUrl)
+                    SumUpPaymentLink = string.IsNullOrWhiteSpace(profile?.SumUpPaymentUrl)
                         ? (string?)null
-                        : $"{settings.SumUpPaymentUrl.TrimEnd('/')}?ref={Uri.EscapeDataString(existing.InvoiceNumber)}&amount={existing.TotalAmount:F2}"
+                        : $"{profile.SumUpPaymentUrl.TrimEnd('/')}?ref={Uri.EscapeDataString(existing.InvoiceNumber)}&amount={existing.TotalAmount:F2}"
                 });
             }
             catch (Exception ex)

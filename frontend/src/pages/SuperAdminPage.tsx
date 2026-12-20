@@ -454,7 +454,7 @@ export const SuperAdminPage: React.FC = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                 <div>
                                     <label className="block text-xs font-extrabold text-slate-700 mb-1">Company Name *</label>
-                                    <input required value={newForm.companyName} onChange={(e) => setNewForm({ ...newForm, companyName: e.target.value })} placeholder="Acumen Service Co" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+                                    <input required value={newForm.companyName} onChange={(e) => setNewForm({ ...newForm, companyName: e.target.value })} placeholder="Northstar Field Service" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-extrabold text-slate-700 mb-1">Owner / Contact Name</label>
@@ -476,7 +476,7 @@ export const SuperAdminPage: React.FC = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>
                                     <label className="block text-xs font-extrabold text-slate-700 mb-1">Phone</label>
-                                    <input value={newForm.phone} onChange={(e) => setNewForm({ ...newForm, phone: e.target.value })} placeholder="(207) 245-0780" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+                                    <input value={newForm.phone} onChange={(e) => setNewForm({ ...newForm, phone: e.target.value })} placeholder="(207) 555-0140" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-extrabold text-slate-700 mb-1">City</label>

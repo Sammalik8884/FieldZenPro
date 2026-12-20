@@ -36,6 +36,7 @@ namespace MyTechERP.Infrastructure.Services
 
             var profile = await _context.EmployeeProfiles
                 .FirstOrDefaultAsync(p => p.UserId == payslip.UserId);
+            var brand = await ResolveTenantBrandAsync(payslip.TenantId);
 
             var document = Document.Create(container =>
             {
@@ -50,7 +51,7 @@ namespace MyTechERP.Infrastructure.Services
                     {
                         row.RelativeItem().Column(col =>
                         {
-                            col.Item().Text("MyTech ERP").FontSize(24).SemiBold().FontColor(Colors.Blue.Darken2);
+                            col.Item().Text(brand.CompanyName).FontSize(24).SemiBold().FontColor(Colors.Blue.Darken3);
                             col.Item().Text("Official Employee Payslip").FontSize(14).FontColor(Colors.Grey.Medium);
                         });
                         row.RelativeItem().AlignRight().Text($"Date: {DateTime.UtcNow:MMM dd, yyyy}");
@@ -144,10 +145,73 @@ namespace MyTechERP.Infrastructure.Services
                 workOrder = await _context.WorkOrders.FirstOrDefaultAsync(w => w.Id == invoice.WorkOrderId.Value);
             }
 
-            // Always use the branded Acuman (Mark) invoice template for all tenants
-            var document = new MyTechERP.Infrastructure.PDF.MarkInvoiceDocument(invoice, workOrder);
+            var brand = await ResolveTenantBrandAsync(invoice.TenantId);
+            var document = new MyTechERP.Infrastructure.PDF.MarkInvoiceDocument(invoice, workOrder, brand);
 
             return document.GeneratePdf();
+        }
+
+        private async Task<MyTechERP.Infrastructure.PDF.PdfBrandOptions> ResolveTenantBrandAsync(int? invoiceTenantId = null)
+        {
+            var tenantId = (invoiceTenantId.HasValue && invoiceTenantId.Value > 0)
+                ? invoiceTenantId.Value
+                : (_currentUserService.TenantId ?? 0);
+
+            var opts = new MyTechERP.Infrastructure.PDF.PdfBrandOptions
+            {
+                CompanyName = "FieldZenPro",
+                Tagline = "Field Service Operations",
+                Email = "fieldzenpro@gmail.com"
+            };
+
+            try
+            {
+                var tp = await _context.TenantProfiles
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(p => p.TenantId == tenantId);
+
+                if (tp != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(tp.CompanyName) && tp.CompanyName.IndexOf("acumen", StringComparison.OrdinalIgnoreCase) < 0)
+                        opts.CompanyName = tp.CompanyName.Trim();
+                    if (!string.IsNullOrWhiteSpace(tp.Phone))
+                        opts.Phone = tp.Phone.Trim();
+                    if (!string.IsNullOrWhiteSpace(tp.CompanyEmail))
+                        opts.Email = tp.CompanyEmail.Trim();
+                    if (!string.IsNullOrWhiteSpace(tp.Address))
+                        opts.AddressLine1 = tp.Address.Trim();
+
+                    var csz = string.Join(", ", new[] { tp.City, tp.State, tp.Zip }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
+                    if (!string.IsNullOrWhiteSpace(csz))
+                        opts.CityStateZip = csz;
+
+                    return opts;
+                }
+            }
+            catch
+            {
+                // TenantProfiles table may not be initialized yet in cold environments; fall back to Tenants
+            }
+
+            try
+            {
+                if (tenantId > 0)
+                {
+                    var tenant = await _context.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tenantId);
+                    if (tenant != null && !string.IsNullOrWhiteSpace(tenant.CompanyName) && tenant.CompanyName.IndexOf("acumen", StringComparison.OrdinalIgnoreCase) < 0)
+                    {
+                        opts.CompanyName = tenant.CompanyName.Trim();
+                        if (!string.IsNullOrWhiteSpace(tenant.WeeklyReportEmail))
+                            opts.Email = tenant.WeeklyReportEmail.Trim();
+                    }
+                }
+            }
+            catch
+            {
+                // Fall back to FieldZenPro
+            }
+
+            return opts;
         }
 
         public async Task<byte[]> GeneratePurchaseOrderPdfAsync(int poId)

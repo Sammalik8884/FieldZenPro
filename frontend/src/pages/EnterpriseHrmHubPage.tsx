@@ -633,7 +633,7 @@ export const EnterpriseHrmHubPage = () => {
                                 <input
                                     value={bankRef}
                                     onChange={(e) => setBankRef(e.target.value)}
-                                    placeholder="e.g. ACH-BATCH-2026-12"
+                                    placeholder="e.g. ACH-BATCH-2025-12"
                                     className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm"
                                 />
                             </label>

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useAuth } from "../auth/AuthContext";
+import { getTabImpersonatingCompany, setTabImpersonatingCompany } from "../auth/tabAuthStorage";
 import { companySettingsService, CompanySettingsDto } from "../services/companyService";
 import { apiClient } from "../services/apiClient";
 import { toast } from "react-hot-toast";
@@ -94,7 +95,7 @@ export const TenantCustomizationProvider: React.FC<{ children: React.ReactNode }
     const [customFields, setCustomFields] = useState<CustomFieldDef[]>([]);
     const [customizationLoadedState, setCustomizationLoaded] = useState(false);
     const [impersonatingCompany, setImpersonatingCompany] = useState<string | null>(() =>
-        localStorage.getItem("fzp_impersonating_company")
+        getTabImpersonatingCompany()
     );
 
     const isSuperAdmin = Boolean(
@@ -167,8 +168,9 @@ export const TenantCustomizationProvider: React.FC<{ children: React.ReactNode }
         try {
             const res = await apiClient.post(`/super-admin/companies/${tenantId}/impersonate`);
             if (res.data?.token) {
-                localStorage.setItem("fzp_impersonating_company", res.data.companyName || `Company #${tenantId}`);
-                setImpersonatingCompany(res.data.companyName || `Company #${tenantId}`);
+                const label = res.data.companyName || `Company #${tenantId}`;
+                setTabImpersonatingCompany(label);
+                setImpersonatingCompany(label);
                 applyDirectAuthToken(res.data);
                 toast.success(`Opened isolated workspace: ${res.data.companyName}`);
                 return true;
@@ -184,13 +186,13 @@ export const TenantCustomizationProvider: React.FC<{ children: React.ReactNode }
         try {
             const res = await apiClient.post("/super-admin/exit-impersonation");
             if (res.data?.token) {
-                localStorage.removeItem("fzp_impersonating_company");
+                setTabImpersonatingCompany(null);
                 setImpersonatingCompany(null);
                 applyDirectAuthToken(res.data);
                 toast.success("Returned to Super Admin Master HQ");
             }
         } catch {
-            localStorage.removeItem("fzp_impersonating_company");
+            setTabImpersonatingCompany(null);
             setImpersonatingCompany(null);
         }
     };

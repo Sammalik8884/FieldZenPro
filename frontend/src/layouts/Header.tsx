@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { Bell, Search, Menu, Loader2, Save, ArrowLeftCircle, Sparkles, PanelLeftClose, PanelLeftOpen, CalendarRange, LayoutGrid, Layers, ChevronDown, ExternalLink } from "lucide-react";
+import { Bell, Search, Menu, Loader2, Save, ArrowLeftCircle, Sparkles, PanelLeftClose, PanelLeftOpen, CalendarRange, LayoutGrid, Layers, ChevronDown, ExternalLink, CloudOff, Wifi } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { searchService, GlobalSearchDto } from "../services/searchService";
 import { notificationService, NotificationDto } from "../services/notificationService";
 import { useAuth } from "../auth/AuthContext";
 import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
+import { useSync } from "../contexts/SyncContext";
 import toast from "react-hot-toast";
 
 interface HeaderProps {
@@ -18,6 +19,7 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
     const location = useLocation();
     const { hasRole, isGuestSandbox, unsavedGuestChanges, setSaveModalOpen } = useAuth();
     const { impersonatingCompany, exitImpersonation } = useTenantCustomization();
+    const { isOnline, isSimulatedOffline, toggleSimulatedOffline, pendingCount } = useSync();
 
     const [searchQuery, setSearchQuery] = useState("");
     const [searchResults, setSearchResults] = useState<GlobalSearchDto[]>([]);
@@ -132,7 +134,7 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
             )}
 
             <header className="h-12 border-b border-slate-200 bg-white flex items-center">
-                <div className="w-full px-3 lg:px-5 flex items-center justify-between gap-2.5">
+                <div className="w-full px-2.5 sm:px-3 lg:px-5 flex items-center justify-between gap-1.5 sm:gap-2.5">
                     <div className="flex items-center gap-2 flex-1 min-w-0">
                         <button
                             onClick={onMenuClick}
@@ -200,14 +202,14 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
                         </div>
                     </div>
 
-                    {/* Right controls: every button is single-line and never shrinks */}
-                    <div className="flex items-center gap-2 shrink-0">
+                    {/* Right controls: every button is single-line and fits 360px+ mobile screens cleanly */}
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         {hasRole(["Admin", "Manager", "SuperAdmin"]) && (
                             <div className="relative shrink-0" ref={suiteRef}>
                                 <button
                                     type="button"
                                     onClick={() => setShowSuiteDropdown((v) => !v)}
-                                    className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors ${
+                                    className={`inline-flex items-center gap-1 sm:gap-1.5 h-9 px-2 sm:px-3 rounded-lg border text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors ${
                                         location.pathname.startsWith("/hrm-integration")
                                             ? "border-primary bg-blue-50 text-primary"
                                             : "border-slate-300 bg-white hover:bg-slate-100 text-slate-800"
@@ -215,7 +217,7 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
                                     title="Switch or connect FieldZenPro Suite products (HRM & ERP)"
                                 >
                                     <Layers className="h-4 w-4 text-primary" />
-                                    <span>Products</span>
+                                    <span className="hidden sm:inline">Products</span>
                                     <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
                                 </button>
 
@@ -297,22 +299,54 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
 
                         <button
                             type="button"
+                            onClick={() => void toggleSimulatedOffline()}
+                            className={`inline-flex items-center gap-1 sm:gap-1.5 h-9 px-2 sm:px-3 rounded-lg border text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors ${
+                                !isOnline
+                                    ? "border-amber-400 bg-amber-500 text-white hover:bg-amber-600"
+                                    : "border-slate-300 bg-white hover:bg-slate-100 text-slate-800"
+                            }`}
+                            title={
+                                !isOnline
+                                    ? "Offline Mode Active — click to reconnect & auto-sync queued field actions"
+                                    : "Test Offline Truck Mode (simulates zero cell signal in basements)"
+                            }
+                        >
+                            {!isOnline ? (
+                                <>
+                                    <CloudOff className="h-4 w-4" />
+                                    <span>Offline{pendingCount > 0 ? ` (${pendingCount})` : ""}<span className="hidden sm:inline">{isSimulatedOffline ? " · Sync" : ""}</span></span>
+                                </>
+                            ) : (
+                                <>
+                                    <Wifi className="h-4 w-4 text-emerald-600" />
+                                    <span className="hidden sm:inline">Offline Ready</span>
+                                </>
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
                             onClick={() => window.dispatchEvent(new CustomEvent("fzp-toggle-muse"))}
-                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-primary text-xs font-extrabold whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 sm:gap-1.5 h-9 px-2 sm:px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors"
                             title="Open Muse AI Dispatch Copilot"
                         >
                             <Sparkles className="h-4 w-4 text-orange-500" />
-                            <span>Muse AI</span>
+                            <span className="hidden sm:inline">Muse AI</span>
+                            <span className="sm:hidden">AI</span>
                         </button>
 
                         {isGuestSandbox && (
                             <button
                                 type="button"
                                 onClick={() => setSaveModalOpen(true)}
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold whitespace-nowrap shrink-0"
+                                className="inline-flex items-center gap-1 sm:gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold whitespace-nowrap shrink-0"
                             >
                                 <Save className="h-4 w-4" />
-                                <span>Save Workspace{unsavedGuestChanges > 0 ? ` (${unsavedGuestChanges})` : ""}</span>
+                                <span>
+                                    <span className="hidden sm:inline">Save Workspace</span>
+                                    <span className="sm:hidden">Save</span>
+                                    {unsavedGuestChanges > 0 ? ` (${unsavedGuestChanges})` : ""}
+                                </span>
                             </button>
                         )}
 

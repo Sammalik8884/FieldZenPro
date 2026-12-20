@@ -1,20 +1,44 @@
 import { ModalPortal } from "../components/common/ModalPortal";
-import { useState, useEffect } from "react";
-import { Loader2, Search, Receipt, Eye, Send, Plus, Copy, DollarSign, AlertTriangle, FileText, X, Printer } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Loader2, Search, Receipt, Eye, Send, Plus, Copy, DollarSign, AlertTriangle, FileText, X, Printer, Download, ChevronDown } from "lucide-react";
 import { StatCard } from "../components/dashboard/StatCard";
 import { invoiceService } from "../services/invoiceService";
 import { customerService } from "../services/customerService";
 import { InvoiceDto } from "../types/finance";
 import { CreateInvoiceModal } from "../components/CreateInvoiceModal";
 import { ConfirmModal } from "../components/common/ConfirmModal";
+import {
+    downloadQuickBooksCustomersCsv,
+    downloadQuickBooksDesktopIif,
+    downloadQuickBooksOnlineInvoicesCsv,
+} from "../utils/quickbooksExport";
+import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
 import { toast } from "react-hot-toast";
 
 export const InvoicesPage = () => {
+ const location = useLocation();
+ const navigate = useNavigate();
+ const { profile } = useTenantCustomization();
  const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
  const [loading, setLoading] = useState(true);
  const [searchQuery, setSearchQuery] = useState("");
  const [processingId, setProcessingId] = useState<number | null>(null);
  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+ const [qbMenuOpen, setQbMenuOpen] = useState(() => new URLSearchParams(window.location.search).get("qb") === "1");
+ const qbMenuRef = useRef<HTMLDivElement>(null);
+
+ useEffect(() => {
+  if (new URLSearchParams(location.search).get("qb") === "1") setQbMenuOpen(true);
+ }, [location.search]);
+
+ useEffect(() => {
+  const onOut = (e: MouseEvent) => {
+   if (qbMenuRef.current && !qbMenuRef.current.contains(e.target as Node)) setQbMenuOpen(false);
+  };
+  document.addEventListener("mousedown", onOut);
+  return () => document.removeEventListener("mousedown", onOut);
+ }, []);
 
  const [confirmModal, setConfirmModal] = useState<{ isOpen: boolean; title: string; message: string; type: 'info'|'warning'|'danger'; confirmText: string; onConfirm: () => void }>({ isOpen: false, title: "", message: "", type: "info", confirmText: "Confirm", onConfirm: () => {} });
 
@@ -185,7 +209,73 @@ export const InvoicesPage = () => {
      </h1>
      <p className="text-muted-foreground mt-0.5 text-sm">Manage receivables and process payments.</p>
     </div>
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
+      <div className="relative" ref={qbMenuRef}>
+       <button
+        type="button"
+        onClick={() => setQbMenuOpen((v) => !v)}
+        className="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 md:px-4 md:py-2.5 rounded-xl font-bold active:scale-95 transition-all shadow-sm flex items-center gap-2 min-h-[44px] text-xs sm:text-sm"
+       >
+        <Download className="h-4 w-4" />
+        <span>QuickBooks Sync</span>
+        <ChevronDown className="h-4 w-4" />
+       </button>
+       {qbMenuOpen && (
+        <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-slate-300 rounded-2xl shadow-2xl p-2 z-50 space-y-1">
+         <div className="px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
+          1-Click QuickBooks Accounting Export
+         </div>
+         <button
+          type="button"
+          onClick={() => {
+           downloadQuickBooksOnlineInvoicesCsv(invoices as any);
+           setQbMenuOpen(false);
+           toast.success("Downloaded QuickBooks Online (QBO) Invoices CSV!");
+          }}
+          className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-emerald-50 text-xs"
+         >
+          <span className="font-extrabold text-slate-900 block">QuickBooks Online Invoices (.CSV)</span>
+          <span className="text-slate-500">Ready for QBO &rarr; Import Data &rarr; Invoices</span>
+         </button>
+         <button
+          type="button"
+          onClick={() => {
+           downloadQuickBooksDesktopIif(invoices as any, profile?.companyName || "FieldZenPro");
+           setQbMenuOpen(false);
+           toast.success("Downloaded QuickBooks Desktop (.IIF) AR batch!");
+          }}
+          className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-emerald-50 text-xs"
+         >
+          <span className="font-extrabold text-slate-900 block">QuickBooks Desktop Batch (.IIF)</span>
+          <span className="text-slate-500">Double-entry AR, Labor, Materials &amp; Tax</span>
+         </button>
+         <button
+          type="button"
+          onClick={async () => {
+           const custs = await customerService.getAll().catch(() => []);
+           downloadQuickBooksCustomersCsv(custs);
+           setQbMenuOpen(false);
+           toast.success("Downloaded QuickBooks Customers CSV!");
+          }}
+          className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-emerald-50 text-xs"
+         >
+          <span className="font-extrabold text-slate-900 block">QuickBooks Customer List (.CSV)</span>
+          <span className="text-slate-500">Sync customer contacts &amp; billing addresses</span>
+         </button>
+         <button
+          type="button"
+          onClick={() => {
+           setQbMenuOpen(false);
+           navigate("/weekly-report");
+          }}
+          className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-blue-50 border-t border-slate-100 text-xs"
+         >
+          <span className="font-extrabold text-primary block">Open Weekly QuickBooks Report &rarr;</span>
+          <span className="text-slate-500">Materials vs. Labor breakdown by week</span>
+         </button>
+        </div>
+       )}
+      </div>
       <button
        onClick={() => setIsCreateModalOpen(true)}
        className="bg-primary text-primary-foreground px-3 py-2 md:px-4 md:py-2.5 rounded-xl font-medium hover:bg-primary/90 active:scale-95 transition-all shadow-sm flex items-center gap-2 min-h-[44px]"

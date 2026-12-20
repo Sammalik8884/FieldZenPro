@@ -1,4 +1,5 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import {
     Upload,
     CheckCircle,
@@ -8,8 +9,11 @@ import {
     ArrowRight,
     RefreshCw,
     Download,
+    Zap,
 } from "lucide-react";
 import { importService, ImportPreviewRow, ConfirmedImportRow } from "../services/importService";
+import { createSampleImportFile, downloadSampleImportCsv } from "../utils/sampleImportCsv";
+import { toast } from "react-hot-toast";
 
 type RowAction = "use_existing" | "create_new" | "skip";
 
@@ -18,6 +22,7 @@ interface PreviewRowState extends ImportPreviewRow {
 }
 
 export const ImportPage = () => {
+    const location = useLocation();
     const [isDragging, setIsDragging] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     const [rows, setRows] = useState<PreviewRowState[]>([]);
@@ -59,6 +64,19 @@ export const ImportPage = () => {
             setLoading(false);
         }
     };
+
+    const loadSampleOneClick = async () => {
+        const sample = createSampleImportFile();
+        toast.success("Loaded 6-stop sample CSV — review & click Confirm Import below!");
+        await loadFile(sample);
+    };
+
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        if (params.get("autoload") === "1" && !file && rows.length === 0) {
+            void loadSampleOneClick();
+        }
+    }, [location.search]);
 
     const setAction = (rowIndex: number, action: RowAction) => {
         setRows((prev) =>
@@ -129,6 +147,36 @@ export const ImportPage = () => {
                         Start Over
                     </button>
                 )}
+            </div>
+
+            {/* 1-Click Sample CSV Testing Bar */}
+            <div className="mb-5 bg-blue-50/80 border border-blue-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-primary">
+                        Instant 1-Click CSV Test &amp; Template
+                    </p>
+                    <p className="text-sm text-slate-700 font-medium mt-0.5">
+                        Test duplicate-safe customer &amp; work order importing immediately with our 6-job contractor sample CSV, or download the template to fill in your own jobs.
+                    </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        onClick={() => void loadSampleOneClick()}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs sm:text-sm font-extrabold shadow-xs min-h-[42px] transition-colors"
+                    >
+                        <Zap className="h-4 w-4" />
+                        <span>1-Click Test Sample CSV</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={downloadSampleImportCsv}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs sm:text-sm font-bold min-h-[42px] transition-colors"
+                    >
+                        <Download className="h-4 w-4 text-primary" />
+                        <span>Download Sample CSV</span>
+                    </button>
+                </div>
             </div>
 
             {/* Success Result */}

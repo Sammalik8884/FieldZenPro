@@ -1,8 +1,15 @@
 import { useState } from "react";
 import { X, Printer, Loader2, AlertTriangle, ExternalLink } from "lucide-react";
 import { noShowReceiptService, NoShowReceiptDto } from "../services/companyService";
+import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
 import { toast } from "react-hot-toast";
 import { ModalPortal } from "./common/ModalPortal";
+
+function cleanBrandName(raw?: string | null, fallback?: string | null): string {
+    const candidate = (raw || fallback || "").trim();
+    if (!candidate || /acumen/i.test(candidate)) return "FieldZenPro";
+    return candidate;
+}
 
 interface NoShowReceiptModalProps {
     workOrderId: number;
@@ -19,6 +26,7 @@ function displayTaxRate(rate: number): string {
 }
 
 export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoShowReceiptModalProps) => {
+    const { profile } = useTenantCustomization();
     const [loading, setLoading] = useState(false);
     const [receipt, setReceipt] = useState<NoShowReceiptDto | null>(null);
 
@@ -43,7 +51,7 @@ export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoSho
     const handlePrint = () => {
         const win = window.open("", "_blank", "width=480,height=680");
         if (!win || !receipt) return;
-        win.document.write(buildPrintHtml(receipt));
+        win.document.write(buildPrintHtml(receipt, profile?.companyName));
         win.document.close();
         win.focus();
         setTimeout(() => win.print(), 400);
@@ -89,7 +97,7 @@ export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoSho
                         <>
                             {/* Receipt preview */}
                             <div className="rounded-xl border border-border bg-background p-4 font-mono text-xs space-y-1">
-                                <p className="font-bold text-center text-foreground text-sm">{receipt.company.name || "Acumen Mobile Equipment Service"}</p>
+                                <p className="font-bold text-center text-foreground text-sm">{cleanBrandName(receipt.company.name, profile?.companyName)}</p>
                                 {receipt.company.address && <p className="text-center text-muted-foreground">{receipt.company.address}</p>}
                                 {(receipt.company.city || receipt.company.state) && (
                                     <p className="text-center text-muted-foreground">
@@ -154,7 +162,7 @@ export const NoShowReceiptModal = ({ workOrderId, customerName, onClose }: NoSho
 };
 
 // Build a compact print-ready HTML string for the popup window
-function buildPrintHtml(r: NoShowReceiptDto): string {
+function buildPrintHtml(r: NoShowReceiptDto, fallbackCompany?: string | null): string {
     const companyLines = [
         r.company.address,
         [r.company.city, r.company.state, r.company.zip].filter(Boolean).join(", "),
@@ -182,7 +190,7 @@ function buildPrintHtml(r: NoShowReceiptDto): string {
       .note{font-style:italic;text-align:center;color:#555;margin-top:10px;}
       @media print{body{width:100%;margin:0;}}
     </style></head><body>
-    <h2>${r.company.name || "Acumen Mobile Equipment Service"}</h2>
+    <h2>${cleanBrandName(r.company.name, fallbackCompany)}</h2>
     ${companyLines}
     <hr/>
     <p style="text-align:left"><strong>Date:</strong> ${r.date}</p>

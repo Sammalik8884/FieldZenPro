@@ -86,7 +86,7 @@ export const CompanySetupPage = () => {
                     <Field label="ZIP" value={form.zip ?? ""} onChange={v => handleChange("zip", v)} />
                 </div>
                 <Field label="Company Phone" value={form.phone ?? ""} onChange={v => handleChange("phone", v)} placeholder="(207) 555-0100" />
-                <Field label="Company Email" value={form.companyEmail ?? ""} onChange={v => handleChange("companyEmail", v)} placeholder="info@acumenserviceco.com" type="email" />
+                <Field label="Company Email" value={form.companyEmail ?? ""} onChange={v => handleChange("companyEmail", v)} placeholder="billing@fieldzenpro.com" type="email" />
             </Section>
 
             {/* Chase List */}
