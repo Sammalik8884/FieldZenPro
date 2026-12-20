@@ -164,12 +164,17 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       const savedToken = await AsyncStorage.getItem("fzp_mobile_token");
+      const savedTokenAt = await AsyncStorage.getItem("fzp_mobile_token_saved_at");
       const savedUser = await AsyncStorage.getItem("fzp_mobile_user");
       if (savedToken && savedUser) {
-        if (isMobileJwtExpired(savedToken)) {
+        if (isMobileJwtExpired(savedToken, savedTokenAt)) {
           await AsyncStorage.removeItem("fzp_mobile_token");
+          await AsyncStorage.removeItem("fzp_mobile_token_saved_at");
           await AsyncStorage.removeItem("fzp_mobile_user");
           return;
+        }
+        if (!savedTokenAt) {
+          await AsyncStorage.setItem("fzp_mobile_token_saved_at", String(Date.now()));
         }
         const parsed = JSON.parse(savedUser);
         setUserEmail(parsed.email || "");
@@ -274,6 +279,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const safeCompany = sanitizeBrandCompanyName(company, "FieldZenPro");
     const roles = Array.isArray(data.roles) && data.roles.length ? data.roles : ["Admin"];
     await AsyncStorage.setItem("fzp_mobile_token", data.token);
+    await AsyncStorage.setItem("fzp_mobile_token_saved_at", String(Date.now()));
     await AsyncStorage.setItem("fzp_mobile_user", JSON.stringify({ email: data.email, companyName: safeCompany, roles }));
     setCompanyName(safeCompany);
     setUserEmail(data.email || "");
@@ -312,6 +318,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const signOut = async () => {
     await AsyncStorage.removeItem("fzp_mobile_token");
+    await AsyncStorage.removeItem("fzp_mobile_token_saved_at");
     await AsyncStorage.removeItem("fzp_mobile_user");
     setSelectedJob(null);
     setIsGuest(false);

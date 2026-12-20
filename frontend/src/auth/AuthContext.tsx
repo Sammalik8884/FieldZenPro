@@ -58,6 +58,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const refreshPlanFeatures = useCallback(async () => {
         if (!authService.isAuthenticated() || isGuestSandboxActive()) return;
+        const current = authService.getCurrentUser();
+        if (current?.roles?.includes("SuperAdmin")) return;
         try {
             const response = await apiClient.get<{ planFeatures: number; planName: string; status: string }>(
                 "/subscription/refresh-features"

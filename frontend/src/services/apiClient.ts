@@ -262,14 +262,26 @@ apiClient.interceptors.response.use(
         }
 
         const originalRequest = error.config;
-        if (!originalRequest || originalRequest.url?.includes("/Auth/")) {
+        const reqUrl = String(originalRequest?.url || "").toLowerCase();
+        if (!originalRequest || reqUrl.includes("/auth/")) {
             return Promise.reject(error);
         }
 
         if (error.response?.status === 401) {
-            clearTabSession(false);
-            if (window.location.pathname !== "/login" && window.location.pathname !== "/try") {
-                window.location.href = "/login";
+            // Ignore non-critical background probes (e.g. SuperAdmin with TenantId=0 hitting legacy subscription/notification endpoints)
+            const isBackgroundProbe =
+                reqUrl.includes("/subscription/trial-status") ||
+                reqUrl.includes("/subscription/refresh-features") ||
+                reqUrl.includes("/notifications");
+            const sentAuth = String(originalRequest.headers?.Authorization || originalRequest.headers?.authorization || "");
+            const activeToken = getTabToken();
+            const matchesCurrentToken = Boolean(activeToken && sentAuth === `Bearer ${activeToken}`);
+
+            if (!isBackgroundProbe && matchesCurrentToken) {
+                clearTabSession(false);
+                if (window.location.pathname !== "/login" && window.location.pathname !== "/try") {
+                    window.location.href = "/login";
+                }
             }
         }
         return Promise.reject(error);

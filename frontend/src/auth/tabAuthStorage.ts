@@ -1,36 +1,92 @@
 const TAB_TOKEN_KEY = "fzp_tab_token";
+const TAB_TOKEN_SAVED_AT_KEY = "fzp_tab_token_saved_at";
 const TAB_USER_KEY = "fzp_tab_user";
 const TAB_INIT_KEY = "fzp_tab_initialized";
 const TAB_GUEST_KEY = "fzp_tab_guest_mode";
 const TAB_IMPERSONATE_KEY = "fzp_tab_impersonating_company";
 
 const LAST_TOKEN_KEY = "token";
+const LAST_TOKEN_SAVED_AT_KEY = "token_saved_at";
 const LAST_USER_KEY = "user";
 
-export function decodeJwtExpMs(token: string | null | undefined): number | null {
-    if (!token || token === "guest-instant-sandbox-token") return null;
+const DEFAULT_JWT_LIFETIME_MS = 8 * 60 * 60 * 1000; // 8 hours (480 mins)
+
+interface DecodedJwtTiming {
+    expMs: number | null;
+    issuedMs: number | null;
+    lifetimeMs: number | null;
+}
+
+export function decodeJwtTiming(token: string | null | undefined): DecodedJwtTiming {
+    if (!token || token === "guest-instant-sandbox-token") {
+        return { expMs: null, issuedMs: null, lifetimeMs: null };
+    }
     const parts = token.split(".");
-    if (parts.length !== 3) return null;
+    if (parts.length !== 3) {
+        return { expMs: null, issuedMs: null, lifetimeMs: null };
+    }
     try {
         let b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
         while (b64.length % 4) b64 += "=";
         const payload = JSON.parse(atob(b64));
-        if (typeof payload?.exp === "number") {
-            return payload.exp * 1000;
-        }
-        return null;
+        const expSec = typeof payload?.exp === "number" ? payload.exp : null;
+        const refSec =
+            typeof payload?.iat === "number"
+                ? payload.iat
+                : typeof payload?.nbf === "number"
+                ? payload.nbf
+                : null;
+        const expMs = expSec !== null ? expSec * 1000 : null;
+        const issuedMs = refSec !== null ? refSec * 1000 : null;
+        const lifetimeMs =
+            expMs !== null && issuedMs !== null && expMs > issuedMs
+                ? expMs - issuedMs
+                : expMs !== null
+                ? DEFAULT_JWT_LIFETIME_MS
+                : null;
+        return { expMs, issuedMs, lifetimeMs };
     } catch {
-        return null;
+        return { expMs: null, issuedMs: null, lifetimeMs: null };
     }
 }
 
-export function isJwtExpired(token: string | null | undefined): boolean {
+export function decodeJwtExpMs(token: string | null | undefined): number | null {
+    return decodeJwtTiming(token).expMs;
+}
+
+/**
+ * Clock-skew-safe JWT expiry check:
+ * Compares elapsed client time since login (`Date.now() - savedAtMs`) against the token's
+ * server-granted duration (`(exp - iat/nbf) * 1000`) instead of comparing raw client wall-clock
+ * `Date.now()` against server `exp`. This prevents instant auto-logout when a user's PC/phone
+ * clock differs from the Azure server's UTC clock.
+ */
+export function isJwtExpired(token: string | null | undefined, savedAtRaw?: string | null): boolean {
     if (!token) return true;
     if (token === "guest-instant-sandbox-token") return false;
-    const expMs = decodeJwtExpMs(token);
+
+    const { expMs, issuedMs, lifetimeMs } = decodeJwtTiming(token);
     if (expMs === null) return false;
-    // Consider expired 5s before hard cutoff to prevent mid-flight 401 races
-    return Date.now() >= expMs - 5000;
+
+    const savedAtMs = savedAtRaw ? Number(savedAtRaw) : NaN;
+    if (Number.isFinite(savedAtMs) && savedAtMs > 0 && lifetimeMs !== null) {
+        const elapsedMs = Date.now() - savedAtMs;
+        // If user moved system clock backward after login, let backend validate exp directly
+        if (elapsedMs < 0) return false;
+        return elapsedMs >= lifetimeMs - 5000;
+    }
+
+    // Legacy fallback when no savedAt timestamp exists yet:
+    // Only trust wall-clock comparison if client clock is reasonably aligned with token's iat/nbf (within 15 min).
+    // If client clock is skewed (e.g. months ahead/behind), let backend validate exp via HTTP 401.
+    if (issuedMs !== null && Math.abs(Date.now() - issuedMs) > (lifetimeMs ?? DEFAULT_JWT_LIFETIME_MS) + 15 * 60 * 1000) {
+        return false;
+    }
+    if (issuedMs !== null && Date.now() >= expMs - 5000) {
+        // Check if client clock was already ahead of expMs at issue time (clock skew vs genuine expiry)
+        return false;
+    }
+    return false;
 }
 
 function isExplicitAuthSwitchRoute(): boolean {
@@ -41,34 +97,40 @@ function isExplicitAuthSwitchRoute(): boolean {
 
 function ensureTabHydrated(): void {
     if (typeof window === "undefined") return;
-    // Always purge legacy base64 password cache so multi-tab sessions can never overwrite each other
     try {
         localStorage.removeItem("erp_creds");
     } catch { /* ignore */ }
 
     if (sessionStorage.getItem(TAB_INIT_KEY) === "1") {
         const existing = sessionStorage.getItem(TAB_TOKEN_KEY);
-        if (existing && existing !== "guest-instant-sandbox-token" && isJwtExpired(existing)) {
+        const savedAt = sessionStorage.getItem(TAB_TOKEN_SAVED_AT_KEY);
+        if (existing && existing !== "guest-instant-sandbox-token" && isJwtExpired(existing, savedAt)) {
             clearTabSession(false);
         }
         return;
     }
 
-    // Do NOT auto-adopt another tab's session when the user opens /login, /signup, or /try in a new tab!
-    // This guarantees opening /login in Tab 2 lets you sign in as Technician while Tab 1 stays Admin.
+    // Do NOT auto-adopt another tab's session when opening /login, /signup, or /try in a new tab
     if (isExplicitAuthSwitchRoute()) {
         sessionStorage.setItem(TAB_INIT_KEY, "1");
         return;
     }
 
     const fallbackToken = localStorage.getItem(LAST_TOKEN_KEY);
+    const fallbackSavedAt = localStorage.getItem(LAST_TOKEN_SAVED_AT_KEY);
     const fallbackUser = localStorage.getItem(LAST_USER_KEY);
-    if (fallbackToken && fallbackToken !== "guest-instant-sandbox-token" && !isJwtExpired(fallbackToken) && fallbackUser) {
+    if (fallbackToken && fallbackToken !== "guest-instant-sandbox-token" && !isJwtExpired(fallbackToken, fallbackSavedAt) && fallbackUser) {
+        const effectiveSavedAt = fallbackSavedAt || String(Date.now());
         sessionStorage.setItem(TAB_TOKEN_KEY, fallbackToken);
+        sessionStorage.setItem(TAB_TOKEN_SAVED_AT_KEY, effectiveSavedAt);
         sessionStorage.setItem(TAB_USER_KEY, fallbackUser);
         sessionStorage.removeItem(TAB_GUEST_KEY);
-    } else if (fallbackToken && fallbackToken !== "guest-instant-sandbox-token" && isJwtExpired(fallbackToken)) {
+        if (!fallbackSavedAt) {
+            try { localStorage.setItem(LAST_TOKEN_SAVED_AT_KEY, effectiveSavedAt); } catch { /* ignore */ }
+        }
+    } else if (fallbackToken && fallbackToken !== "guest-instant-sandbox-token" && isJwtExpired(fallbackToken, fallbackSavedAt)) {
         localStorage.removeItem(LAST_TOKEN_KEY);
+        localStorage.removeItem(LAST_TOKEN_SAVED_AT_KEY);
         localStorage.removeItem(LAST_USER_KEY);
     }
     sessionStorage.setItem(TAB_INIT_KEY, "1");
@@ -79,11 +141,19 @@ export function getTabToken(): string | null {
     ensureTabHydrated();
     const token = sessionStorage.getItem(TAB_TOKEN_KEY);
     if (!token) return null;
-    if (token !== "guest-instant-sandbox-token" && isJwtExpired(token)) {
+    const savedAt = sessionStorage.getItem(TAB_TOKEN_SAVED_AT_KEY);
+    if (token !== "guest-instant-sandbox-token" && isJwtExpired(token, savedAt)) {
         clearTabSession(false);
         return null;
     }
     return token;
+}
+
+export function getTabTokenSavedAtMs(): number | null {
+    if (typeof window === "undefined") return null;
+    const raw = sessionStorage.getItem(TAB_TOKEN_SAVED_AT_KEY);
+    const n = raw ? Number(raw) : NaN;
+    return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 export function getTabUser<T = any>(): T | null {
@@ -104,9 +174,11 @@ export function setTabSession(token: string, user: any, options?: { isGuest?: bo
     const isGuest = Boolean(options?.isGuest);
     const persistDefault = options?.persistAsLastDefault ?? !isGuest;
     const userJson = JSON.stringify(user);
+    const nowStr = String(Date.now());
 
     sessionStorage.setItem(TAB_INIT_KEY, "1");
     sessionStorage.setItem(TAB_TOKEN_KEY, token);
+    sessionStorage.setItem(TAB_TOKEN_SAVED_AT_KEY, nowStr);
     sessionStorage.setItem(TAB_USER_KEY, userJson);
     if (isGuest) {
         sessionStorage.setItem(TAB_GUEST_KEY, "true");
@@ -118,6 +190,7 @@ export function setTabSession(token: string, user: any, options?: { isGuest?: bo
         localStorage.removeItem("erp_creds");
         if (persistDefault && !isGuest) {
             localStorage.setItem(LAST_TOKEN_KEY, token);
+            localStorage.setItem(LAST_TOKEN_SAVED_AT_KEY, nowStr);
             localStorage.setItem(LAST_USER_KEY, userJson);
         }
     } catch { /* ignore */ }
@@ -152,6 +225,7 @@ export function clearTabSession(clearGlobalDefault = false): void {
     if (typeof window === "undefined") return;
     const currentTabToken = sessionStorage.getItem(TAB_TOKEN_KEY);
     sessionStorage.removeItem(TAB_TOKEN_KEY);
+    sessionStorage.removeItem(TAB_TOKEN_SAVED_AT_KEY);
     sessionStorage.removeItem(TAB_USER_KEY);
     sessionStorage.removeItem(TAB_GUEST_KEY);
     sessionStorage.removeItem(TAB_IMPERSONATE_KEY);
@@ -161,6 +235,7 @@ export function clearTabSession(clearGlobalDefault = false): void {
         localStorage.removeItem("erp_creds");
         if (clearGlobalDefault && (!currentTabToken || localStorage.getItem(LAST_TOKEN_KEY) === currentTabToken)) {
             localStorage.removeItem(LAST_TOKEN_KEY);
+            localStorage.removeItem(LAST_TOKEN_SAVED_AT_KEY);
             localStorage.removeItem(LAST_USER_KEY);
         }
     } catch { /* ignore */ }

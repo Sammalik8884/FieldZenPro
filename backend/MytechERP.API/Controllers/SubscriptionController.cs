@@ -89,8 +89,16 @@ namespace MytechERP.API.Controllers
         [HttpGet("refresh-features")]
         public async Task<IActionResult> RefreshFeatures()
         {
+            if (User.IsInRole(MytechERP.domain.Roles.Roles.SuperAdmin))
+            {
+                return Ok(new { planFeatures = 31, planName = "Enterprise", status = "Active" });
+            }
+
             var tenantId = _currentUserService.TenantId;
-            if (tenantId == null) return Unauthorized();
+            if (tenantId == null || tenantId == 0)
+            {
+                return Ok(new { planFeatures = 31, planName = "Trial", status = "Trial" });
+            }
 
             // Single query — get subscription + plan in one shot
             var subscription = await _subscriptionService.GetByTenantIdAsync(tenantId.Value);
@@ -134,8 +142,30 @@ namespace MytechERP.API.Controllers
         [HttpGet("trial-status")]
         public async Task<IActionResult> GetTrialStatus()
         {
+            if (User.IsInRole(MytechERP.domain.Roles.Roles.SuperAdmin))
+            {
+                return Ok(new
+                {
+                    isOnTrial     = false,
+                    hasActivePlan = true,
+                    isExpired     = false,
+                    daysRemaining = 999,
+                    trialEndsAt   = (DateTime?)null
+                });
+            }
+
             var tenantId = _currentUserService.TenantId;
-            if (tenantId == null) return Unauthorized();
+            if (tenantId == null || tenantId == 0)
+            {
+                return Ok(new
+                {
+                    isOnTrial     = false,
+                    hasActivePlan = true,
+                    isExpired     = false,
+                    daysRemaining = 14,
+                    trialEndsAt   = (DateTime?)null
+                });
+            }
 
             // Check if they have an active paid subscription
             var subscription = await _subscriptionService.GetByTenantIdAsync(tenantId.Value);
@@ -156,7 +186,17 @@ namespace MytechERP.API.Controllers
 
             // Look up tenant trial data
             var tenant = await _currentUserService.GetCurrentTenantAsync();
-            if (tenant == null) return Unauthorized();
+            if (tenant == null)
+            {
+                return Ok(new
+                {
+                    isOnTrial     = false,
+                    hasActivePlan = true,
+                    isExpired     = false,
+                    daysRemaining = 14,
+                    trialEndsAt   = (DateTime?)null
+                });
+            }
 
             var trialStart = tenant.TrialStartedAt ?? tenant.CreatedAt;
             var trialEnd   = trialStart.AddDays(14);

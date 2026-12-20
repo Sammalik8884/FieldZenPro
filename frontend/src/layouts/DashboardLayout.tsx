@@ -19,7 +19,8 @@ export const DashboardLayout = () => {
         if (manual === "expanded") return false;
         return autoCollapsed();
     });
-    const { isGuestSandbox } = useAuth();
+    const { isGuestSandbox, hasRole } = useAuth();
+    const isSuperAdmin = hasRole(["SuperAdmin"]);
     const isTrialExpired = useTrialEnforcement();
 
     useEffect(() => {
@@ -40,7 +41,7 @@ export const DashboardLayout = () => {
 
     return (
         <div className="flex h-screen bg-slate-50 text-slate-900 overflow-hidden">
-            {!isGuestSandbox && isTrialExpired && <TrialExpiredWall />}
+            {!isGuestSandbox && !isSuperAdmin && isTrialExpired && <TrialExpiredWall />}
 
             {/* Mobile drawer backdrop */}
             {isSidebarOpen && (
@@ -65,7 +66,7 @@ export const DashboardLayout = () => {
                     isCollapsed={isRailCollapsed}
                     onToggleCollapse={toggleRail}
                 />
-                {!isGuestSandbox && <TrialBanner />}
+                {!isGuestSandbox && !isSuperAdmin && <TrialBanner />}
 
                 <main className="flex-1 overflow-y-auto relative z-10 custom-scrollbar scroll-smooth-ios pb-20 md:pb-3">
                     <div className="w-full max-w-[1680px] mx-auto px-2.5 py-2 sm:px-3.5 sm:py-2.5 xl:px-5 xl:py-3">

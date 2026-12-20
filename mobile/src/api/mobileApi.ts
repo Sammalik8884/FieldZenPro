@@ -205,16 +205,27 @@ export function decodeMagicLinkInput(input: string): MobileMagicProfile | null {
   }
 }
 
-/** Checks whether a JWT token is expired (with a 30-second clock-skew buffer). */
-export function isMobileJwtExpired(token?: string | null): boolean {
+/**
+ * Clock-skew-safe JWT expiry check for React Native:
+ * Compares elapsed device time since login (`Date.now() - savedAtMs`) against the token's
+ * server-granted lifetime (`(exp - iat/nbf) * 1000`), avoiding false logouts when device clock differs from server UTC.
+ */
+export function isMobileJwtExpired(token?: string | null, savedAtRaw?: string | null): boolean {
   if (!token) return true;
   try {
     const parts = token.split(".");
     if (parts.length < 2) return false;
     const payload = JSON.parse(decodeBase64Utf8(parts[1]));
     if (!payload || typeof payload.exp !== "number") return false;
-    const nowSec = Math.floor(Date.now() / 1000);
-    return payload.exp <= nowSec + 30;
+    const refSec = typeof payload.iat === "number" ? payload.iat : typeof payload.nbf === "number" ? payload.nbf : null;
+    const lifetimeMs = refSec !== null && payload.exp > refSec ? (payload.exp - refSec) * 1000 : 8 * 60 * 60 * 1000;
+    const savedAtMs = savedAtRaw ? Number(savedAtRaw) : NaN;
+    if (Number.isFinite(savedAtMs) && savedAtMs > 0) {
+      const elapsedMs = Date.now() - savedAtMs;
+      if (elapsedMs < 0) return false;
+      return elapsedMs >= lifetimeMs - 5000;
+    }
+    return false;
   } catch {
     return false;
   }
