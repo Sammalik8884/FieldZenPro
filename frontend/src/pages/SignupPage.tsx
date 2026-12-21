@@ -178,7 +178,7 @@ export const SignupPage: React.FC = () => {
                     </div>
                 </div>
 
-                <p className="text-xs text-blue-200 mt-8">Plans from $49.99/mo (up to 5 users) &middot; Month-to-month &middot; &copy; 2025 FieldZenPro</p>
+                <p className="text-xs text-blue-200 mt-8">Plans from $49.99/mo (up to 5 users) &middot; Month-to-month &middot; &copy; 2026 FieldZenPro</p>
             </div>
 
             {/* Right Interactive Area */}

@@ -324,7 +324,7 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
     const invoices = [
         {
             id: 501,
-            invoiceNumber: "INV-2025-1040",
+            invoiceNumber: "INV-2026-1040",
             customerId: 4,
             customerName: customers[3].name,
             workOrderId: 1044,
@@ -344,7 +344,7 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
         },
         {
             id: 503,
-            invoiceNumber: "INV-2025-1041",
+            invoiceNumber: "INV-2026-1041",
             customerId: 1,
             customerName: customers[0].name,
             workOrderId: 1041,
@@ -362,7 +362,7 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
         },
         {
             id: 502,
-            invoiceNumber: "INV-2025-1038",
+            invoiceNumber: "INV-2026-1038",
             customerId: 2,
             customerName: customers[1].name,
             workOrderId: 1042,
@@ -1021,7 +1021,7 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
             const wo = state.workOrders.find(w => w.id === wid) || state.workOrders[0];
             const nextId = state.invoices.reduce((m, i) => Math.max(m, i.id), 500) + 1;
             const created = {
-                id: nextId, invoiceNumber: `INV-2025-${1040 + nextId - 500}`, customerId: wo?.customerId || 1, customerName: wo?.customerName || "Service Client",
+                id: nextId, invoiceNumber: `INV-2026-${1040 + nextId - 500}`, customerId: wo?.customerId || 1, customerName: wo?.customerName || "Service Client",
                 workOrderId: wo?.id, issueDate: new Date().toISOString(), dueDate: new Date(Date.now() + 14 * 86400000).toISOString(),
                 status: 1, subTotal: 245, taxAmount: 13.48, totalAmount: 258.48, amountPaid: 0,
                 items: [{ id: nextId * 10, description: wo?.description || "Service labor", quantity: 1, unitPrice: 245, totalPrice: 245, itemCategory: 1 }],
@@ -1044,7 +1044,7 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
             const sub = items.reduce((s: number, it: any) => s + it.totalPrice, 0);
             const created = {
                 id: nextId,
-                invoiceNumber: `INV-2025-${1040 + nextId - 500}`,
+                invoiceNumber: `INV-2026-${1040 + nextId - 500}`,
                 customerId: cust?.id || 1,
                 customerName: cust?.name || "Service Client",
                 workOrderId: body.workOrderId || null,
@@ -1278,13 +1278,13 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
             if (!guestHrm.vouchers.length) {
                 guestHrm.vouchers = [
                     {
-                        id: 2, voucherNumber: "JV-FZP-202512-002", eventType: "PAYROLL_RUN_FINALIZED", hrmReferenceCode: "PR-2025-11",
-                        periodYear: 2025, periodMonth: 11, currency: "USD", summaryDescription: "Monthly statutory payroll for 3 field technicians",
+                        id: 2, voucherNumber: "JV-FZP-202612-002", eventType: "PAYROLL_RUN_FINALIZED", hrmReferenceCode: "PR-2026-11",
+                        periodYear: 2026, periodMonth: 11, currency: "USD", summaryDescription: "Monthly statutory payroll for 3 field technicians",
                         grossAmount: 16300, netPayableAmount: 14180, statutoryLiabilitiesAmount: 1120, recoveriesAmount: 1000,
                         totalDebit: 16850, totalCredit: 16850, isBalanced: true, linkedArfNumber: "PAY-FZP-0002",
                         paymentStatus: body.autoDisburseInAccounts ? "DisbursedAndReconciled" : "PostedPendingDisbursement",
                         disbursedAmount: body.autoDisburseInAccounts ? 14180 : 0,
-                        paymentReference: body.autoDisburseInAccounts ? "FieldZenPro JV-FZP-202512-002 – ACH AUTO-RELEASE" : null,
+                        paymentReference: body.autoDisburseInAccounts ? "FieldZenPro JV-FZP-202612-002 – ACH AUTO-RELEASE" : null,
                         createdAt: new Date().toISOString(),
                         lines: [
                             { accountCode: "5100", accountName: "Field Wages, Salaries & Overtime Expense", accountCategory: "Expense", costCenterOrDepartment: "Field Service Operations", debit: 16300, credit: 0 },
@@ -1295,12 +1295,12 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
                         ],
                     },
                     {
-                        id: 1, voucherNumber: "JV-FZP-202512-001", eventType: "ADVANCE_APPROVED", hrmReferenceCode: "ADV-00101",
+                        id: 1, voucherNumber: "JV-FZP-202612-001", eventType: "ADVANCE_APPROVED", hrmReferenceCode: "ADV-00101",
                         currency: "USD", summaryDescription: "Approved salary advance — Mike Reynolds",
                         grossAmount: 1000, netPayableAmount: 1000, statutoryLiabilitiesAmount: 0, recoveriesAmount: 0,
                         totalDebit: 1000, totalCredit: 1000, isBalanced: true, linkedArfNumber: "PAY-FZP-0001",
                         paymentStatus: "DisbursedAndReconciled", disbursedAmount: 1000,
-                        paymentReference: "FieldZenPro JV-FZP-202512-001 – ACH ADVANCE",
+                        paymentReference: "FieldZenPro JV-FZP-202612-001 – ACH ADVANCE",
                         createdAt: new Date().toISOString(),
                         lines: [
                             { accountCode: "1210", accountName: "Employee Advances Receivable", accountCategory: "Asset", costCenterOrDepartment: "Field Service Operations", employeeName: "Mike Reynolds", debit: 1000, credit: 0 },
@@ -1311,12 +1311,12 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
             }
             sessionStorage.setItem("fzp_guest_hrm_v1", JSON.stringify(guestHrm));
             return ok({
-                success: true, year: 2025, month: 11, vouchers: guestHrm.vouchers,
+                success: true, year: 2026, month: 11, vouchers: guestHrm.vouchers,
                 stages: [
                     { stage: 1, title: "Isolated company link", status: "done", detail: `Linked '${state.companySettings.companyName}' to isolated HRM workspace #101.`, elapsedMs: 38 },
                     { stage: 2, title: "Field crew & cost-center sync", status: "done", detail: "Synced 3 field technicians & base compensation profiles.", elapsedMs: 54 },
                     { stage: 3, title: "Truck TimeLogs & bonuses → payroll", status: "done", detail: "Pushed verified truck GPS check-in hours & job bonuses.", elapsedMs: 29 },
-                    { stage: 4, title: "HRM 13-step statutory payroll & advances", status: "done", detail: "Finalized 2025-11 statutory payroll & $1,000 advance recovery.", elapsedMs: 112 },
+                    { stage: 4, title: "HRM 13-step statutory payroll & advances", status: "done", detail: "Finalized 2026-11 statutory payroll & $1,000 advance recovery.", elapsedMs: 112 },
                     { stage: 5, title: "Balanced double-entry vouchers & payslips", status: "done", detail: "Posted 2 balanced Dr = Cr journal vouchers ($16,850.00 & $1,000.00).", elapsedMs: 41 },
                     { stage: 6, title: "Payout release & closed-loop HRM reconciliation", status: body.autoDisburseInAccounts ? "done" : "skipped", detail: body.autoDisburseInAccounts ? "Released ACH batch and reconciled back to HRM." : "(skipped) Click Release Payout below to test closed-loop reconciliation.", elapsedMs: 19 },
                 ],

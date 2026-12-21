@@ -329,7 +329,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
   const invoices: MobileInvoice[] = [
     {
       id: 501,
-      invoiceNumber: "INV-2025-1040",
+      invoiceNumber: "INV-2026-1040",
       customerId: 4,
       customerName: customers[3].name,
       workOrderId: 1044,
@@ -349,7 +349,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
     },
     {
       id: 503,
-      invoiceNumber: "INV-2025-1041",
+      invoiceNumber: "INV-2026-1041",
       customerId: 1,
       customerName: customers[0].name,
       workOrderId: 1041,
@@ -367,7 +367,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
     },
     {
       id: 502,
-      invoiceNumber: "INV-2025-1038",
+      invoiceNumber: "INV-2026-1038",
       customerId: 2,
       customerName: customers[1].name,
       workOrderId: 1042,
@@ -515,7 +515,7 @@ export function buildQuickBooksOnlineInvoicesCsv(invoices: MobileInvoice[]): str
   ].join(",");
   const rows: string[] = [header];
   for (const inv of invoices) {
-    const invNo = String(inv.invoiceNumber || `INV-${inv.id}`).replace("2026", "2025");
+    const invNo = String(inv.invoiceNumber || `INV-${inv.id}`);
     const cust = sanitizeCustomerName(inv.customerName);
     const items = inv.items && inv.items.length > 0
       ? inv.items
@@ -556,7 +556,7 @@ export function buildQuickBooksDesktopIif(invoices: MobileInvoice[], companyName
     "!ENDTRNS",
   ];
   invoices.forEach((inv, idx) => {
-    const docNum = cleanTab(String(inv.invoiceNumber || `INV-${inv.id}`).replace("2026", "2025"));
+    const docNum = cleanTab(String(inv.invoiceNumber || `INV-${inv.id}`));
     const cust = cleanTab(sanitizeCustomerName(inv.customerName));
     const dt = fmtDate(inv.issueDate);
     lines.push([

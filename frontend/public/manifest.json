@@ -9,13 +9,23 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/favicon.png",
+      "src": "/favicon-48x48.png",
+      "sizes": "48x48",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/assets/images/fieldzenpro-logo.png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
@@ -28,14 +38,14 @@
       "short_name": "Jobs",
       "description": "View and manage your scheduled jobs",
       "url": "/my-jobs",
-      "icons": [{ "src": "/favicon.png", "sizes": "96x96" }]
+      "icons": [{ "src": "/favicon-96x96.png", "sizes": "96x96", "type": "image/png" }]
     },
     {
       "name": "Work Orders",
       "short_name": "Dispatch",
       "description": "Dispatch board and scheduling",
       "url": "/work-orders",
-      "icons": [{ "src": "/favicon.png", "sizes": "96x96" }]
+      "icons": [{ "src": "/favicon-96x96.png", "sizes": "96x96", "type": "image/png" }]
     }
   ]
 }

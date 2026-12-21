@@ -112,7 +112,7 @@ function applyOptimisticOfflineUpdate(method: string, rawUrl: string, body: any)
 
     if (lower.startsWith("/invoice") && method === "post") {
         const tempInvId = 8000 + Math.floor(Math.random() * 900);
-        const invoiceNumber = `INV-2025-OFF-${tempInvId}`;
+        const invoiceNumber = `INV-2026-OFF-${tempInvId}`;
         const custs = readOfflineCache("customers") || [];
         const cust = Array.isArray(custs) ? custs.find((c: any) => c.id === Number(body?.customerId)) : null;
         const invList = readOfflineCache("invoices");

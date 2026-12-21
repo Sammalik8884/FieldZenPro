@@ -52,7 +52,7 @@
   function mountPipPlayer() {
     if (document.getElementById('fzp-pip-host')) return;
 
-    var isMobile = window.innerWidth < 580;
+    var isMobile = window.innerWidth < 768;
     var host = document.createElement('div');
     host.id = 'fzp-pip-host';
     host.setAttribute('aria-label', 'FieldZenPro End-to-End Product Workflow Tour');
@@ -280,6 +280,9 @@
       modalCaption.textContent = ch.caption;
       dots.forEach(function (d, i) { d.classList.toggle('active', i === state.chapter); });
       modalTabs.forEach(function (t, i) { t.classList.toggle('active', i === state.chapter); });
+      if (!state.minimized) drawFrame(ctx, canvas.width, canvas.height, state.chapter, 0);
+      if (state.modalOpen) drawFrame(modalCtx, modalCanvas.width, modalCanvas.height, state.chapter, 0);
+      ensureLoop();
     }
 
     dots.forEach(function (d) {
@@ -301,6 +304,7 @@
       track('pip_open_pill', 'Opened the video from the pill', 1, 0);
       state.minimized = false;
       syncVisibility();
+      ensureLoop();
     });
     minBtn.addEventListener('click', function () {
       state.minimized = true;
@@ -310,18 +314,23 @@
       track('pip_close', 'Closed the video', 1, 0); flush(true);
       sessionStorage.setItem('fzp_pip_dismissed', '1');
       state.playing = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       host.remove();
     });
     playBtn.addEventListener('click', function () {
       track('pip_play_pause', 'Play / pause', 1, 0);
       state.playing = !state.playing;
       playBtn.innerHTML = state.playing ? '&#10074;&#10074;' : '&#9654;';
+      ensureLoop();
     });
 
     function openModal() {
       track('pip_expand_modal', 'Expanded the walkthrough', 1, 0);
       state.modalOpen = true;
       modalBackdrop.classList.add('open');
+      var progNow = Math.min(1, state.elapsed / CHAPTERS[state.chapter].duration);
+      drawFrame(modalCtx, modalCanvas.width, modalCanvas.height, state.chapter, progNow);
+      ensureLoop();
     }
     function closeModal() {
       state.modalOpen = false;
@@ -346,6 +355,7 @@
             state.pipVideo = v;
           }
           state.pipVideo.play().then(function () {
+            ensureLoop();
             return state.pipVideo.requestPictureInPicture();
           }).catch(function () { openModal(); });
         } else {
@@ -583,7 +593,7 @@
         // Left PDF Sheet Preview
         roundRect(c, 128, 44, 242, 266, 10, '#FFFFFF', '#CBD5E1');
         c.fillStyle = '#1E3A8A'; c.font = '800 14px Inter, sans-serif'; c.fillText('FieldZenPro', 142, 68);
-        c.fillStyle = '#64748B'; c.font = '600 8.5px Inter, sans-serif'; c.fillText('SERVICE INVOICE  \u00B7  INV-2025-1041', 142, 82);
+        c.fillStyle = '#64748B'; c.font = '600 8.5px Inter, sans-serif'; c.fillText('SERVICE INVOICE  \u00B7  INV-2026-1041', 142, 82);
         roundRect(c, 142, 92, 214, 18, 4, '#1E3A8A');
         c.fillStyle = '#FFFFFF'; c.font = '700 8.5px Inter, sans-serif';
         c.fillText('BILL TO: OAKRIDGE MEDICAL PLAZA', 150, 104);
@@ -628,7 +638,7 @@
 
         roundRect(c, 128, 44, 418, 266, 12, '#FFFFFF', '#CBD5E1');
         c.fillStyle = '#15803D'; c.font = '800 10px Inter, sans-serif';
-        c.fillText('WEEKLY ACCOUNTING & QUICKBOOKS EXPORT HUB (2025)', 144, 66);
+        c.fillText('WEEKLY ACCOUNTING & QUICKBOOKS EXPORT HUB (2026)', 144, 66);
 
         // KPI boxes
         roundRect(c, 144, 78, 122, 54, 9, '#EFF6FF', '#BFDBFE');
@@ -656,8 +666,8 @@
         c.fillStyle = '#0F172A'; c.font = '700 9.5px monospace';
         c.fillText('*InvoiceNo,*Customer,*InvoiceDate,*ItemAmount,*TaxCode', 156, 224);
         c.fillStyle = '#1E3A8A';
-        c.fillText('INV-2025-1041,Oakridge Medical Plaza,12/20/2025,358.70,TAX', 156, 242);
-        c.fillText('INV-2025-1042,Harbor View Cold Storage,12/20/2025,485.00,NON', 156, 258);
+        c.fillText('INV-2026-1041,Oakridge Medical Plaza,12/20/2026,358.70,TAX', 156, 242);
+        c.fillText('INV-2026-1042,Harbor View Cold Storage,12/20/2026,485.00,NON', 156, 258);
         c.fillStyle = '#15803D'; c.font = '800 9.5px Inter, sans-serif';
         c.fillText('\u2713 Zero double-entry \u2014 AR, Labor, Parts & Sales Tax mapped!', 156, 278);
 
@@ -668,13 +678,30 @@
     }
 
     var watchAcc = 0;
+    var rafId = 0;
+    function shouldAnimate() {
+      return document.body.contains(host) &&
+        document.visibilityState === 'visible' &&
+        state.playing &&
+        (!state.minimized || state.modalOpen || !!state.pipVideo);
+    }
+    function ensureLoop() {
+      if (!rafId && shouldAnimate()) {
+        state.lastTs = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') ensureLoop();
+    });
     function tick(now) {
+      rafId = 0;
       if (!document.body.contains(host)) return;
-      var dt = Math.min(100, now - state.lastTs);
+      var dt = Math.min(100, Math.max(0, now - state.lastTs));
       state.lastTs = now;
 
       var ch = CHAPTERS[state.chapter];
-      if (state.playing && (!state.minimized || state.modalOpen)) {
+      if (state.playing && (!state.minimized || state.modalOpen || state.pipVideo)) {
         state.elapsed += dt;
         if (document.visibilityState === 'visible') {
           watchAcc += dt;
@@ -701,9 +728,14 @@
       if (state.modalOpen) {
         drawFrame(modalCtx, modalCanvas.width, modalCanvas.height, state.chapter, prog);
       }
-      requestAnimationFrame(tick);
+      if (shouldAnimate()) {
+        rafId = requestAnimationFrame(tick);
+      }
     }
-    requestAnimationFrame(tick);
+    if (!state.minimized) {
+      drawFrame(ctx, canvas.width, canvas.height, state.chapter, 0);
+    }
+    ensureLoop();
   }
 
   function scheduleMount() {

@@ -49,19 +49,19 @@ function triggerDownload(content: string, filename: string, mime = "text/csv;cha
 
 function fmtDateUs(iso?: string): string {
     const d = iso ? new Date(iso) : new Date();
-    if (isNaN(d.getTime())) return "12/20/2025";
+    if (isNaN(d.getTime())) return "12/20/2026";
     const mm = String(d.getMonth() + 1).padStart(2, "0");
     const dd = String(d.getDate()).padStart(2, "0");
-    const yyyy = d.getFullYear() === 2026 ? 2025 : d.getFullYear();
+    const yyyy = d.getFullYear();
     return `${mm}/${dd}/${yyyy}`;
 }
 
 const SAMPLE_QB_INVOICES: QbInvoiceLike[] = [
     {
-        invoiceNumber: "INV-2025-1041",
+        invoiceNumber: "INV-2026-1041",
         customerName: "Oakridge Medical Plaza",
-        issueDate: "2025-12-18T09:00:00Z",
-        dueDate: "2025-12-31T09:00:00Z",
+        issueDate: "2026-12-18T09:00:00Z",
+        dueDate: "2026-12-31T09:00:00Z",
         subTotal: 340,
         taxAmount: 18.7,
         totalAmount: 358.7,
@@ -71,10 +71,10 @@ const SAMPLE_QB_INVOICES: QbInvoiceLike[] = [
         ],
     },
     {
-        invoiceNumber: "INV-2025-1042",
+        invoiceNumber: "INV-2026-1042",
         customerName: "Harbor View Cold Storage",
-        issueDate: "2025-12-19T10:00:00Z",
-        dueDate: "2025-12-31T10:00:00Z",
+        issueDate: "2026-12-19T10:00:00Z",
+        dueDate: "2026-12-31T10:00:00Z",
         subTotal: 485,
         taxAmount: 0,
         totalAmount: 485,
@@ -116,7 +116,7 @@ export function buildQuickBooksOnlineInvoicesCsv(invoices?: QbInvoiceLike[]): st
     const rows: string[] = [header];
 
     for (const inv of list) {
-        const invNo = String(inv.invoiceNumber || "INV-2025-1001").replace(/2026/g, "2025");
+        const invNo = String(inv.invoiceNumber || "INV-2026-1001");
         const cust = inv.customerName || `Customer #${inv.customerId || 1}`;
         const invDate = fmtDateUs(inv.issueDate);
         const dueDate = fmtDateUs(inv.dueDate || inv.issueDate);
@@ -170,7 +170,7 @@ export function buildQuickBooksDesktopIif(invoices?: QbInvoiceLike[], companyNam
     ];
 
     list.forEach((inv, i) => {
-        const docNum = cleanField(inv.invoiceNumber || `INV-2025-${1001 + i}`).replace(/2026/g, "2025");
+        const docNum = cleanField(inv.invoiceNumber || `INV-2026-${1001 + i}`);
         const cust = cleanField(inv.customerName || "Field Customer");
         const dt = fmtDateUs(inv.issueDate);
         const total = Number(inv.totalAmount || 0);
@@ -220,13 +220,13 @@ export function buildQuickBooksCustomersCsv(customers?: QbCustomerLike[]): strin
 }
 
 export function downloadQuickBooksOnlineInvoicesCsv(invoices?: QbInvoiceLike[]): void {
-    triggerDownload(buildQuickBooksOnlineInvoicesCsv(invoices), "FieldZenPro_QuickBooks_Online_Invoices_2025.csv");
+    triggerDownload(buildQuickBooksOnlineInvoicesCsv(invoices), "FieldZenPro_QuickBooks_Online_Invoices_2026.csv");
 }
 
 export function downloadQuickBooksDesktopIif(invoices?: QbInvoiceLike[], companyName = "FieldZenPro"): void {
-    triggerDownload(buildQuickBooksDesktopIif(invoices, companyName), "FieldZenPro_QuickBooks_Desktop_2025.iif", "text/plain;charset=utf-8;");
+    triggerDownload(buildQuickBooksDesktopIif(invoices, companyName), "FieldZenPro_QuickBooks_Desktop_2026.iif", "text/plain;charset=utf-8;");
 }
 
 export function downloadQuickBooksCustomersCsv(customers?: QbCustomerLike[]): void {
-    triggerDownload(buildQuickBooksCustomersCsv(customers), "FieldZenPro_QuickBooks_Customers_2025.csv");
+    triggerDownload(buildQuickBooksCustomersCsv(customers), "FieldZenPro_QuickBooks_Customers_2026.csv");
 }

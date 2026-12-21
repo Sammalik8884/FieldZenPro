@@ -441,7 +441,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const now = new Date();
       const inv: MobileInvoice = {
         id,
-        invoiceNumber: `INV-2025-${1040 + id - 500}`,
+        invoiceNumber: `INV-2026-${1040 + id - 500}`,
         customerId: job?.customerId || 1,
         customerName: sanitizeCustomerName(job?.customerName),
         workOrderId: jobId,
@@ -507,7 +507,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setInvoices((prev) => [
         {
           id,
-          invoiceNumber: `INV-2025-${1040 + id - 500}`,
+          invoiceNumber: `INV-2026-${1040 + id - 500}`,
           customerId: input.customerId,
           customerName: cleanCustomerName,
           workOrderId: null,

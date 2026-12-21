@@ -207,7 +207,7 @@ export const WelcomeAuthScreen: React.FC = () => {
         </View>
       )}
 
-      <Text style={styles.footerCopy}>© 2025 FieldZenPro · Custom 1-Screen Field Service Software</Text>
+      <Text style={styles.footerCopy}>© 2026 FieldZenPro · Custom 1-Screen Field Service Software</Text>
     </ScrollView>
   );
 };

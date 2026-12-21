@@ -75,6 +75,36 @@
       "permanent": true
     },
     {
+      "source": "/register",
+      "destination": "/signup",
+      "permanent": true
+    },
+    {
+      "source": "/pricing",
+      "destination": "/#pricing",
+      "permanent": true
+    },
+    {
+      "source": "/features",
+      "destination": "/field-service-management-software",
+      "permanent": true
+    },
+    {
+      "source": "/contact",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/demo",
+      "destination": "/try",
+      "permanent": true
+    },
+    {
+      "source": "/platform",
+      "destination": "/login",
+      "permanent": true
+    },
+    {
       "source": "/appliance-repair-software",
       "destination": "/appliance-repair-business-software",
       "permanent": true
