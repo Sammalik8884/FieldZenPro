@@ -105,6 +105,31 @@
       "permanent": true
     },
     {
+      "source": "/roi-calculator",
+      "destination": "/field-service-roi-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/fsm-roi-calculator",
+      "destination": "/field-service-roi-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/cost-calculator",
+      "destination": "/field-service-software-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/pricing-calculator",
+      "destination": "/field-service-software-cost-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/templates",
+      "destination": "/free-field-service-templates",
+      "permanent": true
+    },
+    {
       "source": "/appliance-repair-software",
       "destination": "/appliance-repair-business-software",
       "permanent": true
