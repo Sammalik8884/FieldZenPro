@@ -51,9 +51,11 @@ export const EnterpriseHrmHubPage = () => {
     const [remoteApiUrl, setRemoteApiUrl] = useState("");
     const [remoteFrontUrl, setRemoteFrontUrl] = useState("");
     const [remoteBootstrapKey, setRemoteBootstrapKey] = useState("");
-    const [erpPortalUrl, setErpPortalUrl] = useState(
-        () => localStorage.getItem("fzp_mytecherp_url") || "https://mytech-erp-drg7f9gqcxgahggv.austriaeast-01.azurewebsites.net"
-    );
+    const [erpPortalUrl, setErpPortalUrl] = useState(() => {
+        const saved = localStorage.getItem("fzp_mytecherp_url");
+        if (saved && !saved.includes("austriaeast-01.azurewebsites.net")) return saved;
+        return "https://erp.fieldzenpro.com/login";
+    });
 
     const load = useCallback(async () => {
         try {
@@ -61,7 +63,11 @@ export const EnterpriseHrmHubPage = () => {
             setStatus(sData);
             setRemoteApiUrl((prev) => prev || sData.hrmApiBaseUrl || "");
             setRemoteFrontUrl((prev) => prev || sData.hrmFrontendUrl || "");
-            if (sData.mytechErpPortalUrl && !localStorage.getItem("fzp_mytecherp_url")) {
+            if (
+                sData.mytechErpPortalUrl &&
+                !sData.mytechErpPortalUrl.includes("austriaeast-01.azurewebsites.net") &&
+                !localStorage.getItem("fzp_mytecherp_url")
+            ) {
                 setErpPortalUrl(sData.mytechErpPortalUrl);
             }
             if (!sData.isConnected && !sData.serverDefaultsConfigured) {
@@ -260,7 +266,7 @@ export const EnterpriseHrmHubPage = () => {
                                     setErpPortalUrl(e.target.value);
                                     localStorage.setItem("fzp_mytecherp_url", e.target.value);
                                 }}
-                                placeholder="https://mytech-erp-drg7f9gqcxgahggv.austriaeast-01.azurewebsites.net"
+                                placeholder="https://erp.fieldzenpro.com/login"
                                 className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-900"
                             />
                         </label>

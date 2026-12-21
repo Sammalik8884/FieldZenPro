@@ -76,7 +76,7 @@ namespace MyTechERP.Infrastructure.Services
                 HrmCompanyName = conn?.HrmCompanyName,
                 HrmApiBaseUrl = conn?.HrmApiBaseUrl ?? (_config["HrmIntegration:DefaultApiUrl"] ?? string.Empty).TrimEnd('/'),
                 HrmFrontendUrl = conn?.HrmFrontendUrl ?? (_config["HrmIntegration:DefaultFrontendUrl"] ?? string.Empty).TrimEnd('/'),
-                MytechErpPortalUrl = (_config["HrmIntegration:MytechErpPortalUrl"] ?? "https://mytech-erp-drg7f9gqcxgahggv.austriaeast-01.azurewebsites.net").TrimEnd('/'),
+                MytechErpPortalUrl = (_config["HrmIntegration:MytechErpPortalUrl"] ?? "https://erp.fieldzenpro.com/login").TrimEnd('/'),
                 ServerDefaultsConfigured = !string.IsNullOrWhiteSpace(_config["HrmIntegration:DefaultApiUrl"])
                     && !string.IsNullOrWhiteSpace(_config["HrmIntegration:BootstrapKey"]),
                 ConnectedAt = conn?.ConnectedAt,
