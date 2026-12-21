@@ -173,7 +173,7 @@ export const EnterpriseHrmHubPage = () => {
                         <Layers className="h-3.5 w-3.5" /> Connected Enterprise Suite
                     </div>
                     <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                        FieldZenPro + Enterprise HRM + MytechERP Cloud
+                        FieldZenPro + Enterprise HRM + FzpERP
                     </h1>
                     <p className="text-sm text-slate-600 mt-0.5">
                         Each product runs on its own dedicated server with strict per-company isolation — and syncs workforce &amp; double-entry finances in one click.
@@ -197,7 +197,7 @@ export const EnterpriseHrmHubPage = () => {
                             activeTab === "erp" ? "bg-white text-primary shadow-xs border border-slate-200" : "text-slate-600 hover:text-slate-900"
                         }`}
                     >
-                        MytechERP Cloud
+                        FzpERP
                     </button>
                 </div>
             </div>
@@ -210,10 +210,10 @@ export const EnterpriseHrmHubPage = () => {
                                 Dedicated Cloud Server · Multi-Branch Industrial ERP
                             </span>
                             <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 mt-2">
-                                MytechERP Cloud — Full Procurement, Multi-Warehouse, AMCs &amp; Accounts Payable
+                                FzpERP — Full Procurement, Multi-Warehouse, AMCs &amp; Accounts Payable
                             </h2>
                             <p className="text-sm text-slate-600 mt-1 max-w-3xl">
-                                Run fast 1-Screen field dispatches in <strong>FieldZenPro</strong>, manage statutory payroll in <strong>Enterprise HRM</strong>, and operate full multi-branch quotations, warehouse stock transfers, vendor purchase orders, Amount Request Forms (ARF), and cheque ledgers on your dedicated <strong>MytechERP Cloud</strong> server.
+                                Run fast 1-Screen field dispatches in <strong>FieldZenPro</strong>, manage statutory payroll in <strong>Enterprise HRM</strong>, and operate full multi-branch quotations, warehouse stock transfers, vendor purchase orders, Amount Request Forms (ARF), and cheque ledgers on your dedicated <strong>FzpERP</strong> server.
                             </p>
                         </div>
                         <div className="flex flex-wrap gap-2 shrink-0">
@@ -223,7 +223,7 @@ export const EnterpriseHrmHubPage = () => {
                                 rel="noopener noreferrer"
                                 className="h-10 px-4 rounded-xl bg-primary hover:bg-blue-900 text-white text-sm font-extrabold inline-flex items-center gap-2"
                             >
-                                <ExternalLink className="h-4 w-4" /> Open MytechERP Cloud
+                                <ExternalLink className="h-4 w-4" /> Open FzpERP
                             </a>
                             <a
                                 href="/enterprise-erp"
@@ -240,7 +240,7 @@ export const EnterpriseHrmHubPage = () => {
                         <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                             <div className="font-extrabold text-sm text-slate-900">1. Multi-Server Isolation</div>
                             <p className="text-xs text-slate-600 mt-1">
-                                FieldZenPro (`fieldzenpro`), MytechERP (`mytecherp`), and Enterprise HRM run on independent servers and databases with per-company 256-bit HMAC keys.
+                                FieldZenPro, FzpERP, and Enterprise HRM run on independent servers and databases with per-company 256-bit HMAC keys.
                             </p>
                         </div>
                         <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -259,7 +259,7 @@ export const EnterpriseHrmHubPage = () => {
 
                     <div className="rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-end gap-3">
                         <label className="flex-1 text-xs font-bold text-slate-700 space-y-1">
-                            <span>Your Company&apos;s MytechERP Cloud Server URL</span>
+                            <span>Your Company&apos;s FzpERP Server URL</span>
                             <input
                                 value={erpPortalUrl}
                                 onChange={(e) => {
@@ -272,7 +272,7 @@ export const EnterpriseHrmHubPage = () => {
                         </label>
                         <button
                             type="button"
-                            onClick={() => toast.success("Saved MytechERP Cloud portal URL.")}
+                            onClick={() => toast.success("Saved FzpERP portal URL.")}
                             className="h-9 px-4 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-extrabold text-slate-800"
                         >
                             Save Portal URL

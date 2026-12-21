@@ -1222,7 +1222,7 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
                 hrmCompanyName: guestHrm.isConnected ? (state.companySettings.companyName || "Live Sandbox Shop") : null,
                 hrmApiBaseUrl: "http://localhost:5276",
                 hrmFrontendUrl: "http://localhost:5174",
-                mytechErpPortalUrl: "http://localhost:5173",
+                mytechErpPortalUrl: "https://erp.fieldzenpro.com/login",
                 serverDefaultsConfigured: true,
                 hrmReachable: true,
                 connectedAt: guestHrm.isConnected ? new Date().toISOString() : null,
