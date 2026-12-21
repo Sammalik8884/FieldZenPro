@@ -119,7 +119,7 @@ export const SubscriptionPlansPage: React.FC = () => {
  <div className="mb-8 flex-1 space-y-4">
  <div className="flex items-center gap-3">
  <CheckCircle2 className="h-5 w-5 text-primary" />
- <span>Up to <strong>{plan.maxUsers}</strong> Active Users</span>
+ <span>{plan.maxUsers >= 999 ? <><strong>Unlimited</strong> Active Users</> : <>Up to <strong>{plan.maxUsers}</strong> Active Users</>}</span>
  </div>
  <div className="flex items-center gap-3">
  <CheckCircle2 className="h-5 w-5 text-primary" />

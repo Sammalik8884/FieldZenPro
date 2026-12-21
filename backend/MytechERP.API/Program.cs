@@ -370,6 +370,13 @@ using (var scope = app.Services.CreateScope())
                 var configuration = services.GetRequiredService<IConfiguration>();
                 string basicPriceId = configuration["Stripe:BasicPlanPriceId"] ?? "price_1TCVwUGv46lRNfrQ3dYcAmXR";
                 string proPriceId = configuration["Stripe:ProPlanPriceId"] ?? "price_1TCVwwGv46lRNfrQV7KVxwoZ";
+                string enterprisePriceId = configuration["Stripe:EnterprisePlanPriceId"] ?? "price_enterprise_unlimited";
+
+                var allFeatures = MytechERP.domain.Enums.PlanFeature.HrPayroll |
+                                  MytechERP.domain.Enums.PlanFeature.ChecklistFormBuilder |
+                                  MytechERP.domain.Enums.PlanFeature.AuditLogs |
+                                  MytechERP.domain.Enums.PlanFeature.AdvancedAnalytics |
+                                  MytechERP.domain.Enums.PlanFeature.OfflineSync;
 
                 if (!await context.SubscriptionPlans.AnyAsync(p => p.Name == "Basic"))
                 {
@@ -386,9 +393,11 @@ using (var scope = app.Services.CreateScope())
                 else
                 {
                     var basic = await context.SubscriptionPlans.FirstAsync(p => p.Name == "Basic");
+                    basic.MonthlyPrice = 49.99m;
                     basic.MaxUsers = 5;
                     basic.StripePriceId = basicPriceId;
                     basic.PlanFeatures = MytechERP.domain.Enums.PlanFeature.None;
+                    basic.IsActive = true;
                 }
 
                 if (!await context.SubscriptionPlans.AnyAsync(p => p.Name == "Pro"))
@@ -399,24 +408,40 @@ using (var scope = app.Services.CreateScope())
                         StripePriceId = proPriceId,
                         MonthlyPrice = 149.99m,
                         MaxUsers = 25,
-                        PlanFeatures = MytechERP.domain.Enums.PlanFeature.HrPayroll | 
-                                       MytechERP.domain.Enums.PlanFeature.ChecklistFormBuilder | 
-                                       MytechERP.domain.Enums.PlanFeature.AuditLogs | 
-                                       MytechERP.domain.Enums.PlanFeature.AdvancedAnalytics |
-                                       MytechERP.domain.Enums.PlanFeature.OfflineSync,
+                        PlanFeatures = allFeatures,
                         IsActive = true
                     });
                 }
                 else
                 {
                     var pro = await context.SubscriptionPlans.FirstAsync(p => p.Name == "Pro");
+                    pro.MonthlyPrice = 149.99m;
                     pro.MaxUsers = 25;
                     pro.StripePriceId = proPriceId;
-                    pro.PlanFeatures = MytechERP.domain.Enums.PlanFeature.HrPayroll | 
-                                       MytechERP.domain.Enums.PlanFeature.ChecklistFormBuilder | 
-                                       MytechERP.domain.Enums.PlanFeature.AuditLogs | 
-                                       MytechERP.domain.Enums.PlanFeature.AdvancedAnalytics |
-                                       MytechERP.domain.Enums.PlanFeature.OfflineSync;
+                    pro.PlanFeatures = allFeatures;
+                    pro.IsActive = true;
+                }
+
+                if (!await context.SubscriptionPlans.AnyAsync(p => p.Name == "Enterprise"))
+                {
+                    context.SubscriptionPlans.Add(new SubscriptionPlan
+                    {
+                        Name = "Enterprise",
+                        StripePriceId = enterprisePriceId,
+                        MonthlyPrice = 249.99m,
+                        MaxUsers = 999999,
+                        PlanFeatures = allFeatures,
+                        IsActive = true
+                    });
+                }
+                else
+                {
+                    var ent = await context.SubscriptionPlans.FirstAsync(p => p.Name == "Enterprise");
+                    ent.MonthlyPrice = 249.99m;
+                    ent.MaxUsers = 999999;
+                    ent.StripePriceId = enterprisePriceId;
+                    ent.PlanFeatures = allFeatures;
+                    ent.IsActive = true;
                 }
 
                 await context.SaveChangesAsync();

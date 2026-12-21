@@ -519,9 +519,9 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
     // Subscription plans (shown to trial users)
     if (lp0 === "/subscription/plans") {
         return ok([
-            { id: 1, name: "Starter", stripePriceId: "starter", monthlyPrice: 49.99, maxUsers: 5, isActive: true },
-            { id: 2, name: "Growth", stripePriceId: "growth", monthlyPrice: 99.99, maxUsers: 15, isActive: true },
-            { id: 3, name: "Scale", stripePriceId: "scale", monthlyPrice: 199.99, maxUsers: 35, isActive: true },
+            { id: 1, name: "Basic", stripePriceId: "basic", monthlyPrice: 49.99, maxUsers: 5, isActive: true },
+            { id: 2, name: "Pro", stripePriceId: "pro", monthlyPrice: 149.99, maxUsers: 25, isActive: true },
+            { id: 3, name: "Enterprise", stripePriceId: "enterprise", monthlyPrice: 249.99, maxUsers: 999999, isActive: true },
         ]);
     }
     if (lp0 === "/subscription/status") {

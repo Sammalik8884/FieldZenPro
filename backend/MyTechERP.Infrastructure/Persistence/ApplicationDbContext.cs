@@ -195,7 +195,8 @@ namespace MytechERP.Infrastructure.Persistance
 
             builder.Entity<SubscriptionPlan>().HasData(
                 new SubscriptionPlan { Id = 1, Name = "Basic", MonthlyPrice = 49.99m, MaxUsers = 5, StripePriceId = "price_1TCVwUGv46lRNfrQ3dYcAmXR", IsActive = true },
-                new SubscriptionPlan { Id = 2, Name = "Pro", MonthlyPrice = 149.99m, MaxUsers = 25, StripePriceId = "price_1TCVwwGv46lRNfrQV7KVxwoZ", IsActive = true }
+                new SubscriptionPlan { Id = 2, Name = "Pro", MonthlyPrice = 149.99m, MaxUsers = 25, StripePriceId = "price_1TCVwwGv46lRNfrQV7KVxwoZ", IsActive = true },
+                new SubscriptionPlan { Id = 3, Name = "Enterprise", MonthlyPrice = 249.99m, MaxUsers = 999999, StripePriceId = "price_enterprise_unlimited", IsActive = true }
             );
 
             // TenantSubscription is NOT filtered by the current tenant so the webhook
