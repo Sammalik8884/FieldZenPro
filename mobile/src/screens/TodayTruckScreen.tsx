@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, Alert, useWindowDimensions } from "react-native";
 import { COLORS } from "../theme/colors";
 import { useMobileApp } from "../context/MobileAppContext";
-import { mondayOf, addDays, sameDay } from "../api/mobileApi";
+import { mondayOf, addDays, sameDay, sanitizeCustomerName } from "../api/mobileApi";
 import { trackMobileFeature } from "../services/mobileEngagementTracker";
 
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -18,6 +18,9 @@ export const TodayTruckScreen: React.FC = () => {
     isSimulatedOffline,
     toggleSimulatedOffline,
     pendingSyncCount,
+    openSmsForCustomer,
+    reviewSentJobIds,
+    sendGoogleReviewForJob,
   } = useMobileApp();
   const { width } = useWindowDimensions();
   const wide = width >= 700;
@@ -137,64 +140,100 @@ export const TodayTruckScreen: React.FC = () => {
           <Text style={styles.emptyTxt}>No stops in this list right now.</Text>
         </View>
       ) : (
-        shown.map((job) => (
-          <View key={job.id} style={styles.jobCard}>
-            <View style={styles.cardTopRow}>
-              <View style={styles.woBadge}>
-                <Text style={styles.woBadgeTxt}>WO-{String(job.id).padStart(4, "0")}</Text>
+        shown.map((job) => {
+          const isCompleted = job.status === "Completed" || job.status === "Approved";
+          const reviewSent = reviewSentJobIds.includes(job.id);
+          return (
+            <View key={job.id} style={styles.jobCard}>
+              <View style={styles.cardTopRow}>
+                <View style={styles.woBadge}>
+                  <Text style={styles.woBadgeTxt}>WO-{String(job.id).padStart(4, "0")}</Text>
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  {isCompleted && reviewSent ? (
+                    <View style={styles.reviewPill}>
+                      <Text style={styles.reviewPillTxt}>Google Review Sent</Text>
+                    </View>
+                  ) : null}
+                  <View style={[styles.statusBadge, isCompleted ? styles.stDone : styles.stOpen]}>
+                    <Text style={[styles.statusTxt, isCompleted ? { color: COLORS.green } : { color: COLORS.navy }]}>
+                      {job.status === "WaitingForParts" ? "Waiting Parts" : job.status === "NotDone" ? "Not Done" : job.status}
+                    </Text>
+                  </View>
+                </View>
               </View>
-              <View style={[styles.statusBadge, job.status === "Completed" ? styles.stDone : styles.stOpen]}>
-                <Text style={[styles.statusTxt, job.status === "Completed" ? { color: COLORS.green } : { color: COLORS.navy }]}>
-                  {job.status === "WaitingForParts" ? "Waiting Parts" : job.status === "NotDone" ? "Not Done" : job.status}
-                </Text>
-              </View>
-            </View>
 
-            <Text style={styles.custName}>{job.customerName}</Text>
-            <Text style={styles.desc}>{job.description}</Text>
-            {job.customerAddress ? <Text style={styles.addr}>{job.customerAddress}</Text> : null}
+              <Text style={styles.custName}>{job.customerName}</Text>
+              <Text style={styles.desc}>{job.description}</Text>
+              {job.customerAddress ? <Text style={styles.addr}>{job.customerAddress}</Text> : null}
 
-            {/* Every action in one block: single row on tablets/landscape, tidy 2-column grid on phones */}
-            <View style={styles.btnGrid}>
-              <TouchableOpacity style={btnStyle(styles.outlineBigBtn)} onPress={() => dialPhone(job.customerPhone)}>
-                <Text style={styles.outlineBigTxt} numberOfLines={1}>Call</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={btnStyle(styles.outlineBigBtn)} onPress={() => openMaps(job.customerAddress)}>
-                <Text style={styles.outlineBigTxt} numberOfLines={1}>Directions</Text>
-              </TouchableOpacity>
-              {job.status !== "InProgress" && job.status !== "Completed" && job.status !== "Approved" ? (
+              {/* Every action in one block: single row on tablets/landscape, tidy 2-column grid on phones */}
+              <View style={styles.btnGrid}>
+                <TouchableOpacity style={btnStyle(styles.outlineBigBtn)} onPress={() => dialPhone(job.customerPhone)}>
+                  <Text style={styles.outlineBigTxt} numberOfLines={1}>Call</Text>
+                </TouchableOpacity>
                 <TouchableOpacity
-                  style={btnStyle(styles.navyBigBtn)}
+                  style={btnStyle(styles.smsBigBtn)}
+                  onPress={() =>
+                    openSmsForCustomer({
+                      customerId: job.customerId,
+                      customerName: sanitizeCustomerName(job.customerName),
+                      phone: job.customerPhone || "(207) 555-0148",
+                      workOrderId: job.id,
+                    })
+                  }
+                >
+                  <Text style={styles.smsBigTxt} numberOfLines={1}>2-Way SMS</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={btnStyle(styles.outlineBigBtn)} onPress={() => openMaps(job.customerAddress)}>
+                  <Text style={styles.outlineBigTxt} numberOfLines={1}>Directions</Text>
+                </TouchableOpacity>
+                {job.status !== "InProgress" && !isCompleted ? (
+                  <TouchableOpacity
+                    style={btnStyle(styles.navyBigBtn)}
+                    onPress={() => {
+                      trackMobileFeature("mobile_truck_checkin", "Tapped Start / Check In");
+                      updateJob(job.id, { status: "InProgress" });
+                    }}
+                  >
+                    <Text style={styles.whiteBigTxt} numberOfLines={1}>1. Start</Text>
+                  </TouchableOpacity>
+                ) : null}
+                {!isCompleted ? (
+                  <TouchableOpacity
+                    style={btnStyle(styles.greenBigBtn)}
+                    onPress={() => completeJobAndInvoice(job.id, job.technicianNotes || "Completed from Truck Simple View")}
+                  >
+                    <Text style={styles.whiteBigTxt} numberOfLines={1}>Complete</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    style={btnStyle(styles.reviewBigBtn)}
+                    onPress={async () => {
+                      const msg = await sendGoogleReviewForJob(job.id);
+                      Alert.alert("Google Review SMS", msg);
+                    }}
+                  >
+                    <Text style={styles.reviewBigTxt} numberOfLines={1}>
+                      {reviewSent ? "Resend Review" : "Send Review"}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                  style={btnStyle(styles.orangeBigBtn)}
                   onPress={() => {
-                    trackMobileFeature("mobile_truck_checkin", "Tapped Start / Check In");
-                    updateJob(job.id, { status: "InProgress" });
+                    trackMobileFeature("mobile_truck_details", "Opened job sheet");
+                    setSelectedJob(job);
                   }}
                 >
-                  <Text style={styles.whiteBigTxt} numberOfLines={1}>1. Start</Text>
+                  <Text style={styles.whiteBigTxt} numberOfLines={1}>
+                    {enabledModules.checklists ? "Photos & Checklist" : "Photos & Details"}
+                  </Text>
                 </TouchableOpacity>
-              ) : null}
-              {job.status !== "Completed" && job.status !== "Approved" ? (
-                <TouchableOpacity
-                  style={btnStyle(styles.greenBigBtn)}
-                  onPress={() => completeJobAndInvoice(job.id, job.technicianNotes || "Completed from Truck Simple View")}
-                >
-                  <Text style={styles.whiteBigTxt} numberOfLines={1}>Complete</Text>
-                </TouchableOpacity>
-              ) : null}
-              <TouchableOpacity
-                style={btnStyle(styles.orangeBigBtn)}
-                onPress={() => {
-                  trackMobileFeature("mobile_truck_details", "Opened job sheet");
-                  setSelectedJob(job);
-                }}
-              >
-                <Text style={styles.whiteBigTxt} numberOfLines={1}>
-                  {enabledModules.checklists ? "Photos & Checklist" : "Photos & Details"}
-                </Text>
-              </TouchableOpacity>
+              </View>
             </View>
-          </View>
-        ))
+          );
+        })
       )}
     </ScrollView>
   );
@@ -232,9 +271,11 @@ const styles = StyleSheet.create({
   emptyBox: { backgroundColor: COLORS.white, borderRadius: 16, padding: 32, alignItems: "center", borderWidth: 1.5, borderColor: COLORS.border },
   emptyTxt: { fontSize: 16, fontWeight: "700", color: COLORS.inkMuted },
   jobCard: { backgroundColor: COLORS.white, borderRadius: 18, padding: 14, borderWidth: 2, borderColor: COLORS.border, marginBottom: 12 },
-  cardTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+  cardTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 6 },
   woBadge: { backgroundColor: COLORS.navy, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 8 },
   woBadgeTxt: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
+  reviewPill: { backgroundColor: COLORS.greenSoft, borderWidth: 1, borderColor: COLORS.greenBorder, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99 },
+  reviewPillTxt: { fontSize: 11, fontWeight: "800", color: COLORS.green },
   statusBadge: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 99, borderWidth: 1 },
   stOpen: { backgroundColor: COLORS.navySoft, borderColor: COLORS.navyBorder },
   stDone: { backgroundColor: COLORS.greenSoft, borderColor: COLORS.greenBorder },
@@ -245,6 +286,10 @@ const styles = StyleSheet.create({
   btnGrid: { flexDirection: "row", gap: 8, marginTop: 6, flexWrap: "wrap" },
   outlineBigBtn: { minHeight: 52, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.slate50, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   outlineBigTxt: { fontSize: 15, fontWeight: "800", color: COLORS.ink },
+  smsBigBtn: { minHeight: 52, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.navyBorder, backgroundColor: COLORS.navySoft, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  smsBigTxt: { fontSize: 15, fontWeight: "800", color: COLORS.navy },
+  reviewBigBtn: { minHeight: 52, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.greenBorder, backgroundColor: COLORS.greenSoft, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  reviewBigTxt: { fontSize: 15, fontWeight: "800", color: COLORS.green },
   navyBigBtn: { minHeight: 52, borderRadius: 12, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   greenBigBtn: { minHeight: 52, borderRadius: 12, backgroundColor: COLORS.green, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   orangeBigBtn: { minHeight: 52, borderRadius: 12, backgroundColor: COLORS.orange, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },

@@ -23,6 +23,12 @@ import { trackMobileFeature } from "../services/mobileEngagementTracker";
 type SubTab = "invoices" | "report" | "chase";
 
 const STATUS_LABEL: Record<number, string> = { 0: "Draft", 1: "Issued", 2: "Paid", 3: "Overdue" };
+const PAY_METHODS = [
+  { key: "ACH", label: "ACH Bank" },
+  { key: "CreditCard", label: "Card" },
+  { key: "Check", label: "Check" },
+  { key: "Cash", label: "Cash" },
+];
 
 const statusColors = (s: number) => {
   if (s === 2) return { bg: COLORS.greenSoft, fg: COLORS.green, bd: COLORS.greenBorder };
@@ -36,11 +42,29 @@ const receiptText = (inv: MobileInvoice, company: string) =>
     `${sanitizeBrandCompanyName(company, "FieldZenPro")} - Invoice ${inv.invoiceNumber}`,
     `Customer: ${sanitizeCustomerName(inv.customerName)}`,
     ...(inv.items || []).map((it) => `  ${it.description}  x${it.quantity}  ${fmtMoney(it.totalPrice)}`),
-    `Total: ${fmtMoney(inv.totalAmount)}   Status: ${STATUS_LABEL[inv.status]}`,
-  ].join("\n");
+    `Total: ${fmtMoney(inv.totalAmount)}   Status: ${STATUS_LABEL[inv.status]}${inv.paymentMethod ? ` (${inv.paymentMethod})` : ""}`,
+    inv.publicPayToken ? `Pay Online (ACH Bank or Card): https://fieldzenpro.com/pay/${inv.publicPayToken}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 
 export const InvoicesReportScreen: React.FC = () => {
-  const { invoices, customers, companyName, isGuest, enabledModules, markInvoicePaid, createCustomInvoice } = useMobileApp();
+  const {
+    invoices,
+    customers,
+    companyName,
+    isGuest,
+    enabledModules,
+    markInvoicePaid,
+    createCustomInvoice,
+    sendCustomerSms,
+    qbConnected,
+    qbCompanyName,
+    qbLastSummary,
+    connectQuickBooksMobile,
+    runTwoWayQuickBooksMobile,
+    pullQuickBooksPaymentMobile,
+  } = useMobileApp();
   const [sub, setSub] = useState<SubTab>("invoices");
 
   // New invoice form
@@ -52,6 +76,9 @@ export const InvoicesReportScreen: React.FC = () => {
   const [amount, setAmount] = useState("");
   const [isMaterial, setIsMaterial] = useState(false);
   const [formBusy, setFormBusy] = useState(false);
+
+  // Payment method picker per invoice
+  const [payingInvoiceId, setPayingInvoiceId] = useState<number | null>(null);
 
   const selectedCustomer = useMemo(
     () => customers.find((c) => c.id === custId) || customers[0] || null,
@@ -79,7 +106,6 @@ export const InvoicesReportScreen: React.FC = () => {
 
   const [emailing, setEmailing] = useState(false);
   const [qbSyncing, setQbSyncing] = useState(false);
-  const [qbSummary, setQbSummary] = useState<string>("");
 
   const outstanding = invoices.filter((i) => i.status === 1 || i.status === 3).reduce((s, i) => s + (i.totalAmount - i.amountPaid), 0);
   const paidTotal = invoices.filter((i) => i.status === 2).reduce((s, i) => s + i.totalAmount, 0);
@@ -107,7 +133,7 @@ export const InvoicesReportScreen: React.FC = () => {
             };
           }
         } catch {
-          /* fall back to what is on this phone */
+          /* fall back to local */
         }
       }
       if (!result) result = computeWeeklyAccountingReport(invoices, startIso, endIso);
@@ -140,20 +166,11 @@ export const InvoicesReportScreen: React.FC = () => {
     }
   };
 
-  const runTwoWayQbSync = async () => {
-    trackMobileFeature("mobile_qb_two_way_sync", "Ran 2-Way QuickBooks Sync");
+  const handleTwoWayQbSync = async () => {
     setQbSyncing(true);
     try {
-      if (isGuest) {
-        const msg = `2-Way Sync Complete — Synced ${customers.length} customer(s) & ${invoices.length} invoice(s) with QuickBooks Online.`;
-        setQbSummary(msg);
-        Alert.alert("2-Way QuickBooks Sync", msg);
-      } else {
-        const res = await mobileApi.runTwoWayQuickBooksSync();
-        const msg = res?.log?.summary || "Customers, invoices, and payments synced both ways with QuickBooks Online.";
-        setQbSummary(msg);
-        Alert.alert("2-Way QuickBooks Sync", msg);
-      }
+      const msg = await runTwoWayQuickBooksMobile();
+      Alert.alert("2-Way QuickBooks Sync", msg);
     } catch (e: any) {
       Alert.alert("QuickBooks Sync", e?.message || "Could not reach QuickBooks sync endpoint.");
     } finally {
@@ -161,15 +178,38 @@ export const InvoicesReportScreen: React.FC = () => {
     }
   };
 
+  const handlePullQbPayment = async () => {
+    setQbSyncing(true);
+    try {
+      const msg = await pullQuickBooksPaymentMobile();
+      Alert.alert("QuickBooks Payment Pulled", msg);
+    } catch (e: any) {
+      Alert.alert("QuickBooks Pull", e?.message || "Could not pull QuickBooks payment.");
+    } finally {
+      setQbSyncing(false);
+    }
+  };
+
   const textPayLink = async (inv: MobileInvoice) => {
     trackMobileFeature("mobile_text_ach_pay_link", "Texted Card & ACH Pay Link");
+    const cust = customers.find((c) => c.id === inv.customerId);
+    const phone = cust?.phone || "(207) 555-0148";
+    const payUrl = `https://fieldzenpro.com/pay/${inv.publicPayToken || `demo-pay-inv-${inv.id}`}`;
     if (isGuest) {
-      Alert.alert("2-Way SMS Sent (Preview)", `Texted Card & ACH bank checkout link for ${inv.invoiceNumber} to ${inv.customerName}.`);
+      await sendCustomerSms({
+        customerId: inv.customerId,
+        customerName: inv.customerName,
+        phone,
+        workOrderId: inv.workOrderId || undefined,
+        body: `Hi ${inv.customerName}, invoice ${inv.invoiceNumber} (${fmtMoney(inv.totalAmount)}) from ${companyName} is ready. Pay securely via ACH Bank Transfer or Card: ${payUrl}`,
+        category: "Invoice",
+      });
+      Alert.alert("ACH & Card Pay Link Texted", `Texted checkout link for ${inv.invoiceNumber} to ${inv.customerName} (${phone}).`);
       return;
     }
     try {
-      const res = await mobileApi.sendInvoicePayLinkSms(inv.id);
-      Alert.alert("SMS Sent", res?.message || "Card & ACH checkout link texted to customer.");
+      const res = await mobileApi.sendInvoicePayLinkSms(inv.id, phone);
+      Alert.alert("SMS Sent", res?.Message || res?.message || "Card & ACH checkout link texted to customer.");
     } catch (e: any) {
       Alert.alert("SMS Note", e?.message || "Ensure customer has a mobile number saved.");
     }
@@ -243,20 +283,49 @@ export const InvoicesReportScreen: React.FC = () => {
 
   const renderInvoice = (inv: MobileInvoice, showShare: boolean) => {
     const c = statusColors(inv.status);
+    const choosingMethod = payingInvoiceId === inv.id && inv.status !== 2;
     return (
       <View key={inv.id} style={styles.card}>
         <View style={styles.cardTop}>
           <Text style={styles.invNo} numberOfLines={1}>{inv.invoiceNumber}</Text>
-          <Text style={[styles.badge, { backgroundColor: c.bg, color: c.fg, borderColor: c.bd }]}>{STATUS_LABEL[inv.status]}</Text>
+          <Text style={[styles.badge, { backgroundColor: c.bg, color: c.fg, borderColor: c.bd }]}>
+            {STATUS_LABEL[inv.status]}{inv.status === 2 && inv.paymentMethod ? ` · ${inv.paymentMethod}` : ""}
+          </Text>
         </View>
         <Text style={styles.cust} numberOfLines={1}>{inv.customerName}</Text>
         <Text style={styles.meta}>Due {String(inv.dueDate).slice(0, 10)}</Text>
         <Text style={styles.amt}>{fmtMoney(inv.totalAmount)}</Text>
         {inv.status !== 2 && inv.amountPaid > 0 ? <Text style={styles.meta}>{fmtMoney(inv.amountPaid)} already paid</Text> : null}
+
+        {choosingMethod && (
+          <View style={styles.methodBox}>
+            <Text style={styles.methodLbl}>Record Payment Method (ACH / Card / Check / Cash):</Text>
+            <View style={styles.chipRow}>
+              {PAY_METHODS.map((pm) => (
+                <TouchableOpacity
+                  key={pm.key}
+                  style={styles.methodChip}
+                  onPress={async () => {
+                    setPayingInvoiceId(null);
+                    await markInvoicePaid(inv.id, pm.key);
+                  }}
+                >
+                  <Text style={styles.methodChipTxt}>{pm.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
+
         <View style={styles.btnRow}>
           {inv.status !== 2 && (
-            <TouchableOpacity style={[styles.btn, { backgroundColor: COLORS.green, borderColor: COLORS.green }]} onPress={() => markInvoicePaid(inv.id)}>
-              <Text style={[styles.btnTxt, { color: "#FFF" }]} numberOfLines={1}>Mark Paid</Text>
+            <TouchableOpacity
+              style={[styles.btn, { backgroundColor: COLORS.green, borderColor: COLORS.green }]}
+              onPress={() => setPayingInvoiceId(choosingMethod ? null : inv.id)}
+            >
+              <Text style={[styles.btnTxt, { color: "#FFF" }]} numberOfLines={1}>
+                {choosingMethod ? "Cancel" : "Record ACH / Paid"}
+              </Text>
             </TouchableOpacity>
           )}
           {inv.status !== 2 && (
@@ -272,7 +341,7 @@ export const InvoicesReportScreen: React.FC = () => {
                 Share.share({ message: receiptText(inv, companyName) }).catch(() => {});
               }}
             >
-              <Text style={styles.btnTxt} numberOfLines={1}>Share Receipt</Text>
+              <Text style={styles.btnTxt} numberOfLines={1}>Share</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -304,7 +373,7 @@ export const InvoicesReportScreen: React.FC = () => {
               <Text style={[styles.kpiVal, { color: COLORS.danger }]} numberOfLines={1}>{fmtMoney(outstanding)}</Text>
             </View>
             <View style={styles.kpi}>
-              <Text style={styles.kpiLbl}>PAID</Text>
+              <Text style={styles.kpiLbl}>PAID (ACH &amp; CARD)</Text>
               <Text style={[styles.kpiVal, { color: COLORS.green }]} numberOfLines={1}>{fmtMoney(paidTotal)}</Text>
             </View>
           </View>
@@ -318,28 +387,60 @@ export const InvoicesReportScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity
-            style={[styles.primary, { backgroundColor: COLORS.green, marginTop: 6, marginBottom: 4 }, qbSyncing && { opacity: 0.6 }]}
-            onPress={runTwoWayQbSync}
-            disabled={qbSyncing}
-          >
-            {qbSyncing ? <ActivityIndicator color="#FFF" /> : <Text style={styles.primaryTxt}>Run 2-Way QuickBooks Sync</Text>}
-          </TouchableOpacity>
-          {qbSummary ? <Text style={[styles.meta, { color: COLORS.green, marginBottom: 4 }]}>{qbSummary}</Text> : null}
+          {/* Two-Way QuickBooks Online Sync Panel */}
+          <View style={styles.qbCard}>
+            <View style={styles.cardTop}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.qbKicker}>TWO-WAY QUICKBOOKS ONLINE SYNC</Text>
+                <Text style={styles.qbTitle} numberOfLines={1}>{qbCompanyName}</Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.qbConnBadge, !qbConnected && { backgroundColor: COLORS.orangeSoft, borderColor: COLORS.orangeBorder }]}
+                onPress={async () => {
+                  if (!qbConnected) {
+                    const msg = await connectQuickBooksMobile();
+                    Alert.alert("QuickBooks Connected", msg);
+                  }
+                }}
+              >
+                <Text style={[styles.qbConnTxt, !qbConnected && { color: COLORS.orangeText }]}>
+                  {qbConnected ? "2-Way Active" : "Connect QBO"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            {qbLastSummary ? <Text style={styles.qbSummaryTxt}>{qbLastSummary}</Text> : null}
 
-          <View style={styles.qbBar}>
-            <TouchableOpacity style={styles.qbBtn} onPress={exportQboInvoicesCsv}>
-              <Text style={styles.qbBtnTxt} numberOfLines={1}>QuickBooks Online (.CSV)</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.qbBtnOutline} onPress={exportQbdIif}>
-              <Text style={styles.qbBtnOutlineTxt} numberOfLines={1}>QB Desktop (.IIF)</Text>
-            </TouchableOpacity>
+            <View style={styles.qbBar}>
+              <TouchableOpacity
+                style={[styles.qbSyncBtn, qbSyncing && { opacity: 0.6 }]}
+                onPress={handleTwoWayQbSync}
+                disabled={qbSyncing}
+              >
+                {qbSyncing ? <ActivityIndicator color="#FFF" /> : <Text style={styles.qbSyncTxt} numberOfLines={1}>Sync Both Ways</Text>}
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.qbPullBtn, qbSyncing && { opacity: 0.6 }]}
+                onPress={handlePullQbPayment}
+                disabled={qbSyncing}
+              >
+                <Text style={styles.qbPullTxt} numberOfLines={1}>Pull QBO Payment</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.qbBar}>
+              <TouchableOpacity style={styles.qbBtn} onPress={exportQboInvoicesCsv}>
+                <Text style={styles.qbBtnTxt} numberOfLines={1}>QBO Export (.CSV)</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.qbBtnOutline} onPress={exportQbdIif}>
+                <Text style={styles.qbBtnOutlineTxt} numberOfLines={1}>QB Desktop (.IIF)</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           {showForm && (
             <View style={[styles.card, { borderColor: COLORS.navyBorder, borderWidth: 2 }]}>
               <Text style={styles.formTitle}>New invoice</Text>
-              <Text style={styles.lbl}>Search &amp; Select Customer *</Text>
+              <Text style={styles.lbl}>Search &amp; Select Customer</Text>
               {selectedCustomer && !custDropdownOpen ? (
                 <TouchableOpacity
                   style={styles.selectedCustBox}
@@ -399,8 +500,8 @@ export const InvoicesReportScreen: React.FC = () => {
                   )}
                 </View>
               )}
-              <TextInput style={styles.input} value={desc} onChangeText={setDesc} placeholder="What was done *" placeholderTextColor={COLORS.inkMuted} />
-              <TextInput style={styles.input} value={amount} onChangeText={setAmount} placeholder="Amount (e.g. 185.00) *" keyboardType="decimal-pad" placeholderTextColor={COLORS.inkMuted} />
+              <TextInput style={styles.input} value={desc} onChangeText={setDesc} placeholder="What was done" placeholderTextColor={COLORS.inkMuted} />
+              <TextInput style={styles.input} value={amount} onChangeText={setAmount} placeholder="Amount in USD (e.g. 185.00)" keyboardType="decimal-pad" placeholderTextColor={COLORS.inkMuted} />
               <View style={styles.chipRow}>
                 <TouchableOpacity style={[styles.chip, !isMaterial && styles.chipActive]} onPress={() => setIsMaterial(false)}>
                   <Text style={[styles.chipTxt, !isMaterial && { color: "#FFF" }]}>Labor / Service</Text>
@@ -493,8 +594,11 @@ export const InvoicesReportScreen: React.FC = () => {
                   <TouchableOpacity style={styles.btn} onPress={() => callCustomer(inv.customerName)}>
                     <Text style={styles.btnTxt}>Call</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={[styles.btn, { backgroundColor: COLORS.green, borderColor: COLORS.green }]} onPress={() => markInvoicePaid(inv.id)}>
-                    <Text style={[styles.btnTxt, { color: "#FFF" }]}>Mark Paid</Text>
+                  <TouchableOpacity style={[styles.btn, { borderColor: COLORS.navyBorder, backgroundColor: COLORS.navySoft }]} onPress={() => textPayLink(inv)}>
+                    <Text style={[styles.btnTxt, { color: COLORS.navy }]}>Text ACH Link</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[styles.btn, { backgroundColor: COLORS.green, borderColor: COLORS.green }]} onPress={() => markInvoicePaid(inv.id, "ACH")}>
+                    <Text style={[styles.btnTxt, { color: "#FFF" }]}>Paid (ACH)</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -517,14 +621,28 @@ const styles = StyleSheet.create({
   kpi: { flex: 1, backgroundColor: COLORS.white, borderRadius: 14, borderWidth: 1.5, borderColor: COLORS.border, padding: 12 },
   kpiLbl: { fontSize: 11, fontWeight: "800", color: COLORS.inkMuted, letterSpacing: 0.5 },
   kpiVal: { fontSize: 22, fontWeight: "900", color: COLORS.ink, marginTop: 2 },
-  btnRow: { flexDirection: "row", gap: 8, marginTop: 8, marginBottom: 4 },
-  btn: { minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.white, alignItems: "center", justifyContent: "center", flexShrink: 1 },
-  btnTxt: { fontSize: 14, fontWeight: "800", color: COLORS.ink },
-  qbBar: { flexDirection: "row", gap: 8, marginTop: 6, marginBottom: 6 },
-  qbBtn: { flex: 1, minHeight: 44, paddingHorizontal: 10, borderRadius: 12, backgroundColor: COLORS.greenSoft, borderWidth: 1.5, borderColor: COLORS.greenBorder, alignItems: "center", justifyContent: "center" },
-  qbBtnTxt: { fontSize: 13, fontWeight: "800", color: COLORS.green },
-  qbBtnOutline: { flex: 1, minHeight: 44, paddingHorizontal: 10, borderRadius: 12, backgroundColor: COLORS.navySoft, borderWidth: 1.5, borderColor: COLORS.navyBorder, alignItems: "center", justifyContent: "center" },
-  qbBtnOutlineTxt: { fontSize: 13, fontWeight: "800", color: COLORS.navy },
+  btnRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8, marginBottom: 4 },
+  btn: { minHeight: 48, paddingHorizontal: 13, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.white, alignItems: "center", justifyContent: "center", flexShrink: 1 },
+  btnTxt: { fontSize: 13.5, fontWeight: "800", color: COLORS.ink },
+  qbCard: { backgroundColor: COLORS.white, borderRadius: 16, padding: 14, borderWidth: 1.5, borderColor: COLORS.greenBorder, marginTop: 8, marginBottom: 6 },
+  qbKicker: { fontSize: 10, fontWeight: "900", color: COLORS.green, letterSpacing: 0.6 },
+  qbTitle: { fontSize: 16, fontWeight: "800", color: COLORS.ink, marginTop: 1 },
+  qbConnBadge: { backgroundColor: COLORS.greenSoft, borderWidth: 1, borderColor: COLORS.greenBorder, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99 },
+  qbConnTxt: { fontSize: 12, fontWeight: "800", color: COLORS.green },
+  qbSummaryTxt: { fontSize: 12.5, fontWeight: "700", color: COLORS.green, marginTop: 6 },
+  qbBar: { flexDirection: "row", gap: 8, marginTop: 8 },
+  qbSyncBtn: { flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: COLORS.green, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  qbSyncTxt: { color: "#FFFFFF", fontSize: 13.5, fontWeight: "800" },
+  qbPullBtn: { flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  qbPullTxt: { color: "#FFFFFF", fontSize: 13.5, fontWeight: "800" },
+  qbBtn: { flex: 1, minHeight: 42, paddingHorizontal: 10, borderRadius: 11, backgroundColor: COLORS.greenSoft, borderWidth: 1.5, borderColor: COLORS.greenBorder, alignItems: "center", justifyContent: "center" },
+  qbBtnTxt: { fontSize: 12.5, fontWeight: "800", color: COLORS.green },
+  qbBtnOutline: { flex: 1, minHeight: 42, paddingHorizontal: 10, borderRadius: 11, backgroundColor: COLORS.navySoft, borderWidth: 1.5, borderColor: COLORS.navyBorder, alignItems: "center", justifyContent: "center" },
+  qbBtnOutlineTxt: { fontSize: 12.5, fontWeight: "800", color: COLORS.navy },
+  methodBox: { marginTop: 10, padding: 10, borderRadius: 12, backgroundColor: COLORS.slate50, borderWidth: 1, borderColor: COLORS.border },
+  methodLbl: { fontSize: 12, fontWeight: "800", color: COLORS.inkSecondary, marginBottom: 6 },
+  methodChip: { paddingHorizontal: 13, minHeight: 38, borderRadius: 10, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center" },
+  methodChipTxt: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   selectedCustBox: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 12, backgroundColor: COLORS.greenSoft, borderWidth: 1.5, borderColor: COLORS.greenBorder, marginBottom: 10 },
   selectedCustTag: { fontSize: 11, fontWeight: "900", color: COLORS.green, textTransform: "uppercase" },
   selectedCustName: { fontSize: 16, fontWeight: "800", color: COLORS.ink, marginTop: 1 },
@@ -543,7 +661,7 @@ const styles = StyleSheet.create({
   amt: { fontSize: 22, fontWeight: "900", color: COLORS.ink, marginTop: 4 },
   formTitle: { fontSize: 18, fontWeight: "800", color: COLORS.ink, marginBottom: 4 },
   lbl: { fontSize: 12, fontWeight: "800", color: COLORS.inkMuted, marginTop: 6, marginBottom: 6 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 8 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 4 },
   chip: { paddingHorizontal: 12, minHeight: 40, borderRadius: 10, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.slate50, alignItems: "center", justifyContent: "center", maxWidth: "100%" },
   chipActive: { backgroundColor: COLORS.navy, borderColor: COLORS.navy },
   chipTxt: { fontSize: 13, fontWeight: "800", color: COLORS.ink },

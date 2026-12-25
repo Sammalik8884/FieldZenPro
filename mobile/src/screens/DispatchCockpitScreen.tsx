@@ -33,6 +33,7 @@ export const DispatchCockpitScreen: React.FC = () => {
     applyBuildWeekPlan,
     markNotDone,
     importSampleCsvStops,
+    openSmsForCustomer,
   } = useMobileApp();
 
   const [view, setView] = useState<"week" | "all">("week");
@@ -254,6 +255,19 @@ export const DispatchCockpitScreen: React.FC = () => {
                   </TouchableOpacity>
                 </>
               )}
+              <TouchableOpacity
+                style={[styles.smallBtn, { borderColor: COLORS.navyBorder, backgroundColor: COLORS.navySoft }]}
+                onPress={() =>
+                  openSmsForCustomer({
+                    customerId: job.customerId,
+                    customerName: sanitizeCustomerName(job.customerName),
+                    phone: job.customerPhone || "(207) 555-0148",
+                    workOrderId: job.id,
+                  })
+                }
+              >
+                <Text style={[styles.smallBtnTxt, { color: COLORS.navy }]}>2-Way SMS</Text>
+              </TouchableOpacity>
               <TouchableOpacity style={[styles.smallBtn, { borderColor: COLORS.orangeBorder, backgroundColor: COLORS.orangeSoft }]} onPress={() => markNotDone(job.id)}>
                 <Text style={[styles.smallBtnTxt, { color: COLORS.orangeText }]}>Not Done</Text>
               </TouchableOpacity>
@@ -338,10 +352,10 @@ export const DispatchCockpitScreen: React.FC = () => {
               </View>
             </View>
           )}
-          <TextInput style={styles.input} value={custName} onChangeText={setCustName} placeholder="Customer or Business Name *" placeholderTextColor={COLORS.inkMuted} />
+          <TextInput style={styles.input} value={custName} onChangeText={setCustName} placeholder="Customer or Business Name" placeholderTextColor={COLORS.inkMuted} />
           <TextInput style={styles.input} value={custPhone} onChangeText={setCustPhone} placeholder="Phone (207) 555-0100" keyboardType="phone-pad" placeholderTextColor={COLORS.inkMuted} />
           <TextInput style={styles.input} value={custAddr} onChangeText={setCustAddr} placeholder="Service Street Address" placeholderTextColor={COLORS.inkMuted} />
-          <TextInput style={styles.input} value={desc} onChangeText={setDesc} placeholder="Service or Repair Needed *" placeholderTextColor={COLORS.inkMuted} />
+          <TextInput style={styles.input} value={desc} onChangeText={setDesc} placeholder="Service or Repair Needed" placeholderTextColor={COLORS.inkMuted} />
 
           <Text style={styles.assignLbl}>Tap Technician to Assign:</Text>
           <View style={styles.techRow}>

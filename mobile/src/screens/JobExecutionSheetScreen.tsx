@@ -3,6 +3,7 @@ import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView,
 import * as ImagePicker from "expo-image-picker";
 import { COLORS } from "../theme/colors";
 import { useMobileApp } from "../context/MobileAppContext";
+import { sanitizeCustomerName } from "../api/mobileApi";
 import { trackMobileFeature } from "../services/mobileEngagementTracker";
 
 const DEFAULT_CHECKLIST = [
@@ -12,14 +13,25 @@ const DEFAULT_CHECKLIST = [
 ];
 
 export const JobExecutionSheetScreen: React.FC = () => {
-  const { selectedJob, setSelectedJob, customFields, updateJob, enabledModules, completeJobAndInvoice, markNotDone } = useMobileApp();
+  const {
+    selectedJob,
+    setSelectedJob,
+    customFields,
+    updateJob,
+    enabledModules,
+    completeJobAndInvoice,
+    markNotDone,
+    openSmsForCustomer,
+    autoGoogleReviewOnComplete,
+    reviewSentJobIds,
+    sendGoogleReviewForJob,
+  } = useMobileApp();
   const [checks, setChecks] = useState<Record<number, boolean>>({ 0: true });
   const [notes, setNotes] = useState(selectedJob?.technicianNotes || "");
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
   const [photos, setPhotos] = useState<string[]>(selectedJob?.photoUris || []);
   const [signedBy, setSignedBy] = useState(selectedJob?.signedBy || "");
 
-  // Start fresh every time a different job is opened
   useEffect(() => {
     setChecks({ 0: true });
     setNotes(selectedJob?.technicianNotes || "");
@@ -32,17 +44,16 @@ export const JobExecutionSheetScreen: React.FC = () => {
 
   const pickPhoto = async () => {
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) {
-        Alert.alert("Permission Required", "Please allow photo access to attach job evidence.");
-        return;
-      }
-      const res = await ImagePicker.launchImageLibraryAsync({ quality: 0.7 });
+      // Android 13+ uses the system Photo Picker natively with zero storage permissions required
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        quality: 0.7,
+      });
       if (!res.canceled && res.assets?.[0]?.uri) {
         setPhotos((prev) => [...prev, res.assets[0].uri]);
       }
     } catch {
-      Alert.alert("Photo Added", "Sample evidence attached in demo mode.");
+      Alert.alert("Photo Added", "Sample evidence attached in preview mode.");
       setPhotos((prev) => [...prev, `photo_${prev.length + 1}.jpg`]);
     }
   };
@@ -74,6 +85,8 @@ export const JobExecutionSheetScreen: React.FC = () => {
 
   let sectionNo = 0;
   const nextNo = () => ++sectionNo;
+  const isCompleted = selectedJob.status === "Completed" || selectedJob.status === "Approved";
+  const reviewSent = reviewSentJobIds.includes(selectedJob.id);
 
   return (
     <Modal visible={!!selectedJob} animationType="slide">
@@ -82,6 +95,19 @@ export const JobExecutionSheetScreen: React.FC = () => {
           <TouchableOpacity style={styles.backBtn} onPress={() => setSelectedJob(null)}>
             <Text style={styles.backTxt}>&larr; Back to Stops</Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.smsHeaderBtn}
+            onPress={() =>
+              openSmsForCustomer({
+                customerId: selectedJob.customerId,
+                customerName: sanitizeCustomerName(selectedJob.customerName),
+                phone: selectedJob.customerPhone || "(207) 555-0148",
+                workOrderId: selectedJob.id,
+              })
+            }
+          >
+            <Text style={styles.smsHeaderTxt}>2-Way SMS</Text>
+          </TouchableOpacity>
           <Text style={styles.woTag}>WO-{String(selectedJob.id).padStart(4, "0")}</Text>
         </View>
 
@@ -89,27 +115,50 @@ export const JobExecutionSheetScreen: React.FC = () => {
           <Text style={styles.cust}>{selectedJob.customerName}</Text>
           <Text style={styles.desc}>{selectedJob.description}</Text>
 
-          {/* Tap-to-Pass Checklist (only when the Super Admin switched Checklists on for this company) */}
+          {autoGoogleReviewOnComplete && !isCompleted ? (
+            <View style={styles.reviewNotice}>
+              <Text style={styles.reviewNoticeTxt}>
+                Automated Google Review: Completing this stop automatically texts your Google Review request to {sanitizeCustomerName(selectedJob.customerName)}.
+              </Text>
+            </View>
+          ) : null}
+
+          {isCompleted ? (
+            <View style={styles.reviewNotice}>
+              <Text style={styles.reviewNoticeTxt}>
+                {reviewSent ? "Google Review Request SMS Sent to customer." : "Stop completed — tap below to text your Google Review link."}
+              </Text>
+              <TouchableOpacity
+                style={styles.reviewResendBtn}
+                onPress={async () => {
+                  const msg = await sendGoogleReviewForJob(selectedJob.id);
+                  Alert.alert("Google Review SMS", msg);
+                }}
+              >
+                <Text style={styles.reviewResendTxt}>{reviewSent ? "Resend Google Review SMS" : "Send Google Review SMS"}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+
           {enabledModules.checklists && (
-          <View style={styles.section}>
-            <Text style={styles.secTitle}>{nextNo()}. Tap Safety &amp; Quality Checklist</Text>
-            {DEFAULT_CHECKLIST.map((item, idx) => {
-              const checked = !!checks[idx];
-              return (
-                <TouchableOpacity
-                  key={item}
-                  style={[styles.checkRow, checked && styles.checkRowDone]}
-                  onPress={() => setChecks((p) => ({ ...p, [idx]: !checked }))}
-                >
-                  <Text style={[styles.checkMark, checked && { color: COLORS.green }]}>{checked ? "[✓]" : "[  ]"}</Text>
-                  <Text style={styles.checkTxt}>{item}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+            <View style={styles.section}>
+              <Text style={styles.secTitle}>{nextNo()}. Tap Safety &amp; Quality Checklist</Text>
+              {DEFAULT_CHECKLIST.map((item, idx) => {
+                const checked = !!checks[idx];
+                return (
+                  <TouchableOpacity
+                    key={item}
+                    style={[styles.checkRow, checked && styles.checkRowDone]}
+                    onPress={() => setChecks((p) => ({ ...p, [idx]: !checked }))}
+                  >
+                    <Text style={[styles.checkMark, checked && { color: COLORS.green }]}>{checked ? "[✓]" : "[  ]"}</Text>
+                    <Text style={styles.checkTxt}>{item}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           )}
 
-          {/* Per-Company Custom Equipment Fields */}
           {customFields.length > 0 && (
             <View style={styles.section}>
               <Text style={styles.secTitle}>{nextNo()}. Custom Shop Equipment Fields</Text>
@@ -128,7 +177,6 @@ export const JobExecutionSheetScreen: React.FC = () => {
             </View>
           )}
 
-          {/* 3. Photo Evidence & Technician Notes */}
           <View style={styles.section}>
             <Text style={styles.secTitle}>{nextNo()}. Photos &amp; Field Notes</Text>
             <TouchableOpacity style={styles.photoBtn} onPress={pickPhoto}>
@@ -144,7 +192,6 @@ export const JobExecutionSheetScreen: React.FC = () => {
             />
           </View>
 
-          {/* 4. Customer Sign-Off */}
           <View style={styles.section}>
             <Text style={styles.secTitle}>{nextNo()}. Customer Sign-Off Approval</Text>
             <TextInput
@@ -176,13 +223,19 @@ export const JobExecutionSheetScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.slate50 },
-  topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, paddingTop: 48, paddingBottom: 14, backgroundColor: COLORS.white, borderBottomWidth: 1.5, borderColor: COLORS.border },
+  topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingTop: 48, paddingBottom: 14, backgroundColor: COLORS.white, borderBottomWidth: 1.5, borderColor: COLORS.border },
   backBtn: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: COLORS.slate100 },
   backTxt: { fontSize: 15, fontWeight: "800", color: COLORS.navy },
+  smsHeaderBtn: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: COLORS.navySoft, borderWidth: 1, borderColor: COLORS.navyBorder },
+  smsHeaderTxt: { fontSize: 13, fontWeight: "800", color: COLORS.navy },
   woTag: { fontSize: 15, fontWeight: "800", color: COLORS.ink },
   body: { padding: 16, paddingBottom: 40 },
   cust: { fontSize: 24, fontWeight: "800", color: COLORS.ink },
-  desc: { fontSize: 16, color: COLORS.inkSecondary, marginTop: 4, marginBottom: 16 },
+  desc: { fontSize: 16, color: COLORS.inkSecondary, marginTop: 4, marginBottom: 12 },
+  reviewNotice: { backgroundColor: COLORS.greenSoft, borderWidth: 1.5, borderColor: COLORS.greenBorder, borderRadius: 14, padding: 12, marginBottom: 14 },
+  reviewNoticeTxt: { fontSize: 13, fontWeight: "700", color: COLORS.green, lineHeight: 19 },
+  reviewResendBtn: { marginTop: 8, backgroundColor: COLORS.white, borderRadius: 10, paddingVertical: 9, alignItems: "center", borderWidth: 1, borderColor: COLORS.greenBorder },
+  reviewResendTxt: { fontSize: 13, fontWeight: "800", color: COLORS.green },
   section: { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, borderWidth: 1.5, borderColor: COLORS.border, marginBottom: 14 },
   secTitle: { fontSize: 14, fontWeight: "800", color: COLORS.navy, marginBottom: 12, textTransform: "uppercase" },
   checkRow: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.slate50, marginBottom: 8 },

@@ -5,10 +5,12 @@ import { MobileAppProvider, useMobileApp, MobileTab } from "./src/context/Mobile
 import { WelcomeAuthScreen } from "./src/screens/WelcomeAuthScreen";
 import { TodayTruckScreen } from "./src/screens/TodayTruckScreen";
 import { DispatchCockpitScreen } from "./src/screens/DispatchCockpitScreen";
+import { QuotesSmsScreen } from "./src/screens/QuotesSmsScreen";
 import { InvoicesReportScreen } from "./src/screens/InvoicesReportScreen";
 import { MuseCopilotModal } from "./src/screens/MuseCopilotModal";
 import { JobExecutionSheetScreen } from "./src/screens/JobExecutionSheetScreen";
 import { SaveMobileOtpModal } from "./src/components/SaveMobileOtpModal";
+import { CustomerSmsModal } from "./src/components/CustomerSmsModal";
 import { COLORS } from "./src/theme/colors";
 
 const MainShell: React.FC = () => {
@@ -27,6 +29,7 @@ const MainShell: React.FC = () => {
     signOut,
     activeTab,
     setActiveTab,
+    unreadSmsCount,
   } = useMobileApp();
 
   if (!isAuthenticated) {
@@ -36,8 +39,11 @@ const MainShell: React.FC = () => {
   const tabs: { key: MobileTab; label: string }[] = [{ key: "truck", label: "Stops" }];
   if (!isTechOnly) {
     tabs.push({ key: "dispatch", label: "Dispatch" });
+    tabs.push({ key: "quotes", label: unreadSmsCount > 0 ? `Quotes (${unreadSmsCount})` : "Quotes & SMS" });
     tabs.push({ key: "billing", label: "Billing" });
     if (enabledModules.museAi) tabs.push({ key: "muse", label: "Muse AI" });
+  } else if (enabledModules.quotes) {
+    tabs.push({ key: "quotes", label: unreadSmsCount > 0 ? `Quotes (${unreadSmsCount})` : "Quotes & SMS" });
   }
   const tab: MobileTab = tabs.some((t) => t.key === activeTab) ? activeTab : "truck";
 
@@ -86,6 +92,7 @@ const MainShell: React.FC = () => {
       <View style={{ flex: 1 }}>
         {tab === "truck" && <TodayTruckScreen />}
         {tab === "dispatch" && <DispatchCockpitScreen />}
+        {tab === "quotes" && <QuotesSmsScreen />}
         {tab === "billing" && <InvoicesReportScreen />}
         {tab === "muse" && <MuseCopilotModal />}
       </View>
@@ -102,6 +109,7 @@ const MainShell: React.FC = () => {
       </View>
 
       <JobExecutionSheetScreen />
+      <CustomerSmsModal />
       <SaveMobileOtpModal />
     </SafeAreaView>
   );
@@ -144,7 +152,7 @@ const styles = StyleSheet.create({
   bottomBar: {
     flexDirection: "row",
     padding: 8,
-    gap: 8,
+    gap: 6,
     borderTopWidth: 1.5,
     borderColor: COLORS.border,
     backgroundColor: COLORS.white,
@@ -158,12 +166,12 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
   },
   navBtnActive: {
     backgroundColor: COLORS.navy,
     borderColor: COLORS.navy,
   },
-  navTxt: { fontSize: 14, fontWeight: "800", color: COLORS.inkSecondary },
+  navTxt: { fontSize: 12.5, fontWeight: "800", color: COLORS.inkSecondary },
   navTxtActive: { color: "#FFFFFF" },
 });

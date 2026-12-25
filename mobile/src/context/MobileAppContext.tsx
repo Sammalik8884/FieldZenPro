@@ -7,10 +7,15 @@ import {
   MobileWorkOrder,
   MobileCustomer,
   MobileInvoice,
+  MobileQuotation,
+  MobileQuoteTier,
+  MobileSmsMessage,
+  TierKey,
   MobileMagicProfile,
   EnabledModulesConfig,
   DEFAULT_MOBILE_MODULES,
   buildSeedMobileJobs,
+  normalizeServerQuotation,
   decodeMagicLinkInput,
   buildWeekAssignments,
   dayIso9,
@@ -33,7 +38,7 @@ interface CustomFieldDef {
   label: string;
 }
 
-export type MobileTab = "truck" | "dispatch" | "billing" | "muse";
+export type MobileTab = "truck" | "dispatch" | "quotes" | "billing" | "muse";
 
 export interface TenantChoice {
   tenantId: number;
@@ -45,6 +50,26 @@ export interface SignInResult {
   requiresTenantSelection: boolean;
   tempToken?: string;
   tenants?: TenantChoice[];
+}
+
+export interface SmsModalTarget {
+  customerId?: number;
+  customerName: string;
+  phone: string;
+  workOrderId?: number;
+}
+
+export interface CreateTieredEstimateInput {
+  customerId: number;
+  customerName: string;
+  customerPhone: string;
+  title: string;
+  goodLabel: string;
+  goodPrice: number;
+  betterLabel: string;
+  betterPrice: number;
+  bestLabel: string;
+  bestPrice: number;
 }
 
 interface MobileContextValue {
@@ -59,6 +84,29 @@ interface MobileContextValue {
   jobs: MobileWorkOrder[];
   customers: MobileCustomer[];
   invoices: MobileInvoice[];
+  quotations: MobileQuotation[];
+  smsMessages: MobileSmsMessage[];
+  unreadSmsCount: number;
+  smsModalTarget: SmsModalTarget | null;
+  openSmsForCustomer: (target: SmsModalTarget) => void;
+  closeSmsModal: () => void;
+  sendCustomerSms: (input: { customerId?: number; customerName: string; phone: string; workOrderId?: number; body: string; category?: string }) => Promise<void>;
+  simulateCustomerSmsReply: (input: { customerId?: number; customerName: string; phone: string; body?: string }) => Promise<void>;
+  googleReviewUrl: string;
+  autoGoogleReviewOnComplete: boolean;
+  reviewSentJobIds: number[];
+  saveGoogleReviewSettings: (url: string, autoOnComplete: boolean) => Promise<void>;
+  sendGoogleReviewForJob: (jobId: number) => Promise<string>;
+  createTieredEstimate: (input: CreateTieredEstimateInput) => Promise<MobileQuotation>;
+  selectEstimateTier: (quoteId: number, tierKey: TierKey) => Promise<void>;
+  textEstimateLink: (quoteId: number) => Promise<string>;
+  approveAndConvertEstimate: (quoteId: number) => Promise<string>;
+  qbConnected: boolean;
+  qbCompanyName: string;
+  qbLastSummary: string;
+  connectQuickBooksMobile: () => Promise<string>;
+  runTwoWayQuickBooksMobile: () => Promise<string>;
+  pullQuickBooksPaymentMobile: (invoiceId?: number) => Promise<string>;
   technicians: { id: string; fullName: string }[];
   customFields: CustomFieldDef[];
   workOrdersLabel: string;
@@ -108,6 +156,7 @@ const DEFAULT_TECHS = [
   { id: "tech-dave", fullName: "Dave Turner" },
   { id: "tech-sarah", fullName: "Sarah Kimball" },
 ];
+const DEFAULT_REVIEW_URL = "https://g.page/r/fieldzenpro-service/review";
 
 export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -121,6 +170,19 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [jobs, setJobs] = useState<MobileWorkOrder[]>([]);
   const [customers, setCustomers] = useState<MobileCustomer[]>([]);
   const [invoices, setInvoices] = useState<MobileInvoice[]>([]);
+  const [quotations, setQuotations] = useState<MobileQuotation[]>([]);
+  const [smsMessages, setSmsMessages] = useState<MobileSmsMessage[]>([]);
+  const [smsModalTarget, setSmsModalTarget] = useState<SmsModalTarget | null>(null);
+
+  const [googleReviewUrl, setGoogleReviewUrl] = useState(DEFAULT_REVIEW_URL);
+  const [autoGoogleReviewOnComplete, setAutoGoogleReviewOnComplete] = useState(true);
+  const [reviewSentJobIds, setReviewSentJobIds] = useState<number[]>([]);
+  const [companySettingsCache, setCompanySettingsCache] = useState<any>(null);
+
+  const [qbConnected, setQbConnected] = useState(true);
+  const [qbCompanyName, setQbCompanyName] = useState("FieldZenPro Books (2-Way Mirror)");
+  const [qbLastSummary, setQbLastSummary] = useState("");
+
   const [technicians, setTechnicians] = useState<{ id: string; fullName: string }[]>(DEFAULT_TECHS);
   const [customFields, setCustomFields] = useState<CustomFieldDef[]>([{ key: "equipment_serial", label: "Equipment Make / Serial #" }]);
   const [workOrdersLabel, setWorkOrdersLabel] = useState("Truck Stops");
@@ -136,8 +198,8 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   tabRef.current = activeTab;
 
   const isTechOnly = userRoles.includes("Technician") && !userRoles.some((r) => r === "Admin" || r === "Manager" || r === "SuperAdmin");
+  const unreadSmsCount = smsMessages.filter((m) => m.direction === "Inbound" && !m.isRead).length;
 
-  // Daily engagement analytics for the instant trial (shows up in the Super Admin panel)
   useEffect(() => {
     setMobileTrackerContext({
       active: isAuthenticated && isGuest,
@@ -148,7 +210,6 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => startMobileEngagementHeartbeat(() => tabRef.current), []);
 
-  // Restore saved session or deep-linked Magic Link on launch
   useEffect(() => {
     (async () => {
       const q = await offlineQueue.list();
@@ -194,22 +255,32 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           const all = await mobileApi.request<any>("/WorkOrders?pageNumber=1&pageSize=1000");
           return Array.isArray(all) ? all : [];
         } catch {
-          // Technician accounts cannot list every job — fall back to their own assigned stops
           const mine = await mobileApi.request<any>("/WorkOrders/my-jobs");
           return Array.isArray(mine) ? mine : [];
         }
       };
 
-      const [settings, wos, custs, users, invs] = await Promise.all([
+      const [settings, wos, custs, users, invs, quotesRaw, smsRaw, reviewsRaw, qbStat] = await Promise.all([
         mobileApi.request<any>("/CompanySettings").catch(() => null),
         loadJobs(),
         mobileApi.request<any[]>("/Customers").catch(() => []),
         mobileApi.request<any[]>("/Auth/users").catch(() => []),
         mobileApi.request<any[]>("/Invoice").catch(() => []),
+        mobileApi.getQuotations().catch(() => []),
+        mobileApi.getSmsMessages().catch(() => []),
+        mobileApi.getReviews().catch(() => []),
+        mobileApi.getQuickBooksStatus().catch(() => null),
       ]);
 
       if (settings) {
+        setCompanySettingsCache(settings);
         if (settings.companyName) setCompanyName(sanitizeBrandCompanyName(settings.companyName, "FieldZenPro"));
+        if (typeof settings.googleReviewUrl === "string" && settings.googleReviewUrl.trim()) {
+          setGoogleReviewUrl(settings.googleReviewUrl.trim());
+        }
+        if (typeof settings.autoGoogleReviewOnComplete === "boolean") {
+          setAutoGoogleReviewOnComplete(settings.autoGoogleReviewOnComplete);
+        }
         if (settings.customizationJson && settings.customizationJson !== "{}") {
           try {
             const c = JSON.parse(settings.customizationJson);
@@ -221,19 +292,21 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
         }
       }
+
       const cleanWos = wos.map((w: any) => ({
         ...w,
         customerName: sanitizeCustomerName(w.customerName || w.customer?.companyName || w.customer?.name),
       }));
       setJobs(cleanWos);
       await AsyncStorage.setItem("fzp_cached_jobs", JSON.stringify(cleanWos));
+
+      let normalizedCustomers: MobileCustomer[] = [];
       if (Array.isArray(custs)) {
-        setCustomers(
-          custs.map((c: any) => ({
-            ...c,
-            name: sanitizeCustomerName(c.companyName || c.name),
-          }))
-        );
+        normalizedCustomers = custs.map((c: any) => ({
+          ...c,
+          name: sanitizeCustomerName(c.companyName || c.name),
+        }));
+        setCustomers(normalizedCustomers);
       }
       if (Array.isArray(users) && users.length > 0) {
         setTechnicians(users.map((u: any) => ({ id: u.id, fullName: u.fullName || u.email })));
@@ -250,6 +323,44 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }))
         );
       }
+      if (Array.isArray(quotesRaw)) {
+        setQuotations(
+          quotesRaw.map((q: any) => {
+            const norm = normalizeServerQuotation(q);
+            const matchCust = normalizedCustomers.find((c) => c.id === norm.customerId);
+            return { ...norm, customerPhone: norm.customerPhone || matchCust?.phone || "" };
+          })
+        );
+      }
+      if (Array.isArray(smsRaw)) {
+        setSmsMessages(
+          smsRaw.map((m: any) => ({
+            id: Number(m.id),
+            customerId: m.customerId ? Number(m.customerId) : undefined,
+            customerName: sanitizeCustomerName(m.customerName, m.fromNumber || "Customer"),
+            workOrderId: m.workOrderId ? Number(m.workOrderId) : undefined,
+            direction: m.direction === "Inbound" ? "Inbound" : "Outbound",
+            fromNumber: m.fromNumber || "",
+            toNumber: m.toNumber || "",
+            body: m.body || "",
+            status: m.status || "Delivered",
+            isRead: !!m.isRead,
+            category: m.category || "Chat",
+            createdAt: m.createdAt || new Date().toISOString(),
+          }))
+        );
+      }
+      if (Array.isArray(reviewsRaw)) {
+        const sentIds = reviewsRaw
+          .filter((r: any) => r.status === "Sent" && r.workOrderId)
+          .map((r: any) => Number(r.workOrderId));
+        setReviewSentJobIds(sentIds);
+      }
+      if (qbStat) {
+        setQbConnected(!!qbStat.isConnected);
+        setQbCompanyName(qbStat.companyName || "QuickBooks Online");
+        setQbLastSummary(qbStat.lastSyncSummary || "");
+      }
     } catch {
       const cached = await AsyncStorage.getItem("fzp_cached_jobs");
       if (cached) setJobs(JSON.parse(cached));
@@ -263,6 +374,14 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setCustomers(seeded.customers);
     setJobs(seeded.jobs);
     setInvoices(seeded.invoices);
+    setQuotations(seeded.quotations);
+    setSmsMessages(seeded.smsMessages);
+    setGoogleReviewUrl(DEFAULT_REVIEW_URL);
+    setAutoGoogleReviewOnComplete(true);
+    setReviewSentJobIds([]);
+    setQbConnected(true);
+    setQbCompanyName(`${seeded.companyName} · QuickBooks Online`);
+    setQbLastSummary("2-Way Sync Active — Customers, Invoices & Payments mirrored.");
     setTechnicians(DEFAULT_TECHS);
     setUserRoles(GUEST_ROLES);
     setEnabledModules(DEFAULT_MOBILE_MODULES);
@@ -270,7 +389,6 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setActiveTab("truck");
     setIsGuest(true);
     setIsAuthenticated(true);
-    // The effect above updates the tracker context on the next render; set it now so the first tap is counted.
     setMobileTrackerContext({ active: true, pagePath: "/mobile/truck", companyHint: magic?.company });
     trackMobileFeature(magic ? "mobile_magic_link_open" : "mobile_trial_open", magic ? "Opened Magic Link workspace" : "Opened instant trial");
   };
@@ -286,6 +404,8 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setUserRoles(roles);
     setEnabledModules(DEFAULT_MOBILE_MODULES);
     setInvoices([]);
+    setQuotations([]);
+    setSmsMessages([]);
     setIsGuest(false);
     setIsAuthenticated(true);
     setActiveTab("truck");
@@ -321,6 +441,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     await AsyncStorage.removeItem("fzp_mobile_token_saved_at");
     await AsyncStorage.removeItem("fzp_mobile_user");
     setSelectedJob(null);
+    setSmsModalTarget(null);
     setIsGuest(false);
     setIsAuthenticated(false);
     setSaveOtpVisible(false);
@@ -340,6 +461,416 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setPendingSyncCount(q.length);
   };
 
+  // ───────── 2-Way Customer SMS ─────────
+  const openSmsForCustomer = (target: SmsModalTarget) => {
+    trackMobileFeature("mobile_sms_open", "Opened 2-Way Customer SMS");
+    setSmsModalTarget(target);
+    setSmsMessages((prev) =>
+      prev.map((m) =>
+        (target.customerId && m.customerId === target.customerId) ||
+        (target.phone && (m.fromNumber === target.phone || m.toNumber === target.phone)) ||
+        m.customerName.toLowerCase() === target.customerName.toLowerCase()
+          ? { ...m, isRead: true }
+          : m
+      )
+    );
+    if (!isGuest && target.customerId) {
+      mobileApi.getSmsMessages(target.customerId, target.phone).catch(() => {});
+    }
+  };
+
+  const closeSmsModal = () => setSmsModalTarget(null);
+
+  const sendCustomerSms = async (input: {
+    customerId?: number;
+    customerName: string;
+    phone: string;
+    workOrderId?: number;
+    body: string;
+    category?: string;
+  }) => {
+    const text = input.body.trim();
+    if (!text) return;
+    trackMobileFeature("mobile_sms_send", "Sent 2-Way Customer SMS");
+    const tempId = Date.now();
+    const localMsg: MobileSmsMessage = {
+      id: tempId,
+      customerId: input.customerId,
+      customerName: sanitizeCustomerName(input.customerName),
+      workOrderId: input.workOrderId,
+      direction: "Outbound",
+      fromNumber: "+1 (800) 555-0199",
+      toNumber: input.phone || "(207) 555-0100",
+      body: text,
+      status: isSimulatedOffline ? "Queued Offline" : "Delivered",
+      isRead: true,
+      category: input.category || "Chat",
+      createdAt: new Date().toISOString(),
+    };
+    setSmsMessages((prev) => [...prev, localMsg]);
+    recordGuestMutation();
+
+    if (isSimulatedOffline) {
+      await offlineQueue.enqueue({
+        endpoint: "/sms/send",
+        method: "POST",
+        payload: {
+          customerId: input.customerId,
+          workOrderId: input.workOrderId,
+          toNumber: input.phone,
+          body: text,
+          category: input.category || "Chat",
+        },
+        summary: `Send SMS to ${localMsg.customerName}`,
+        demoOnly: isGuest,
+      });
+      await refreshPending();
+      return;
+    }
+
+    if (!isGuest) {
+      try {
+        const saved = await mobileApi.sendSms({
+          customerId: input.customerId,
+          workOrderId: input.workOrderId,
+          toNumber: input.phone,
+          body: text,
+          category: input.category || "Chat",
+        });
+        setSmsMessages((prev) => prev.map((m) => (m.id === tempId ? { ...localMsg, id: saved.id || tempId, status: saved.status || "Delivered" } : m)));
+      } catch {
+        /* keep local optimistic message */
+      }
+    }
+  };
+
+  const simulateCustomerSmsReply = async (input: { customerId?: number; customerName: string; phone: string; body?: string }) => {
+    trackMobileFeature("mobile_sms_simulate_inbound", "Simulated Inbound Customer SMS");
+    const replyBody = input.body?.trim() || "Got it — side gate is unlocked and our manager is onsite. Thank you!";
+    if (isGuest || isSimulatedOffline) {
+      const inbound: MobileSmsMessage = {
+        id: Date.now(),
+        customerId: input.customerId,
+        customerName: sanitizeCustomerName(input.customerName),
+        direction: "Inbound",
+        fromNumber: input.phone || "(207) 555-0100",
+        toNumber: "+1 (800) 555-0199",
+        body: replyBody,
+        status: "Received",
+        isRead: smsModalTarget?.customerName === input.customerName,
+        category: "Chat",
+        createdAt: new Date().toISOString(),
+      };
+      setSmsMessages((prev) => [...prev, inbound]);
+      return;
+    }
+    const saved = await mobileApi.simulateInboundSms({
+      customerId: input.customerId,
+      fromNumber: input.phone,
+      body: replyBody,
+    });
+    setSmsMessages((prev) => [
+      ...prev,
+      {
+        id: saved.id || Date.now(),
+        customerId: saved.customerId || input.customerId,
+        customerName: sanitizeCustomerName(saved.customerName || input.customerName),
+        direction: "Inbound",
+        fromNumber: saved.fromNumber || input.phone,
+        toNumber: saved.toNumber || "+1 (800) 555-0199",
+        body: saved.body || replyBody,
+        status: "Received",
+        isRead: true,
+        category: "Chat",
+        createdAt: saved.createdAt || new Date().toISOString(),
+      },
+    ]);
+  };
+
+  // ───────── Automated Google Reviews ─────────
+  const saveGoogleReviewSettings = async (url: string, autoOnComplete: boolean) => {
+    trackMobileFeature("mobile_save_google_review_settings", "Saved Google Review Automation settings");
+    const cleanUrl = url.trim() || DEFAULT_REVIEW_URL;
+    setGoogleReviewUrl(cleanUrl);
+    setAutoGoogleReviewOnComplete(autoOnComplete);
+    recordGuestMutation();
+    if (!isGuest) {
+      await mobileApi.request("/CompanySettings", "PUT", {
+        ...(companySettingsCache || {}),
+        companyName,
+        googleReviewUrl: cleanUrl,
+        autoGoogleReviewOnComplete: autoOnComplete,
+      });
+    }
+  };
+
+  const sendGoogleReviewForJob = async (jobId: number): Promise<string> => {
+    trackMobileFeature("mobile_send_google_review", "Sent Google Review Request SMS");
+    const job = jobs.find((j) => j.id === jobId);
+    const custName = sanitizeCustomerName(job?.customerName);
+    const phone = job?.customerPhone || customers.find((c) => c.id === job?.customerId)?.phone || "(207) 555-0148";
+    const reviewLink = googleReviewUrl || DEFAULT_REVIEW_URL;
+    const smsBody = `Hi ${custName}, thank you for choosing ${companyName}! Your service (WO-${String(jobId).padStart(4, "0")}) is complete. Could you share a quick 30-second Google review? ${reviewLink}`;
+
+    setReviewSentJobIds((prev) => (prev.includes(jobId) ? prev : [...prev, jobId]));
+
+    if (isGuest || isSimulatedOffline) {
+      setSmsMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now(),
+          customerId: job?.customerId,
+          customerName: custName,
+          workOrderId: jobId,
+          direction: "Outbound",
+          fromNumber: "+1 (800) 555-0199",
+          toNumber: phone,
+          body: smsBody,
+          status: "Delivered",
+          isRead: true,
+          category: "GoogleReview",
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      recordGuestMutation();
+      return `Google Review request texted to ${custName} (${phone}).`;
+    }
+
+    await mobileApi.sendGoogleReviewForJob(jobId);
+    await loadCloudWorkspace();
+    return `Google Review request texted to ${custName}.`;
+  };
+
+  // ───────── Good / Better / Best Estimates ─────────
+  const createTieredEstimate = async (input: CreateTieredEstimateInput): Promise<MobileQuotation> => {
+    trackMobileFeature("mobile_create_gbb_quote", "Created Good/Better/Best Estimate");
+    const g = Math.max(1, Number(input.goodPrice) || 350);
+    const b = Math.max(1, Number(input.betterPrice) || 680);
+    const best = Math.max(1, Number(input.bestPrice) || 1150);
+    const tiers: MobileQuoteTier[] = [
+      {
+        key: "Good",
+        label: input.goodLabel.trim() || "Essential Repair",
+        subtitle: "Immediate repair to restore operation",
+        isRecommended: false,
+        items: [{ description: input.goodLabel.trim() || "Essential Repair", quantity: 1, unitPrice: g }],
+        subTotal: g,
+        taxAmount: 0,
+        total: g,
+      },
+      {
+        key: "Better",
+        label: input.betterLabel.trim() || "Recommended Service + Tune-Up",
+        subtitle: "Most popular — preventive parts & full calibration",
+        isRecommended: true,
+        items: [{ description: input.betterLabel.trim() || "Recommended Service + Tune-Up", quantity: 1, unitPrice: b }],
+        subTotal: b,
+        taxAmount: 0,
+        total: b,
+      },
+      {
+        key: "Best",
+        label: input.bestLabel.trim() || "Complete Overhaul & Protection",
+        subtitle: "Full component replacement & priority coverage",
+        isRecommended: false,
+        items: [{ description: input.bestLabel.trim() || "Complete Overhaul & Protection", quantity: 1, unitPrice: best }],
+        subTotal: best,
+        taxAmount: 0,
+        total: best,
+      },
+    ];
+
+    recordGuestMutation();
+    if (isGuest || isSimulatedOffline) {
+      const nextId = quotations.reduce((m, q) => Math.max(m, q.id), 802) + 1;
+      const created: MobileQuotation = {
+        id: nextId,
+        quoteNumber: `EST-2026-0${nextId}`,
+        customerId: input.customerId,
+        customerName: sanitizeCustomerName(input.customerName),
+        customerPhone: input.customerPhone,
+        title: input.title.trim() || "Field Service Options",
+        status: "Draft",
+        isTiered: true,
+        selectedTier: "Better",
+        tiers,
+        grandTotal: b,
+        publicToken: `demo-est-${nextId}`,
+        createdAt: new Date().toISOString(),
+      };
+      setQuotations((prev) => [created, ...prev]);
+      return created;
+    }
+
+    const dto = {
+      customerId: input.customerId,
+      currency: "USD",
+      exchangeRate: 1,
+      notes: input.title.trim() || "Field Service Options",
+      isTiered: true,
+      selectedTier: "Better",
+      tiers,
+      items: [{ description: tiers[1].label, quantity: 1, unitPrice: b }],
+    };
+    const saved = await mobileApi.createQuotation(dto);
+    const norm = normalizeServerQuotation(saved);
+    const enriched = { ...norm, customerPhone: input.customerPhone };
+    setQuotations((prev) => [enriched, ...prev]);
+    return enriched;
+  };
+
+  const selectEstimateTier = async (quoteId: number, tierKey: TierKey) => {
+    trackMobileFeature("mobile_select_quote_tier", `Selected ${tierKey} tier`);
+    setQuotations((prev) =>
+      prev.map((q) => {
+        if (q.id !== quoteId) return q;
+        const found = q.tiers.find((t) => t.key === tierKey);
+        return { ...q, selectedTier: tierKey, grandTotal: found ? found.total : q.grandTotal };
+      })
+    );
+    if (!isGuest && !isSimulatedOffline) {
+      try {
+        await mobileApi.selectQuotationTier(quoteId, tierKey);
+      } catch {
+        /* local state updated */
+      }
+    }
+  };
+
+  const textEstimateLink = async (quoteId: number): Promise<string> => {
+    trackMobileFeature("mobile_text_quote_link", "Texted Good/Better/Best Estimate Link");
+    const q = quotations.find((x) => x.id === quoteId);
+    if (!q) throw new Error("Estimate not found.");
+    const phone = q.customerPhone || customers.find((c) => c.id === q.customerId)?.phone || "(207) 555-0148";
+    const url = `https://fieldzenpro.com/estimate/${q.publicToken || `demo-est-${q.id}`}`;
+
+    if (isGuest || isSimulatedOffline) {
+      await sendCustomerSms({
+        customerId: q.customerId,
+        customerName: q.customerName,
+        phone,
+        body: `Hi ${q.customerName}, ${companyName} prepared your Good / Better / Best estimate (${q.quoteNumber}). Compare all 3 options & approve in 1 tap: ${url}`,
+        category: "Quote",
+      });
+      setQuotations((prev) => prev.map((x) => (x.id === quoteId && x.status === "Draft" ? { ...x, status: "SentToCustomer" } : x)));
+      return `Texted 3-tier estimate link to ${q.customerName} (${phone}).`;
+    }
+
+    const res = await mobileApi.sendQuotationSms(quoteId, phone);
+    await loadCloudWorkspace();
+    return res?.Message || res?.message || `Estimate link texted to ${phone}.`;
+  };
+
+  const approveAndConvertEstimate = async (quoteId: number): Promise<string> => {
+    trackMobileFeature("mobile_convert_quote_to_job", "Approved & converted estimate to job");
+    const q = quotations.find((x) => x.id === quoteId);
+    if (!q) throw new Error("Estimate not found.");
+    const activeTier = q.tiers.find((t) => t.key === q.selectedTier) || q.tiers[0];
+    recordGuestMutation();
+
+    if (isGuest || isSimulatedOffline) {
+      setQuotations((prev) => prev.map((x) => (x.id === quoteId ? { ...x, status: "Converted" } : x)));
+      const cust = customers.find((c) => c.id === q.customerId);
+      const nextJobId = jobs.reduce((m, j) => Math.max(m, j.id), 1050) + 1;
+      const newJob: MobileWorkOrder = {
+        id: nextJobId,
+        customerId: q.customerId,
+        customerName: q.customerName,
+        customerPhone: q.customerPhone || cust?.phone || "(207) 555-0148",
+        customerAddress: cust?.address || "Customer Site",
+        description: `${q.title} — ${q.selectedTier} Option (${activeTier?.label || "Approved Scope"})`,
+        status: "Assigned",
+        scheduledDate: dayIso9(new Date()),
+        sequenceOrder: jobs.length + 1,
+        technicianId: technicians[0]?.id,
+        technicianName: technicians[0]?.fullName,
+        technicianNotes: `Converted from ${q.quoteNumber} (${q.selectedTier} tier · $${q.grandTotal.toFixed(2)})`,
+      };
+      setJobs((prev) => [newJob, ...prev]);
+      return `Approved ${q.selectedTier} tier ($${q.grandTotal.toFixed(2)}) and dispatched WO-${String(nextJobId).padStart(4, "0")}!`;
+    }
+
+    if (q.status !== "Approved" && q.status !== "Converted") {
+      await mobileApi.approveQuotation(quoteId);
+    }
+    const res = await mobileApi.convertQuotationToJob(quoteId);
+    await loadCloudWorkspace();
+    return res?.Message || `Converted ${q.quoteNumber} into an active dispatch stop.`;
+  };
+
+  // ───────── Two-Way QuickBooks Online Sync ─────────
+  const connectQuickBooksMobile = async (): Promise<string> => {
+    trackMobileFeature("mobile_qb_connect", "Connected 2-Way QuickBooks Online");
+    if (isGuest) {
+      setQbConnected(true);
+      setQbCompanyName(`${companyName} · QuickBooks Online`);
+      const msg = "Connected to QuickBooks Online 2-Way Mirror.";
+      setQbLastSummary(msg);
+      return msg;
+    }
+    const stat = await mobileApi.connectQuickBooks(`${companyName} QuickBooks`);
+    setQbConnected(!!stat.isConnected);
+    setQbCompanyName(stat.companyName || "QuickBooks Online");
+    setQbLastSummary(stat.lastSyncSummary || "Connected & initial 2-way sync completed.");
+    return stat.lastSyncSummary || "Connected to QuickBooks Online.";
+  };
+
+  const runTwoWayQuickBooksMobile = async (): Promise<string> => {
+    trackMobileFeature("mobile_qb_two_way_sync", "Ran 2-Way QuickBooks Sync");
+    if (isGuest) {
+      setQbConnected(true);
+      const paidCnt = invoices.filter((i) => i.status === 2).length;
+      const msg = `2-Way Sync Complete — Synced ${customers.length} customer(s), ${invoices.length} invoice(s), and ${paidCnt} payment(s) <-> QuickBooks Online.`;
+      setQbLastSummary(msg);
+      return msg;
+    }
+    if (!qbConnected) {
+      await mobileApi.connectQuickBooks(`${companyName} QuickBooks`);
+      setQbConnected(true);
+    }
+    const res = await mobileApi.runTwoWayQuickBooksSync();
+    const msg = res?.log?.summary || "Customers, invoices, and payments synced both ways with QuickBooks Online.";
+    setQbLastSummary(msg);
+    await loadCloudWorkspace();
+    return msg;
+  };
+
+  const pullQuickBooksPaymentMobile = async (invoiceId?: number): Promise<string> => {
+    trackMobileFeature("mobile_qb_pull_payment", "Pulled inbound QuickBooks payment");
+    const targetInv =
+      (invoiceId ? invoices.find((i) => i.id === invoiceId) : undefined) ||
+      invoices.find((i) => i.status !== 2);
+
+    if (isGuest) {
+      if (!targetInv) {
+        const msg = "All invoices are already reconciled as Paid with QuickBooks Online.";
+        setQbLastSummary(msg);
+        return msg;
+      }
+      setInvoices((prev) =>
+        prev.map((i) =>
+          i.id === targetInv.id
+            ? { ...i, status: 2, amountPaid: i.totalAmount, paymentMethod: "QuickBooks Sync", paymentReference: `QBO-PMT-${targetInv.id}` }
+            : i
+        )
+      );
+      const msg = `Inbound QBO Payment Pulled — Reconciled ${targetInv.invoiceNumber} ($${targetInv.totalAmount.toFixed(2)}) as Paid in FieldZenPro.`;
+      setQbLastSummary(msg);
+      return msg;
+    }
+
+    if (!qbConnected) {
+      await mobileApi.connectQuickBooks(`${companyName} QuickBooks`);
+      setQbConnected(true);
+    }
+    const res = await mobileApi.simulateQuickBooksPayment(targetInv?.id, targetInv?.totalAmount);
+    const msg = res?.log?.summary || "Inbound QuickBooks payment pulled and reconciled.";
+    setQbLastSummary(msg);
+    await loadCloudWorkspace();
+    return msg;
+  };
+
+  // ───────── Core Truck & Billing Actions ─────────
   const updateJob = async (jobId: number, patch: Partial<MobileWorkOrder>) => {
     setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, ...patch } : j)));
     setSelectedJob((prev) => (prev && prev.id === jobId ? { ...prev, ...patch } : prev));
@@ -422,6 +953,31 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSelectedJob(null);
     recordGuestMutation();
 
+    if (autoGoogleReviewOnComplete) {
+      setReviewSentJobIds((prev) => (prev.includes(jobId) ? prev : [...prev, jobId]));
+      if (isGuest) {
+        const custName = sanitizeCustomerName(job?.customerName);
+        const phone = job?.customerPhone || "(207) 555-0148";
+        setSmsMessages((prev) => [
+          ...prev,
+          {
+            id: Date.now(),
+            customerId: job?.customerId,
+            customerName: custName,
+            workOrderId: jobId,
+            direction: "Outbound",
+            fromNumber: "+1 (800) 555-0199",
+            toNumber: phone,
+            body: `Hi ${custName}, thank you for choosing ${companyName}! Your service (WO-${String(jobId).padStart(4, "0")}) is complete. We would appreciate a quick Google review: ${googleReviewUrl}`,
+            status: "Delivered",
+            isRead: true,
+            category: "GoogleReview",
+            createdAt: new Date().toISOString(),
+          },
+        ]);
+      }
+    }
+
     const res = await mobileApi.completeJobResilient(isGuest, jobId, notes, isSimulatedOffline);
     if (res.offlineQueued) {
       if (!isGuest) {
@@ -452,6 +1008,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         taxAmount: 13.48,
         totalAmount: 258.48,
         amountPaid: 0,
+        publicPayToken: `demo-pay-inv-${id}`,
         items: [{ id: id * 10, description: (job?.description || "Service labor").slice(0, 80), quantity: 1, unitPrice: 245, totalPrice: 245, itemCategory: 1 }],
       };
       setInvoices((prev) => [inv, ...prev]);
@@ -459,22 +1016,28 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       try {
         await mobileApi.request(`/Invoice/generate-from-job/${jobId}`, "POST");
       } catch {
-        /* invoice may already exist or be created from the office */
+        /* invoice may already exist */
       }
       await loadCloudWorkspace();
     }
   };
 
-  const markInvoicePaid = async (invoiceId: number, methodLabel = "Cash") => {
-    trackMobileFeature("mobile_mark_invoice_paid", "Marked invoice paid");
-    setInvoices((prev) => prev.map((i) => (i.id === invoiceId ? { ...i, status: 2, amountPaid: i.totalAmount, paymentReference: methodLabel } : i)));
+  const markInvoicePaid = async (invoiceId: number, methodLabel = "ACH") => {
+    trackMobileFeature("mobile_mark_invoice_paid", `Marked invoice paid (${methodLabel})`);
+    setInvoices((prev) =>
+      prev.map((i) =>
+        i.id === invoiceId
+          ? { ...i, status: 2, amountPaid: i.totalAmount, paymentMethod: methodLabel, paymentReference: `${methodLabel.toUpperCase()}-${invoiceId}` }
+          : i
+      )
+    );
     recordGuestMutation();
     if (isSimulatedOffline) {
       await offlineQueue.enqueue({
         endpoint: `/Invoice/${invoiceId}/mark-paid`,
         method: "PUT",
         payload: { paymentMethod: methodLabel },
-        summary: `Mark invoice ${invoiceId} paid`,
+        summary: `Mark invoice ${invoiceId} paid via ${methodLabel}`,
         demoOnly: isGuest,
       });
       await refreshPending();
@@ -489,7 +1052,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           endpoint: `/Invoice/${invoiceId}/mark-paid`,
           method: "PUT",
           payload: { paymentMethod: methodLabel },
-          summary: `Mark invoice ${invoiceId} paid`,
+          summary: `Mark invoice ${invoiceId} paid via ${methodLabel}`,
         });
         await refreshPending();
       }
@@ -518,6 +1081,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           taxAmount: 0,
           totalAmount: amount,
           amountPaid: 0,
+          publicPayToken: `demo-pay-inv-${id}`,
           items: [{ id: id * 10, description: input.description || "Service", quantity: 1, unitPrice: amount, totalPrice: amount, itemCategory: input.isMaterial ? 0 : 1 }],
         },
         ...prev,
@@ -735,6 +1299,29 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         jobs,
         customers,
         invoices,
+        quotations,
+        smsMessages,
+        unreadSmsCount,
+        smsModalTarget,
+        openSmsForCustomer,
+        closeSmsModal,
+        sendCustomerSms,
+        simulateCustomerSmsReply,
+        googleReviewUrl,
+        autoGoogleReviewOnComplete,
+        reviewSentJobIds,
+        saveGoogleReviewSettings,
+        sendGoogleReviewForJob,
+        createTieredEstimate,
+        selectEstimateTier,
+        textEstimateLink,
+        approveAndConvertEstimate,
+        qbConnected,
+        qbCompanyName,
+        qbLastSummary,
+        connectQuickBooksMobile,
+        runTwoWayQuickBooksMobile,
+        pullQuickBooksPaymentMobile,
         technicians,
         customFields,
         workOrdersLabel,

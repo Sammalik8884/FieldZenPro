@@ -61,6 +61,70 @@ export interface MobileInvoice {
   items: MobileInvoiceItem[];
 }
 
+export type TierKey = "Good" | "Better" | "Best";
+
+export interface MobileQuoteTierItem {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface MobileQuoteTier {
+  key: TierKey;
+  label: string;
+  subtitle: string;
+  isRecommended: boolean;
+  items: MobileQuoteTierItem[];
+  subTotal: number;
+  taxAmount: number;
+  total: number;
+}
+
+export interface MobileQuotation {
+  id: number;
+  quoteNumber: string;
+  customerId: number;
+  customerName: string;
+  customerPhone?: string;
+  title: string;
+  status: string;
+  isTiered: boolean;
+  selectedTier: TierKey;
+  tiers: MobileQuoteTier[];
+  grandTotal: number;
+  publicToken: string;
+  createdAt: string;
+  acceptedByName?: string;
+}
+
+export interface MobileSmsMessage {
+  id: number;
+  customerId?: number;
+  customerName: string;
+  workOrderId?: number;
+  direction: "Outbound" | "Inbound";
+  fromNumber: string;
+  toNumber: string;
+  body: string;
+  status: string;
+  isRead: boolean;
+  category: "Chat" | "Quote" | "Invoice" | "GoogleReview" | string;
+  createdAt: string;
+}
+
+export interface MobileQuickBooksStatus {
+  isConnected: boolean;
+  realmId: string;
+  companyName: string;
+  environment: string;
+  twoWayEnabled: boolean;
+  autoSyncOnChange: boolean;
+  lastSyncSummary: string;
+  mappedCustomersCount: number;
+  mappedInvoicesCount: number;
+  mappedPaymentsCount: number;
+}
+
 export interface MobileMagicProfile {
   company?: string;
   contact?: string;
@@ -84,7 +148,7 @@ export interface EnabledModulesConfig {
   museAi: boolean;
 }
 
-/** Same defaults as the web app: heavy ERP modules stay hidden unless the Super Admin switches them on. */
+/** Same defaults as the web app: Good/Better/Best Quotes, Chase List, and Muse AI are enabled out of the box. */
 export const DEFAULT_MOBILE_MODULES: EnabledModulesConfig = {
   quotes: true,
   contracts: false,
@@ -143,7 +207,6 @@ export function sanitizeBrandCompanyName(raw?: string | null, fallback = "FieldZ
 function decodeBase64Utf8(input: string): string {
   let b64 = input.replace(/-/g, "+").replace(/_/g, "/");
   while (b64.length % 4) b64 += "=";
-  // Pure JS base64 decode for React Native Hermes compatibility
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   let str = "";
   for (let bc = 0, bs = 0, buffer: any, i = 0; (buffer = b64.charAt(i++)); ) {
@@ -171,7 +234,6 @@ function queryParam(url: string, key: string): string | null {
   }
 }
 
-/** Accepts either a ?m=<base64url> token or a plain ?company=...&contact=... style link (same as the web app). */
 export function decodeMagicLinkInput(input: string): MobileMagicProfile | null {
   try {
     const raw = (input || "").trim();
@@ -207,11 +269,6 @@ export function decodeMagicLinkInput(input: string): MobileMagicProfile | null {
   }
 }
 
-/**
- * Clock-skew-safe JWT expiry check for React Native:
- * Compares elapsed device time since login (`Date.now() - savedAtMs`) against the token's
- * server-granted lifetime (`(exp - iat/nbf) * 1000`), avoiding false logouts when device clock differs from server UTC.
- */
 export function isMobileJwtExpired(token?: string | null, savedAtRaw?: string | null): boolean {
   if (!token) return true;
   try {
@@ -235,7 +292,6 @@ export function isMobileJwtExpired(token?: string | null, savedAtRaw?: string | 
 
 const GENERIC_MAIL_DOMAINS = ["gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "aol.com", "live.com", "msn.com", "proton.me", "protonmail.com"];
 
-/** Friendly workspace name from a verified email (mirrors the backend's email-only save). */
 export function deriveWorkspaceNameFromEmail(email: string): string {
   const e = (email || "").trim().toLowerCase();
   const [prefix, domain = ""] = e.split("@");
@@ -252,19 +308,20 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
   customers: MobileCustomer[];
   jobs: MobileWorkOrder[];
   invoices: MobileInvoice[];
+  quotations: MobileQuotation[];
+  smsMessages: MobileSmsMessage[];
 } {
   const companyName = magic?.company || "Your Field Service Workspace";
   const isSmallEngine = /engine|equipment|mower|generator/i.test(magic?.trade || "");
-  const monday = mondayOf(new Date());
   const now = new Date();
   const todayIso = dayIso9(now);
   const tomorrowIso = dayIso9(addDays(now, 1));
 
   const customers: MobileCustomer[] = [
-    { id: 1, name: "Oakridge Medical Plaza", phone: "(207) 555-0148", address: "1402 Congress St, Portland, ME" },
-    { id: 2, name: "Harbor View Cold Storage", phone: "(207) 555-0192", address: "88 Commercial Wharf, Portland, ME" },
-    { id: 3, name: "Pine Street Bakery", phone: "(207) 555-0114", address: "415 Forest Ave, Portland, ME" },
-    { id: 4, name: "Westbrook Equipment Yard", phone: "(207) 555-0177", address: "90 Larrabee Rd, Westbrook, ME" },
+    { id: 1, name: "Oakridge Medical Plaza", phone: "(207) 555-0148", address: "1402 Congress St, Portland, ME", email: "facilities@oakridgemed.example.com" },
+    { id: 2, name: "Harbor View Cold Storage", phone: "(207) 555-0192", address: "88 Commercial Wharf, Portland, ME", email: "ops@harborcold.example.com" },
+    { id: 3, name: "Pine Street Bakery", phone: "(207) 555-0114", address: "415 Forest Ave, Portland, ME", email: "owner@pinestreetbakery.example.com" },
+    { id: 4, name: "Westbrook Equipment Yard", phone: "(207) 555-0177", address: "90 Larrabee Rd, Westbrook, ME", email: "fleet@westbrookyard.example.com" },
   ];
 
   const jobs: MobileWorkOrder[] = [
@@ -342,7 +399,9 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       taxAmount: 25.28,
       totalAmount: 485,
       amountPaid: 485,
-      paymentReference: "CHK-4521",
+      paymentMethod: "ACH",
+      paymentReference: "ACH-20261225-6789",
+      publicPayToken: "demo-pay-inv-501",
       items: [
         { id: 1, description: "Standard Diagnostic & Service Call", quantity: 1, unitPrice: 125, totalPrice: 125, itemCategory: 1 },
         { id: 2, description: "Dual Run Capacitor 45/5 MFD", quantity: 2, unitPrice: 68, totalPrice: 136, itemCategory: 0 },
@@ -362,6 +421,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       taxAmount: 17.73,
       totalAmount: 340,
       amountPaid: 0,
+      publicPayToken: "demo-pay-inv-503",
       items: [
         { id: 4, description: "Rooftop RTU inspection labor", quantity: 1, unitPrice: 245, totalPrice: 245, itemCategory: 1 },
         { id: 5, description: "Mobile Workshop Preventive Tune-Up Kit", quantity: 1, unitPrice: 77.27, totalPrice: 77.27, itemCategory: 0 },
@@ -380,6 +440,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       taxAmount: 33.36,
       totalAmount: 640,
       amountPaid: 0,
+      publicPayToken: "demo-pay-inv-502",
       items: [
         { id: 6, description: "Walk-in compressor contactor replacement", quantity: 1, unitPrice: 340, totalPrice: 340, itemCategory: 1 },
         { id: 7, description: "Contactor 40A 2-pole", quantity: 1, unitPrice: 266.64, totalPrice: 266.64, itemCategory: 0 },
@@ -387,8 +448,216 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
     },
   ];
 
-  void monday;
-  return { companyName, customers, jobs, invoices };
+  const quotations: MobileQuotation[] = [
+    {
+      id: 801,
+      quoteNumber: "EST-2026-0801",
+      customerId: 1,
+      customerName: customers[0].name,
+      customerPhone: customers[0].phone,
+      title: "Rooftop RTU #2 Condenser & Airflow Restoration",
+      status: "SentToCustomer",
+      isTiered: true,
+      selectedTier: "Better",
+      grandTotal: 690,
+      publicToken: "demo-est-801",
+      createdAt: issue,
+      tiers: [
+        {
+          key: "Good",
+          label: "Essential Repair",
+          subtitle: "Replace failed dual-run capacitor & restart unit",
+          isRecommended: false,
+          items: [{ description: "45/5 MFD Capacitor + Diagnostic Labor", quantity: 1, unitPrice: 385 }],
+          subTotal: 385,
+          taxAmount: 0,
+          total: 385,
+        },
+        {
+          key: "Better",
+          label: "Recommended Service + Coil Clean",
+          subtitle: "Capacitor, contactor upgrade & chemical condenser wash",
+          isRecommended: true,
+          items: [{ description: "Capacitor, Heavy-Duty Contactor & Coil Wash", quantity: 1, unitPrice: 690 }],
+          subTotal: 690,
+          taxAmount: 0,
+          total: 690,
+        },
+        {
+          key: "Best",
+          label: "Complete Reliability Package",
+          subtitle: "Fan motor, capacitor, contactor + 12-month PM protection",
+          isRecommended: false,
+          items: [{ description: "OEM Condenser Fan Motor Assembly + Full Tune-Up", quantity: 1, unitPrice: 1180 }],
+          subTotal: 1180,
+          taxAmount: 0,
+          total: 1180,
+        },
+      ],
+    },
+    {
+      id: 802,
+      quoteNumber: "EST-2026-0802",
+      customerId: 2,
+      customerName: customers[1].name,
+      customerPhone: customers[1].phone,
+      title: "Walk-In Cooler Controls & Door Gasket Upgrade",
+      status: "Approved",
+      isTiered: true,
+      selectedTier: "Best",
+      grandTotal: 1450,
+      publicToken: "demo-est-802",
+      createdAt: addDays(now, -2).toISOString(),
+      acceptedByName: "Harbor View Ops Manager",
+      tiers: [
+        {
+          key: "Good",
+          label: "Contactor Swap Only",
+          subtitle: "Direct 40A 2-pole contactor replacement",
+          isRecommended: false,
+          items: [{ description: "40A 2-Pole Contactor + Labor", quantity: 1, unitPrice: 490 }],
+          subTotal: 490,
+          taxAmount: 0,
+          total: 490,
+        },
+        {
+          key: "Better",
+          label: "Contactor + Digital Defrost Timer",
+          subtitle: "Prevents overnight icing & short cycling",
+          isRecommended: true,
+          items: [{ description: "Contactor + Defrost Control Upgrade", quantity: 1, unitPrice: 890 }],
+          subTotal: 890,
+          taxAmount: 0,
+          total: 890,
+        },
+        {
+          key: "Best",
+          label: "Full Cold-Room Efficiency Overhaul",
+          subtitle: "Controls, magnetic door gasket & condenser service",
+          isRecommended: false,
+          items: [{ description: "Controls, Magnetic Door Seal & Full PM", quantity: 1, unitPrice: 1450 }],
+          subTotal: 1450,
+          taxAmount: 0,
+          total: 1450,
+        },
+      ],
+    },
+  ];
+
+  const smsMessages: MobileSmsMessage[] = [
+    {
+      id: 9001,
+      customerId: 2,
+      customerName: customers[1].name,
+      workOrderId: 1042,
+      direction: "Outbound",
+      fromNumber: "+1 (800) 555-0199",
+      toNumber: customers[1].phone,
+      body: `Hi ${customers[1].name}, Mike from ${companyName} is scheduled today for your walk-in compressor contactor service. Reply here anytime.`,
+      status: "Delivered",
+      isRead: true,
+      category: "Chat",
+      createdAt: new Date(now.getTime() - 55 * 60000).toISOString(),
+    },
+    {
+      id: 9002,
+      customerId: 2,
+      customerName: customers[1].name,
+      workOrderId: 1042,
+      direction: "Inbound",
+      fromNumber: customers[1].phone,
+      toNumber: "+1 (800) 555-0199",
+      body: "Thanks! Loading dock B is unlocked — ask for Ray when Mike pulls in.",
+      status: "Received",
+      isRead: false,
+      category: "Chat",
+      createdAt: new Date(now.getTime() - 32 * 60000).toISOString(),
+    },
+    {
+      id: 9003,
+      customerId: 1,
+      customerName: customers[0].name,
+      workOrderId: 1041,
+      direction: "Outbound",
+      fromNumber: "+1 (800) 555-0199",
+      toNumber: customers[0].phone,
+      body: `Hi ${customers[0].name}, ${companyName} prepared your Good / Better / Best estimate (EST-2026-0801). Compare options & approve in 1 tap: https://fieldzenpro.com/estimate/demo-est-801`,
+      status: "Delivered",
+      isRead: true,
+      category: "Quote",
+      createdAt: new Date(now.getTime() - 18 * 60000).toISOString(),
+    },
+  ];
+
+  return { companyName, customers, jobs, invoices, quotations, smsMessages };
+}
+
+/** Maps raw backend QuotationDto into MobileQuotation cleanly. */
+export function normalizeServerQuotation(raw: any): MobileQuotation {
+  let tiers: MobileQuoteTier[] = [];
+  if (Array.isArray(raw.tiers) && raw.tiers.length > 0) {
+    tiers = raw.tiers.map((t: any) => ({
+      key: (t.key === "Good" || t.key === "Best" ? t.key : "Better") as TierKey,
+      label: t.label || t.key || "Option",
+      subtitle: t.subtitle || "",
+      isRecommended: !!t.isRecommended,
+      items: Array.isArray(t.items) ? t.items : [],
+      subTotal: Number(t.subTotal) || Number(t.total) || 0,
+      taxAmount: Number(t.taxAmount) || 0,
+      total: Number(t.total) || Number(t.subTotal) || 0,
+    }));
+  } else if (typeof raw.tierOptionsJson === "string" && raw.tierOptionsJson.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(raw.tierOptionsJson);
+      if (Array.isArray(parsed)) {
+        tiers = parsed.map((t: any) => ({
+          key: (t.key === "Good" || t.key === "Best" ? t.key : "Better") as TierKey,
+          label: t.label || t.key || "Option",
+          subtitle: t.subtitle || "",
+          isRecommended: !!t.isRecommended,
+          items: Array.isArray(t.items) ? t.items : [],
+          subTotal: Number(t.subTotal) || Number(t.total) || 0,
+          taxAmount: Number(t.taxAmount) || 0,
+          total: Number(t.total) || Number(t.subTotal) || 0,
+        }));
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  const grandTotal = Number(raw.grandTotal) || Number(raw.totalAmount) || 0;
+  if (tiers.length === 0) {
+    tiers = [
+      {
+        key: "Better",
+        label: "Standard Option",
+        subtitle: raw.notes || "Complete field service scope",
+        isRecommended: true,
+        items: Array.isArray(raw.items)
+          ? raw.items.map((it: any) => ({ description: it.description || "Service", quantity: Number(it.quantity) || 1, unitPrice: Number(it.unitPrice) || grandTotal }))
+          : [{ description: raw.notes || "Field Service Scope", quantity: 1, unitPrice: grandTotal }],
+        subTotal: grandTotal,
+        taxAmount: 0,
+        total: grandTotal,
+      },
+    ];
+  }
+  return {
+    id: Number(raw.id),
+    quoteNumber: raw.quoteNumber || `EST-${raw.id}`,
+    customerId: Number(raw.customerId) || 1,
+    customerName: sanitizeCustomerName(raw.customerName),
+    customerPhone: raw.customerPhone || "",
+    title: raw.notes || raw.items?.[0]?.description || "Field Service Estimate",
+    status: String(raw.statusString || raw.status || "Draft"),
+    isTiered: raw.isTiered !== undefined ? !!raw.isTiered : tiers.length > 1,
+    selectedTier: (raw.selectedTier === "Good" || raw.selectedTier === "Best" ? raw.selectedTier : "Better") as TierKey,
+    tiers,
+    grandTotal,
+    publicToken: raw.publicToken || "",
+    createdAt: raw.quotationDate || raw.createdAt || new Date().toISOString(),
+    acceptedByName: raw.acceptedByName || undefined,
+  };
 }
 
 // ───────────────────────── Weekly accounting + invoices export ─────────────────────────
@@ -452,7 +721,6 @@ export function computeWeeklyAccountingReport(invoices: MobileInvoice[], startIs
   };
 }
 
-/** Same QuickBooks-friendly CSV layout as the web Weekly Report page. */
 export function buildQuickBooksWeeklyCsv(report: WeeklyReport): string {
   const q = (s: string) => `"${String(s ?? "").replace(/"/g, '""')}"`;
   const rows: string[] = ["Category,Invoice #,Customer,Description,Qty,Unit Price,Line Total,Invoice Date"];
@@ -492,7 +760,6 @@ export function buildWeeklyInvoicesExportText(invoices: MobileInvoice[], company
   return lines.join("\n");
 }
 
-/** QuickBooks Online standard Invoice Import CSV (matches web quickbooksExport.ts). */
 export function buildQuickBooksOnlineInvoicesCsv(invoices: MobileInvoice[]): string {
   const q = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const fmtDate = (iso?: string) => {
@@ -501,16 +768,16 @@ export function buildQuickBooksOnlineInvoicesCsv(invoices: MobileInvoice[]): str
     return `${String(valid.getMonth() + 1).padStart(2, "0")}/${String(valid.getDate()).padStart(2, "0")}/${valid.getFullYear()}`;
   };
   const header = [
-    "*InvoiceNo",
-    "*Customer",
-    "*InvoiceDate",
-    "*DueDate",
+    "InvoiceNo",
+    "Customer",
+    "InvoiceDate",
+    "DueDate",
     "Terms",
     "Item(Product/Service)",
     "ItemDescription",
     "ItemQuantity",
     "ItemRate",
-    "*ItemAmount",
+    "ItemAmount",
     "ItemTaxCode",
     "TaxAmount",
     "Status",
@@ -543,7 +810,6 @@ export function buildQuickBooksOnlineInvoicesCsv(invoices: MobileInvoice[]): str
   return rows.join("\r\n");
 }
 
-/** QuickBooks Desktop double-entry .IIF batch (AR, Service Labor Income, Parts & Materials Income, Sales Tax Payable). */
 export function buildQuickBooksDesktopIif(invoices: MobileInvoice[], companyName = "FieldZenPro"): string {
   const cleanTab = (v: unknown) => String(v ?? "").replace(/[\t\r\n]+/g, " ").trim();
   const fmtDate = (iso?: string) => {
@@ -615,7 +881,7 @@ export function buildQuickBooksDesktopIif(invoices: MobileInvoice[], companyName
   return lines.join("\r\n");
 }
 
-// ───────────────────────── 1-Click Sample CSV Data (matches sample-fieldzenpro-import.csv) ─────────────────────────
+// ───────────────────────── 1-Click Sample CSV Data ─────────────────────────
 
 export interface SampleMobileCsvStop {
   customerName: string;
@@ -642,7 +908,7 @@ export const SAMPLE_MOBILE_CSV_ROWS: SampleMobileCsvStop[] = [
     phone: "(207) 555-0164",
     email: "office@baysidedental.example.com",
     address: "75 Pearl St, Portland, ME 04101",
-    description: " quarterly preventive maintenance & thermostat calibration",
+    description: "Quarterly preventive maintenance & thermostat calibration",
     notes: "Check suite B compressor contactor",
     priority: false,
   },
@@ -729,11 +995,10 @@ export function computeLocalBuildWeekPlan(jobs: MobileWorkOrder[]): BuildWeekPla
 
 export interface WeekAssignment {
   id: number;
-  dayIndex: number; // 0 = Monday
+  dayIndex: number;
   sequence: number;
 }
 
-/** Clustered stops fill Mon–Wed evenly; outliers get their own day (Thu, then Fri). */
 export function buildWeekAssignments(selectedIds: number[], outlierIds: number[]): WeekAssignment[] {
   const clustered = selectedIds.filter((id) => !outlierIds.includes(id));
   const outliers = selectedIds.filter((id) => outlierIds.includes(id));
@@ -781,7 +1046,7 @@ export const mobileApi = {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
+      throw new Error(data?.error || data?.Error || data?.message || data?.Message || `HTTP ${res.status}`);
     }
     return data as T;
   },
@@ -887,10 +1152,87 @@ export const mobileApi = {
     }
   },
 
+  // ───────── Two-Way QuickBooks Online Sync ─────────
+  async getQuickBooksStatus() {
+    return this.request<MobileQuickBooksStatus>("/quickbooks/status");
+  },
+
+  async connectQuickBooks(companyName: string) {
+    return this.request<MobileQuickBooksStatus>("/quickbooks/connect", "POST", {
+      companyName,
+      environment: "mirror",
+      twoWayEnabled: true,
+      autoSyncOnChange: true,
+      runInitialSync: true,
+    });
+  },
+
   async runTwoWayQuickBooksSync() {
     return this.request<any>("/quickbooks/sync", "POST", { direction: "TwoWay" });
   },
 
+  async simulateQuickBooksPayment(invoiceId?: number, amount?: number) {
+    return this.request<any>("/quickbooks/simulate-remote-event", "POST", {
+      eventType: "payment",
+      invoiceId,
+      amount,
+    });
+  },
+
+  // ───────── Two-Way Customer SMS ─────────
+  async getSmsMessages(customerId?: number, phone?: string) {
+    const qs: string[] = [];
+    if (customerId) qs.push(`customerId=${customerId}`);
+    if (phone) qs.push(`phone=${encodeURIComponent(phone)}`);
+    return this.request<MobileSmsMessage[]>(`/sms/messages${qs.length ? "?" + qs.join("&") : ""}`);
+  },
+
+  async sendSms(payload: { customerId?: number; workOrderId?: number; toNumber?: string; body: string; category?: string }) {
+    return this.request<MobileSmsMessage>("/sms/send", "POST", payload);
+  },
+
+  async simulateInboundSms(payload: { customerId?: number; fromNumber?: string; body?: string }) {
+    return this.request<MobileSmsMessage>("/sms/simulate-inbound", "POST", payload);
+  },
+
+  // ───────── Automated Google Reviews ─────────
+  async getReviews() {
+    return this.request<any[]>("/reviews");
+  },
+
+  async sendGoogleReviewForJob(workOrderId: number) {
+    return this.request<any>(`/reviews/send/${workOrderId}`, "POST");
+  },
+
+  // ───────── Good / Better / Best Estimates ─────────
+  async getQuotations() {
+    return this.request<any[]>("/Quotation");
+  },
+
+  async createQuotation(payload: any) {
+    return this.request<any>("/Quotation", "POST", payload);
+  },
+
+  async selectQuotationTier(quoteId: number, tierKey: TierKey) {
+    return this.request<any>(`/Quotation/${quoteId}/select-tier`, "POST", { tierKey });
+  },
+
+  async approveQuotation(quoteId: number) {
+    return this.request<any>(`/Quotation/${quoteId}/approve`, "POST");
+  },
+
+  async convertQuotationToJob(quoteId: number) {
+    return this.request<any>(`/Quotation/${quoteId}/convert-to-workorder`, "POST");
+  },
+
+  async sendQuotationSms(quoteId: number, phoneNumber?: string) {
+    return this.request<any>(`/Quotation/${quoteId}/send-sms`, "POST", {
+      phoneNumber,
+      frontendOrigin: "https://fieldzenpro.com",
+    });
+  },
+
+  // ───────── Native Card & ACH Payment Links ─────────
   async sendInvoicePayLinkSms(invoiceId: number, phoneNumber?: string) {
     return this.request<any>("/Payment/send-link-sms", "POST", {
       invoiceId,

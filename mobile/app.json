@@ -2,28 +2,56 @@
   "expo": {
     "name": "FieldZenPro",
     "slug": "fieldzenpro-mobile",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "orientation": "default",
     "scheme": "fieldzenpro",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "icon": "./assets/icon.png",
     "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
       "backgroundColor": "#1E3A8A"
     },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.fieldzenpro.mobile",
+      "buildNumber": "2",
       "infoPlist": {
         "NSCameraUsageDescription": "FieldZenPro uses the camera so technicians can attach job completion photos.",
-        "NSPhotoLibraryUsageDescription": "FieldZenPro accesses your photo library to attach equipment and repair photos to work orders."
+        "NSPhotoLibraryUsageDescription": "FieldZenPro accesses your selected photos to attach equipment and repair evidence to work orders."
       }
     },
     "android": {
       "package": "com.fieldzenpro.mobile",
+      "versionCode": 2,
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1E3A8A"
       },
-      "permissions": ["CAMERA", "READ_MEDIA_IMAGES"]
-    }
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "FieldZenPro lets technicians attach selected repair photos to work orders.",
+          "cameraPermission": "FieldZenPro uses the camera so technicians can capture job completion photos.",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }
