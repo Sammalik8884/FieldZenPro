@@ -140,12 +140,15 @@ async function readLeadsFromExcel() {
     const trade = cellToString(row.getCell(12).value);
     const website = cellToString(row.getCell(13).value);
     let magicLink = cellToString(row.getCell(15).value);
+    const rawScore = cellToString(row.getCell(18).value);
+    const emailScore = rawScore !== '' && !Number.isNaN(Number(rawScore)) ? Number(rawScore) : (mxActive === 'Yes' ? 75 : 0);
+    const emailTier = cellToString(row.getCell(19).value) || (mxActive === 'Yes' ? 'Grade B' : 'Invalid');
 
     if (!companyName || !email) return;
     if (!magicLink) {
       magicLink = generateMagicLink({ companyName, contactName, email, phone, address, city, state, trade });
     }
-    leads.push({ rowNumber, companyName, contactName, email, emailStatus, mxActive, phone, address, city, state, trade, website, magicLink });
+    leads.push({ rowNumber, companyName, contactName, email, emailStatus, mxActive, emailScore, emailTier, phone, address, city, state, trade, website, magicLink });
   });
   return { wb, ws, leads };
 }
@@ -358,8 +361,8 @@ async function main() {
     for (const lead of leads) {
       if (processedCount >= (forceDryRun ? dailyLimit : remainingToday)) break;
       if (suppression.has(lead.email)) continue;
-      if (lead.mxActive === 'No') continue;
-      if (verifiedOnly && lead.emailStatus !== 'Verified On-Site') continue;
+      if (lead.mxActive === 'No' || lead.emailScore < 60) continue;
+      if (verifiedOnly && /Pattern|Web Form/i.test(lead.emailStatus)) continue;
 
       const ls = state.leads[lead.email];
       if (!ls || ls.status !== 'ACTIVE') continue;

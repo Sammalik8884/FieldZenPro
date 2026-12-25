@@ -60,7 +60,7 @@ const server = http.createServer(async (req, res) => {
       previews: readJsonSafe(OUTPUT_DIR, 'outbox_previews.json'),
       alerts: readJsonSafe(OUTPUT_DIR, 'replied_alerts.json'),
       smtpConfigured: Boolean(process.env.SMTP_USER && process.env.SMTP_PASS),
-      scaleApiConfigured: Boolean(process.env.SERPER_API_KEY || process.env.GOOGLE_PLACES_API_KEY),
+      scaleApiConfigured: Boolean(process.env.SERPER_API_KEY || process.env.GOOGLE_PLACES_API_KEY || process.env.OUTSCRAPER_API_KEY || process.env.YELP_API_KEY),
       sentToday: Number((state.dailySent || {})[todayKey] || 0),
       dailyCap: Number(process.env.MAX_DAILY_EMAILS || 35),
       activeJob,
@@ -84,6 +84,8 @@ const server = http.createServer(async (req, res) => {
       out = runAgentChild('Agent 3 (Dry-Run Preview)', 'agent3-email-sequencer.js', ['--dry-run']);
     } else if (body.action === 'agent3_live') {
       out = runAgentChild('Agent 3 (Daily Send & Follow-Ups)', 'agent3-email-sequencer.js');
+    } else if (body.action === 'validate_emails') {
+      out = runAgentChild('Multi-Layer Email Validator (DNS MX + SPF + DMARC)', 'emailValidator.js');
     } else if (body.action === 'agent3_replies') {
       out = runAgentChild('Agent 3 (IMAP Reply Check)', 'agent3-email-sequencer.js', ['--check-replies']);
     }
@@ -156,6 +158,7 @@ const server = http.createServer(async (req, res) => {
     <input id="inTrade" placeholder="Optional Trade (e.g. HVAC)" style="width:175px;" />
     <input id="inLimit" type="number" value="50" min="5" max="300" style="width:72px;" title="Max sites to crawl this batch" />
     <button onclick="trigger('agent1')">1. Run Agent 1 (Find US Leads)</button>
+    <button class="ghost" onclick="trigger('validate_emails')">Validate All Emails</button>
     <button class="ghost" onclick="trigger('agent2')">2. Run Agent 2 (Scan Reddit)</button>
     <button class="ghost" onclick="trigger('agent3_preview')">3. Preview Emails (Dry-Run)</button>
     <button class="orange" onclick="trigger('agent3_live')">Send Today's Batch</button>
@@ -212,7 +215,7 @@ async function load() {
   document.getElementById('cPreviews').textContent = d.previews.length;
   document.getElementById('cAlerts').textContent = d.alerts.length;
   document.getElementById('pSmtp').textContent = d.smtpConfigured ? 'SMTP: LIVE READY' : 'SMTP: DRY-RUN (Set .env)';
-  document.getElementById('pScale').textContent = d.scaleApiConfigured ? 'US Scale API: ACTIVE' : 'US Search: Free OSM Mode';
+  document.getElementById('pScale').textContent = d.scaleApiConfigured ? 'US Maps API: ACTIVE' : 'US Directories: OSM + Nominatim + OpenData';
   document.getElementById('pSent').textContent = 'Sent Today: ' + d.sentToday + '/' + d.dailyCap;
   document.getElementById('logBox').textContent = d.lastJobLog || '';
   document.querySelectorAll('.toolbar button').forEach(b => b.disabled = Boolean(d.activeJob));
@@ -230,7 +233,7 @@ async function load() {
   tb1.innerHTML = '';
   [...d.leads].reverse().slice(0, 120).forEach(l => {
     const tr = document.createElement('tr');
-    tr.innerHTML = '<td><strong>' + esc(l.companyName) + '</strong></td><td>' + esc(l.phone) + '<br/>' + esc(l.email) + ' <small>(' + esc(l.emailStatus) + ')</small></td><td>' + esc([l.city, l.state].filter(Boolean).join(', ')) + '<br/><small>' + esc(l.trade) + '</small></td><td><small>' + esc(l.source) + '</small></td><td><a href="' + esc(l.magicLink) + '" target="_blank">Open Personalized Link &rarr;</a></td>';
+    tr.innerHTML = '<td><strong>' + esc(l.companyName) + '</strong></td><td>' + esc(l.phone) + '<br/>' + esc(l.email) + ' <small>[' + esc(l.emailTier || 'MX') + ' ' + esc(l.emailScore ?? 75) + '/100 &middot; ' + esc(l.mailProvider || l.emailStatus) + ']</small></td><td>' + esc([l.city, l.state].filter(Boolean).join(', ')) + '<br/><small>' + esc(l.trade) + '</small></td><td><small>' + esc(l.source) + '</small></td><td><a href="' + esc(l.magicLink) + '" target="_blank">Open Personalized Link &rarr;</a></td>';
     tb1.appendChild(tr);
   });
 
