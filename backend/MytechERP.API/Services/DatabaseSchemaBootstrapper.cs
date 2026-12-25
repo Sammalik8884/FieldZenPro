@@ -205,83 +205,148 @@ namespace MytechERP.API.Services
                     IF OBJECT_ID(N'dbo.CompanySettings', N'U') IS NOT NULL
                         EXEC(N'UPDATE [dbo].[CompanySettings] SET [CompanyName] = N''FieldZenPro'' WHERE [CompanyName] LIKE N''%Acumen%''');"),
 
-                    ("Create HrmTenantConnections", @"
-                    IF OBJECT_ID(N'dbo.HrmTenantConnections', N'U') IS NULL
+                    ("TenantProfiles integration columns", @"
+                    IF OBJECT_ID(N'dbo.TenantProfiles', N'U') IS NOT NULL AND COL_LENGTH('dbo.TenantProfiles', 'SmsEnabled') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[TenantProfiles] ADD [SmsEnabled] BIT NOT NULL CONSTRAINT [DF_TP_SmsEn] DEFAULT 1');
+                    IF OBJECT_ID(N'dbo.TenantProfiles', N'U') IS NOT NULL AND COL_LENGTH('dbo.TenantProfiles', 'TwilioAccountSid') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[TenantProfiles] ADD [TwilioAccountSid] NVARCHAR(120) NOT NULL CONSTRAINT [DF_TP_TwSid] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.TenantProfiles', N'U') IS NOT NULL AND COL_LENGTH('dbo.TenantProfiles', 'TwilioAuthToken') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[TenantProfiles] ADD [TwilioAuthToken] NVARCHAR(200) NOT NULL CONSTRAINT [DF_TP_TwTok] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.TenantProfiles', N'U') IS NOT NULL AND COL_LENGTH('dbo.TenantProfiles', 'TwilioFromNumber') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[TenantProfiles] ADD [TwilioFromNumber] NVARCHAR(40) NOT NULL CONSTRAINT [DF_TP_TwFrom] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.TenantProfiles', N'U') IS NOT NULL AND COL_LENGTH('dbo.TenantProfiles', 'GoogleReviewUrl') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[TenantProfiles] ADD [GoogleReviewUrl] NVARCHAR(500) NOT NULL CONSTRAINT [DF_TP_GRevUrl] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.TenantProfiles', N'U') IS NOT NULL AND COL_LENGTH('dbo.TenantProfiles', 'AutoGoogleReviewOnComplete') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[TenantProfiles] ADD [AutoGoogleReviewOnComplete] BIT NOT NULL CONSTRAINT [DF_TP_AutoGRev] DEFAULT 1');
+                    IF OBJECT_ID(N'dbo.TenantProfiles', N'U') IS NOT NULL AND COL_LENGTH('dbo.TenantProfiles', 'GoogleReviewSmsTemplate') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[TenantProfiles] ADD [GoogleReviewSmsTemplate] NVARCHAR(1000) NOT NULL CONSTRAINT [DF_TP_GRevTpl] DEFAULT N''Hi [CustomerName], thank you for choosing [CompanyName]! Our technician just completed your service ([JobRef]). Could you take 30 seconds to share a quick Google review? [ReviewUrl]''');
+                    IF OBJECT_ID(N'dbo.TenantProfiles', N'U') IS NOT NULL AND COL_LENGTH('dbo.TenantProfiles', 'AchEnabled') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[TenantProfiles] ADD [AchEnabled] BIT NOT NULL CONSTRAINT [DF_TP_AchEn] DEFAULT 1');"),
+
+                    ("Quotations tiered and public columns", @"
+                    IF OBJECT_ID(N'dbo.Quotations', N'U') IS NOT NULL AND COL_LENGTH('dbo.Quotations', 'IsTiered') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Quotations] ADD [IsTiered] BIT NOT NULL CONSTRAINT [DF_Quot_Tiered] DEFAULT 0');
+                    IF OBJECT_ID(N'dbo.Quotations', N'U') IS NOT NULL AND COL_LENGTH('dbo.Quotations', 'TiersJson') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Quotations] ADD [TiersJson] NVARCHAR(MAX) NOT NULL CONSTRAINT [DF_Quot_TiersJson] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.Quotations', N'U') IS NOT NULL AND COL_LENGTH('dbo.Quotations', 'SelectedTier') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Quotations] ADD [SelectedTier] NVARCHAR(40) NULL');
+                    IF OBJECT_ID(N'dbo.Quotations', N'U') IS NOT NULL AND COL_LENGTH('dbo.Quotations', 'PublicToken') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Quotations] ADD [PublicToken] NVARCHAR(80) NOT NULL CONSTRAINT [DF_Quot_PubTok] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.Quotations', N'U') IS NOT NULL AND COL_LENGTH('dbo.Quotations', 'AcceptedByName') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Quotations] ADD [AcceptedByName] NVARCHAR(200) NULL');"),
+
+                    ("Invoices.PublicPayToken", @"
+                    IF OBJECT_ID(N'dbo.Invoices', N'U') IS NOT NULL AND COL_LENGTH('dbo.Invoices', 'PublicPayToken') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[Invoices] ADD [PublicPayToken] NVARCHAR(80) NOT NULL CONSTRAINT [DF_Inv_PubPayTok] DEFAULT N''''');"),
+
+                    ("Create QuickBooksConnections", @"
+                    IF OBJECT_ID(N'dbo.QuickBooksConnections', N'U') IS NULL
                     BEGIN
-                        CREATE TABLE [dbo].[HrmTenantConnections] (
-                            [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_HrmTenantConnections] PRIMARY KEY,
+                        CREATE TABLE [dbo].[QuickBooksConnections] (
+                            [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_QuickBooksConnections] PRIMARY KEY,
                             [TenantId] INT NOT NULL,
-                            [IsDeleted] BIT NOT NULL CONSTRAINT [DF_HTC_Del] DEFAULT 0,
-                            [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_HTC_Created] DEFAULT GETUTCDATE(),
-                            [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_HTC_Updated] DEFAULT GETUTCDATE(),
-                            [ProductKey] NVARCHAR(50) NOT NULL CONSTRAINT [DF_HTC_Prod] DEFAULT N'fieldzenpro',
-                            [HrmApiBaseUrl] NVARCHAR(300) NOT NULL CONSTRAINT [DF_HTC_Api] DEFAULT N'',
-                            [HrmFrontendUrl] NVARCHAR(300) NOT NULL CONSTRAINT [DF_HTC_Front] DEFAULT N'',
-                            [HrmCompanyId] INT NOT NULL CONSTRAINT [DF_HTC_Cid] DEFAULT 0,
-                            [HrmCompanyName] NVARCHAR(200) NOT NULL CONSTRAINT [DF_HTC_Cname] DEFAULT N'',
-                            [SharedSecret] NVARCHAR(200) NOT NULL CONSTRAINT [DF_HTC_Sec] DEFAULT N'',
-                            [IsConnected] BIT NOT NULL CONSTRAINT [DF_HTC_Conn] DEFAULT 0,
-                            [AutoSyncPayslips] BIT NOT NULL CONSTRAINT [DF_HTC_AutoSlip] DEFAULT 1,
+                            [RealmId] NVARCHAR(80) NOT NULL CONSTRAINT [DF_QBC_Realm] DEFAULT N'',
+                            [CompanyName] NVARCHAR(200) NOT NULL CONSTRAINT [DF_QBC_Co] DEFAULT N'',
+                            [Environment] NVARCHAR(30) NOT NULL CONSTRAINT [DF_QBC_Env] DEFAULT N'mirror',
+                            [AccessToken] NVARCHAR(MAX) NOT NULL CONSTRAINT [DF_QBC_Acc] DEFAULT N'',
+                            [RefreshToken] NVARCHAR(MAX) NOT NULL CONSTRAINT [DF_QBC_Ref] DEFAULT N'',
+                            [AccessTokenExpiresAt] DATETIME2 NULL,
+                            [IsConnected] BIT NOT NULL CONSTRAINT [DF_QBC_Conn] DEFAULT 0,
+                            [TwoWayEnabled] BIT NOT NULL CONSTRAINT [DF_QBC_TwoWay] DEFAULT 1,
+                            [AutoSyncOnChange] BIT NOT NULL CONSTRAINT [DF_QBC_Auto] DEFAULT 1,
                             [ConnectedAt] DATETIME2 NULL,
-                            [LastSyncedAt] DATETIME2 NULL,
-                            [LastSyncSummary] NVARCHAR(500) NULL
+                            [LastOutboundSyncAt] DATETIME2 NULL,
+                            [LastInboundSyncAt] DATETIME2 NULL,
+                            [LastSyncStatus] NVARCHAR(60) NOT NULL CONSTRAINT [DF_QBC_St] DEFAULT N'',
+                            [LastSyncSummary] NVARCHAR(1000) NOT NULL CONSTRAINT [DF_QBC_Sum] DEFAULT N'',
+                            [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_QBC_Upd] DEFAULT GETUTCDATE()
                         );
-                        CREATE UNIQUE INDEX [IX_HrmTenantConnections_TenantId] ON [dbo].[HrmTenantConnections] ([TenantId]) WHERE [IsDeleted] = 0;
+                        CREATE UNIQUE INDEX [IX_QuickBooksConnections_TenantId] ON [dbo].[QuickBooksConnections] ([TenantId]);
                     END"),
 
-                    ("Create HrmFinancialVouchers", @"
-                    IF OBJECT_ID(N'dbo.HrmFinancialVouchers', N'U') IS NULL
+                    ("Create QuickBooksEntityMappings", @"
+                    IF OBJECT_ID(N'dbo.QuickBooksEntityMappings', N'U') IS NULL
                     BEGIN
-                        CREATE TABLE [dbo].[HrmFinancialVouchers] (
-                            [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_HrmFinancialVouchers] PRIMARY KEY,
+                        CREATE TABLE [dbo].[QuickBooksEntityMappings] (
+                            [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_QuickBooksEntityMappings] PRIMARY KEY,
                             [TenantId] INT NOT NULL,
-                            [IsDeleted] BIT NOT NULL CONSTRAINT [DF_HFV_Del] DEFAULT 0,
-                            [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_HFV_Created] DEFAULT GETUTCDATE(),
-                            [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_HFV_Updated] DEFAULT GETUTCDATE(),
-                            [VoucherNumber] NVARCHAR(60) NOT NULL,
-                            [IdempotencyKey] NVARCHAR(150) NOT NULL,
-                            [EventType] NVARCHAR(60) NOT NULL,
-                            [HrmCompanyId] INT NOT NULL,
-                            [HrmSourceEntityId] INT NOT NULL,
-                            [HrmReferenceCode] NVARCHAR(60) NOT NULL,
-                            [PeriodYear] INT NULL,
-                            [PeriodMonth] INT NULL,
-                            [Currency] NVARCHAR(10) NOT NULL CONSTRAINT [DF_HFV_Cur] DEFAULT N'USD',
-                            [SummaryDescription] NVARCHAR(500) NOT NULL CONSTRAINT [DF_HFV_Sum] DEFAULT N'',
-                            [GrossAmount] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_Gross] DEFAULT 0,
-                            [NetPayableAmount] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_Net] DEFAULT 0,
-                            [StatutoryLiabilitiesAmount] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_Stat] DEFAULT 0,
-                            [RecoveriesAmount] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_Rec] DEFAULT 0,
-                            [TotalDebit] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_Dr] DEFAULT 0,
-                            [TotalCredit] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_Cr] DEFAULT 0,
-                            [DisbursementRefNumber] NVARCHAR(60) NULL,
-                            [PaymentStatus] NVARCHAR(50) NOT NULL CONSTRAINT [DF_HFV_PaySt] DEFAULT N'PostedPendingDisbursement',
-                            [DisbursedAmount] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFV_DisbAmt] DEFAULT 0,
-                            [DisbursedAt] DATETIME2 NULL,
-                            [PaymentReference] NVARCHAR(300) NULL,
-                            [RawPayloadJson] NVARCHAR(MAX) NOT NULL CONSTRAINT [DF_HFV_Json] DEFAULT N'{}'
+                            [EntityType] NVARCHAR(40) NOT NULL,
+                            [LocalEntityId] INT NOT NULL,
+                            [QuickBooksId] NVARCHAR(80) NOT NULL,
+                            [QuickBooksSyncToken] NVARCHAR(40) NOT NULL CONSTRAINT [DF_QBEM_Tok] DEFAULT N'0',
+                            [LocalHash] NVARCHAR(128) NOT NULL CONSTRAINT [DF_QBEM_Hash] DEFAULT N'',
+                            [RemoteUpdatedAt] DATETIME2 NULL,
+                            [LastDirection] NVARCHAR(30) NOT NULL CONSTRAINT [DF_QBEM_Dir] DEFAULT N'Outbound',
+                            [LastSyncedAt] DATETIME2 NOT NULL CONSTRAINT [DF_QBEM_SyncAt] DEFAULT GETUTCDATE()
                         );
-                        CREATE UNIQUE INDEX [IX_HrmFinancialVouchers_Tenant_Key] ON [dbo].[HrmFinancialVouchers] ([TenantId],[IdempotencyKey]) WHERE [IsDeleted] = 0;
-                        CREATE UNIQUE INDEX [IX_HrmFinancialVouchers_Tenant_Voucher] ON [dbo].[HrmFinancialVouchers] ([TenantId],[VoucherNumber]) WHERE [IsDeleted] = 0;
+                        CREATE INDEX [IX_QBEntityMappings_TenantLocal] ON [dbo].[QuickBooksEntityMappings] ([TenantId],[EntityType],[LocalEntityId]);
+                        CREATE INDEX [IX_QBEntityMappings_TenantRemote] ON [dbo].[QuickBooksEntityMappings] ([TenantId],[EntityType],[QuickBooksId]);
                     END"),
 
-                    ("Create HrmFinancialVoucherLines", @"
-                    IF OBJECT_ID(N'dbo.HrmFinancialVoucherLines', N'U') IS NULL
+                    ("Create QuickBooksSyncLogs", @"
+                    IF OBJECT_ID(N'dbo.QuickBooksSyncLogs', N'U') IS NULL
                     BEGIN
-                        CREATE TABLE [dbo].[HrmFinancialVoucherLines] (
-                            [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_HrmFinancialVoucherLines] PRIMARY KEY,
+                        CREATE TABLE [dbo].[QuickBooksSyncLogs] (
+                            [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_QuickBooksSyncLogs] PRIMARY KEY,
                             [TenantId] INT NOT NULL,
-                            [VoucherId] INT NOT NULL CONSTRAINT [FK_HFVL_Voucher] REFERENCES [dbo].[HrmFinancialVouchers]([Id]) ON DELETE CASCADE,
-                            [AccountCode] NVARCHAR(30) NOT NULL,
-                            [AccountName] NVARCHAR(200) NOT NULL,
-                            [AccountCategory] NVARCHAR(40) NOT NULL,
-                            [CostCenterOrDepartment] NVARCHAR(150) NULL,
-                            [EmployeeName] NVARCHAR(150) NULL,
-                            [Debit] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFVL_Dr] DEFAULT 0,
-                            [Credit] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_HFVL_Cr] DEFAULT 0,
-                            [Narration] NVARCHAR(300) NULL
+                            [Direction] NVARCHAR(30) NOT NULL CONSTRAINT [DF_QBSL_Dir] DEFAULT N'TwoWay',
+                            [TriggerSource] NVARCHAR(40) NOT NULL CONSTRAINT [DF_QBSL_Src] DEFAULT N'Manual',
+                            [CustomersPushed] INT NOT NULL CONSTRAINT [DF_QBSL_CPush] DEFAULT 0,
+                            [CustomersPulled] INT NOT NULL CONSTRAINT [DF_QBSL_CPull] DEFAULT 0,
+                            [InvoicesPushed] INT NOT NULL CONSTRAINT [DF_QBSL_IPush] DEFAULT 0,
+                            [InvoicesPulled] INT NOT NULL CONSTRAINT [DF_QBSL_IPull] DEFAULT 0,
+                            [PaymentsPushed] INT NOT NULL CONSTRAINT [DF_QBSL_PPush] DEFAULT 0,
+                            [PaymentsPulled] INT NOT NULL CONSTRAINT [DF_QBSL_PPull] DEFAULT 0,
+                            [Status] NVARCHAR(40) NOT NULL CONSTRAINT [DF_QBSL_St] DEFAULT N'Success',
+                            [Summary] NVARCHAR(1000) NOT NULL CONSTRAINT [DF_QBSL_Sum] DEFAULT N'',
+                            [DetailsJson] NVARCHAR(MAX) NOT NULL CONSTRAINT [DF_QBSL_Json] DEFAULT N'{}',
+                            [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_QBSL_Cr] DEFAULT GETUTCDATE()
                         );
-                        CREATE INDEX [IX_HrmFinancialVoucherLines_VoucherId] ON [dbo].[HrmFinancialVoucherLines] ([VoucherId]);
+                        CREATE INDEX [IX_QuickBooksSyncLogs_TenantCreated] ON [dbo].[QuickBooksSyncLogs] ([TenantId],[CreatedAt]);
+                    END"),
+
+                    ("Create SmsMessages", @"
+                    IF OBJECT_ID(N'dbo.SmsMessages', N'U') IS NULL
+                    BEGIN
+                        CREATE TABLE [dbo].[SmsMessages] (
+                            [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_SmsMessages] PRIMARY KEY,
+                            [TenantId] INT NOT NULL,
+                            [CustomerId] INT NULL,
+                            [CustomerName] NVARCHAR(200) NOT NULL CONSTRAINT [DF_SMS_CName] DEFAULT N'',
+                            [WorkOrderId] INT NULL,
+                            [Direction] NVARCHAR(20) NOT NULL CONSTRAINT [DF_SMS_Dir] DEFAULT N'Outbound',
+                            [FromNumber] NVARCHAR(40) NOT NULL CONSTRAINT [DF_SMS_From] DEFAULT N'',
+                            [ToNumber] NVARCHAR(40) NOT NULL CONSTRAINT [DF_SMS_To] DEFAULT N'',
+                            [Body] NVARCHAR(2000) NOT NULL CONSTRAINT [DF_SMS_Body] DEFAULT N'',
+                            [Provider] NVARCHAR(40) NOT NULL CONSTRAINT [DF_SMS_Prov] DEFAULT N'Simulated',
+                            [ProviderMessageSid] NVARCHAR(100) NOT NULL CONSTRAINT [DF_SMS_Sid] DEFAULT N'',
+                            [Status] NVARCHAR(40) NOT NULL CONSTRAINT [DF_SMS_St] DEFAULT N'Delivered',
+                            [IsRead] BIT NOT NULL CONSTRAINT [DF_SMS_Read] DEFAULT 1,
+                            [Category] NVARCHAR(40) NOT NULL CONSTRAINT [DF_SMS_Cat] DEFAULT N'Chat',
+                            [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_SMS_Cr] DEFAULT GETUTCDATE()
+                        );
+                        CREATE INDEX [IX_SmsMessages_TenantCustomer] ON [dbo].[SmsMessages] ([TenantId],[CustomerId],[CreatedAt]);
+                        CREATE INDEX [IX_SmsMessages_TenantPhone] ON [dbo].[SmsMessages] ([TenantId],[ToNumber]);
+                    END"),
+
+                    ("Create GoogleReviewRequests", @"
+                    IF OBJECT_ID(N'dbo.GoogleReviewRequests', N'U') IS NULL
+                    BEGIN
+                        CREATE TABLE [dbo].[GoogleReviewRequests] (
+                            [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_GoogleReviewRequests] PRIMARY KEY,
+                            [TenantId] INT NOT NULL,
+                            [WorkOrderId] INT NOT NULL,
+                            [CustomerId] INT NOT NULL,
+                            [CustomerName] NVARCHAR(200) NOT NULL CONSTRAINT [DF_GRR_CName] DEFAULT N'',
+                            [CustomerPhone] NVARCHAR(40) NOT NULL CONSTRAINT [DF_GRR_Phone] DEFAULT N'',
+                            [CustomerEmail] NVARCHAR(200) NOT NULL CONSTRAINT [DF_GRR_Email] DEFAULT N'',
+                            [Channel] NVARCHAR(40) NOT NULL CONSTRAINT [DF_GRR_Chan] DEFAULT N'SMS',
+                            [ReviewUrl] NVARCHAR(500) NOT NULL CONSTRAINT [DF_GRR_Url] DEFAULT N'',
+                            [MessageBody] NVARCHAR(1500) NOT NULL CONSTRAINT [DF_GRR_Msg] DEFAULT N'',
+                            [Status] NVARCHAR(40) NOT NULL CONSTRAINT [DF_GRR_St] DEFAULT N'Sent',
+                            [SentAt] DATETIME2 NOT NULL CONSTRAINT [DF_GRR_Sent] DEFAULT GETUTCDATE()
+                        );
+                        CREATE INDEX [IX_GoogleReviewRequests_TenantWo] ON [dbo].[GoogleReviewRequests] ([TenantId],[WorkOrderId]);
                     END")
                 };
 
@@ -302,14 +367,18 @@ namespace MytechERP.API.Services
                 }
 
                 // Prove all required tables & columns are queryable through EF Core before marking verified
-                _ = await context.TenantProfiles.AsNoTracking().AnyAsync();
+                _ = await context.TenantProfiles.AsNoTracking().Select(tp => new { tp.Id, tp.SmsEnabled, tp.GoogleReviewUrl, tp.AutoGoogleReviewOnComplete, tp.AchEnabled }).Take(1).ToListAsync();
                 _ = await context.DailyEngagementMetrics.AsNoTracking().AnyAsync();
                 _ = await context.DailyEngagementSessions.AsNoTracking().AnyAsync();
-                _ = await context.HrmTenantConnections.IgnoreQueryFilters().AsNoTracking().AnyAsync();
-                _ = await context.HrmFinancialVouchers.IgnoreQueryFilters().AsNoTracking().AnyAsync();
+                _ = await context.QuickBooksConnections.IgnoreQueryFilters().AsNoTracking().AnyAsync();
+                _ = await context.QuickBooksEntityMappings.IgnoreQueryFilters().AsNoTracking().AnyAsync();
+                _ = await context.QuickBooksSyncLogs.IgnoreQueryFilters().AsNoTracking().AnyAsync();
+                _ = await context.SmsMessages.IgnoreQueryFilters().AsNoTracking().AnyAsync();
+                _ = await context.GoogleReviewRequests.IgnoreQueryFilters().AsNoTracking().AnyAsync();
                 _ = await context.WorkOrders.IgnoreQueryFilters().AsNoTracking().Select(w => new { w.Id, w.IsPriority, w.SequenceOrder, w.ServiceRequested }).Take(1).ToListAsync();
                 _ = await context.Customers.IgnoreQueryFilters().AsNoTracking().Select(c => new { c.Id, c.AltPhone, c.IsActive, c.CompanyName, c.SiteName }).Take(1).ToListAsync();
-                _ = await context.Invoices.IgnoreQueryFilters().AsNoTracking().Select(i => new { i.Id, i.PaymentReference, i.PaymentMethod, i.TechnicianNotes }).Take(1).ToListAsync();
+                _ = await context.Invoices.IgnoreQueryFilters().AsNoTracking().Select(i => new { i.Id, i.PaymentReference, i.PaymentMethod, i.TechnicianNotes, i.PublicPayToken }).Take(1).ToListAsync();
+                _ = await context.Quotations.IgnoreQueryFilters().AsNoTracking().Select(q => new { q.Id, q.IsTiered, q.TiersJson, q.SelectedTier, q.PublicToken, q.AcceptedByName }).Take(1).ToListAsync();
 
                 _verified = true;
                 LastError = null;

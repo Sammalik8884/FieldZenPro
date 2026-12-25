@@ -28,6 +28,7 @@ namespace MyTechERP.Infrastructure.Services
         private readonly UserManager<AppUser> _userManager;
         private readonly INotificationService _notificationService;
         private readonly IEmailService _emailService;
+        private readonly IGoogleReviewService _googleReviewService;
 
         public WorkOrderService(
             ICurrentUserService currentUserService,
@@ -39,7 +40,8 @@ namespace MyTechERP.Infrastructure.Services
             ApplicationDbContext context,
             UserManager<AppUser> userManager,
             INotificationService notificationService,
-            IEmailService emailService)
+            IEmailService emailService,
+            IGoogleReviewService googleReviewService)
         {
             _repository = repository;
             _contractRepository = contractRepository;
@@ -51,6 +53,7 @@ namespace MyTechERP.Infrastructure.Services
             _userManager = userManager;
             _notificationService = notificationService;
             _emailService = emailService;
+            _googleReviewService = googleReviewService;
         }
 
         public async Task<WorkOrderDto> CreateWorkOrderAsync(CreateWorkOrderDto request)
@@ -121,6 +124,7 @@ namespace MyTechERP.Infrastructure.Services
 
             var workOrder = await _repository.GetByIdAsync(id);
             if (workOrder == null) return false;
+            var wasCompleted = workOrder.Status == WorkOrderStatus.Completed;
 
             if (!string.IsNullOrEmpty(request.Description)) workOrder.Description = request.Description;
             if (request.ClearScheduledDate) workOrder.ScheduledDate = null;
@@ -128,7 +132,11 @@ namespace MyTechERP.Infrastructure.Services
 
             if (!string.IsNullOrEmpty(request.TechnicianId)) workOrder.TechnicianId = request.TechnicianId;
             if (!string.IsNullOrEmpty(request.Status) && Enum.TryParse<WorkOrderStatus>(request.Status, true, out var parsedStatus))
+            {
                 workOrder.Status = parsedStatus;
+                if (parsedStatus == WorkOrderStatus.Completed && !workOrder.CompletedDate.HasValue)
+                    workOrder.CompletedDate = DateTime.UtcNow;
+            }
             if (!string.IsNullOrEmpty(request.TechnicianNotes)) workOrder.TechnicianNotes = request.TechnicianNotes;
             if (request.AssetId.HasValue && request.AssetId.Value > 0) workOrder.AssetId = request.AssetId.Value;
             if (request.SequenceOrder.HasValue) workOrder.SequenceOrder = request.SequenceOrder.Value;
@@ -136,6 +144,10 @@ namespace MyTechERP.Infrastructure.Services
             if (request.ServiceRequested != null) workOrder.ServiceRequested = request.ServiceRequested;
 
             await _repository.UpdateAsync(workOrder);
+            if (!wasCompleted && workOrder.Status == WorkOrderStatus.Completed)
+            {
+                await _googleReviewService.TriggerOnJobCompletedAsync(workOrder.Id);
+            }
             return true;
         }
 
@@ -381,6 +393,7 @@ namespace MyTechERP.Infrastructure.Services
             _context.AuditLogs.Add(log);
 
             await _context.SaveChangesAsync();
+            await _googleReviewService.TriggerOnJobCompletedAsync(workOrder.Id);
             return true;
         }
         public async Task<bool> ReopenJobAsync(int id)
@@ -506,6 +519,10 @@ namespace MyTechERP.Infrastructure.Services
             _context.AuditLogs.Add(log);
 
             await _context.SaveChangesAsync();
+            if (isApproved)
+            {
+                await _googleReviewService.TriggerOnJobCompletedAsync(workOrder.Id);
+            }
             return true;
         }
 

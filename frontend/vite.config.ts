@@ -14,7 +14,7 @@ export default defineConfig({
             configureServer(server) {
                 const publicDir = path.resolve(__dirname, 'public');
                 const exactSpaRoutes = ['/products', '/assets'];
-                const spaPrefixes = ['/app', '/try', '/super-admin', '/hrm-integration', '/login', '/signup', '/forgot-password', '/reset-password', '/dashboard', '/customers', '/sites', '/import', '/chase-list', '/company-setup', '/categories', '/quotations', '/contracts', '/users', '/payroll', '/checklists', '/audit-logs', '/sync-dashboard', '/subscription', '/support', '/work-orders', '/inventory', '/procurement', '/invoices', '/weekly-report', '/my-jobs', '/photo-upload', '/job', '/portal'];
+                const spaPrefixes = ['/app', '/try', '/super-admin', '/messages', '/estimate', '/pay', '/login', '/signup', '/forgot-password', '/reset-password', '/dashboard', '/customers', '/sites', '/import', '/chase-list', '/company-setup', '/categories', '/quotations', '/contracts', '/users', '/payroll', '/checklists', '/audit-logs', '/sync-dashboard', '/subscription', '/support', '/work-orders', '/inventory', '/procurement', '/invoices', '/weekly-report', '/my-jobs', '/photo-upload', '/job', '/portal'];
                 server.middlewares.use((req, _res, next) => {
                     const rawUrl = req.url || '/';
                     const qIdx = rawUrl.indexOf('?');

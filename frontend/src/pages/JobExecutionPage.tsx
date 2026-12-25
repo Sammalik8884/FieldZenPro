@@ -1,9 +1,11 @@
 ﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, MapPin, Navigation, CalendarClock, Clock, CheckCircle2, Loader2, UploadCloud, ClipboardCheck, Unlock, Receipt, Phone, ChevronDown, Camera, X, AlertCircle, RotateCcw } from "lucide-react";
+import { ArrowLeft, MapPin, Navigation, CalendarClock, Clock, CheckCircle2, Loader2, UploadCloud, ClipboardCheck, Unlock, Receipt, Phone, ChevronDown, Camera, X, AlertCircle, RotateCcw, MessageSquare, Star } from "lucide-react";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 import { PhotoLightbox } from "../components/common/PhotoLightbox";
 import { workOrderService, WorkOrderItemDto } from "../services/workOrderService";
+import { CustomerSmsDrawer } from "../components/CustomerSmsDrawer";
+import { reviewService, GoogleReviewRequestDto } from "../services/smsService";
 import { JobLineItems } from "../components/workorders/JobLineItems";
 import imageCompression from 'browser-image-compression';
 
@@ -115,6 +117,9 @@ export const JobExecutionPage = () => {
  };
 
  const [lightbox, setLightbox] = useState<{ photos: { url: string; label?: string }[]; index: number } | null>(null);
+ const [smsDrawerOpen, setSmsDrawerOpen] = useState(false);
+ const [reviewReq, setReviewReq] = useState<GoogleReviewRequestDto | null>(null);
+ const [sendingReview, setSendingReview] = useState(false);
 
  const handleSaveProgress = async (newStatus: string) => {
   try {
@@ -142,6 +147,9 @@ export const JobExecutionPage = () => {
    const data = await workOrderService.getById(Number(id));
    setJob(data);
    setNotes(data.technicianNotes || "");
+   if (data.status === "Completed" || data.status === "Approved") {
+    reviewService.getByJob(Number(id)).then((r) => setReviewReq(r.request)).catch(() => {});
+   }
 
    if (hasFeature(PlanFeature.ChecklistFormBuilder) && enabledModules.checklists) {
     try {
@@ -309,14 +317,16 @@ export const JobExecutionPage = () => {
         </div>
        </div>
 
-       {(job.customerPhone || job.customerAltPhone) && (
-        <div className="flex items-center gap-3 bg-muted/30 rounded-xl p-3">
+       <div className="flex items-center justify-between gap-3 bg-muted/30 rounded-xl p-3">
+        <div className="flex items-center gap-3">
          <Phone className="h-5 w-5 text-primary shrink-0" />
          <div className="flex flex-col gap-1">
-          {job.customerPhone && (
+          {job.customerPhone ? (
            <a href={`tel:${job.customerPhone}`} className="text-sm font-semibold text-primary hover:underline">
             {job.customerPhone}
            </a>
+          ) : (
+           <span className="text-xs text-muted-foreground">Text customer ETA &amp; updates</span>
           )}
           {job.customerAltPhone && (
            <a href={`tel:${job.customerAltPhone}`} className="text-sm text-primary hover:underline">
@@ -325,7 +335,15 @@ export const JobExecutionPage = () => {
           )}
          </div>
         </div>
-       )}
+        <button
+         type="button"
+         onClick={() => setSmsDrawerOpen(true)}
+         className="px-3 py-2 rounded-xl bg-primary text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0"
+        >
+         <MessageSquare className="h-3.5 w-3.5" />
+         <span>2-Way SMS</span>
+        </button>
+       </div>
 
        <div className="flex items-center gap-3 bg-muted/30 rounded-xl p-3">
         <CalendarClock className="h-5 w-5 text-primary shrink-0" />
@@ -507,6 +525,44 @@ export const JobExecutionPage = () => {
        Close Job (Completed)
       </button>
 
+      {/* Automated Google Review Status on Completed Jobs */}
+      {(job.status === 'Completed' || job.status === 'Approved') && (
+       <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-start gap-2.5 min-w-0">
+         <Star className="h-4 w-4 text-orange-500 fill-orange-500 shrink-0 mt-0.5" />
+         <div className="text-xs">
+          <p className="font-extrabold text-emerald-950">
+           {reviewReq ? `Google Review Request Sent (${reviewReq.channel})` : "Automated Google Review Ready"}
+          </p>
+          <p className="text-emerald-800 mt-0.5">
+           {reviewReq
+            ? `Delivered to ${reviewReq.customerPhone || reviewReq.customerEmail || job.customerName}`
+            : "Send a 1-tap Google review link to this customer."}
+          </p>
+         </div>
+        </div>
+        <button
+         type="button"
+         disabled={sendingReview}
+         onClick={async () => {
+          setSendingReview(true);
+          try {
+           const r = await reviewService.sendForJob(job.id);
+           setReviewReq(r);
+           toast.success("Google Review request sent to customer!");
+          } catch (err: any) {
+           toast.error(err?.response?.data?.error || "Could not send Google Review request.");
+          } finally {
+           setSendingReview(false);
+          }
+         }}
+         className="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold"
+        >
+         {sendingReview ? "Sending..." : reviewReq ? "Resend Review Link" : "Send Review Link"}
+        </button>
+       </div>
+      )}
+
       {/* Generate Invoice — visible for Completed and No Show (billable) */}
       {(job.status === 'Completed' || job.status === 'Approved' || job.status === 'NoShow' || job.status === 'CompletedAdditionalWork' || job.status === 'NotDone') && (
        <button type="button" onClick={handleGenerateInvoice} disabled={actionLoading} className="w-full bg-green-500/10 text-green-600 border border-green-500/30 font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-40 min-h-[48px]">
@@ -570,6 +626,14 @@ export const JobExecutionPage = () => {
      onClose={() => setLightbox(null)}
     />
    )}
+   <CustomerSmsDrawer
+    isOpen={smsDrawerOpen}
+    onClose={() => setSmsDrawerOpen(false)}
+    customerId={job.customerId}
+    customerName={job.customerName}
+    customerPhone={job.customerPhone}
+    workOrderId={job.id}
+   />
   </>
  );
 };

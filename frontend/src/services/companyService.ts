@@ -20,6 +20,14 @@ export interface CompanySettingsDto {
     uiMode?: "simple" | "full" | string;
     brandColor?: string;
     customizationJson?: string;
+    smsEnabled?: boolean;
+    twilioAccountSid?: string;
+    twilioAuthToken?: string;
+    twilioFromNumber?: string;
+    googleReviewUrl?: string;
+    autoGoogleReviewOnComplete?: boolean;
+    googleReviewSmsTemplate?: string;
+    achEnabled?: boolean;
     updatedAt: string;
 }
 

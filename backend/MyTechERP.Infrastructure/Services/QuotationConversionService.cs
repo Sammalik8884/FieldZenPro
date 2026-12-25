@@ -26,6 +26,7 @@ namespace MyTechERP.Infrastructure.Services
             var quote = await _context.Quotations
                 .Include(q => q.Customer)
                 .Include(q => q.Site)
+                .Include(q => q.Items)
                 .FirstOrDefaultAsync(q => q.Id == quotationId);
 
             if (quote == null)
@@ -33,27 +34,52 @@ namespace MyTechERP.Infrastructure.Services
 
             if (quote.Status != QuotationStatus.Approved && quote.Status != QuotationStatus.SentToCustomer && quote.Status != QuotationStatus.Converted)
                 throw new InvalidOperationException(
-                    $"Cannot convert Quote. Status must be 'Approved' or 'SentToCustomer', but it is '{quote.Status}'.");
-            var existingWorkOrder = await _context.WorkOrders.AnyAsync(w => w.ReferenceQuotationId == quotationId);
-            if (existingWorkOrder)
-                throw new InvalidOperationException("A Work Order has already been created for this Quotation.");
+                    $"Cannot convert Estimate. Status must be 'Approved' or 'SentToCustomer', but it is '{quote.Status}'.");
+
+            var existingWorkOrder = await _context.WorkOrders.FirstOrDefaultAsync(w => w.ReferenceQuotationId == quotationId);
+            if (existingWorkOrder != null)
+                return existingWorkOrder.Id;
+
+            var tierLabel = quote.IsTiered && !string.IsNullOrWhiteSpace(quote.SelectedTier)
+                ? $" ({quote.SelectedTier} Option)"
+                : "";
+
             var workOrder = new WorkOrder
             {
-                Description = $"WO from Quote #{quote.QuoteNumber} - {quote.Customer?.Name ?? "Unknown"}",
+                Description = $"Estimate #{quote.QuoteNumber}{tierLabel} — {quote.Customer?.Name ?? "Customer"}",
+                ServiceRequested = !string.IsNullOrWhiteSpace(quote.Notes) ? quote.Notes : $"Approved Estimate #{quote.QuoteNumber}{tierLabel}",
                 Status = WorkOrderStatus.Created,
-                ScheduledDate = DateTime.Now.AddDays(3),
+                ScheduledDate = DateTime.UtcNow.Date.AddDays(1),
                 CustomerId = quote.CustomerId,
                 SiteId = quote.SiteId,
                 ReferenceQuotationId = quote.Id,
                 TenantId = quote.TenantId,
-                AssetId=quote.AssetId,
-                JobNumber = $"WO-{DateTime.Now:yyyyMMdd}-{Guid.NewGuid().ToString().Substring(0, 4).ToUpper()}"
+                AssetId = (quote.AssetId.HasValue && quote.AssetId.Value > 0) ? quote.AssetId : null,
+                JobNumber = $"WO-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..4].ToUpperInvariant()}"
             };
 
             quote.Status = QuotationStatus.Converted;
 
             _context.WorkOrders.Add(workOrder);
             await _context.SaveChangesAsync();
+
+            if (quote.Items != null && quote.Items.Any())
+            {
+                foreach (var item in quote.Items.Where(i => !i.IsDeleted))
+                {
+                    _context.WorkOrderItems.Add(new MytechERP.domain.Entities.Finance.WorkOrderItem
+                    {
+                        WorkOrderId = workOrder.Id,
+                        Description = item.Description,
+                        Quantity = item.Quantity,
+                        UnitPrice = item.UnitPrice,
+                        IsTaxable = quote.GSTPercentage > 0,
+                        TenantId = quote.TenantId,
+                        CreatedAt = DateTime.UtcNow
+                    });
+                }
+                await _context.SaveChangesAsync();
+            }
 
             return workOrder.Id;
         }

@@ -29,6 +29,14 @@ namespace MytechERP.API.Controllers
         public string? UiMode { get; set; }
         public string? BrandColor { get; set; }
         public string? CustomizationJson { get; set; }
+        public bool? SmsEnabled { get; set; }
+        public string? TwilioAccountSid { get; set; }
+        public string? TwilioAuthToken { get; set; }
+        public string? TwilioFromNumber { get; set; }
+        public string? GoogleReviewUrl { get; set; }
+        public bool? AutoGoogleReviewOnComplete { get; set; }
+        public string? GoogleReviewSmsTemplate { get; set; }
+        public bool? AchEnabled { get; set; }
     }
 
     [Route("api/[controller]")]
@@ -118,6 +126,14 @@ namespace MytechERP.API.Controllers
             if (dto.UiMode != null) profile.UiMode = dto.UiMode;
             if (dto.BrandColor != null) profile.BrandColor = dto.BrandColor;
             if (dto.CustomizationJson != null) profile.CustomizationJson = dto.CustomizationJson;
+            if (dto.SmsEnabled.HasValue) profile.SmsEnabled = dto.SmsEnabled.Value;
+            if (dto.TwilioAccountSid != null) profile.TwilioAccountSid = dto.TwilioAccountSid.Trim();
+            if (dto.TwilioAuthToken != null) profile.TwilioAuthToken = dto.TwilioAuthToken.Trim();
+            if (dto.TwilioFromNumber != null) profile.TwilioFromNumber = dto.TwilioFromNumber.Trim();
+            if (dto.GoogleReviewUrl != null) profile.GoogleReviewUrl = dto.GoogleReviewUrl.Trim();
+            if (dto.AutoGoogleReviewOnComplete.HasValue) profile.AutoGoogleReviewOnComplete = dto.AutoGoogleReviewOnComplete.Value;
+            if (dto.GoogleReviewSmsTemplate != null) profile.GoogleReviewSmsTemplate = dto.GoogleReviewSmsTemplate;
+            if (dto.AchEnabled.HasValue) profile.AchEnabled = dto.AchEnabled.Value;
 
             profile.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();

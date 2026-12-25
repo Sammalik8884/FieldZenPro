@@ -60,7 +60,6 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ITenantScope, TenantScope>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
-builder.Services.AddScoped<IHrmIntegrationService, HrmIntegrationService>();
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -105,6 +104,9 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IAssetImportService, AssetImportService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddHttpClient<IMuseService, MyTechERP.Infrastructure.Services.MuseService>();
+builder.Services.AddHttpClient<IQuickBooksSyncService, MyTechERP.Infrastructure.Services.QuickBooksSyncService>();
+builder.Services.AddHttpClient<ISmsService, MyTechERP.Infrastructure.Services.SmsService>();
+builder.Services.AddScoped<IGoogleReviewService, MyTechERP.Infrastructure.Services.GoogleReviewService>();
 // Hangfire (Skip if placeholder)
 var hangfireConnection = builder.Configuration.GetConnectionString("DefaultConnection");
 if (!string.IsNullOrEmpty(hangfireConnection) && hangfireConnection != "CONFIGURE_IN_AZURE_APP_SERVICE")
@@ -256,11 +258,12 @@ using (var scope = app.Services.CreateScope())
             // 2. Guarantee TenantProfiles, DailyEngagementMetrics/Sessions, CompanySettings, WorkOrderItems & post-March columns exist
             await MytechERP.API.Services.DatabaseSchemaBootstrapper.EnsureSchemaAsync(context);
 
-            // 3. Re-hide intentionally hidden ERP modules for every tenant unless SuperAdmin explicitly customized them
+            // 3. Re-hide intentionally hidden ERP modules for every tenant unless SuperAdmin explicitly customized them,
+            //    while ensuring Good/Better/Best Quotes & Estimates (quotes = true) are enabled out of the box (moduleDefaultsV3).
             try
             {
                 var profilesToFix = await context.TenantProfiles
-                    .Where(tp => !tp.CustomizationJson.Contains("customExplicit") && !tp.CustomizationJson.Contains("moduleDefaultsV2"))
+                    .Where(tp => !tp.CustomizationJson.Contains("customExplicit") && !tp.CustomizationJson.Contains("moduleDefaultsV3"))
                     .ToListAsync();
                 foreach (var tp in profilesToFix)
                 {
@@ -272,12 +275,14 @@ using (var scope = app.Services.CreateScope())
                         if (node is System.Text.Json.Nodes.JsonObject obj)
                         {
                             var mods = obj["enabledModules"] as System.Text.Json.Nodes.JsonObject ?? new System.Text.Json.Nodes.JsonObject();
-                            foreach (var k in new[] { "quotes", "contracts", "inventory", "procurement", "assets", "checklists", "payroll" })
+                            foreach (var k in new[] { "contracts", "inventory", "procurement", "assets", "checklists", "payroll" })
                                 mods[k] = false;
+                            mods["quotes"] = true;
                             if (mods["chaseList"] == null) mods["chaseList"] = true;
                             if (mods["museAi"] == null) mods["museAi"] = true;
                             obj["enabledModules"] = mods;
                             obj["moduleDefaultsV2"] = true;
+                            obj["moduleDefaultsV3"] = true;
                             tp.CustomizationJson = obj.ToJsonString();
                         }
                     }

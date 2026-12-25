@@ -13,7 +13,7 @@ export default defineConfig({
             configureServer: function (server) {
                 var publicDir = path.resolve(__dirname, 'public');
                 var exactSpaRoutes = ['/products', '/assets'];
-                var spaPrefixes = ['/app', '/try', '/super-admin', '/hrm-integration', '/login', '/signup', '/forgot-password', '/reset-password', '/dashboard', '/customers', '/sites', '/import', '/chase-list', '/company-setup', '/categories', '/quotations', '/contracts', '/users', '/payroll', '/checklists', '/audit-logs', '/sync-dashboard', '/subscription', '/support', '/work-orders', '/inventory', '/procurement', '/invoices', '/weekly-report', '/my-jobs', '/photo-upload', '/job', '/portal'];
+                var spaPrefixes = ['/app', '/try', '/super-admin', '/messages', '/estimate', '/pay', '/login', '/signup', '/forgot-password', '/reset-password', '/dashboard', '/customers', '/sites', '/import', '/chase-list', '/company-setup', '/categories', '/quotations', '/contracts', '/users', '/payroll', '/checklists', '/audit-logs', '/sync-dashboard', '/subscription', '/support', '/work-orders', '/inventory', '/procurement', '/invoices', '/weekly-report', '/my-jobs', '/photo-upload', '/job', '/portal'];
                 server.middlewares.use(function (req, _res, next) {
                     var rawUrl = req.url || '/';
                     var qIdx = rawUrl.indexOf('?');

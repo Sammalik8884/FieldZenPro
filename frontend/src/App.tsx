@@ -47,7 +47,9 @@ import { SyncProvider } from "./contexts/SyncContext";
 import SyncStatusWidget from "./components/common/SyncStatusWidget";
 import { ChaseListPage } from "./pages/ChaseListPage";
 import { CompanySetupPage } from "./pages/CompanySetupPage";
-import { EnterpriseHrmHubPage } from "./pages/EnterpriseHrmHubPage";
+import { SmsInboxPage } from "./pages/SmsInboxPage";
+import { PublicEstimateApprovalPage } from "./pages/PublicEstimateApprovalPage";
+import { PublicInvoicePayPage } from "./pages/PublicInvoicePayPage";
 import { startEngagementTracker } from "./services/engagementTracker";
 import { useEffect, type ReactElement } from "react";
 
@@ -85,6 +87,8 @@ function App() {
                             <Route path="/signup" element={<SignupPage />} />
                             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                             <Route path="/reset-password" element={<ResetPasswordPage />} />
+                            <Route path="/estimate/:token" element={<PublicEstimateApprovalPage />} />
+                            <Route path="/pay/:token" element={<PublicInvoicePayPage />} />
 
                             {/* Main App (Protected + Instant Sandbox Enabled) */}
                             <Route element={<ProtectedRoute />}>
@@ -100,11 +104,11 @@ function App() {
                                         <Route path="/import" element={<ImportPage />} />
                                         <Route path="/chase-list" element={<ChaseListPage />} />
                                         <Route path="/company-setup" element={<CompanySetupPage />} />
-                                        <Route path="/hrm-integration" element={<EnterpriseHrmHubPage />} />
+                                        <Route path="/messages" element={<SmsInboxPage />} />
                                     </Route>
 
                                     {/* Catalog & Sales */}
-                                    <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "Engineer", "SuperAdmin"]} />}>
+                                    <Route element={<RoleProtectedRoute allowedRoles={["Admin", "Manager", "Engineer", "Technician", "SuperAdmin"]} />}>
                                         <Route path="/categories" element={<CategoriesPage />} />
                                         <Route path="/products" element={<ProductsPage />} />
                                         <Route path="/quotations" element={<ModuleGuard module="quotes"><QuotationsPage /></ModuleGuard>} />

@@ -45,6 +45,8 @@ export interface InvoiceDto {
     statusString?: string;
     items?: InvoiceItemDto[];
     paymentReference?: string;
+    paymentMethod?: string;
+    publicPayToken?: string;
 }
 
 export interface PaymentRequestDto {
@@ -52,6 +54,7 @@ export interface PaymentRequestDto {
     amount: number;
     customerEmail: string;
     description: string;
+    paymentMethodPreference?: 'both' | 'ach' | 'card';
 }
 
 export interface PaymentResponseDto {

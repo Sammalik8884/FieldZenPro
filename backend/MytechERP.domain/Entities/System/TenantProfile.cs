@@ -75,6 +75,28 @@ namespace MytechERP.domain.Entities.System
         [MaxLength(1000)]
         public string AdminNotes { get; set; } = string.Empty;
 
+        public bool SmsEnabled { get; set; } = true;
+
+        [MaxLength(120)]
+        public string TwilioAccountSid { get; set; } = string.Empty;
+
+        [MaxLength(200)]
+        public string TwilioAuthToken { get; set; } = string.Empty;
+
+        [MaxLength(40)]
+        public string TwilioFromNumber { get; set; } = string.Empty;
+
+        [MaxLength(500)]
+        public string GoogleReviewUrl { get; set; } = string.Empty;
+
+        public bool AutoGoogleReviewOnComplete { get; set; } = true;
+
+        [MaxLength(1000)]
+        public string GoogleReviewSmsTemplate { get; set; } =
+            "Hi [CustomerName], thank you for choosing [CompanyName]! Our technician just completed your service ([JobRef]). Could you take 30 seconds to share a quick Google review? [ReviewUrl]";
+
+        public bool AchEnabled { get; set; } = true;
+
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     }
 }

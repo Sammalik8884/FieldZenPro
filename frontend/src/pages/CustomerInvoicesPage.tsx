@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Loader2, Receipt, Eye, CreditCard, Search } from "lucide-react";
+import { Loader2, Receipt, Eye, CreditCard, Landmark, Search } from "lucide-react";
 import { customerPortalService } from "../services/customerPortalService";
 import { paymentService } from "../services/paymentService";
 import { InvoiceDto } from "../types/finance";
@@ -24,14 +24,19 @@ export const CustomerInvoicesPage = () => {
  inv.invoiceNumber.toLowerCase().includes(search.toLowerCase())
  );
 
- const handlePayNow = async (invoice: InvoiceDto) => {
+ const handlePayNow = async (invoice: InvoiceDto, pref: "ach" | "card" = "ach") => {
  try {
  setProcessingId(invoice.id);
+ if (invoice.publicPayToken) {
+ window.location.href = `/pay/${invoice.publicPayToken}?method=${pref}`;
+ return;
+ }
  const res = await paymentService.initiateStripeCheckout({
  invoiceId: invoice.id,
  amount: invoice.totalAmount - invoice.amountPaid,
  customerEmail: user?.email || "",
- description: `Payment for ${invoice.invoiceNumber}`
+ description: `Payment for ${invoice.invoiceNumber}`,
+ paymentMethodPreference: pref
  });
  if (res.isSuccess && res.checkoutUrl) {
  window.location.href = res.checkoutUrl;
@@ -157,16 +162,26 @@ export const CustomerInvoicesPage = () => {
  }
  </button>
 
- {/* Pay Now (only for Issued or Overdue) */}
+ {/* Pay Now via ACH or Card (only for Issued or Overdue) */}
  {(inv.status === 1 || inv.status === 3) && (
+ <>
  <button
- onClick={() => handlePayNow(inv)}
+ onClick={() => handlePayNow(inv, "ach")}
  disabled={processingId === inv.id}
- className="flex items-center space-x-1.5 px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
+ className="flex items-center space-x-1.5 px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition-colors disabled:opacity-50"
+ >
+ <Landmark className="h-3.5 w-3.5" />
+ <span>Pay ACH Bank</span>
+ </button>
+ <button
+ onClick={() => handlePayNow(inv, "card")}
+ disabled={processingId === inv.id}
+ className="flex items-center space-x-1.5 px-3 py-2 bg-primary hover:bg-primary/90 text-white rounded-lg text-xs font-bold transition-colors disabled:opacity-50"
  >
  <CreditCard className="h-3.5 w-3.5" />
- <span>Pay Now</span>
+ <span>Pay Card</span>
  </button>
+ </>
  )}
  </div>
  </td>

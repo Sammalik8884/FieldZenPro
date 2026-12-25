@@ -46,7 +46,7 @@ interface TenantCustomizationContextType {
 }
 
 const DEFAULT_MODULES: EnabledModulesMap = {
-    quotes: false,
+    quotes: true,
     contracts: false,
     inventory: false,
     procurement: false,
@@ -58,7 +58,7 @@ const DEFAULT_MODULES: EnabledModulesMap = {
 };
 
 const HIDDEN_BY_DEFAULT: Partial<Record<keyof EnabledModulesMap, true>> = {
-    quotes: true, contracts: true, inventory: true, procurement: true, assets: true, checklists: true, payroll: true,
+    contracts: true, inventory: true, procurement: true, assets: true, checklists: true, payroll: true,
 };
 
 const DEFAULT_LABELS: TenantLabelsMap = {

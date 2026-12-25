@@ -3,6 +3,7 @@ import {
     LayoutGrid, Users, Briefcase, LogOut, FileText, FolderTree, Package, Receipt,
     ShieldAlert, X, Wrench, Camera, Upload, Building2, AlertTriangle, Crown,
     ClipboardCheck, Truck, DollarSign, Save, CalendarRange, PanelLeftClose, PanelLeftOpen,
+    MessageSquare, FileCheck2,
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
@@ -35,6 +36,8 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }: Side
         { label: isTechOnly ? "Today Overview" : "1-Screen Cockpit", href: "/dashboard", icon: LayoutGrid, show: true },
         { label: "Dispatch Board", href: "/work-orders", icon: CalendarRange, show: isOffice },
         { label: "Truck Simple View", href: "/my-jobs", paths: ["/my-jobs", "/job"], icon: Wrench, show: true },
+        { label: "2-Way SMS", href: "/messages", icon: MessageSquare, show: isOffice },
+        { label: "Estimates & Quotes", href: "/quotations", paths: ["/quotations"], icon: FileCheck2, show: isOffice && enabledModules.quotes },
         { label: labels.customers || "Customers", href: "/customers", icon: Users, show: isOffice },
         { label: "Invoices", href: "/invoices", icon: Receipt, show: isOffice },
         { label: "Chase List", href: "/chase-list", icon: AlertTriangle, show: isAdminMgr && enabledModules.chaseList },
@@ -43,7 +46,6 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }: Side
 
     // Only appear when the Super Admin explicitly switched a module on for this company
     const optionalItems: NavItem[] = [
-        { label: "Quotations", href: "/quotations", icon: FileText, show: isAdminMgr && enabledModules.quotes },
         { label: "Contracts", href: "/contracts", icon: ClipboardCheck, show: isAdminMgr && enabledModules.contracts },
         { label: labels.assets || "Assets", href: "/assets", icon: Truck, show: isAdminMgr && enabledModules.assets },
         { label: "Inventory", href: "/inventory", icon: Package, show: isAdminMgr && enabledModules.inventory },

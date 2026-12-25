@@ -56,6 +56,8 @@ export interface MobileInvoice {
   totalAmount: number;
   amountPaid: number;
   paymentReference?: string;
+  paymentMethod?: string;
+  publicPayToken?: string;
   items: MobileInvoiceItem[];
 }
 
@@ -84,7 +86,7 @@ export interface EnabledModulesConfig {
 
 /** Same defaults as the web app: heavy ERP modules stay hidden unless the Super Admin switches them on. */
 export const DEFAULT_MOBILE_MODULES: EnabledModulesConfig = {
-  quotes: false,
+  quotes: true,
   contracts: false,
   inventory: false,
   procurement: false,
@@ -883,5 +885,17 @@ export const mobileApi = {
       });
       return { offlineQueued: true };
     }
+  },
+
+  async runTwoWayQuickBooksSync() {
+    return this.request<any>("/quickbooks/sync", "POST", { direction: "TwoWay" });
+  },
+
+  async sendInvoicePayLinkSms(invoiceId: number, phoneNumber?: string) {
+    return this.request<any>("/Payment/send-link-sms", "POST", {
+      invoiceId,
+      phoneNumber,
+      frontendOrigin: "https://fieldzenpro.com",
+    });
   },
 };

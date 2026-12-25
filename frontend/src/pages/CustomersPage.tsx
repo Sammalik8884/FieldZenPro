@@ -1,11 +1,12 @@
 ﻿import { ModalPortal } from "../components/common/ModalPortal";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Edit, Trash2, Loader2, Search, Users, Phone, Mail, MapPin, UserX, UserCheck, Upload } from "lucide-react";
+import { Plus, Edit, Trash2, Loader2, Search, Users, Phone, Mail, MapPin, UserX, UserCheck, Upload, MessageSquare } from "lucide-react";
 import { StatCard } from "../components/dashboard/StatCard";
 import { customerService } from "../services/customerService";
 import { CustomerDto, CreateCustomerDto } from "../types/customer";
 import { ConfirmModal } from "../components/common/ConfirmModal";
+import { CustomerSmsDrawer } from "../components/CustomerSmsDrawer";
 import { toast } from "react-hot-toast";
 
 export const CustomersPage = () => {
@@ -18,6 +19,7 @@ export const CustomersPage = () => {
  const [isModalOpen, setIsModalOpen] = useState(false);
  const [formLoading, setFormLoading] = useState(false);
  const [editingCustomer, setEditingCustomer] = useState<CustomerDto | null>(null);
+ const [smsTarget, setSmsTarget] = useState<CustomerDto | null>(null);
  const [formData, setFormData] = useState<CreateCustomerDto>({
   name: "",
   email: "",
@@ -231,6 +233,13 @@ export const CustomersPage = () => {
           </div>
             <div className="flex gap-2 shrink-0">
              <button
+              onClick={() => setSmsTarget(customer)}
+              title="2-Way SMS"
+              className="p-2.5 border border-blue-500/30 text-primary hover:bg-blue-50 rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+             >
+              <MessageSquare className="h-4 w-4" />
+             </button>
+             <button
               onClick={() => handleOpenModal(customer)}
               className="p-2.5 border border-primary/30 text-primary hover:bg-primary/10 rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
              >
@@ -280,6 +289,13 @@ export const CustomersPage = () => {
            <td className="px-6 py-4 text-muted-foreground">{customer.phone || "-"}</td>
            <td className="px-6 py-4 text-right">
             <div className="flex justify-end space-x-2">
+             <button
+              onClick={() => setSmsTarget(customer)}
+              className="p-2 border border-blue-500/30 text-primary hover:bg-blue-50 rounded-lg transition-colors flex items-center space-x-1 font-bold bg-blue-50/50"
+             >
+              <MessageSquare className="h-4 w-4" />
+              <span className="text-xs">Text</span>
+             </button>
              <button
               onClick={() => handleOpenModal(customer)}
               className="p-2 border border-primary/30 text-primary hover:bg-primary/20 hover:text-primary rounded-lg transition-colors flex items-center space-x-1 font-medium bg-primary/10"
@@ -430,6 +446,13 @@ export const CustomersPage = () => {
     confirmText="Delete"
     onConfirm={confirmModal.onConfirm}
     onCancel={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+   />
+   <CustomerSmsDrawer
+    isOpen={Boolean(smsTarget)}
+    onClose={() => setSmsTarget(null)}
+    customerId={smsTarget?.id}
+    customerName={smsTarget?.name || ""}
+    customerPhone={smsTarget?.phone}
    />
   </>
  );

@@ -16,7 +16,7 @@
       ]
     },
     {
-      "source": "/(app\\.html|login|signup|try|super-admin|forgot-password|reset-password|app|dashboard|customers|sites|categories|products|quotations|contracts|users|payroll|checklists|audit-logs|sync-dashboard|subscription|support|assets|work-orders|inventory|procurement|invoices|weekly-report|my-jobs|photo-upload|job|portal|import|chase-list|company-setup|designs)",
+      "source": "/(app\\.html|login|signup|try|super-admin|messages|estimate|pay|forgot-password|reset-password|app|dashboard|customers|sites|categories|products|quotations|contracts|users|payroll|checklists|audit-logs|sync-dashboard|subscription|support|assets|work-orders|inventory|procurement|invoices|weekly-report|my-jobs|photo-upload|job|portal|import|chase-list|company-setup|designs)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -25,7 +25,7 @@
       ]
     },
     {
-      "source": "/(login|signup|try|super-admin|forgot-password|reset-password|app|dashboard|customers|sites|categories|quotations|contracts|users|payroll|checklists|audit-logs|sync-dashboard|subscription|support|work-orders|inventory|procurement|invoices|weekly-report|my-jobs|photo-upload|job|portal|import|chase-list|company-setup|designs)/:path*",
+      "source": "/(login|signup|try|super-admin|messages|estimate|pay|forgot-password|reset-password|app|dashboard|customers|sites|categories|quotations|contracts|users|payroll|checklists|audit-logs|sync-dashboard|subscription|support|work-orders|inventory|procurement|invoices|weekly-report|my-jobs|photo-upload|job|portal|import|chase-list|company-setup|designs)/:path*",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -614,7 +614,23 @@
       "destination": "/app"
     },
     {
-      "source": "/hrm-integration",
+      "source": "/messages",
+      "destination": "/app"
+    },
+    {
+      "source": "/estimate",
+      "destination": "/app"
+    },
+    {
+      "source": "/estimate/:path*",
+      "destination": "/app"
+    },
+    {
+      "source": "/pay",
+      "destination": "/app"
+    },
+    {
+      "source": "/pay/:path*",
       "destination": "/app"
     },
     {

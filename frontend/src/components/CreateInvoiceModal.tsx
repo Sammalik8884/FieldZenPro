@@ -1,9 +1,10 @@
 ﻿import { ModalPortal } from "./common/ModalPortal";
 import { CustomerSearchSelect } from "./common/CustomerSearchSelect";
 import { useState, useEffect } from "react";
-import { X, Plus, Trash2, Loader2, CheckCircle2, Smartphone, Mail, Printer, Send, DollarSign, Package, Search } from "lucide-react";
+import { X, Plus, Trash2, Loader2, CheckCircle2, Smartphone, Mail, Printer, Send, DollarSign, Package, Search, Landmark, CreditCard, Banknote, FileText, Link2 } from "lucide-react";
 import { CreateInvoiceDto, CreateInvoiceItemDto } from "../types/finance";
 import { invoiceService } from "../services/invoiceService";
+import { paymentService } from "../services/paymentService";
 import { customerService } from "../services/customerService";
 import { productService } from "../services/productService";
 import { CustomerDto } from "../types/customer";
@@ -35,10 +36,10 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
     const [emailPromptVisible, setEmailPromptVisible] = useState(false);
     const [customerEmail, setCustomerEmail] = useState("");
     const [sendingEmail, setSendingEmail] = useState(false);
-    const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Check' | 'CreditCard' | 'PaymentLink' | ''>('');
+    const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Check' | 'ACH' | 'CreditCard' | 'PaymentLink' | ''>('');
     const [paymentRef, setPaymentRef] = useState('');
     const [paymentRecorded, setPaymentRecorded] = useState(false);
-    const needsRef = paymentMethod === 'Check' || paymentMethod === 'CreditCard' || paymentMethod === 'PaymentLink';
+    const needsRef = paymentMethod === 'Check' || paymentMethod === 'ACH' || paymentMethod === 'CreditCard' || paymentMethod === 'PaymentLink';
 
     // Dropdown Data State
     const [customers, setCustomers] = useState<CustomerDto[]>([]);
@@ -197,12 +198,20 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
                         <p className="text-muted-foreground max-w-md">The invoice has been saved to the customer's account. How would you like to collect payment?</p>
                         
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-lg mt-4">
-                            <a 
-                                href={`sms:?&body=Please view and pay your invoice ${createdInvoice.number} here: ${window.location.origin}/portal/invoices`}
-                                className="flex items-center justify-center gap-2 p-4 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-colors font-medium shadow-sm"
+                            <button 
+                                type="button"
+                                onClick={async () => {
+                                    try {
+                                        const res = await paymentService.sendPayLinkSms(createdInvoice.id);
+                                        toast.success(res.message || "Card & ACH payment link texted!");
+                                    } catch (err: any) {
+                                        toast.error(err?.response?.data?.Error || "Could not send SMS.");
+                                    }
+                                }}
+                                className="flex items-center justify-center gap-2 p-4 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors font-medium shadow-sm"
                             >
-                                <Smartphone className="h-5 w-5" /> Send via Text
-                            </a>
+                                <Smartphone className="h-5 w-5" /> Text Card &amp; ACH Link
+                            </button>
                             <button 
                                 type="button"
                                 onClick={() => setEmailPromptVisible(true)}
@@ -231,38 +240,42 @@ export const CreateInvoiceModal = ({ isOpen, onClose, onSuccess, initialCustomer
                         {!paymentRecorded ? (
                             <div className="w-full max-w-lg mt-2 space-y-3">
                                 <p className="text-sm font-semibold text-foreground">Record Payment Method</p>
-                                <div className="grid grid-cols-2 gap-3">
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                                     {([
-                                        { key: 'Cash',        label: 'Cash',         icon: '💵' },
-                                        { key: 'Check',       label: 'Check',        icon: '📝' },
-                                        { key: 'CreditCard',  label: 'Credit Card',  icon: '💳' },
-                                        { key: 'PaymentLink', label: 'Payment Link', icon: '🔗' },
-                                    ] as const).map(opt => (
+                                        { key: 'ACH',         label: 'ACH Bank',     Icon: Landmark },
+                                        { key: 'CreditCard',  label: 'Credit Card',  Icon: CreditCard },
+                                        { key: 'Cash',        label: 'Cash',         Icon: Banknote },
+                                        { key: 'Check',       label: 'Check',        Icon: FileText },
+                                        { key: 'PaymentLink', label: 'Pay Link',     Icon: Link2 },
+                                    ] as const).map(opt => {
+                                        const IconComp = opt.Icon;
+                                        return (
                                         <button
                                             key={opt.key}
                                             type="button"
                                             onClick={() => { setPaymentMethod(opt.key); setPaymentRef(''); }}
-                                            className={`flex flex-col items-center justify-center gap-1.5 p-4 rounded-xl border-2 transition-all min-h-[76px] text-sm font-semibold active:scale-95 ${
+                                            className={`flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-xl border-2 transition-all min-h-[72px] text-xs sm:text-sm font-bold active:scale-95 ${
                                                 paymentMethod === opt.key
-                                                    ? 'border-green-500 bg-green-500/10 text-green-600 dark:text-green-400'
+                                                    ? 'border-green-600 bg-green-50 text-green-800'
                                                     : 'border-border bg-secondary/30 text-foreground hover:border-primary/40 hover:bg-secondary/60'
                                             }`}
                                         >
-                                            <span className="text-2xl">{opt.icon}</span>
+                                            <IconComp className="h-5 w-5" />
                                             {opt.label}
                                         </button>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                                 {needsRef && (
                                     <div className="animate-in fade-in slide-in-from-top-2 duration-200">
                                         <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
-                                            {paymentMethod === 'Check' ? 'Check Number *' : paymentMethod === 'PaymentLink' ? 'Transaction ID *' : 'CC Transaction / Auth Number *'}
+                                            {paymentMethod === 'Check' ? 'Check Number *' : paymentMethod === 'ACH' ? 'ACH Trace / Bank Last 4 *' : paymentMethod === 'PaymentLink' ? 'Transaction ID *' : 'CC Transaction / Auth Number *'}
                                         </label>
                                         <input
                                             type="text"
                                             value={paymentRef}
                                             onChange={e => setPaymentRef(e.target.value)}
-                                            placeholder={paymentMethod === 'Check' ? 'e.g. 4521' : paymentMethod === 'PaymentLink' ? 'e.g. pi_3Mtw...' : 'e.g. AUTH-89234'}
+                                            placeholder={paymentMethod === 'Check' ? 'e.g. 4521' : paymentMethod === 'ACH' ? 'e.g. ACH-6789' : paymentMethod === 'PaymentLink' ? 'e.g. pi_3Mtw...' : 'e.g. AUTH-89234'}
                                             className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary min-h-[48px]"
                                         />
                                     </div>

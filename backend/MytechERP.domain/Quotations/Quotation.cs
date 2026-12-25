@@ -28,7 +28,7 @@ namespace MytechERP.domain.Quotations
         public string? ReviewerComments { get; set; } 
         public DateTime? ApprovedAt { get; set; }
         public string? ApprovedByUserId { get; set; }
-        public string Currency { get; set; } = "PKR";
+        public string Currency { get; set; } = "USD";
 
         [Column(TypeName = "decimal(18,4)")]
         public decimal ExchangeRate { get; set; } = 1.0m;
@@ -58,7 +58,12 @@ namespace MytechERP.domain.Quotations
         public decimal GrandTotal { get; set; }
         public DateTime IssueDate { get; set; }
         public DateTime ExpiryDate { get; set; }
-        public string Notes { get; set; }= string.Empty;
-        public string CreatedByUserId { get; set; }=string.Empty;
+        public string Notes { get; set; } = string.Empty;
+        public string CreatedByUserId { get; set; } = string.Empty;
+        public bool IsTiered { get; set; } = false;
+        public string TiersJson { get; set; } = string.Empty;
+        public string? SelectedTier { get; set; }
+        public string PublicToken { get; set; } = string.Empty;
+        public string? AcceptedByName { get; set; }
     }
 }

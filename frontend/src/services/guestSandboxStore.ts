@@ -20,6 +20,10 @@ interface GuestSandboxState {
     invoices: any[];
     products: any[];
     categories: any[];
+    quotations?: any[];
+    smsMessages?: any[];
+    reviewRequests?: any[];
+    quickbooks?: any;
     unsavedChanges: number;
     magicProfile: MagicLinkProfile | null;
 }
@@ -402,8 +406,13 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
             tradePreset: isSmallEngine ? "small_engine" : (magic?.trade || "general"),
             uiMode: "simple",
             brandColor: "#1E3A8A",
+            smsEnabled: true,
+            autoGoogleReviewOnComplete: true,
+            achEnabled: true,
+            googleReviewUrl: "",
+            googleReviewSmsTemplate: "Hi [CustomerName], thank you for choosing [CompanyName]! Our technician just completed your service ([JobRef]). Could you take 30 seconds to share a quick Google review? [ReviewUrl]",
             customizationJson: JSON.stringify({
-                enabledModules: { quotes: false, contracts: false, inventory: false, procurement: false, assets: false, checklists: false, payroll: false, chaseList: true, museAi: true },
+                enabledModules: { quotes: true, contracts: false, inventory: false, procurement: false, assets: false, checklists: false, payroll: false, chaseList: true, museAi: true },
                 labels: isSmallEngine
                     ? { workOrders: "Mobile Repair Stops", customers: "Equipment Owners", assets: "Engines & Machines", technicians: "Mechanics" }
                     : { workOrders: "Jobs & Dispatch", customers: "Customers", assets: "Equipment", technicians: "Technicians" },
@@ -748,6 +757,11 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
             state.companySettings = { ...state.companySettings, ...body, updatedAt: new Date().toISOString() };
             saveState(state, true);
         }
+        try {
+            const parsed = JSON.parse(state.companySettings.customizationJson || "{}");
+            parsed.enabledModules = { ...(parsed.enabledModules || {}), quotes: true };
+            state.companySettings.customizationJson = JSON.stringify(parsed);
+        } catch { /* ignore */ }
         return ok(state.companySettings);
     }
 
@@ -894,6 +908,7 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
                 wo.status = "Completed";
                 wo.completedDate = new Date().toISOString();
                 if (body.notes) wo.technicianNotes = body.notes;
+                triggerGuestGoogleReview(state, wo);
                 saveState(state, true);
             }
             return ok({ message: "Job completed!" });
@@ -904,6 +919,7 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
             const wo = state.workOrders.find(w => w.id === wid);
             if (method === "get") return ok(wo || state.workOrders[0]);
             if (method === "put" && wo) {
+                const prevSt = wo.status;
                 if (body.description !== undefined) wo.description = body.description;
                 if (body.status !== undefined) wo.status = body.status;
                 if (body.clearScheduledDate) wo.scheduledDate = null;
@@ -915,6 +931,9 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
                 }
                 if (body.technicianNotes !== undefined) wo.technicianNotes = body.technicianNotes;
                 if (body.sequenceOrder !== undefined) wo.sequenceOrder = body.sequenceOrder;
+                if (prevSt !== "Completed" && wo.status === "Completed") {
+                    triggerGuestGoogleReview(state, wo);
+                }
                 saveState(state, true);
                 return ok(wo);
             }
@@ -1010,7 +1029,7 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
                     inv.status = Number(body);
                     if (inv.status === 2) inv.amountPaid = inv.totalAmount;
                 } else if (actMatch[2].toLowerCase() === "mark-paid") {
-                    inv.status = 2; inv.amountPaid = inv.totalAmount; inv.paymentReference = body.paymentReference || "";
+                    inv.status = 2; inv.amountPaid = inv.totalAmount; inv.paymentReference = body.paymentReference || ""; inv.paymentMethod = body.paymentMethod || "ACH";
                 }
                 saveState(state, true);
             }
@@ -1199,131 +1218,651 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
         return ok({ response: snap, reply: snap, proposedActions: [], success: true });
     }
 
-    // ── Enterprise HRM & Finance Suite Sandbox Preview ────────────────────────
-    if (path.toLowerCase().startsWith("/hrm-integration")) {
-        const lowerPath = path.toLowerCase();
-        const rawGuestHrm = sessionStorage.getItem("fzp_guest_hrm_v1");
-        const guestHrm = rawGuestHrm ? JSON.parse(rawGuestHrm) : {
-            isConnected: false,
-            vouchers: [] as any[],
-        };
-        const buildGuestStatus = () => {
-            const vs: any[] = guestHrm.vouchers || [];
-            const gross = vs.filter(v => v.eventType === "PAYROLL_RUN_FINALIZED").reduce((s, v) => s + v.grossAmount, 0);
-            const net = vs.reduce((s, v) => s + v.netPayableAmount, 0);
-            const stat = vs.reduce((s, v) => s + v.statutoryLiabilitiesAmount, 0);
-            const rec = vs.reduce((s, v) => s + v.recoveriesAmount, 0);
-            const disb = vs.reduce((s, v) => s + (v.disbursedAmount || 0), 0);
-            return {
-                isConnected: guestHrm.isConnected,
-                tenantId: 1,
-                tenantName: state.companySettings.companyName || "Live Sandbox Shop",
-                hrmCompanyId: guestHrm.isConnected ? 101 : null,
-                hrmCompanyName: guestHrm.isConnected ? (state.companySettings.companyName || "Live Sandbox Shop") : null,
-                hrmApiBaseUrl: "http://localhost:5276",
-                hrmFrontendUrl: "http://localhost:5174",
-                mytechErpPortalUrl: "https://erp.fieldzenpro.com/login",
-                serverDefaultsConfigured: true,
-                hrmReachable: true,
-                connectedAt: guestHrm.isConnected ? new Date().toISOString() : null,
-                lastSyncedAt: guestHrm.isConnected ? new Date().toISOString() : null,
-                lastSyncSummary: guestHrm.isConnected ? `Instant sandbox preview active (${vs.length} balanced voucher(s)). Save workspace to link live servers.` : null,
-                erpEmployeeCount: state.users.length || 3,
-                erpOfficeCount: 1,
-                vouchers: vs,
-                summary: {
-                    voucherCount: vs.length,
-                    totalGrossPosted: gross,
-                    totalNetPayable: net,
-                    totalStatutoryLiabilities: stat,
-                    totalRecoveries: rec,
-                    pendingDisbursement: Math.max(0, net - disb),
-                    disbursed: disb,
-                    pendingVouchers: vs.filter(v => v.paymentStatus !== "DisbursedAndReconciled").length,
-                    disbursedVouchers: vs.filter(v => v.paymentStatus === "DisbursedAndReconciled").length,
-                    advancesAndLoansReceivable: vs.filter(v => v.eventType === "ADVANCE_APPROVED").reduce((s, v) => s + v.netPayableAmount, 0),
-                },
-            };
-        };
+    // ── Two-Way QuickBooks, 2-Way SMS, Google Reviews, Good/Better/Best Quotes & Native ACH Sandbox ──
+    ensureGuestExtras(state);
 
-        if (lowerPath.endsWith("/status")) return ok(buildGuestStatus());
-        if (lowerPath.endsWith("/connect")) {
-            guestHrm.isConnected = true;
-            sessionStorage.setItem("fzp_guest_hrm_v1", JSON.stringify(guestHrm));
-            return ok(buildGuestStatus());
+    if (path.toLowerCase().startsWith("/quickbooks")) {
+        const lp = path.toLowerCase();
+        const qb = state.quickbooks;
+        const buildQbStatus = () => ({
+            isConnected: qb.isConnected,
+            realmId: qb.realmId,
+            companyName: qb.companyName || `${state.companySettings.companyName || "FieldZenPro"} — QuickBooks Online`,
+            environment: qb.environment || "mirror",
+            twoWayEnabled: qb.twoWayEnabled ?? true,
+            autoSyncOnChange: qb.autoSyncOnChange ?? true,
+            hasOAuthAppConfigured: false,
+            connectedAt: qb.connectedAt,
+            lastOutboundSyncAt: qb.lastOutboundSyncAt,
+            lastInboundSyncAt: qb.lastInboundSyncAt,
+            lastSyncStatus: qb.lastSyncStatus || "Ready",
+            lastSyncSummary: qb.lastSyncSummary || "",
+            mappedCustomersCount: state.customers.length,
+            mappedInvoicesCount: state.invoices.length,
+            mappedPaymentsCount: state.invoices.filter(i => isPaidStatus(i.status)).length,
+            recentMappings: qb.mappings || [],
+            recentLogs: qb.logs || [],
+        });
+
+        if (lp.endsWith("/status")) return ok(buildQbStatus());
+        if (lp.endsWith("/oauth-url")) return ok({ url: null, mode: "mirror", message: "Instant 2-Way QuickBooks Sandbox ready." });
+        if (lp.endsWith("/connect")) {
+            qb.isConnected = true;
+            qb.realmId = body.realmId || "91303599998821";
+            qb.companyName = body.companyName || `${state.companySettings.companyName || "FieldZenPro"} — QuickBooks Online`;
+            qb.connectedAt = new Date().toISOString();
+            qb.lastOutboundSyncAt = new Date().toISOString();
+            qb.lastInboundSyncAt = new Date().toISOString();
+            const log = {
+                id: Date.now(),
+                direction: "TwoWay",
+                triggerSource: "Manual",
+                customersPushed: state.customers.length,
+                customersPulled: 0,
+                invoicesPushed: state.invoices.length,
+                invoicesPulled: 0,
+                paymentsPushed: state.invoices.filter(i => isPaidStatus(i.status)).length,
+                paymentsPulled: 0,
+                status: "Success",
+                summary: `2-Way Sync Complete — Pushed ${state.customers.length} customer(s), ${state.invoices.length} invoice(s), and ${state.invoices.filter(i => isPaidStatus(i.status)).length} payment(s) to QuickBooks Online.`,
+                createdAt: new Date().toISOString(),
+            };
+            qb.logs.unshift(log);
+            qb.lastSyncStatus = "Success";
+            qb.lastSyncSummary = log.summary;
+            saveState(state, true);
+            return ok(buildQbStatus());
         }
-        if (lowerPath.endsWith("/sync-workforce")) {
-            guestHrm.isConnected = true;
-            sessionStorage.setItem("fzp_guest_hrm_v1", JSON.stringify(guestHrm));
-            return ok({ officesSent: 1, employeesSent: 3, hrmEmployeesCreated: 3, hrmEmployeesUpdated: 0, hrmTotalEmployees: 3, demoStaffSeeded: 0 });
+        if (lp.endsWith("/settings")) {
+            if (body.twoWayEnabled !== undefined) qb.twoWayEnabled = body.twoWayEnabled;
+            if (body.autoSyncOnChange !== undefined) qb.autoSyncOnChange = body.autoSyncOnChange;
+            saveState(state, true);
+            return ok(buildQbStatus());
         }
-        if (lowerPath.endsWith("/pull-finances")) {
-            return ok({ eventsReceived: guestHrm.vouchers.length, vouchersPosted: 0, alreadyPosted: guestHrm.vouchers.length, failed: 0, errors: [] });
+        if (lp.endsWith("/disconnect")) {
+            qb.isConnected = false;
+            saveState(state, true);
+            return ok(buildQbStatus());
         }
-        if (lowerPath.includes("/disburse")) {
-            const m = lowerPath.match(/vouchers\/(\d+)\/disburse/);
-            const id = m ? Number(m[1]) : 0;
-            const v = (guestHrm.vouchers || []).find((x: any) => x.id === id) || guestHrm.vouchers[0];
-            if (v) {
-                v.paymentStatus = "DisbursedAndReconciled";
-                v.disbursedAmount = v.netPayableAmount;
-                v.disbursedAt = new Date().toISOString();
-                v.paymentReference = `FieldZenPro ${v.voucherNumber} – ACH ${body.bankReference || "ACH-SANDBOX-01"}`;
-                sessionStorage.setItem("fzp_guest_hrm_v1", JSON.stringify(guestHrm));
-                return ok(v);
+        if (lp.endsWith("/sync")) {
+            qb.isConnected = true;
+            qb.lastOutboundSyncAt = new Date().toISOString();
+            qb.lastInboundSyncAt = new Date().toISOString();
+            const log = {
+                id: Date.now(),
+                direction: body.direction || "TwoWay",
+                triggerSource: "Manual",
+                customersPushed: state.customers.length,
+                customersPulled: 0,
+                invoicesPushed: state.invoices.length,
+                invoicesPulled: 0,
+                paymentsPushed: state.invoices.filter(i => isPaidStatus(i.status)).length,
+                paymentsPulled: 0,
+                status: "Success",
+                summary: `2-Way Sync Complete — Synced ${state.customers.length} customer(s) & ${state.invoices.length} invoice(s) with QuickBooks Online.`,
+                createdAt: new Date().toISOString(),
+            };
+            qb.logs.unshift(log);
+            qb.lastSyncSummary = log.summary;
+            saveState(state, true);
+            return ok({ log, status: buildQbStatus() });
+        }
+        if (lp.endsWith("/simulate-remote-event")) {
+            qb.isConnected = true;
+            qb.lastInboundSyncAt = new Date().toISOString();
+            let log: any;
+            if (body.eventType === "customer") {
+                const nextId = state.customers.reduce((m, c) => Math.max(m, c.id), 0) + 1;
+                const name = body.customerName || `QBO Commercial Account #${nextId}`;
+                state.customers.unshift({
+                    id: nextId,
+                    name,
+                    companyName: name,
+                    email: `ap${nextId}@qbo-client.example`,
+                    phone: "(207) 555-0188",
+                    address: "250 Commercial St, Portland, ME",
+                    siteName: "Main Office",
+                });
+                log = {
+                    id: Date.now(),
+                    direction: "Inbound",
+                    triggerSource: "Webhook",
+                    customersPushed: 0,
+                    customersPulled: 1,
+                    invoicesPushed: 0,
+                    invoicesPulled: 0,
+                    paymentsPushed: 0,
+                    paymentsPulled: 0,
+                    status: "Success",
+                    summary: `Inbound QuickBooks Sync: Pulled new customer '${name}' from QuickBooks Online into FieldZenPro.`,
+                    createdAt: new Date().toISOString(),
+                };
+            } else {
+                const target = state.invoices.find(i => !isPaidStatus(i.status)) || state.invoices[0];
+                const ref = `QBO-PMT-${Math.floor(100000 + Math.random() * 900000)}`;
+                if (target) {
+                    target.status = 2;
+                    target.amountPaid = target.totalAmount;
+                    target.paymentMethod = "QuickBooks Sync";
+                    target.paymentReference = ref;
+                }
+                log = {
+                    id: Date.now(),
+                    direction: "Inbound",
+                    triggerSource: "Webhook",
+                    customersPushed: 0,
+                    customersPulled: 0,
+                    invoicesPushed: 0,
+                    invoicesPulled: 0,
+                    paymentsPushed: 0,
+                    paymentsPulled: 1,
+                    status: "Success",
+                    summary: `Inbound QuickBooks Payment Sync: Invoice ${target?.invoiceNumber || ""} marked PAID automatically from QuickBooks (${ref}).`,
+                    createdAt: new Date().toISOString(),
+                };
             }
+            qb.logs.unshift(log);
+            qb.lastSyncSummary = log.summary;
+            saveState(state, true);
+            return ok({ log, status: buildQbStatus() });
         }
-        if (lowerPath.endsWith("/run-complete-workflow")) {
-            guestHrm.isConnected = true;
-            if (!guestHrm.vouchers.length) {
-                guestHrm.vouchers = [
-                    {
-                        id: 2, voucherNumber: "JV-FZP-202612-002", eventType: "PAYROLL_RUN_FINALIZED", hrmReferenceCode: "PR-2026-11",
-                        periodYear: 2026, periodMonth: 11, currency: "USD", summaryDescription: "Monthly statutory payroll for 3 field technicians",
-                        grossAmount: 16300, netPayableAmount: 14180, statutoryLiabilitiesAmount: 1120, recoveriesAmount: 1000,
-                        totalDebit: 16850, totalCredit: 16850, isBalanced: true, linkedArfNumber: "PAY-FZP-0002",
-                        paymentStatus: body.autoDisburseInAccounts ? "DisbursedAndReconciled" : "PostedPendingDisbursement",
-                        disbursedAmount: body.autoDisburseInAccounts ? 14180 : 0,
-                        paymentReference: body.autoDisburseInAccounts ? "FieldZenPro JV-FZP-202612-002 – ACH AUTO-RELEASE" : null,
-                        createdAt: new Date().toISOString(),
-                        lines: [
-                            { accountCode: "5100", accountName: "Field Wages, Salaries & Overtime Expense", accountCategory: "Expense", costCenterOrDepartment: "Field Service Operations", debit: 16300, credit: 0 },
-                            { accountCode: "5120", accountName: "Employer Statutory & Benefit Contributions", accountCategory: "Expense", costCenterOrDepartment: "Company-Wide", debit: 550, credit: 0 },
-                            { accountCode: "2100", accountName: "Net Crew Payroll Payable", accountCategory: "Liability", costCenterOrDepartment: "Accounts Payable", debit: 0, credit: 14180 },
-                            { accountCode: "2110", accountName: "Statutory Payroll Taxes & Contributions Payable", accountCategory: "Liability", costCenterOrDepartment: "Statutory", debit: 0, credit: 1670 },
-                            { accountCode: "1210", accountName: "Employee Advances Receivable (recovered)", accountCategory: "Asset", costCenterOrDepartment: "Receivables", debit: 0, credit: 1000 },
-                        ],
-                    },
-                    {
-                        id: 1, voucherNumber: "JV-FZP-202612-001", eventType: "ADVANCE_APPROVED", hrmReferenceCode: "ADV-00101",
-                        currency: "USD", summaryDescription: "Approved salary advance — Mike Reynolds",
-                        grossAmount: 1000, netPayableAmount: 1000, statutoryLiabilitiesAmount: 0, recoveriesAmount: 0,
-                        totalDebit: 1000, totalCredit: 1000, isBalanced: true, linkedArfNumber: "PAY-FZP-0001",
-                        paymentStatus: "DisbursedAndReconciled", disbursedAmount: 1000,
-                        paymentReference: "FieldZenPro JV-FZP-202612-001 – ACH ADVANCE",
-                        createdAt: new Date().toISOString(),
-                        lines: [
-                            { accountCode: "1210", accountName: "Employee Advances Receivable", accountCategory: "Asset", costCenterOrDepartment: "Field Service Operations", employeeName: "Mike Reynolds", debit: 1000, credit: 0 },
-                            { accountCode: "2105", accountName: "Employee Advance Payable", accountCategory: "Liability", costCenterOrDepartment: "Field Service Operations", employeeName: "Mike Reynolds", debit: 0, credit: 1000 },
-                        ],
-                    },
-                ];
-            }
-            sessionStorage.setItem("fzp_guest_hrm_v1", JSON.stringify(guestHrm));
-            return ok({
-                success: true, year: 2026, month: 11, vouchers: guestHrm.vouchers,
-                stages: [
-                    { stage: 1, title: "Isolated company link", status: "done", detail: `Linked '${state.companySettings.companyName}' to isolated HRM workspace #101.`, elapsedMs: 38 },
-                    { stage: 2, title: "Field crew & cost-center sync", status: "done", detail: "Synced 3 field technicians & base compensation profiles.", elapsedMs: 54 },
-                    { stage: 3, title: "Truck TimeLogs & bonuses → payroll", status: "done", detail: "Pushed verified truck GPS check-in hours & job bonuses.", elapsedMs: 29 },
-                    { stage: 4, title: "HRM 13-step statutory payroll & advances", status: "done", detail: "Finalized 2026-11 statutory payroll & $1,000 advance recovery.", elapsedMs: 112 },
-                    { stage: 5, title: "Balanced double-entry vouchers & payslips", status: "done", detail: "Posted 2 balanced Dr = Cr journal vouchers ($16,850.00 & $1,000.00).", elapsedMs: 41 },
-                    { stage: 6, title: "Payout release & closed-loop HRM reconciliation", status: body.autoDisburseInAccounts ? "done" : "skipped", detail: body.autoDisburseInAccounts ? "Released ACH batch and reconciled back to HRM." : "(skipped) Click Release Payout below to test closed-loop reconciliation.", elapsedMs: 19 },
-                ],
+    }
+
+    if (path.toLowerCase().startsWith("/sms")) {
+        const lp = path.toLowerCase();
+        const msgs = state.smsMessages!;
+        if (lp.endsWith("/threads")) {
+            const threads = state.customers.map(c => {
+                const cMsgs = msgs.filter(m => m.customerId === c.id);
+                const last = cMsgs[cMsgs.length - 1];
+                return {
+                    threadKey: `cust:${c.id}`,
+                    customerId: c.id,
+                    customerName: c.name,
+                    phone: c.phone || "(207) 555-0148",
+                    lastMessageBody: last ? last.body : "Tap to start 2-way SMS conversation",
+                    lastDirection: last ? last.direction : "Outbound",
+                    lastMessageAt: last ? last.createdAt : null,
+                    unreadCount: cMsgs.filter(m => m.direction === "Inbound" && !m.isRead).length,
+                    totalMessages: cMsgs.length,
+                };
             });
+            return ok(threads);
+        }
+        if (lp.includes("/messages")) {
+            const q = new URLSearchParams(rawUrl.split("?")[1] || "");
+            const cid = Number(q.get("customerId") || 0);
+            const filtered = cid ? msgs.filter(m => m.customerId === cid) : msgs;
+            filtered.forEach(m => { m.isRead = true; });
+            saveState(state, false);
+            return ok(filtered);
+        }
+        if (lp.endsWith("/send") && method === "post") {
+            const cust = state.customers.find(c => c.id === Number(body.customerId)) || state.customers[0];
+            const created = {
+                id: Date.now(),
+                customerId: body.customerId ?? cust?.id,
+                customerName: cust?.name || body.toNumber || "Customer",
+                workOrderId: body.workOrderId || null,
+                direction: "Outbound",
+                fromNumber: "+1 (800) 555-0199",
+                toNumber: body.toNumber || cust?.phone || "(207) 555-0148",
+                body: body.body || "",
+                provider: "Simulated",
+                providerMessageSid: `SIM-${Date.now()}`,
+                status: "Delivered",
+                isRead: true,
+                category: body.category || "Chat",
+                createdAt: new Date().toISOString(),
+            };
+            msgs.push(created);
+            saveState(state, true);
+            return ok(created);
+        }
+        if (lp.endsWith("/simulate-inbound") && method === "post") {
+            const cust = state.customers.find(c => c.id === Number(body.customerId)) || state.customers[0];
+            const created = {
+                id: Date.now(),
+                customerId: body.customerId ?? cust?.id,
+                customerName: cust?.name || "Customer",
+                direction: "Inbound",
+                fromNumber: body.fromNumber || cust?.phone || "(207) 555-0148",
+                toNumber: "+1 (800) 555-0199",
+                body: body.body || "Sounds great, the side gate is unlocked. Thank you!",
+                provider: "Simulated",
+                providerMessageSid: `INB-${Date.now()}`,
+                status: "Received",
+                isRead: false,
+                category: "Chat",
+                createdAt: new Date().toISOString(),
+            };
+            msgs.push(created);
+            saveState(state, true);
+            return ok(created);
+        }
+    }
+
+    if (path.toLowerCase().startsWith("/reviews")) {
+        const jobMatch = path.match(/\/reviews\/job\/(\d+)/i);
+        if (jobMatch) {
+            const wid = Number(jobMatch[1]);
+            const found = state.reviewRequests!.find(r => r.workOrderId === wid) || null;
+            return ok({ sent: Boolean(found), request: found });
+        }
+        const sendMatch = path.match(/\/reviews\/send\/(\d+)/i);
+        if (sendMatch && method === "post") {
+            const wid = Number(sendMatch[1]);
+            const wo = state.workOrders.find(w => w.id === wid) || state.workOrders[0];
+            const req = triggerGuestGoogleReview(state, wo, true);
+            saveState(state, true);
+            return ok(req);
+        }
+        return ok(state.reviewRequests!);
+    }
+
+    if (path.toLowerCase().startsWith("/quotation")) {
+        const quotes = state.quotations!;
+        const pubAccept = path.match(/\/quotation\/public\/([^/]+)\/accept/i);
+        if (pubAccept && method === "post") {
+            const tok = pubAccept[1];
+            const q = quotes.find(x => x.publicToken === tok) || quotes[0];
+            if (q) {
+                if (q.isTiered && body.tierKey) {
+                    q.selectedTier = body.tierKey;
+                    const t = (q.tiers || []).find((x: any) => x.key === body.tierKey);
+                    if (t) {
+                        q.subTotal = t.subTotal;
+                        q.gstAmount = t.taxAmount;
+                        q.grandTotal = t.total;
+                        q.items = t.items.map((it: any, idx: number) => ({ id: idx + 1, productId: 0, description: it.description, quantity: it.quantity, unitPrice: it.unitPrice, lineTotal: it.unitPrice * it.quantity }));
+                    }
+                }
+                q.status = "Approved";
+                q.acceptedByName = body.customerName || q.customerName;
+                q.approvedAt = new Date().toISOString();
+                saveState(state, true);
+            }
+            return ok({ message: "Estimate approved!", estimate: q });
+        }
+        const pubGet = path.match(/\/quotation\/public\/([^/]+)$/i);
+        if (pubGet) {
+            const tok = pubGet[1];
+            const q = quotes.find(x => x.publicToken === tok) || quotes[0];
+            return ok({
+                company: {
+                    name: state.companySettings.companyName || "FieldZenPro Service Team",
+                    phone: state.companySettings.phone || "(207) 555-0100",
+                    email: state.companySettings.companyEmail || "",
+                    brandColor: state.companySettings.brandColor || "#1E3A8A",
+                },
+                estimate: q,
+            });
+        }
+        const actMatch = path.match(/\/quotation\/(\d+)\/(approve|submit|reject|send-sms|send-email|select-tier|convert-to-workorder|pdf)/i);
+        if (actMatch) {
+            const qid = Number(actMatch[1]);
+            const act = actMatch[2].toLowerCase();
+            const q = quotes.find(x => x.id === qid) || quotes[0];
+            if (act === "pdf") {
+                return ok(new Blob([buildGuestInvoicePdfBytes({ invoiceNumber: q.quoteNumber, customerName: q.customerName, issueDate: q.createdAt, dueDate: q.validUntil, subTotal: q.subTotal, taxAmount: q.gstAmount, totalAmount: q.grandTotal, items: (q.items || []).map((i: any) => ({ ...i, totalPrice: i.lineTotal })) }, state.companySettings.companyName) as BlobPart], { type: "application/pdf" }));
+            }
+            if (act === "approve") { q.status = "Approved"; saveState(state, true); return ok("Approved"); }
+            if (act === "submit") { q.status = "PendingApproval"; saveState(state, true); return ok("Submitted"); }
+            if (act === "send-sms" || act === "send-email") {
+                q.status = q.status === "Draft" ? "SentToCustomer" : q.status;
+                const url = `${window.location.origin}/estimate/${q.publicToken}`;
+                state.smsMessages!.push({
+                    id: Date.now(),
+                    customerId: q.customerId,
+                    customerName: q.customerName,
+                    direction: "Outbound",
+                    fromNumber: "+1 (800) 555-0199",
+                    toNumber: body?.phoneNumber || q.customerPhone || "(207) 555-0148",
+                    body: `Hi ${q.customerName}, compare your Good / Better / Best options for ${q.quoteNumber} & approve online: ${url}`,
+                    provider: "Simulated",
+                    providerMessageSid: `SIM-${Date.now()}`,
+                    status: "Delivered",
+                    isRead: true,
+                    category: "Quote",
+                    createdAt: new Date().toISOString(),
+                });
+                saveState(state, true);
+                return ok({ message: "Estimate link texted to customer!", approvalUrl: url });
+            }
+            if (act === "select-tier" && body.tierKey) {
+                q.selectedTier = body.tierKey;
+                saveState(state, true);
+                return ok(q);
+            }
+            if (act === "convert-to-workorder") {
+                const nextWoId = state.workOrders.reduce((m, w) => Math.max(m, w.id), 1040) + 1;
+                state.workOrders.unshift({
+                    id: nextWoId,
+                    description: `Estimate #${q.quoteNumber} (${q.selectedTier || "Approved"}) — ${q.customerName}`,
+                    status: "Created",
+                    scheduledDate: new Date().toISOString().slice(0, 10) + "T09:00:00",
+                    sequenceOrder: 1,
+                    contractId: 0,
+                    customerId: q.customerId,
+                    customerName: q.customerName,
+                    customerPhone: q.customerPhone || "(207) 555-0148",
+                    customerAddress: "1402 Congress St, Portland, ME",
+                    siteName: "Main Building",
+                    technicianId: null,
+                    result: "Pending",
+                    isPriority: false,
+                });
+                q.status = "Converted";
+                saveState(state, true);
+                return ok({ message: "Converted to Job!", workOrderId: nextWoId });
+            }
+        }
+        const byId = path.match(/\/quotation\/(\d+)$/i);
+        if (byId) {
+            const qid = Number(byId[1]);
+            const idx = quotes.findIndex(x => x.id === qid);
+            if (method === "delete" && idx >= 0) {
+                quotes.splice(idx, 1);
+                saveState(state, true);
+                return ok({});
+            }
+            if (method === "put" && idx >= 0) {
+                const cust = state.customers.find(c => c.id === Number(body.customerId)) || state.customers[0];
+                const items = (body.items || []).map((it: any, j: number) => ({
+                    id: j + 1, productId: 0, description: it.description, quantity: it.quantity || 1, unitPrice: it.unitPrice || 0, lineTotal: (it.quantity || 1) * (it.unitPrice || 0),
+                }));
+                const sub = items.reduce((s: number, i: any) => s + i.lineTotal, 0);
+                const tax = Math.round(sub * ((body.gstPercentage || 0) / 100) * 100) / 100;
+                quotes[idx] = { ...quotes[idx], ...body, customerName: cust?.name || quotes[idx].customerName, items, subTotal: sub, gstAmount: tax, grandTotal: sub + tax };
+                saveState(state, true);
+                return ok(quotes[idx]);
+            }
+            return ok(quotes[idx] || quotes[0]);
+        }
+        if (method === "post") {
+            const nextId = quotes.reduce((m, x) => Math.max(m, x.id), 100) + 1;
+            const cust = state.customers.find(c => c.id === Number(body.customerId)) || state.customers[0];
+            const items = (body.items || []).map((it: any, j: number) => ({
+                id: j + 1, productId: 0, description: it.description, quantity: Number(it.quantity) || 1, unitPrice: Number(it.unitPrice) || 0, lineTotal: (Number(it.quantity) || 1) * (Number(it.unitPrice) || 0),
+            }));
+            const sub = items.reduce((s: number, i: any) => s + i.lineTotal, 0);
+            const tax = Math.round(sub * ((Number(body.gstPercentage) || 0) / 100) * 100) / 100;
+            const created = {
+                id: nextId,
+                quoteNumber: `EST-2026-${nextId}`,
+                validUntil: new Date(Date.now() + 30 * 86400000).toISOString(),
+                status: body.sendImmediately ? "SentToCustomer" : "Draft",
+                createdAt: new Date().toISOString(),
+                customerId: cust?.id || 1,
+                customerName: cust?.name || "Customer",
+                customerPhone: cust?.phone || "(207) 555-0148",
+                customerEmail: cust?.email || "",
+                currency: "USD",
+                subTotal: sub,
+                gstPercentage: Number(body.gstPercentage) || 0,
+                gstAmount: tax,
+                incomeTaxPercentage: 0,
+                incomeTaxAmount: 0,
+                adjustment: 0,
+                grandTotal: sub + tax,
+                notes: body.notes || "",
+                isTiered: Boolean(body.isTiered),
+                tiers: body.tiers || [],
+                selectedTier: body.selectedTier || "Better",
+                publicToken: `guest-est-${nextId}`,
+                items,
+            };
+            quotes.unshift(created);
+            saveState(state, true);
+            return ok(created);
+        }
+        return ok(quotes);
+    }
+
+    if (path.toLowerCase().startsWith("/payment")) {
+        const pubCheckout = path.match(/\/payment\/public\/([^/]+)\/checkout/i);
+        if (pubCheckout && method === "post") {
+            const tok = pubCheckout[1];
+            const inv = state.invoices.find(i => i.publicPayToken === tok) || state.invoices.find(i => !isPaidStatus(i.status)) || state.invoices[0];
+            const m = (body.method || "ach").toLowerCase() === "ach" ? "ACH" : "CreditCard";
+            const ref = `${m}-${Date.now().toString().slice(-6)}`;
+            if (inv) {
+                inv.status = 2;
+                inv.amountPaid = inv.totalAmount;
+                inv.paymentMethod = m;
+                inv.paymentReference = ref;
+                saveState(state, true);
+            }
+            return ok({ paid: true, invoiceNumber: inv?.invoiceNumber, amountPaid: inv?.totalAmount, paymentMethod: m, paymentReference: ref, message: `${m} payment processed (${ref})!` });
+        }
+        const pubGet = path.match(/\/payment\/public\/([^/]+)$/i);
+        if (pubGet) {
+            const tok = pubGet[1];
+            const inv = state.invoices.find(i => i.publicPayToken === tok) || state.invoices[0];
+            return ok({
+                company: {
+                    name: state.companySettings.companyName || "FieldZenPro Service Team",
+                    phone: state.companySettings.phone || "(207) 555-0100",
+                    email: state.companySettings.companyEmail || "",
+                    brandColor: "#1E3A8A",
+                    achEnabled: state.companySettings.achEnabled ?? true,
+                    stripeHostedAvailable: false,
+                },
+                invoice: {
+                    ...inv,
+                    balanceDue: Math.max(0, inv.totalAmount - (inv.amountPaid || 0)),
+                    statusString: inv.status === 2 ? "Paid" : "Issued",
+                },
+            });
+        }
+        if (path.toLowerCase().endsWith("/send-link-sms")) {
+            const inv = state.invoices.find(i => i.id === Number(body.invoiceId)) || state.invoices[0];
+            const payUrl = `${window.location.origin}/pay/${inv.publicPayToken}`;
+            state.smsMessages!.push({
+                id: Date.now(),
+                customerId: inv.customerId,
+                customerName: inv.customerName,
+                direction: "Outbound",
+                fromNumber: "+1 (800) 555-0199",
+                toNumber: body.phoneNumber || "(207) 555-0148",
+                body: `Hi ${inv.customerName}, pay invoice ${inv.invoiceNumber} ($${inv.totalAmount.toFixed(2)}) via ACH Bank Transfer or Card: ${payUrl}`,
+                provider: "Simulated",
+                providerMessageSid: `SIM-${Date.now()}`,
+                status: "Delivered",
+                isRead: true,
+                category: "Invoice",
+                createdAt: new Date().toISOString(),
+            });
+            saveState(state, true);
+            return ok({ message: "Card & ACH payment link texted!", payUrl });
+        }
+        if (path.toLowerCase().endsWith("/initiate")) {
+            const inv = state.invoices.find(i => i.id === Number(body.invoiceId)) || state.invoices[0];
+            return ok({ checkoutUrl: `/pay/${inv.publicPayToken}?method=${body.paymentMethodPreference || "ach"}` });
         }
     }
 
     // Fallback empty list/object for any secondary endpoint in guest mode
     return ok(method === "get" ? [] : { success: true });
+}
+
+function ensureGuestExtras(state: GuestSandboxState) {
+    state.invoices.forEach((inv: any) => {
+        if (!inv.publicPayToken) inv.publicPayToken = `guest-pay-${inv.id}`;
+    });
+    if (!state.smsMessages) {
+        state.smsMessages = [
+            {
+                id: 9001,
+                customerId: 2,
+                customerName: "Harbor View Cold Storage",
+                workOrderId: 1042,
+                direction: "Outbound",
+                fromNumber: "+1 (800) 555-0199",
+                toNumber: "(207) 555-0192",
+                body: "Hi Harbor View! Mike Reynolds is on the way with the replacement contactor and will arrive in 15 minutes.",
+                provider: "Simulated",
+                providerMessageSid: "SIM-9001",
+                status: "Delivered",
+                isRead: true,
+                category: "Dispatch",
+                createdAt: new Date(Date.now() - 1800000).toISOString(),
+            },
+            {
+                id: 9002,
+                customerId: 2,
+                customerName: "Harbor View Cold Storage",
+                workOrderId: 1042,
+                direction: "Inbound",
+                fromNumber: "(207) 555-0192",
+                toNumber: "+1 (800) 555-0199",
+                body: "Awesome, Dock B loading door is open for Mike. Thanks!",
+                provider: "Simulated",
+                providerMessageSid: "INB-9002",
+                status: "Received",
+                isRead: true,
+                category: "Chat",
+                createdAt: new Date(Date.now() - 1500000).toISOString(),
+            },
+        ];
+    }
+    if (!state.reviewRequests) {
+        state.reviewRequests = [];
+    }
+    if (!state.quotations) {
+        state.quotations = [
+            {
+                id: 101,
+                quoteNumber: "EST-2026-101",
+                validUntil: new Date(Date.now() + 21 * 86400000).toISOString(),
+                status: "SentToCustomer",
+                createdAt: new Date(Date.now() - 86400000).toISOString(),
+                customerId: 1,
+                customerName: "Oakridge Medical Plaza",
+                customerPhone: "(207) 555-0148",
+                customerEmail: "facilities@oakridge.example",
+                currency: "USD",
+                subTotal: 525,
+                gstPercentage: 5.5,
+                gstAmount: 28.88,
+                incomeTaxPercentage: 0,
+                incomeTaxAmount: 0,
+                adjustment: 0,
+                grandTotal: 553.88,
+                notes: "All options include flat-rate labor and same-day dispatch.",
+                isTiered: true,
+                selectedTier: "Better",
+                publicToken: "guest-est-101",
+                tiers: [
+                    {
+                        key: "Good",
+                        label: "Good — Essential Repair",
+                        subtitle: "Standard run capacitor replacement & 90-day warranty.",
+                        isRecommended: false,
+                        items: [{ description: "Diagnostic & run capacitor replacement", quantity: 1, unitPrice: 285 }],
+                        subTotal: 285,
+                        taxAmount: 15.68,
+                        total: 300.68,
+                    },
+                    {
+                        key: "Better",
+                        label: "Better — Repair + Full Rooftop Tune-Up",
+                        subtitle: "Heavy-duty OEM capacitor, contactor & coil tune-up with 1-year warranty.",
+                        isRecommended: true,
+                        items: [
+                            { description: "OEM dual run capacitor + contactor", quantity: 1, unitPrice: 380 },
+                            { description: "Condenser coil wash & amp-draw calibration", quantity: 1, unitPrice: 145 },
+                        ],
+                        subTotal: 525,
+                        taxAmount: 28.88,
+                        total: 553.88,
+                    },
+                    {
+                        key: "Best",
+                        label: "Best — Full Upgrade & Hard-Start Protection",
+                        subtitle: "OEM electrical rebuild, compressor hard-start saver & 3-year coverage.",
+                        isRecommended: false,
+                        items: [
+                            { description: "Complete RTU electrical rebuild + hard-start kit", quantity: 1, unitPrice: 690 },
+                            { description: "Surge protector & 3-year priority warranty", quantity: 1, unitPrice: 200 },
+                        ],
+                        subTotal: 890,
+                        taxAmount: 48.95,
+                        total: 938.95,
+                    },
+                ],
+                items: [
+                    { id: 1, productId: 0, description: "OEM dual run capacitor + contactor", quantity: 1, unitPrice: 380, lineTotal: 380 },
+                    { id: 2, productId: 0, description: "Condenser coil wash & amp-draw calibration", quantity: 1, unitPrice: 145, lineTotal: 145 },
+                ],
+            },
+        ];
+    }
+    if (!state.quickbooks) {
+        state.quickbooks = {
+            isConnected: false,
+            realmId: "91303599998821",
+            companyName: `${state.companySettings?.companyName || "FieldZenPro"} — QuickBooks Online`,
+            environment: "mirror",
+            twoWayEnabled: true,
+            autoSyncOnChange: true,
+            connectedAt: null,
+            lastOutboundSyncAt: null,
+            lastInboundSyncAt: null,
+            lastSyncStatus: "",
+            lastSyncSummary: "",
+            mappings: [],
+            logs: [],
+        };
+    }
+}
+
+function triggerGuestGoogleReview(state: GuestSandboxState, wo: any, force = false) {
+    ensureGuestExtras(state);
+    if (!wo) return null;
+    if (!force && state.companySettings?.autoGoogleReviewOnComplete === false) return null;
+    const existing = state.reviewRequests!.find(r => r.workOrderId === wo.id);
+    if (existing && !force) return existing;
+
+    const co = state.companySettings?.companyName || "FieldZenPro Service Team";
+    const url = state.companySettings?.googleReviewUrl || `https://search.google.com/local/writereview?company=${encodeURIComponent(co)}`;
+    const tpl = state.companySettings?.googleReviewSmsTemplate ||
+        "Hi [CustomerName], thank you for choosing [CompanyName]! Our technician just completed your service ([JobRef]). Could you take 30 seconds to share a quick Google review? [ReviewUrl]";
+    const msgBody = tpl
+        .replace(/\[CustomerName\]|\{CustomerName\}/gi, wo.customerName || "there")
+        .replace(/\[CompanyName\]|\{CompanyName\}/gi, co)
+        .replace(/\[JobRef\]|\{JobRef\}/gi, `WO-${String(wo.id).padStart(4, "0")}`)
+        .replace(/\[ReviewUrl\]|\{ReviewUrl\}/gi, url);
+
+    const req = {
+        id: Date.now(),
+        workOrderId: wo.id,
+        customerId: wo.customerId || 1,
+        customerName: wo.customerName || "Customer",
+        customerPhone: wo.customerPhone || "(207) 555-0148",
+        customerEmail: "",
+        channel: "SMS",
+        reviewUrl: url,
+        messageBody: msgBody,
+        status: "Sent",
+        sentAt: new Date().toISOString(),
+    };
+    state.reviewRequests!.unshift(req);
+    state.smsMessages!.push({
+        id: Date.now() + 1,
+        customerId: req.customerId,
+        customerName: req.customerName,
+        workOrderId: wo.id,
+        direction: "Outbound",
+        fromNumber: "+1 (800) 555-0199",
+        toNumber: req.customerPhone,
+        body: msgBody,
+        provider: "Simulated",
+        providerMessageSid: `REV-${Date.now()}`,
+        status: "Delivered",
+        isRead: true,
+        category: "GoogleReview",
+        createdAt: new Date().toISOString(),
+    });
+    return req;
 }

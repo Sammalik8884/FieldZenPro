@@ -39,10 +39,13 @@ namespace MytechERP.domain.Entities.Finance
         /// <summary>Check number, credit card auth code, or other payment reference recorded when marking paid.</summary>
         public string? PaymentReference { get; set; }
 
-        /// <summary>Payment method: Cash, Check, CreditCard, PaymentLink</summary>
+        /// <summary>Payment method: Cash, Check, CreditCard, ACH, PaymentLink, QuickBooks Sync</summary>
         public string? PaymentMethod { get; set; }
 
         public string? TechnicianNotes { get; set; }
+
+        /// <summary>Unguessable token for zero-login customer Card &amp; ACH checkout at /pay/{token}.</summary>
+        public string PublicPayToken { get; set; } = string.Empty;
     }
 
     public enum InvoiceStatus { Draft = 0, Issued = 1, Paid = 2, Overdue = 3, Cancelled = 4 }

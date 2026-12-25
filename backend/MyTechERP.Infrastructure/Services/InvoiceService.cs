@@ -18,13 +18,23 @@ namespace MyTechERP.Infrastructure.Services
         private readonly ITimeTrackingService _timeService; 
         private readonly IEmailService _emailService;
         private readonly IPdfService _pdfService;
+        private readonly IGoogleReviewService _googleReviewService;
+        private readonly IQuickBooksSyncService _quickBooksSync;
 
-        public InvoiceService(ApplicationDbContext context, ITimeTrackingService timeTrackingService, IEmailService emailService, IPdfService pdfService)
+        public InvoiceService(
+            ApplicationDbContext context,
+            ITimeTrackingService timeTrackingService,
+            IEmailService emailService,
+            IPdfService pdfService,
+            IGoogleReviewService googleReviewService,
+            IQuickBooksSyncService quickBooksSync)
         {
             _timeService = timeTrackingService;
             _context = context;
             _emailService = emailService;
             _pdfService = pdfService;
+            _googleReviewService = googleReviewService;
+            _quickBooksSync = quickBooksSync;
         }
 
         public async Task<Invoice> CreateFromQuotationAsync(int quotationId)
@@ -49,7 +59,8 @@ namespace MyTechERP.Infrastructure.Services
                 SubTotal = quote.SubTotal,
                 TaxAmount = quote.GSTAmount + quote.IncomeTaxAmount,
                 TotalAmount = quote.GrandTotal,
-                Status = InvoiceStatus.Draft,
+                Status = InvoiceStatus.Issued,
+                PublicPayToken = Guid.NewGuid().ToString("N"),
                 TenantId = quote.TenantId 
             };
 
@@ -69,6 +80,7 @@ namespace MyTechERP.Infrastructure.Services
 
             _context.Invoices.Add(invoice);
             await _context.SaveChangesAsync();
+            await _quickBooksSync.TryAutoSyncIfEnabledAsync(invoice.TenantId, "CreateFromQuotation");
             return invoice;
         }
         public async Task<InvoiceDto> CreateCustomInvoiceAsync(CreateInvoiceDto dto, string tenantId)
@@ -87,6 +99,7 @@ namespace MyTechERP.Infrastructure.Services
                 TotalAmount = dto.TotalAmount,
                 Status = (InvoiceStatus)dto.Status,
                 TechnicianNotes = dto.TechnicianNotes,
+                PublicPayToken = Guid.NewGuid().ToString("N"),
                 TenantId = tId
             };
 
@@ -138,6 +151,12 @@ namespace MyTechERP.Infrastructure.Services
             
             await _context.SaveChangesAsync();
 
+            if (dto.WorkOrderId.HasValue)
+            {
+                await _googleReviewService.TriggerOnJobCompletedAsync(dto.WorkOrderId.Value);
+            }
+            await _quickBooksSync.TryAutoSyncIfEnabledAsync(tId, "CreateCustomInvoice");
+
             return await GetByIdAsync(invoice.Id, tenantId);
         }
 
@@ -166,6 +185,7 @@ namespace MyTechERP.Infrastructure.Services
                 DueDate = DateTime.UtcNow.AddDays(30),
                 Status = InvoiceStatus.Issued, 
                 AmountPaid = 0,
+                PublicPayToken = Guid.NewGuid().ToString("N"),
                 TenantId = job.TenantId
             };
 
@@ -196,6 +216,8 @@ namespace MyTechERP.Infrastructure.Services
             job.CompletedDate = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
+            await _googleReviewService.TriggerOnJobCompletedAsync(workOrderId);
+            await _quickBooksSync.TryAutoSyncIfEnabledAsync(job.TenantId, "GenerateFromJob");
             return invoice.Id;
         }
 
@@ -207,6 +229,17 @@ namespace MyTechERP.Infrastructure.Services
                 .Where(i => i.TenantId == tId)
                 .OrderByDescending(i => i.Id)
                 .ToListAsync();
+
+            bool backfilled = false;
+            foreach (var inv in invoices)
+            {
+                if (string.IsNullOrWhiteSpace(inv.PublicPayToken))
+                {
+                    inv.PublicPayToken = Guid.NewGuid().ToString("N");
+                    backfilled = true;
+                }
+            }
+            if (backfilled) await _context.SaveChangesAsync();
 
             return invoices.Select(i => new InvoiceDto
             {
@@ -223,7 +256,10 @@ namespace MyTechERP.Infrastructure.Services
                 TotalAmount = i.TotalAmount,
                 AmountPaid = i.AmountPaid,
                 Status = (int)i.Status,
-                StatusString = i.Status.ToString()
+                StatusString = i.Status.ToString(),
+                PaymentReference = i.PaymentReference,
+                PaymentMethod = i.PaymentMethod,
+                PublicPayToken = i.PublicPayToken
             });
         }
 
@@ -236,6 +272,11 @@ namespace MyTechERP.Infrastructure.Services
                 .FirstOrDefaultAsync(invoice => invoice.Id == id && invoice.TenantId == tId);
 
             if (i == null) throw new KeyNotFoundException("Invoice not found");
+            if (string.IsNullOrWhiteSpace(i.PublicPayToken))
+            {
+                i.PublicPayToken = Guid.NewGuid().ToString("N");
+                await _context.SaveChangesAsync();
+            }
 
             return new InvoiceDto
             {
@@ -255,6 +296,7 @@ namespace MyTechERP.Infrastructure.Services
                 StatusString = i.Status.ToString(),
                 PaymentReference = i.PaymentReference,
                 PaymentMethod = i.PaymentMethod,
+                PublicPayToken = i.PublicPayToken,
                 Items = i.Items.Select(item => new InvoiceItemDto
                 {
                     Id = item.Id,
@@ -282,6 +324,7 @@ namespace MyTechERP.Infrastructure.Services
                     invoice.PaymentMethod = paymentMethod;
             }
             await _context.SaveChangesAsync();
+            await _quickBooksSync.TryAutoSyncIfEnabledAsync(tId, "UpdateStatus");
             return true;
         }
 
@@ -298,6 +341,17 @@ namespace MyTechERP.Infrastructure.Services
                 .Where(i => i.CustomerId == customer.Id)
                 .OrderByDescending(i => i.Id)
                 .ToListAsync();
+
+            bool backfilledEmail = false;
+            foreach (var inv in invoices)
+            {
+                if (string.IsNullOrWhiteSpace(inv.PublicPayToken))
+                {
+                    inv.PublicPayToken = Guid.NewGuid().ToString("N");
+                    backfilledEmail = true;
+                }
+            }
+            if (backfilledEmail) await _context.SaveChangesAsync();
 
             return invoices.Select(i => new InvoiceDto
             {
@@ -317,6 +371,7 @@ namespace MyTechERP.Infrastructure.Services
                 StatusString = i.Status.ToString(),
                 PaymentReference = i.PaymentReference,
                 PaymentMethod = i.PaymentMethod,
+                PublicPayToken = i.PublicPayToken,
                 Items = i.Items.Select(item => new InvoiceItemDto
                 {
                     Id = item.Id,

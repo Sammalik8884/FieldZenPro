@@ -1,6 +1,5 @@
 import { ModalPortal } from "../components/common/ModalPortal";
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
 import {
  Loader2, Search, DollarSign, Calculator, Send, UserPlus,
  FileText, UserCircle, Briefcase, ChevronRight, X, TrendingUp,
@@ -171,14 +170,6 @@ export const PayrollPage = () => {
 
  return (
  <div className="p-4 sm:p-8 animate-in fade-in duration-700 pb-20">
- <div className="mb-6 bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
- <div className="text-sm text-slate-800">
- <strong className="text-primary">Connected Enterprise HRM &amp; Payroll Suite:</strong> Run 13-step statutory payroll, employee advances, loans, settlements, and balanced double-entry journal vouchers in one click.
- </div>
- <Link to="/hrm-integration" className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-extrabold hover:bg-blue-900 whitespace-nowrap">
- Open Enterprise HRM &amp; Finance Hub &rarr;
- </Link>
- </div>
  {/* Header section */}
  <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 relative z-10">
  <div>

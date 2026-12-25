@@ -21,6 +21,14 @@ export const CompanySetupPage = () => {
         sumUpPaymentUrl: "",
         noShowLaborFee: 45,
         noShowTruckFee: 40,
+        smsEnabled: true,
+        twilioAccountSid: "",
+        twilioAuthToken: "",
+        twilioFromNumber: "",
+        googleReviewUrl: "",
+        autoGoogleReviewOnComplete: true,
+        googleReviewSmsTemplate: "Hi [CustomerName], thank you for choosing [CompanyName]! Our technician just completed your service ([JobRef]). Could you take 30 seconds to share a quick Google review? [ReviewUrl]",
+        achEnabled: true,
     });
 
     useEffect(() => {
@@ -36,7 +44,7 @@ export const CompanySetupPage = () => {
             .finally(() => setLoading(false));
     }, []);
 
-    const handleChange = (field: keyof CompanySettingsDto, value: string | number) => {
+    const handleChange = (field: keyof CompanySettingsDto, value: string | number | boolean) => {
         setForm(prev => ({ ...prev, [field]: value }));
     };
 
@@ -171,6 +179,94 @@ export const CompanySetupPage = () => {
                         ${((form.noShowLaborFee ?? 45) + (form.noShowTruckFee ?? 40)).toFixed(2)}
                     </strong>
                     &nbsp;+ tax
+                </div>
+            </Section>
+
+            {/* Automated Google Reviews */}
+            <Section title="Automated Google Review Requests (After Job Completion)">
+                <label className="flex items-center justify-between p-3 rounded-xl bg-emerald-50 border border-emerald-200 cursor-pointer">
+                    <div>
+                        <span className="text-sm font-bold text-slate-900 block">
+                            Automatically send Google Review request when a job is completed
+                        </span>
+                        <span className="text-xs text-slate-600">
+                            Texts &amp; emails the customer once per completed job (idempotent — never spams duplicates).
+                        </span>
+                    </div>
+                    <input
+                        type="checkbox"
+                        checked={form.autoGoogleReviewOnComplete ?? true}
+                        onChange={e => handleChange("autoGoogleReviewOnComplete", e.target.checked)}
+                        className="h-5 w-5 accent-emerald-700"
+                    />
+                </label>
+                <Field
+                    label="Your Google Business Review Link"
+                    value={form.googleReviewUrl ?? ""}
+                    onChange={v => handleChange("googleReviewUrl", v)}
+                    placeholder="https://g.page/r/YOUR_GOOGLE_BUSINESS_CODE/review"
+                />
+                <div>
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">
+                        Automated Review SMS Template <span className="text-muted-foreground/70">(Variables: [CustomerName], [CompanyName], [JobRef], [ReviewUrl])</span>
+                    </label>
+                    <textarea
+                        rows={3}
+                        value={form.googleReviewSmsTemplate ?? ""}
+                        onChange={e => handleChange("googleReviewSmsTemplate", e.target.value)}
+                        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    />
+                </div>
+            </Section>
+
+            {/* 2-Way Customer SMS & Native ACH Bank Payments */}
+            <Section title="2-Way Customer SMS & Native ACH Bank Processing">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="flex items-center justify-between p-3 rounded-xl border border-border bg-background cursor-pointer">
+                        <div>
+                            <span className="text-sm font-bold text-foreground block">Enable 2-Way Customer SMS</span>
+                            <span className="text-xs text-muted-foreground">Works out of the box or via your Twilio number</span>
+                        </div>
+                        <input
+                            type="checkbox"
+                            checked={form.smsEnabled ?? true}
+                            onChange={e => handleChange("smsEnabled", e.target.checked)}
+                            className="h-4 w-4 accent-primary"
+                        />
+                    </label>
+                    <label className="flex items-center justify-between p-3 rounded-xl border border-border bg-background cursor-pointer">
+                        <div>
+                            <span className="text-sm font-bold text-foreground block">Accept ACH Bank Transfers</span>
+                            <span className="text-xs text-muted-foreground">US Checking / Savings on /pay links</span>
+                        </div>
+                        <input
+                            type="checkbox"
+                            checked={form.achEnabled ?? true}
+                            onChange={e => handleChange("achEnabled", e.target.checked)}
+                            className="h-4 w-4 accent-primary"
+                        />
+                    </label>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <Field
+                        label="Twilio Account SID (Optional)"
+                        value={form.twilioAccountSid ?? ""}
+                        onChange={v => handleChange("twilioAccountSid", v)}
+                        placeholder="ACxxxxxxxxxxxxxxxx"
+                    />
+                    <Field
+                        label="Twilio Auth Token (Optional)"
+                        value={form.twilioAuthToken ?? ""}
+                        onChange={v => handleChange("twilioAuthToken", v)}
+                        placeholder="Auth token"
+                        type="password"
+                    />
+                    <Field
+                        label="Dedicated SMS Number (Optional)"
+                        value={form.twilioFromNumber ?? ""}
+                        onChange={v => handleChange("twilioFromNumber", v)}
+                        placeholder="+1 (512) 555-0199"
+                    />
                 </div>
             </Section>
 

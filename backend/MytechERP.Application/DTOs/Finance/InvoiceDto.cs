@@ -21,6 +21,7 @@ namespace MytechERP.Application.DTOs.Finance
         public string? StatusString { get; set; }
         public string? PaymentReference { get; set; }
         public string? PaymentMethod { get; set; }
+        public string PublicPayToken { get; set; } = string.Empty;
 
         public List<InvoiceItemDto> Items { get; set; } = new List<InvoiceItemDto>();
     }

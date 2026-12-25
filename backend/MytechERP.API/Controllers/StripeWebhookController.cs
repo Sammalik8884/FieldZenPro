@@ -1,20 +1,25 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using MytechERP.Application.Interfaces;
 using Stripe;
 using Stripe.Checkout;
-using MytechERP.domain.Entities;
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
 namespace MytechERP.API.Controllers
 {
-   
     [Route("api/[controller]")]
     [ApiController]
     [AllowAnonymous]
     public class StripeWebhookController : ControllerBase
     {
         private readonly IPaymentTransactionService _transactionService;
-        private readonly ISubscriptionService       _subscriptionService;
-        private readonly IPaymentGatewayService     _paymentGatewayService;
+        private readonly ISubscriptionService _subscriptionService;
+        private readonly IPaymentGatewayService _paymentGatewayService;
         private readonly ILogger<StripeWebhookController> _logger;
         private readonly string _webhookSecret;
 
@@ -25,17 +30,19 @@ namespace MytechERP.API.Controllers
             ILogger<StripeWebhookController> logger,
             IConfiguration config)
         {
-            _transactionService    = transactionService;
-            _subscriptionService   = subscriptionService;
+            _transactionService = transactionService;
+            _subscriptionService = subscriptionService;
             _paymentGatewayService = paymentGatewayService;
-            _logger                = logger;
-            _webhookSecret         = config["Stripe:WebhookSecret"]
-                ?? throw new InvalidOperationException("Stripe:WebhookSecret is not configured.");
+            _logger = logger;
+            _webhookSecret = config["Stripe:WebhookSecret"] ?? string.Empty;
         }
 
         [HttpPost]
         public async Task<IActionResult> HandleWebhook()
         {
+            if (string.IsNullOrWhiteSpace(_webhookSecret))
+                return BadRequest(new { error = "Stripe:WebhookSecret is not configured." });
+
             string json;
             using (var reader = new StreamReader(HttpContext.Request.Body))
             {
@@ -61,7 +68,12 @@ namespace MytechERP.API.Controllers
                 switch (stripeEvent.Type)
                 {
                     case "checkout.session.completed":
-                        await HandleCheckoutSessionCompleted(stripeEvent);
+                        await HandleCheckoutSessionCompleted(stripeEvent, isAsyncSettlement: false);
+                        break;
+
+                    case "checkout.session.async_payment_succeeded":
+                        // Fired when US Bank Account (ACH) debit clears asynchronously
+                        await HandleCheckoutSessionCompleted(stripeEvent, isAsyncSettlement: true);
                         break;
 
                     case "checkout.session.async_payment_failed":
@@ -75,10 +87,6 @@ namespace MytechERP.API.Controllers
                     case "customer.subscription.deleted":
                         await HandleSubscriptionDeleted(stripeEvent);
                         break;
-
-                    default:
-                        _logger.LogDebug("Unhandled Stripe event type: {EventType}", stripeEvent.Type);
-                        break;
                 }
             }
             catch (Exception ex)
@@ -87,45 +95,30 @@ namespace MytechERP.API.Controllers
                 return StatusCode(500, new { error = "Internal error processing webhook.", details = ex.Message });
             }
 
-            // Always return 200 OK quickly — Stripe retries on non-200 responses.
             return Ok();
         }
 
-        // ─── Private handlers ────────────────────────────────────────────────────────
-
-        private async Task HandleCheckoutSessionCompleted(Event stripeEvent)
+        private async Task HandleCheckoutSessionCompleted(Event stripeEvent, bool isAsyncSettlement)
         {
             var session = stripeEvent.Data.Object as Session;
             if (session == null) return;
 
-            // Determine if this was a subscription or one-off payment checkout
             if (session.Mode == "subscription")
             {
-                // Extract TenantId from metadata (set when we created the session)
                 if (!session.Metadata.TryGetValue("tenantId", out var tenantIdStr)
                     || !int.TryParse(tenantIdStr, out var tenantId))
                 {
-                    _logger.LogWarning("checkout.session.completed: missing tenantId metadata on session {SessionId}", session.Id);
                     return;
                 }
 
-                // Retrieve the full subscription object from Stripe to get PriceId + period end
                 var subscriptionService = new Stripe.SubscriptionService();
                 var subscription = await subscriptionService.GetAsync(session.SubscriptionId);
 
-                // Map the Stripe Price to a local SubscriptionPlan record
                 var stripePriceId = subscription.Items.Data.FirstOrDefault()?.Price?.Id ?? string.Empty;
-                var plan          = await _subscriptionService.GetPlanByStripePriceIdAsync(stripePriceId);
+                var plan = await _subscriptionService.GetPlanByStripePriceIdAsync(stripePriceId);
+                if (plan == null) return;
 
-                if (plan == null)
-                {
-                    _logger.LogError(
-                        "checkout.session.completed: no SubscriptionPlan found for StripePriceId={PriceId}. " +
-                        "Ensure you have seeded plans matching your Stripe dashboard.", stripePriceId);
-                    return;
-                }
-
-                var periodEnd = subscription.Items?.Data?.FirstOrDefault()?.CurrentPeriodEnd 
+                var periodEnd = subscription.Items?.Data?.FirstOrDefault()?.CurrentPeriodEnd
                     ?? DateTime.UtcNow.AddMonths(1);
 
                 await _subscriptionService.ActivateSubscriptionAsync(
@@ -134,15 +127,28 @@ namespace MytechERP.API.Controllers
                     subscription.Id,
                     plan.Id,
                     periodEnd);
-
-                _logger.LogInformation(
-                    "Tenant {TenantId} subscription activated. Plan={PlanName}, PeriodEnd={PeriodEnd}",
-                    tenantId, plan.Name, periodEnd);
             }
             else if (session.Mode == "payment")
             {
-                // Invoice (one-off) payment succeeded
-                await _transactionService.MarkPaymentSuccessAsync(session.Id);
+                // For ACH bank transfers, checkout.session.completed may arrive with payment_status="unpaid" while bank settles;
+                // only mark paid once payment_status == "paid" or on checkout.session.async_payment_succeeded.
+                if (!isAsyncSettlement && !string.Equals(session.PaymentStatus, "paid", StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.LogInformation("ACH payment initiated for session {SessionId}; awaiting async settlement.", session.Id);
+                    return;
+                }
+
+                string method = isAsyncSettlement ? "ACH" : "CreditCard";
+                if (session.Metadata != null && session.Metadata.TryGetValue("paymentMethodPreference", out var pref) && pref == "ach")
+                {
+                    method = "ACH";
+                }
+                else if (session.PaymentMethodTypes != null && session.PaymentMethodTypes.Count == 1 && session.PaymentMethodTypes.Contains("us_bank_account"))
+                {
+                    method = "ACH";
+                }
+
+                await _transactionService.MarkPaymentSuccessAsync(session.Id, method);
             }
         }
 
@@ -151,35 +157,24 @@ namespace MytechERP.API.Controllers
             var session = stripeEvent.Data.Object as Session;
             if (session == null) return;
 
-            await _transactionService.MarkPaymentFailedAsync(session.Id, "Payment failed asynchronously.");
+            await _transactionService.MarkPaymentFailedAsync(session.Id, "ACH or asynchronous payment failed.");
         }
 
         private async Task HandleInvoicePaymentFailed(Event stripeEvent)
         {
             var invoice = stripeEvent.Data.Object as Stripe.Invoice;
-            
-            // In Stripe.net v50+, SubscriptionId is moved to the line items
-            var subscriptionId = invoice?.Lines?.Data?.FirstOrDefault()?.SubscriptionId 
+            var subscriptionId = invoice?.Lines?.Data?.FirstOrDefault()?.SubscriptionId
                                  ?? invoice?.RawJObject?["subscription"]?.ToString();
-                                 
+
             if (string.IsNullOrEmpty(subscriptionId)) return;
-
             await _subscriptionService.MarkPastDueAsync(subscriptionId);
-
-            _logger.LogWarning(
-                "Invoice payment failed for subscription {SubscriptionId} — status set to PastDue.",
-                subscriptionId);
         }
 
         private async Task HandleSubscriptionDeleted(Event stripeEvent)
         {
             var subscription = stripeEvent.Data.Object as Stripe.Subscription;
             if (subscription == null) return;
-
             await _subscriptionService.CancelSubscriptionAsync(subscription.Id);
-
-            _logger.LogInformation(
-                "Subscription {SubscriptionId} canceled.", subscription.Id);
         }
     }
 }

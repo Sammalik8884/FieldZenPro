@@ -142,7 +142,7 @@ namespace MytechERP.API.Controllers
             {
                 enabledModules = new
                 {
-                    quotes = false,
+                    quotes = true,
                     contracts = false,
                     inventory = false,
                     procurement = false,

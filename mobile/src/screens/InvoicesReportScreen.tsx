@@ -78,6 +78,8 @@ export const InvoicesReportScreen: React.FC = () => {
   const [reportLoading, setReportLoading] = useState(false);
 
   const [emailing, setEmailing] = useState(false);
+  const [qbSyncing, setQbSyncing] = useState(false);
+  const [qbSummary, setQbSummary] = useState<string>("");
 
   const outstanding = invoices.filter((i) => i.status === 1 || i.status === 3).reduce((s, i) => s + (i.totalAmount - i.amountPaid), 0);
   const paidTotal = invoices.filter((i) => i.status === 2).reduce((s, i) => s + i.totalAmount, 0);
@@ -135,6 +137,41 @@ export const InvoicesReportScreen: React.FC = () => {
       await Share.share({ title: `WeeklyReport_${startIso}_to_${endIso}.csv`, message: buildQuickBooksWeeklyCsv(report) });
     } catch {
       Alert.alert("Could not share", "Please try again.");
+    }
+  };
+
+  const runTwoWayQbSync = async () => {
+    trackMobileFeature("mobile_qb_two_way_sync", "Ran 2-Way QuickBooks Sync");
+    setQbSyncing(true);
+    try {
+      if (isGuest) {
+        const msg = `2-Way Sync Complete — Synced ${customers.length} customer(s) & ${invoices.length} invoice(s) with QuickBooks Online.`;
+        setQbSummary(msg);
+        Alert.alert("2-Way QuickBooks Sync", msg);
+      } else {
+        const res = await mobileApi.runTwoWayQuickBooksSync();
+        const msg = res?.log?.summary || "Customers, invoices, and payments synced both ways with QuickBooks Online.";
+        setQbSummary(msg);
+        Alert.alert("2-Way QuickBooks Sync", msg);
+      }
+    } catch (e: any) {
+      Alert.alert("QuickBooks Sync", e?.message || "Could not reach QuickBooks sync endpoint.");
+    } finally {
+      setQbSyncing(false);
+    }
+  };
+
+  const textPayLink = async (inv: MobileInvoice) => {
+    trackMobileFeature("mobile_text_ach_pay_link", "Texted Card & ACH Pay Link");
+    if (isGuest) {
+      Alert.alert("2-Way SMS Sent (Preview)", `Texted Card & ACH bank checkout link for ${inv.invoiceNumber} to ${inv.customerName}.`);
+      return;
+    }
+    try {
+      const res = await mobileApi.sendInvoicePayLinkSms(inv.id);
+      Alert.alert("SMS Sent", res?.message || "Card & ACH checkout link texted to customer.");
+    } catch (e: any) {
+      Alert.alert("SMS Note", e?.message || "Ensure customer has a mobile number saved.");
     }
   };
 
@@ -222,6 +259,11 @@ export const InvoicesReportScreen: React.FC = () => {
               <Text style={[styles.btnTxt, { color: "#FFF" }]} numberOfLines={1}>Mark Paid</Text>
             </TouchableOpacity>
           )}
+          {inv.status !== 2 && (
+            <TouchableOpacity style={[styles.btn, { borderColor: COLORS.navyBorder, backgroundColor: COLORS.navySoft }]} onPress={() => textPayLink(inv)}>
+              <Text style={[styles.btnTxt, { color: COLORS.navy }]} numberOfLines={1}>Text ACH/Card Link</Text>
+            </TouchableOpacity>
+          )}
           {showShare && (
             <TouchableOpacity
               style={styles.btn}
@@ -275,6 +317,15 @@ export const InvoicesReportScreen: React.FC = () => {
               <Text style={[styles.btnTxt, { color: "#FFF" }]} numberOfLines={1}>{showForm ? "Close" : "+ New Invoice"}</Text>
             </TouchableOpacity>
           </View>
+
+          <TouchableOpacity
+            style={[styles.primary, { backgroundColor: COLORS.green, marginTop: 6, marginBottom: 4 }, qbSyncing && { opacity: 0.6 }]}
+            onPress={runTwoWayQbSync}
+            disabled={qbSyncing}
+          >
+            {qbSyncing ? <ActivityIndicator color="#FFF" /> : <Text style={styles.primaryTxt}>Run 2-Way QuickBooks Sync</Text>}
+          </TouchableOpacity>
+          {qbSummary ? <Text style={[styles.meta, { color: COLORS.green, marginBottom: 4 }]}>{qbSummary}</Text> : null}
 
           <View style={styles.qbBar}>
             <TouchableOpacity style={styles.qbBtn} onPress={exportQboInvoicesCsv}>

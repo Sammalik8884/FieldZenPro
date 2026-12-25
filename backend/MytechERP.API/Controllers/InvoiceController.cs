@@ -270,6 +270,7 @@ namespace MytechERP.API.Controllers
                         TotalAmount    = subTotal + taxAmt,
                         AmountPaid     = 0,
                         Status         = MytechERP.domain.Entities.Finance.InvoiceStatus.Issued,
+                        PublicPayToken = Guid.NewGuid().ToString("N"),
                         TenantId       = wo.TenantId,
                         TechnicianNotes = "No Show — customer was not present at scheduled appointment time."
                     };

@@ -9,6 +9,7 @@ using MytechERP.domain.Entities.Complaiance;
 using MytechERP.domain.Entities.CRM;
 using MytechERP.domain.Entities.Finance;
 using MytechERP.domain.Entities.HR;
+using MytechERP.domain.Entities.Integrations;
 using MytechERP.domain.Entities.Job;
 using MytechERP.domain.Entities.System;
 using MytechERP.domain.Interfaces;
@@ -95,10 +96,12 @@ namespace MytechERP.Infrastructure.Persistance
         public DbSet<DailyEngagementMetric> DailyEngagementMetrics { get; set; }
         public DbSet<DailyEngagementSession> DailyEngagementSessions { get; set; }
 
-        // ─── Enterprise HRM & Finance Suite Integration ────────────────
-        public DbSet<HrmTenantConnection> HrmTenantConnections { get; set; }
-        public DbSet<HrmFinancialVoucher> HrmFinancialVouchers { get; set; }
-        public DbSet<HrmFinancialVoucherLine> HrmFinancialVoucherLines { get; set; }
+        // ─── Two-Way QuickBooks, Two-Way SMS & Automated Google Reviews ──────────
+        public DbSet<QuickBooksConnection> QuickBooksConnections { get; set; }
+        public DbSet<QuickBooksEntityMapping> QuickBooksEntityMappings { get; set; }
+        public DbSet<QuickBooksSyncLog> QuickBooksSyncLogs { get; set; }
+        public DbSet<SmsMessage> SmsMessages { get; set; }
+        public DbSet<GoogleReviewRequest> GoogleReviewRequests { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 
@@ -230,35 +233,41 @@ namespace MytechERP.Infrastructure.Persistance
                 entity.Property(tp => tp.NoShowTruckFee).HasColumnType("decimal(18,2)");
             });
 
-            builder.Entity<HrmTenantConnection>(e =>
+            builder.Entity<QuickBooksConnection>(entity =>
             {
-                e.HasKey(x => x.Id);
-                e.HasIndex(x => x.TenantId).IsUnique().HasFilter("[IsDeleted] = 0");
-                e.HasQueryFilter(x => x.TenantId == _currentUserService.TenantId && !x.IsDeleted);
+                entity.HasKey(x => x.Id);
+                entity.HasIndex(x => x.TenantId).IsUnique();
+                entity.HasQueryFilter(x => x.TenantId == _currentUserService.TenantId);
             });
 
-            builder.Entity<HrmFinancialVoucher>(e =>
+            builder.Entity<QuickBooksEntityMapping>(entity =>
             {
-                e.HasKey(x => x.Id);
-                e.HasIndex(x => new { x.TenantId, x.IdempotencyKey }).IsUnique().HasFilter("[IsDeleted] = 0");
-                e.HasIndex(x => new { x.TenantId, x.VoucherNumber }).IsUnique().HasFilter("[IsDeleted] = 0");
-                e.Property(x => x.GrossAmount).HasColumnType("decimal(18,2)");
-                e.Property(x => x.NetPayableAmount).HasColumnType("decimal(18,2)");
-                e.Property(x => x.StatutoryLiabilitiesAmount).HasColumnType("decimal(18,2)");
-                e.Property(x => x.RecoveriesAmount).HasColumnType("decimal(18,2)");
-                e.Property(x => x.TotalDebit).HasColumnType("decimal(18,2)");
-                e.Property(x => x.TotalCredit).HasColumnType("decimal(18,2)");
-                e.Property(x => x.DisbursedAmount).HasColumnType("decimal(18,2)");
-                e.HasQueryFilter(x => x.TenantId == _currentUserService.TenantId && !x.IsDeleted);
-                e.HasMany(x => x.Lines).WithOne(l => l.Voucher).HasForeignKey(l => l.VoucherId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasKey(x => x.Id);
+                entity.HasIndex(x => new { x.TenantId, x.EntityType, x.LocalEntityId });
+                entity.HasIndex(x => new { x.TenantId, x.EntityType, x.QuickBooksId });
+                entity.HasQueryFilter(x => x.TenantId == _currentUserService.TenantId);
             });
 
-            builder.Entity<HrmFinancialVoucherLine>(e =>
+            builder.Entity<QuickBooksSyncLog>(entity =>
             {
-                e.HasKey(x => x.Id);
-                e.Property(x => x.Debit).HasColumnType("decimal(18,2)");
-                e.Property(x => x.Credit).HasColumnType("decimal(18,2)");
-                e.HasQueryFilter(x => x.TenantId == _currentUserService.TenantId);
+                entity.HasKey(x => x.Id);
+                entity.HasIndex(x => new { x.TenantId, x.CreatedAt });
+                entity.HasQueryFilter(x => x.TenantId == _currentUserService.TenantId);
+            });
+
+            builder.Entity<SmsMessage>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+                entity.HasIndex(x => new { x.TenantId, x.CustomerId, x.CreatedAt });
+                entity.HasIndex(x => new { x.TenantId, x.ToNumber });
+                entity.HasQueryFilter(x => x.TenantId == _currentUserService.TenantId);
+            });
+
+            builder.Entity<GoogleReviewRequest>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+                entity.HasIndex(x => new { x.TenantId, x.WorkOrderId });
+                entity.HasQueryFilter(x => x.TenantId == _currentUserService.TenantId);
             });
 
         }

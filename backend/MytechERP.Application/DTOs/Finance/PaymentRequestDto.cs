@@ -13,5 +13,8 @@ namespace MytechERP.Application.DTOs.Finance
         public string Currency { get; set; } = "USD";
         public string CustomerEmail { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
+        /// <summary>both | ach | card</summary>
+        public string PaymentMethodPreference { get; set; } = "both";
+        public string PublicPayToken { get; set; } = string.Empty;
     }
 }
