@@ -163,7 +163,7 @@ export const SignupPage: React.FC = () => {
                             </div>
                             <div>
                                 <h3 className="font-bold text-white text-base">Offline-First Basement &amp; Rural Sync</h3>
-                                <p className="text-blue-100 text-sm mt-0.5">IndexedDB local truck cache queues check-ins, checklists &amp; invoices with 0 bars.</p>
+                                <p className="text-blue-100 text-sm mt-0.5">Saves check-ins, checklists &amp; invoices right on the phone with zero cell bars.</p>
                             </div>
                         </div>
                         <div className="flex items-start gap-3.5">

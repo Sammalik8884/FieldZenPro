@@ -30,7 +30,7 @@
       id: 2,
       badge: '3 / 5  TECHNICIAN & OFFLINE MODE',
       title: '50+ Truck Simple View (works offline)',
-      caption: 'Oversized cab buttons for Check-In & Safety Checklists \u2014 cached in local IndexedDB even in 0-bar basements.',
+      caption: 'Big, easy-to-tap cab buttons for Check-In & Safety Checklists \u2014 saves right on the phone even in 0-bar basements.',
       duration: 6000
     },
     {
@@ -557,8 +557,8 @@
         c.fillStyle = synced ? '#15803D' : '#92400E'; c.font = '800 9.5px Inter, sans-serif';
         c.fillText(
           synced
-            ? '\u2713 SIGNAL RESTORED \u2014 Auto-synced 2 offline actions from IndexedDB!'
-            : '\u26A1 OFFLINE BASEMENT MODE (0 Cell Bars) \u2014 Saving locally to IndexedDB',
+            ? '\u2713 SIGNAL BACK \u2014 Sent 2 saved offline updates to the office!'
+            : '\u26A1 OFFLINE BASEMENT MODE (0 Bars) \u2014 Saving right on the phone',
           140,
           60
         );
@@ -575,7 +575,7 @@
         var s2 = prog > 0.52;
         roundRect(c, 144, 156, 186, 46, 10, s1 ? '#DCFCE7' : '#1E3A8A', s1 ? '#15803D' : null);
         c.fillStyle = s1 ? '#15803D' : '#FFFFFF'; c.font = '800 11px Inter, sans-serif';
-        c.fillText(s1 ? '\u2713 Checked In (Cached)' : '1. GPS Check-In', 162, 183);
+        c.fillText(s1 ? '\u2713 Checked In (Saved)' : '1. GPS Check-In', 162, 183);
 
         roundRect(c, 342, 156, 188, 46, 10, s2 ? '#DCFCE7' : '#F8FAFC', s2 ? '#15803D' : '#CBD5E1');
         c.fillStyle = s2 ? '#15803D' : '#0F172A'; c.font = '800 11px Inter, sans-serif';

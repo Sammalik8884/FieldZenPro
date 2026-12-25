@@ -190,7 +190,7 @@ export const CompanySetupPage = () => {
                             Automatically send Google Review request when a job is completed
                         </span>
                         <span className="text-xs text-slate-600">
-                            Texts &amp; emails the customer once per completed job (idempotent — never spams duplicates).
+                            Texts &amp; emails the customer once per completed job (never sends duplicate requests).
                         </span>
                     </div>
                     <input

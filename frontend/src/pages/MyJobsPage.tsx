@@ -154,7 +154,7 @@ export const MyJobsPage = () => {
                         <p className="text-sm font-extrabold">
                             {!isOnline
                                 ? `Offline Truck Mode Active — ${pendingCount} action${pendingCount === 1 ? "" : "s"} saved locally on device`
-                                : "Offline-First IndexedDB Cache Ready (Works in Zero-Signal Basements)"}
+                                : "Offline Truck Mode Ready — Saves on Your Phone With Zero Cell Service"}
                         </p>
                         <p className="text-xs text-slate-600 mt-0.5">
                             {!isOnline

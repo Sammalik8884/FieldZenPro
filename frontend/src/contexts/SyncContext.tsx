@@ -91,7 +91,7 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         if (offline) {
             sessionStorage.setItem(OFFLINE_SIM_KEY, "1");
             setIsSimulatedOfflineState(true);
-            toast("Offline Truck Mode Active — changes save to local IndexedDB cache with zero signal.", {
+            toast("Offline Truck Mode Active — changes save right on your device with zero cell service.", {
                 icon: "📡",
                 duration: 3500,
             });
