@@ -74,16 +74,19 @@ const server = http.createServer(async (req, res) => {
     let out = { started: false, error: 'Unknown action' };
     if (body.action === 'agent1') {
       const args = [];
+      if (body.product) args.push('--product', String(body.product));
       if (body.city) args.push('--city', String(body.city));
       if (body.trade) args.push('--trade', String(body.trade));
       if (body.limit) args.push('--limit', String(Number(body.limit) || 60));
-      out = runAgentChild('Agent 1 (US Lead Finder)', 'agent1-lead-finder.js', args);
+      out = runAgentChild(`Agent 1 (Lead Finder · ${(body.product || 'fzp').toUpperCase()})`, 'agent1-lead-finder.js', args);
     } else if (body.action === 'agent2') {
       out = runAgentChild('Agent 2 (Competitor Complaint Scout)', 'agent2-social-pain-scout.js');
     } else if (body.action === 'agent3_preview') {
-      out = runAgentChild('Agent 3 (Dry-Run Preview)', 'agent3-email-sequencer.js', ['--dry-run']);
+      const p = String(body.product || 'fzp');
+      out = runAgentChild(`Agent 3 (Dry-Run Preview · ${p.toUpperCase()})`, 'agent3-email-sequencer.js', ['--dry-run', '--product', p]);
     } else if (body.action === 'agent3_live') {
-      out = runAgentChild('Agent 3 (Daily Send & Follow-Ups)', 'agent3-email-sequencer.js');
+      const p = String(body.product || 'fzp');
+      out = runAgentChild(`Agent 3 (Daily Send · ${p.toUpperCase()})`, 'agent3-email-sequencer.js', ['--product', p]);
     } else if (body.action === 'validate_emails') {
       out = runAgentChild('Multi-Layer Email Validator (DNS MX + SPF + DMARC)', 'emailValidator.js');
     } else if (body.action === 'agent3_replies') {
@@ -154,8 +157,13 @@ const server = http.createServer(async (req, res) => {
 </header>
 <div class="wrap">
   <div class="toolbar">
-    <input id="inCity" placeholder="Optional City (e.g. Dallas, TX)" style="width:190px;" />
-    <input id="inTrade" placeholder="Optional Trade (e.g. HVAC)" style="width:175px;" />
+    <select id="inProduct" style="height:36px;border:1.5px solid #1E3A8A;border-radius:8px;padding:0 10px;font-size:13px;font-weight:800;color:#1E3A8A;background:#EFF6FF;">
+      <option value="fzp">Product 1: FieldZenPro FSM ($29.99-$199.99)</option>
+      <option value="erp">Product 2: FzpERP ($249-$1,199)</option>
+      <option value="hrm">Product 3: Enterprise HRM ($119-$699)</option>
+    </select>
+    <input id="inCity" placeholder="Optional City (e.g. Dallas, TX)" style="width:175px;" />
+    <input id="inTrade" placeholder="Optional Trade / ICP" style="width:165px;" />
     <input id="inLimit" type="number" value="50" min="5" max="300" style="width:72px;" title="Max sites to crawl this batch" />
     <button onclick="trigger('agent1')">1. Run Agent 1 (Find US Leads)</button>
     <button class="ghost" onclick="trigger('validate_emails')">Validate All Emails</button>
@@ -192,6 +200,7 @@ function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').
 async function trigger(action) {
   const payload = {
     action,
+    product: document.getElementById('inProduct').value,
     city: document.getElementById('inCity').value.trim(),
     trade: document.getElementById('inTrade').value.trim(),
     limit: document.getElementById('inLimit').value

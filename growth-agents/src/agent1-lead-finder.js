@@ -939,7 +939,14 @@ async function exportLeadsToExcel(leads, acumenCheck, campaignState) {
 async function main() {
   const args = process.argv.slice(2);
   const customCity = getArgValue(args, '--city');
-  const customTrade = getArgValue(args, '--trade');
+  const prodTrack = (getArgValue(args, '--product') || process.env.PRODUCT_TRACK || 'fzp').toLowerCase();
+  const defaultProductTrade =
+    prodTrack === 'erp'
+      ? 'commercial mechanical MEP fire protection contractor'
+      : prodTrack === 'hrm'
+      ? 'facility management logistics contracting company'
+      : '';
+  const customTrade = getArgValue(args, '--trade') || defaultProductTrade;
   const customUrlsRaw = getArgValue(args, '--urls');
   const forceFresh = args.includes('--fresh');
   const verifyAcumenOnly = args.includes('--verify-acumen');

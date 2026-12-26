@@ -15,88 +15,257 @@ const SUPPRESSION_FILE = path.join(DATA_DIR, 'suppression_list.json');
 const PREVIEWS_FILE = path.join(OUTPUT_DIR, 'outbox_previews.json');
 const ALERTS_FILE = path.join(OUTPUT_DIR, 'replied_alerts.json');
 
-// 4-Stage Cadence (Days after Step 1)
-const SEQUENCE_STEPS = [
-  {
-    step: 1,
-    delayDays: 0,
-    buildEmail: (lead) => ({
-      subject: `Built a 1-screen dispatch workspace for ${lead.companyName}`,
-      text: [
-        `Hi ${lead.contactName || 'there'},`,
-        ``,
-        `I noticed ${lead.companyName}${lead.city ? ' in ' + lead.city : ''} and put together a live 1-screen dispatch & mobile truck workspace preloaded with your company name so you can test it with zero signup forms:`,
-        ``,
-        `${lead.magicLink}`,
-        ``,
-        `We built FieldZenPro specifically for ${lead.trade || 'field service'} owners and veteran technicians who hate scrolling through 6 menus in the truck just to check in, log notes, and text an invoice. We also customize the fields and workflow around how your shop already runs (from $49.99/mo for up to 5 users, month-to-month).`,
-        ``,
-        `Take a 20-second click around your link above — if there's a specific field or checklist your crew uses, reply here and I'll configure it for you personally.`,
-        ``,
-        `Best,`,
-        `${process.env.SENDER_FROM_NAME || 'FieldZenPro Engineering'}`,
-        `---`,
-        `Reply "stop" anytime and I will never follow up again.`
-      ].join('\n')
-    })
-  },
-  {
-    step: 2,
-    delayDays: 3,
-    buildEmail: (lead) => ({
-      subject: `Re: Built a 1-screen dispatch workspace for ${lead.companyName}`,
-      text: [
-        `Hi ${lead.contactName || 'there'},`,
-        ``,
-        `Quick follow-up — the #1 piece of feedback we hear from 50+ shop owners and lead techs is that most field software takes too much screen-hopping in the truck cab.`,
-        ``,
-        `Your preloaded ${lead.companyName} preview link has "Truck Simple Mode" turned on (giant 1-tap buttons for Call, GPS, Check-In, and Complete on one screen, works offline too):`,
-        `${lead.magicLink}`,
-        ``,
-        `Worth a quick 30-second look?`,
-        ``,
-        `Best,`,
-        `${process.env.SENDER_FROM_NAME || 'FieldZenPro Engineering'}`,
-        `---`,
-        `Reply "stop" to opt out.`
-      ].join('\n')
-    })
-  },
-  {
-    step: 3,
-    delayDays: 7,
-    buildEmail: (lead) => ({
-      subject: `Custom workflow for ${lead.companyName}?`,
-      text: [
-        `Hi ${lead.contactName || 'there'},`,
-        ``,
-        `Unlike Jobber or ServiceTitan where you're forced into rigid templates (and per-tech price hikes), we tailor your FieldZenPro workspace around ${lead.companyName}'s exact workflow at no extra setup cost.`,
-        ``,
-        `If you reply with 2 or 3 headaches in how you currently track jobs or unpaid invoices, I'll configure them straight into your preview link: ${lead.magicLink}`,
-        ``,
-        `Best,`,
-        `${process.env.SENDER_FROM_NAME || 'FieldZenPro Engineering'}`,
-        `---`,
-        `Reply "stop" to opt out.`
-      ].join('\n')
-    })
-  },
-  {
-    step: 4,
-    delayDays: 14,
-    buildEmail: (lead) => ({
-      subject: `Closing the loop for ${lead.companyName}`,
-      text: [
-        `Hi ${lead.contactName || 'there'},`,
-        ``,
-        `I don't want to clutter your inbox while you're busy running jobs, so this is my last note. Your ${lead.companyName} 1-screen sandbox stays active anytime you want to test it: ${lead.magicLink}`,
-        ``,
-        `Wishing you and the crew a strong season!`,
-        `${process.env.SENDER_FROM_NAME || 'FieldZenPro Engineering'}`
-      ].join('\n')
-    })
-  }
-];
+// 4-Stage Cadence per Product Track (fzp | erp | hrm)
+const PRODUCT_SEQUENCES = {
+  fzp: [
+    {
+      step: 1,
+      delayDays: 0,
+      buildEmail: (lead) => ({
+        subject: `Built a 1-screen dispatch workspace for ${lead.companyName}`,
+        text: [
+          `Hi ${lead.contactName || 'there'},`,
+          ``,
+          `I noticed ${lead.companyName}${lead.city ? ' in ' + lead.city : ''} and put together a live 1-screen dispatch & mobile truck workspace preloaded with your company name so you can test it with zero signup forms:`,
+          ``,
+          `${lead.magicLink}`,
+          ``,
+          `We built FieldZenPro specifically for ${lead.trade || 'field service'} owners and veteran technicians who hate scrolling through 6 menus in the truck just to check in, send a Good/Better/Best quote, and text an ACH/Card invoice. It works offline in zero-signal basements, syncs 2-way with QuickBooks Online, and starts at $29.99/mo month-to-month.`,
+          ``,
+          `Take a 20-second click around your link above — if there's a specific field or checklist your crew uses, reply here and I'll configure it for you personally.`,
+          ``,
+          `Best,`,
+          `${process.env.SENDER_FROM_NAME || 'FieldZenPro Engineering'}`,
+          `---`,
+          `Reply "stop" anytime and I will never follow up again.`
+        ].join('\n')
+      })
+    },
+    {
+      step: 2,
+      delayDays: 3,
+      buildEmail: (lead) => ({
+        subject: `Re: Built a 1-screen dispatch workspace for ${lead.companyName}`,
+        text: [
+          `Hi ${lead.contactName || 'there'},`,
+          ``,
+          `Quick follow-up — the #1 piece of feedback we hear from 50+ shop owners and lead techs is that most field software takes too much screen-hopping in the truck cab.`,
+          ``,
+          `Your preloaded ${lead.companyName} preview link has "Truck Simple Mode" turned on (giant 1-tap buttons for Call, 2-Way SMS, GPS, Start, and Complete + automatic Google Review text, works offline too):`,
+          `${lead.magicLink}`,
+          ``,
+          `Worth a quick 30-second look?`,
+          ``,
+          `Best,`,
+          `${process.env.SENDER_FROM_NAME || 'FieldZenPro Engineering'}`,
+          `---`,
+          `Reply "stop" to opt out.`
+        ].join('\n')
+      })
+    },
+    {
+      step: 3,
+      delayDays: 7,
+      buildEmail: (lead) => ({
+        subject: `Custom workflow for ${lead.companyName}?`,
+        text: [
+          `Hi ${lead.contactName || 'there'},`,
+          ``,
+          `Unlike Jobber or Housecall Pro where 2-way texting, Good/Better/Best estimates, and QuickBooks sync push your bill past $300-$500/mo, FieldZenPro includes them cleanly and adapts around ${lead.companyName}'s exact workflow (Growth plan is $79.99/mo for up to 10 techs).`,
+          ``,
+          `If you reply with 2 or 3 headaches in how you currently dispatch or chase unpaid invoices, I'll configure them straight into your preview link: ${lead.magicLink}`,
+          ``,
+          `Best,`,
+          `${process.env.SENDER_FROM_NAME || 'FieldZenPro Engineering'}`,
+          `---`,
+          `Reply "stop" to opt out.`
+        ].join('\n')
+      })
+    },
+    {
+      step: 4,
+      delayDays: 14,
+      buildEmail: (lead) => ({
+        subject: `Closing the loop for ${lead.companyName}`,
+        text: [
+          `Hi ${lead.contactName || 'there'},`,
+          ``,
+          `I don't want to clutter your inbox while you're busy running jobs, so this is my last note. Your ${lead.companyName} 1-screen sandbox stays active anytime you want to test it: ${lead.magicLink}`,
+          ``,
+          `Wishing you and the crew a strong season!`,
+          `${process.env.SENDER_FROM_NAME || 'FieldZenPro Engineering'}`
+        ].join('\n')
+      })
+    }
+  ],
+  erp: [
+    {
+      step: 1,
+      delayDays: 0,
+      buildEmail: (lead) => ({
+        subject: `BOQ quotes, site ARFs & warehouse control for ${lead.companyName}`,
+        text: [
+          `Hi ${lead.contactName || 'there'},`,
+          ``,
+          `When commercial engineering and contracting firms like ${lead.companyName}${lead.city ? ' in ' + lead.city : ''} scale across multiple sites and warehouses, estimating lives in spreadsheets, site cash advances happen over chat, and procurement approvals stall.`,
+          ``,
+          `We built FzpERP specifically for commercial & industrial contractors — bringing BOQ & supply quotations, Amount Request Form (ARF) & cheque treasury control, multi-warehouse inventory, PO approvals, and offline field execution onto one private per-company system:`,
+          ``,
+          `https://erp.fieldzenpro.com/landing?company=${encodeURIComponent(lead.companyName)}`,
+          ``,
+          `You can click through the live interactive ERP preview right on that page with zero signup wall (plans start at $249/mo billed annually or $299/mo month-to-month — no $50k NetSuite implementation).`,
+          ``,
+          `Open to a 10-minute walkthrough tailored to ${lead.companyName}'s estimation and procurement flow?`,
+          ``,
+          `Best,`,
+          `${process.env.SENDER_FROM_NAME || 'FzpERP Enterprise Team'}`,
+          `---`,
+          `Reply "stop" anytime and I will never follow up again.`
+        ].join('\n')
+      })
+    },
+    {
+      step: 2,
+      delayDays: 3,
+      buildEmail: (lead) => ({
+        subject: `Re: BOQ quotes, site ARFs & warehouse control for ${lead.companyName}`,
+        text: [
+          `Hi ${lead.contactName || 'there'},`,
+          ``,
+          `Quick follow-up — the biggest margin leak we fix for commercial contractors is disconnected BOQ estimation, unapproved vendor POs, and untracked site imprest/cheque disbursements.`,
+          ``,
+          `In FzpERP, an approved BOQ quotation flows straight into multi-stage procurement, warehouse GRNs, ARF fund releases, and paginated user audit trails on one screen:`,
+          `https://erp.fieldzenpro.com/landing?company=${encodeURIComponent(lead.companyName)}`,
+          ``,
+          `If you tell me how many estimators and warehouses ${lead.companyName} runs, I can spin up a private company workspace pre-configured for your team today.`,
+          ``,
+          `Best,`,
+          `${process.env.SENDER_FROM_NAME || 'FzpERP Enterprise Team'}`,
+          `---`,
+          `Reply "stop" to opt out.`
+        ].join('\n')
+      })
+    },
+    {
+      step: 3,
+      delayDays: 7,
+      buildEmail: (lead) => ({
+        subject: `Private per-company ERP workflow for ${lead.companyName}?`,
+        text: [
+          `Hi ${lead.contactName || 'there'},`,
+          ``,
+          `Unlike rigid legacy ERPs that take 6-9 months of consultants, FzpERP gives ${lead.companyName} an isolated company workspace with custom approval gates, branded PDF letterheads, and optional 1-click payroll ledger sync.`,
+          ``,
+          `Would Tuesday or Thursday work for a brief 10-minute executive demo, or would you prefer a private sandbox login sent over email?`,
+          ``,
+          `Best,`,
+          `${process.env.SENDER_FROM_NAME || 'FzpERP Enterprise Team'}`,
+          `---`,
+          `Reply "stop" to opt out.`
+        ].join('\n')
+      })
+    },
+    {
+      step: 4,
+      delayDays: 14,
+      buildEmail: (lead) => ({
+        subject: `Closing the loop for ${lead.companyName}`,
+        text: [
+          `Hi ${lead.contactName || 'there'},`,
+          ``,
+          `Last note from me so I don't crowd your inbox. Whenever ${lead.companyName} evaluates consolidating BOQ estimation, multi-warehouse stock, and site treasury onto one ERP, our live interactive preview is always open here:`,
+          `https://erp.fieldzenpro.com/landing`,
+          ``,
+          `Wishing your projects a profitable quarter!`,
+          `${process.env.SENDER_FROM_NAME || 'FzpERP Enterprise Team'}`
+        ].join('\n')
+      })
+    }
+  ],
+  hrm: [
+    {
+      step: 1,
+      delayDays: 0,
+      buildEmail: (lead) => ({
+        subject: `13-step payroll & field attendance -> 1-click GL sync for ${lead.companyName}`,
+        text: [
+          `Hi ${lead.contactName || 'there'},`,
+          ``,
+          `For multi-person operations like ${lead.companyName}${lead.city ? ' in ' + lead.city : ''}, month-end payroll usually means chasing shift/field attendance, tracking salary advances or employee loans in Excel, and manually keying journal entries into accounting.`,
+          ``,
+          `We built Enterprise HRM to run completely standalone (or 1-click linked to your ERP) — automating shift & field attendance, employee loans/advances, end-of-service settlements, and 13-step statutory payroll into balanced double-entry vouchers (Dr = Cr):`,
+          ``,
+          `https://hrm.fieldzenpro.com/?company=${encodeURIComponent(lead.companyName)}`,
+          ``,
+          `You can test the live 4-tab payroll & attendance sandbox right on that page with zero signup wall (flat company tiers from $119/mo annual or $149/mo monthly — without $12-$22 per-employee monthly bloat).`,
+          ``,
+          `Worth a quick 30-second look before your next payroll run?`,
+          ``,
+          `Best,`,
+          `${process.env.SENDER_FROM_NAME || 'Enterprise HRM Team'}`,
+          `---`,
+          `Reply "stop" anytime and I will never follow up again.`
+        ].join('\n')
+      })
+    },
+    {
+      step: 2,
+      delayDays: 3,
+      buildEmail: (lead) => ({
+        subject: `Re: 13-step payroll & field attendance -> 1-click GL sync for ${lead.companyName}`,
+        text: [
+          `Hi ${lead.contactName || 'there'},`,
+          ``,
+          `Quick follow-up — most HR tools charge $10-$20 per head every month and still leave finance reconciling loan deductions, overtime, and statutory withholdings by hand.`,
+          ``,
+          `On Enterprise HRM, a 60-person company saves 50-70% vs per-seat payroll platforms while getting instant role-switcher access for HR, Managers, and Employees:`,
+          `https://hrm.fieldzenpro.com/login`,
+          ``,
+          `Happy to configure ${lead.companyName}'s shift rules and salary structure in a private trial if helpful.`,
+          ``,
+          `Best,`,
+          `${process.env.SENDER_FROM_NAME || 'Enterprise HRM Team'}`,
+          `---`,
+          `Reply "stop" to opt out.`
+        ].join('\n')
+      })
+    },
+    {
+      step: 3,
+      delayDays: 7,
+      buildEmail: (lead) => ({
+        subject: `Eliminating month-end payroll spreadsheets at ${lead.companyName}`,
+        text: [
+          `Hi ${lead.contactName || 'there'},`,
+          ``,
+          `If your HR or finance team still spends 2+ days reconciling attendance, cash advances, and payslips every cycle, we can import ${lead.companyName}'s roster and run a parallel test payroll cycle in under 30 minutes.`,
+          ``,
+          `Reply "sandbox" and I'll send over a dedicated workspace login tailored to your headcount.`,
+          ``,
+          `Best,`,
+          `${process.env.SENDER_FROM_NAME || 'Enterprise HRM Team'}`,
+          `---`,
+          `Reply "stop" to opt out.`
+        ].join('\n')
+      })
+    },
+    {
+      step: 4,
+      delayDays: 14,
+      buildEmail: (lead) => ({
+        subject: `Closing the loop for ${lead.companyName} HR & Payroll`,
+        text: [
+          `Hi ${lead.contactName || 'there'},`,
+          ``,
+          `Final note from me so I don't clutter your inbox. You can explore the live Enterprise HRM & 13-Step Payroll sandbox anytime here: https://hrm.fieldzenpro.com`,
+          ``,
+          `All the best to you and the ${lead.companyName} team!`,
+          `${process.env.SENDER_FROM_NAME || 'Enterprise HRM Team'}`
+        ].join('\n')
+      })
+    }
+  ]
+};
 
 function loadJson(filePath, fallback) {
   try {
@@ -279,8 +448,12 @@ async function main() {
   const simulateEmail = simIdx !== -1 ? (args[simIdx + 1] || '').toLowerCase() : '';
   const testIdx = args.indexOf('--send-test');
   const sendTestEmail = testIdx !== -1 ? (args[testIdx + 1] || '').trim() : '';
+  const prodIdx = args.indexOf('--product');
+  const rawProd = (prodIdx !== -1 ? (args[prodIdx + 1] || '') : (process.env.PRODUCT_TRACK || 'fzp')).toLowerCase();
+  const productTrack = PRODUCT_SEQUENCES[rawProd] ? rawProd : 'fzp';
+  const SEQUENCE_STEPS = PRODUCT_SEQUENCES[productTrack];
 
-  console.log('=== FieldZenPro Growth Agent 3: Magic-Link Email Sequencer & Reply Alerter ===');
+  console.log(`=== Growth Agent 3: Email Sequencer & Reply Alerter [Track: ${productTrack.toUpperCase()}] ===`);
   if (sendTestEmail) {
     const sampleLead = {
       companyName: 'Acumen Service Co (Test Preview)',
@@ -384,6 +557,7 @@ async function main() {
       if (forceDryRun) {
         previews.push({
           mode: 'DRY_RUN_PREVIEW',
+          productTrack,
           to: lead.email,
           emailStatus: lead.emailStatus,
           companyName: lead.companyName,
