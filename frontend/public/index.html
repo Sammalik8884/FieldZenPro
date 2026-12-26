@@ -65,7 +65,7 @@
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
     --max: 1240px;
   }
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: clip; }
   body {
     font-family: var(--font-body);
     font-size: 16px;
@@ -1024,7 +1024,8 @@
     transition: background-color 0.15s ease, transform 0.14s ease, box-shadow 0.15s ease;
   }
   .btn-pill-navy:hover { background: var(--navy-hover); transform: translateY(-1px); box-shadow: 0 12px 24px rgba(30, 58, 138, 0.28); }
-  nav.site-nav .nav-toggle { border-radius: 999px; width: 42px; height: 42px; }
+  nav.site-nav .nav-toggle { border-radius: 999px; width: 42px; min-width: 42px; height: 42px; flex-shrink: 0; padding: 0; }
+  .nav-mobile-ctas { display: none; }
   @media (max-width: 1080px) {
     .pill-nav-shell { padding: 8px 0.75rem 0; }
     nav.site-nav .nav-links { display: none; }
@@ -1032,7 +1033,7 @@
     nav.site-nav .nav-links.open {
       display: flex;
       position: absolute;
-      top: 76px;
+      top: 72px;
       left: 0;
       right: 0;
       flex-direction: column;
@@ -1045,11 +1046,25 @@
       box-shadow: 0 20px 44px rgba(15, 23, 42, 0.14);
     }
     nav.site-nav .nav-links.open > li > a { border-radius: 12px; height: 44px; }
-    nav.site-nav .nav-inner { justify-content: flex-start; }
+    nav.site-nav .nav-links.open .nav-mobile-ctas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+      margin-top: 0.55rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border);
+    }
+    nav.site-nav .nav-inner { justify-content: flex-start; gap: 0.5rem; }
     nav.site-nav .nav-actions { margin-left: auto; }
   }
-  @media (max-width: 520px) {
-    .nav-actions .btn-pill-soft { display: none; }
+  @media (max-width: 640px) {
+    .pill-nav-shell { padding: 6px 0.5rem 0; }
+    nav.site-nav .nav-inner { height: 60px; min-height: 60px; padding: 0 0.55rem 0 0.85rem; gap: 0.4rem; }
+    .header-logo { height: 32px; }
+    .brand-wordmark { font-size: 1.18rem; }
+    .nav-actions .btn-pill-navy { display: none; }
+    .nav-actions .btn-pill-soft { display: inline-flex; height: 36px; min-height: 36px; padding: 0 0.85rem; font-size: 0.83rem; flex-shrink: 0; }
+    nav.site-nav .nav-toggle { width: 40px; min-width: 40px; height: 40px; }
   }
 
   /* ===== DYNAMIC ROTATING HERO KEYWORD ===== */
@@ -1652,6 +1667,10 @@
       <li><a href="#why-switch">Why Switch</a></li>
       <li><a href="#pricing">Pricing</a></li>
       <li><a href="/blog">Blog</a></li>
+      <li class="nav-mobile-ctas">
+        <a href="/login" class="btn-pill-soft" style="justify-content:center;">Sign In</a>
+        <a href="/try" class="btn-pill-navy js-try-link" style="justify-content:center;">Try Free &rarr;</a>
+      </li>
     </ul>
     <div class="nav-actions">
       <a href="/login" class="btn-pill-soft">Sign In</a>
@@ -2097,7 +2116,7 @@
         <span class="float-chip" style="bottom:14%;left:-1%;"><span class="chip-dot orange"></span>50+ Friendly Simple Mode</span>
         <span class="float-chip" style="bottom:10%;right:0;"><span class="chip-dot"></span>Plain-English AI Dispatch Helper</span>
         <div class="tilt-board js-zoomable" data-zoom-title="FieldZenPro Single-Screen Work Orders &amp; Searchable Dispatch">
-          <picture><source srcset="/products/workorders.webp?v=2026" type="image/webp" /><img decoding="async" src="/products/workorders.PNG?v=2026" alt="FieldZenPro Work Orders and Searchable Customer Dispatch" width="1366" height="768" loading="lazy" /></picture>
+          <picture><source srcset="/products/workorders.webp?v=2026.5" type="image/webp" /><img decoding="async" src="/products/workorders.PNG?v=2026.5" alt="FieldZenPro Work Orders and Searchable Customer Dispatch" width="1366" height="768" loading="lazy" /></picture>
         </div>
       </div>
     </div>
@@ -2117,7 +2136,7 @@
         <div class="zoom-shot js-zoomable" data-zoom-title="Offline Dead-Zone Job Saving &amp; Auto-Send When Signal Returns">
           <div class="zoom-shot-bar"><span class="zoom-shot-dots"><i></i><i></i><i></i></span><span>Offline Job Saving &amp; Auto-Send</span></div>
           <div class="zoom-viewport">
-            <picture><source srcset="/products/sync%20dashboard.webp?v=2026" type="image/webp" /><img decoding="async" src="/products/sync%20dashboard.PNG?v=2026" alt="FieldZenPro Offline Basement and Dead-Zone Job Sync" width="1366" height="768" loading="lazy" /></picture>
+            <picture><source srcset="/products/sync%20dashboard.webp?v=2026.5" type="image/webp" /><img decoding="async" src="/products/sync%20dashboard.PNG?v=2026.5" alt="FieldZenPro Offline Basement and Dead-Zone Job Sync" width="1366" height="768" loading="lazy" /></picture>
           </div>
           <span class="zoom-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg> Hover to zoom &middot; Click to expand</span>
         </div>
@@ -2128,7 +2147,7 @@
         <div class="zoom-shot js-zoomable" data-zoom-title="Invoices, Card + ACH Pay Links &amp; 2-Way QuickBooks Online Sync">
           <div class="zoom-shot-bar"><span class="zoom-shot-dots"><i></i><i></i><i></i></span><span>Invoices, ACH Checkout &amp; 2-Way QuickBooks Hub</span></div>
           <div class="zoom-viewport">
-            <picture><source srcset="/products/invoices%20and%20billing.webp?v=2026" type="image/webp" /><img decoding="async" src="/products/invoices%20and%20billing.PNG?v=2026" alt="FieldZenPro Branded PDF Invoices and 2-Way QuickBooks Sync" width="1366" height="768" loading="lazy" /></picture>
+            <picture><source srcset="/products/invoices%20and%20billing.webp?v=2026.5" type="image/webp" /><img decoding="async" src="/products/invoices%20and%20billing.PNG?v=2026.5" alt="FieldZenPro Branded PDF Invoices and 2-Way QuickBooks Sync" width="1366" height="768" loading="lazy" /></picture>
           </div>
           <span class="zoom-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg> Hover to zoom &middot; Click to expand</span>
         </div>
@@ -2151,7 +2170,7 @@
         <div class="zoom-shot js-zoomable" data-zoom-title="Same-Day Onboarding &amp; Custom Shop Setup">
           <div class="zoom-shot-bar"><span class="zoom-shot-dots"><i></i><i></i><i></i></span><span>Same-Day Custom Shop Setup</span></div>
           <div class="zoom-viewport">
-            <picture><source srcset="/products/guide.webp?v=2026" type="image/webp" /><img decoding="async" src="/products/guide.PNG?v=2026" alt="FieldZenPro Same-Day Custom Setup and CSV Import" width="1366" height="768" loading="lazy" /></picture>
+            <picture><source srcset="/products/guide.webp?v=2026.5" type="image/webp" /><img decoding="async" src="/products/guide.PNG?v=2026.5" alt="FieldZenPro Same-Day Custom Setup and CSV Import" width="1366" height="768" loading="lazy" /></picture>
           </div>
           <span class="zoom-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg> Hover to zoom &middot; Click to expand</span>
         </div>
@@ -2442,7 +2461,7 @@
       <span id="fzpLightboxTitle">FieldZenPro Interface Preview</span>
       <button type="button" class="fzp-lightbox-close" id="fzpLightboxClose">Close (Esc)</button>
     </div>
-    <img id="fzpLightboxImg" src="/products/dashboard.webp?v=2026" alt="FieldZenPro Full Resolution Screenshot" width="1366" height="768" />
+    <img id="fzpLightboxImg" src="/products/dashboard.webp?v=2026.5" alt="FieldZenPro Full Resolution Screenshot" width="1366" height="768" />
   </div>
 </div>
 <script src="/assets/fzp-pip.js?v=2026.3" defer></script>

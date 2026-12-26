@@ -27,7 +27,7 @@ const SyncStatusWidget: React.FC = () => {
                                 {isSimulatedOffline ? "Offline Basement Mode (Test)" : "Offline Truck Mode"}
                             </p>
                             <p className="text-xs opacity-95 mt-0.5">
-                                {pendingCount} action{pendingCount === 1 ? "" : "s"} saved locally in IndexedDB.
+                                {pendingCount} update{pendingCount === 1 ? "" : "s"} saved on this device — sends automatically when signal returns.
                             </p>
                         </div>
                         {isSimulatedOffline && (

@@ -2,65 +2,120 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FzpERP: Multi-Branch FSM ERP | FieldZenPro</title>
-<meta name="description" content="FzpERP is our full commercial and industrial field service ERP: quotations, preventive maintenance AMCs, multi-warehouse inventory, procurement, Accounts Payable (ARF), cheque control, and 1-click Enterprise HRM finance sync." />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>FzpERP: Commercial, Multi-Branch &amp; Field Operations ERP | FieldZenPro</title>
+<meta name="description" content="FzpERP is our commercial and industrial field operations ERP: BOQ &amp; supply quotations, multi-warehouse inventory, role-gated procurement, Accounts Payable (ARF), cheque control, and 1-click Enterprise HRM finance sync." />
 <link rel="canonical" href="https://fieldzenpro.com/enterprise-erp" />
 <link rel="icon" href="/favicon.ico" sizes="48x48" />
 <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
 <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-<meta property="og:title" content="FzpERP: Multi-Branch FSM ERP | FieldZenPro" />
-<meta property="og:description" content="Multi-branch quotations, AMCs, warehouse inventory, purchase orders, Accounts Payable ARF workflows, cheque control, and connected HRM double-entry finance." />
+<meta property="og:title" content="FzpERP: Commercial, Multi-Branch &amp; Field Operations ERP | FieldZenPro" />
+<meta property="og:description" content="Run BOQ quotations, supply bids, multi-warehouse inventory, procurement approvals, ARF fund controls, cheque ledgers, and connected HRM payroll finance on one clean screen." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://fieldzenpro.com/enterprise-erp" />
-<meta property="og:image" content="https://fieldzenpro.com/og-image.png" />
+<meta property="og:image" content="https://fieldzenpro.com/products/erp/fzperp-dashboard.png" />
 <meta name="robots" content="index, follow" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FzpERP","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"Enterprise ERP built for multi-branch commercial, industrial, mechanical, and facility field service companies with estimation, AMCs, multi-warehouse inventory, procurement, Accounts Payable (ARF), cheque ledgers, and native Enterprise HRM integration.","url":"https://fieldzenpro.com/enterprise-erp","publisher":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com"}}</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FzpERP","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","description":"Commercial and industrial ERP built for multi-branch contracting, engineering, and facility service companies with BOQ estimation, supply quotations, AMCs, multi-warehouse inventory, procurement approvals, Accounts Payable (ARF), cheque ledgers, and Enterprise HRM finance integration.","url":"https://fieldzenpro.com/enterprise-erp","publisher":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com/"},{"@type":"ListItem","position":2,"name":"FzpERP","item":"https://fieldzenpro.com/enterprise-erp"}]}</script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --bg: #FFFFFF; --slate-50: #F8FAFC; --slate-100: #F1F5F9;
-    --border: #E2E8F0; --border-strong: #CBD5E1;
-    --ink: #0F172A; --ink-sec: #334155; --ink-muted: #475569;
-    --navy: #1E3A8A; --navy-hover: #1E40AF; --navy-soft: #EFF6FF; --navy-border: #BFDBFE;
-    --orange: #F97316; --orange-hover: #EA580C; --orange-text: #9A3412; --orange-soft: #FFF7ED; --orange-border: #FED7AA;
-    --green: #15803D; --green-soft: #DCFCE7; --green-border: #86EFAC;
+    --bg: #FFFFFF;
+    --slate-50: #F8FAFC;
+    --slate-100: #F1F5F9;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --ink: #0F172A;
+    --ink-sec: #334155;
+    --ink-muted: #475569;
+    --navy: #1E3A8A;
+    --navy-hover: #1E40AF;
+    --navy-soft: #EFF6FF;
+    --navy-border: #BFDBFE;
+    --orange: #F97316;
+    --orange-hover: #EA580C;
+    --orange-text: #9A3412;
+    --orange-soft: #FFF7ED;
+    --orange-border: #FED7AA;
+    --green: #15803D;
+    --green-soft: #DCFCE7;
+    --green-border: #86EFAC;
     --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
     --max: 1240px;
   }
-  body { font-family: var(--font-body); font-size: 16px; line-height: 1.6; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: clip; }
+  body {
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--bg);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
   h1, h2, h3, h4 { font-family: var(--font-display); color: var(--ink); letter-spacing: -0.025em; line-height: 1.18; }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
   .container { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 1.5rem; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
-  nav.site-nav { position: sticky; top: 0; z-index: 95; background: rgba(255,255,255,0.97); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
-  .nav-inner { max-width: var(--max); margin: 0 auto; padding: 0 1.5rem; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-  .brand-link { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; white-space: nowrap; }
-  .header-logo { height: 36px; width: auto; }
-  .brand-wordmark { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; }
-  .w-navy { color: var(--navy); } .w-orange { color: var(--orange); }
+  /* CENTERED STICKY SUITE & ERP NAVBAR */
+  nav.site-nav {
+    position: sticky;
+    top: 0;
+    z-index: 95;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 0 1.5rem;
+    height: 68px;
+    min-height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    position: relative;
+  }
+  .brand-link { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+  .brand-badge {
+    width: 36px; height: 36px; border-radius: 10px; background: var(--navy); color: #FFFFFF;
+    font-family: var(--font-display); font-weight: 800; font-size: 0.9rem;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(30, 58, 138, 0.18);
+  }
+  .brand-wordmark { font-family: var(--font-display); font-size: 1.32rem; font-weight: 800; letter-spacing: -0.03em; }
+  .w-navy { color: var(--navy); }
+  .w-orange { color: var(--orange); }
   .nav-links { display: flex; align-items: center; gap: 0.15rem; list-style: none; }
-  .nav-links > li > a { display: inline-flex; align-items: center; height: 38px; padding: 0 0.75rem; font-size: 0.9rem; font-weight: 600; color: var(--ink-sec); text-decoration: none; border-radius: 9px; white-space: nowrap; }
-  .nav-links > li > a:hover { background: var(--slate-100); color: var(--navy); }
-  .nav-actions { display: flex; align-items: center; gap: 0.5rem; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; height: 40px; padding: 0 1.1rem; border-radius: 9px; font-weight: 700; font-size: 0.92rem; text-decoration: none; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
-  .btn-lg { height: 48px; padding: 0 1.5rem; font-size: 1rem; border-radius: 11px; }
-  .btn-navy { background: var(--navy); color: #FFFFFF; } .btn-navy:hover { background: var(--navy-hover); }
-  .btn-orange { background: var(--orange); color: #FFFFFF; } .btn-orange:hover { background: var(--orange-hover); }
-  .btn-outline { background: #FFFFFF; color: var(--ink); border-color: var(--border-strong); } .btn-outline:hover { border-color: var(--navy); color: var(--navy); }
-
+  .nav-links > li > a, .nav-drop-btn {
+    display: inline-flex; align-items: center; gap: 0.35rem; height: 40px; padding: 0 0.8rem;
+    border-radius: 9px; border: 1px solid transparent; background: transparent;
+    font-family: var(--font-body); font-size: 0.9rem; font-weight: 600; color: var(--ink-sec);
+    text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 0.14s ease, color 0.14s ease;
+  }
+  .nav-links > li > a:hover, .nav-drop-btn:hover, .nav-dropdown.open .nav-drop-btn { background: var(--navy-soft); color: var(--navy); }
   .nav-dropdown { position: relative; }
-  .nav-drop-btn { display: inline-flex; align-items: center; gap: 0.35rem; height: 38px; padding: 0 0.75rem; background: transparent; border: 1px solid transparent; border-radius: 9px; font-family: var(--font-body); font-size: 0.9rem; font-weight: 600; color: var(--ink-sec); cursor: pointer; transition: background-color 0.14s ease, color 0.14s ease; }
-  .nav-drop-btn:hover, .nav-dropdown.open .nav-drop-btn { background: var(--slate-100); color: var(--navy); }
   .nav-drop-caret { width: 14px; height: 14px; }
-  .nav-mega { display: none; position: absolute; top: calc(100% + 10px); left: 0; width: 650px; max-width: calc(100vw - 2rem); background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 16px; box-shadow: 0 22px 48px rgba(15,23,42,0.14); padding: 0.85rem; z-index: 120; }
+  .nav-mega {
+    display: none; position: absolute; top: calc(100% + 10px); left: 0; width: 640px; max-width: calc(100vw - 2rem);
+    background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 16px;
+    box-shadow: 0 22px 48px rgba(15, 23, 42, 0.14); padding: 0.85rem; z-index: 120;
+  }
   .nav-dropdown.open .nav-mega { display: block; }
-  @media (min-width: 1041px) { .nav-dropdown:hover .nav-mega { display: block; } .nav-dropdown::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } }
+  @media (min-width: 1061px) {
+    .nav-dropdown:hover .nav-mega { display: block; }
+    .nav-dropdown::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }
+  }
   .mega-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); padding: 0.25rem 0.55rem 0.5rem; }
   .mega-item { display: flex; align-items: flex-start; gap: 0.85rem; padding: 0.75rem 0.85rem; border-radius: 12px; border: 1px solid transparent; text-decoration: none; }
   .mega-item:hover, .mega-item.current { background: var(--slate-50); border-color: var(--border-strong); }
@@ -71,42 +126,293 @@
   .mega-title { font-family: var(--font-display); font-size: 0.96rem; font-weight: 800; color: var(--ink); display: block; }
   .mega-desc { font-size: 0.83rem; line-height: 1.45; color: var(--ink-muted); display: block; margin-top: 0.12rem; }
 
-  .hero { padding: 3.75rem 0 3rem; background: linear-gradient(180deg, #FFF7ED 0%, #FFFFFF 100%); border-bottom: 1px solid var(--border); }
-  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 2.5rem; align-items: center; }
-  .pill { display: inline-flex; align-items: center; gap: 0.45rem; background: var(--orange-soft); color: var(--orange-text); border: 1px solid var(--orange-border); padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.8rem; font-weight: 800; margin-bottom: 1rem; }
-  .hero h1 { font-size: clamp(2rem, 3.8vw, 3.05rem); margin-bottom: 1rem; }
-  .hero p { font-size: 1.08rem; color: var(--ink-sec); margin-bottom: 1.5rem; }
-  .cta-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
-  .shot-card { background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 16px; padding: 0.85rem; box-shadow: 0 18px 40px rgba(15,23,42,0.08); }
-  .shot-card img { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; }
+  .nav-actions { display: flex; align-items: center; gap: 0.55rem; flex-shrink: 0; }
+  .btn-signin {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 40px; padding: 0 1.05rem; border-radius: 9px;
+    background: #FFFFFF; border: 1px solid var(--border-strong); color: var(--ink);
+    font-weight: 700; font-size: 0.9rem; text-decoration: none; white-space: nowrap; flex-shrink: 0;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .btn-signin:hover { border-color: var(--navy); color: var(--navy); background: var(--navy-soft); }
+  .btn-nav-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+    height: 40px; padding: 0 1.15rem; border-radius: 9px;
+    background: var(--navy); color: #FFFFFF; font-weight: 700; font-size: 0.9rem;
+    text-decoration: none; white-space: nowrap; flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(30, 58, 138, 0.18);
+    transition: background-color 0.15s ease, transform 0.12s ease;
+  }
+  .btn-nav-primary:hover { background: var(--navy-hover); transform: translateY(-1px); }
+  .nav-toggle {
+    display: none; align-items: center; justify-content: center;
+    width: 42px; min-width: 42px; height: 42px; flex-shrink: 0; padding: 0;
+    border-radius: 10px; border: 1px solid var(--border-strong); background: #FFFFFF; cursor: pointer;
+  }
+  .nav-toggle svg { width: 20px; height: 20px; color: var(--ink); }
+  .nav-mobile-ctas { display: none; }
 
-  .sec { padding: 4.25rem 0; }
-  .sec-slate { background: var(--slate-50); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-  .sec-head { max-width: 760px; margin: 0 auto 2.5rem; text-align: center; }
-  .kicker { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: var(--navy); display: block; margin-bottom: 0.45rem; }
-  .sec-head h2 { font-size: clamp(1.65rem, 3vw, 2.35rem); margin-bottom: 0.65rem; }
-  .sec-head p { color: var(--ink-muted); font-size: 1.02rem; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 46px; padding: 0.65rem 1.25rem; border-radius: 10px;
+    font-size: 0.95rem; font-weight: 700; text-decoration: none; cursor: pointer;
+    border: 1px solid transparent; transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  }
+  .btn-outline { background: #FFFFFF; border-color: var(--border-strong); color: var(--ink); }
+  .btn-outline:hover { border-color: var(--navy); color: var(--navy); background: var(--navy-soft); }
+  .btn-navy { background: var(--navy); color: #FFFFFF; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.18); }
+  .btn-navy:hover { background: var(--navy-hover); transform: translateY(-1px); }
+  .btn-orange { background: var(--orange); color: #FFFFFF; box-shadow: 0 4px 14px rgba(249, 115, 22, 0.24); }
+  .btn-orange:hover { background: var(--orange-hover); transform: translateY(-1px); }
+  .btn-lg { min-height: 54px; padding: 0.85rem 1.65rem; font-size: 1.02rem; border-radius: 12px; }
 
-  .mod-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
-  .mod-card { background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 16px; overflow: hidden; box-shadow: 0 6px 20px rgba(15,23,42,0.04); }
-  .mod-card img { width: 100%; height: 240px; object-fit: cover; object-position: top; border-bottom: 1px solid var(--border); display: block; }
-  .mod-body { padding: 1.35rem; }
-  .mod-body h3 { font-size: 1.16rem; margin-bottom: 0.4rem; }
-  .mod-body p { font-size: 0.92rem; color: var(--ink-sec); }
+  /* HERO + EMBEDDED INTERACTIVE ERP SANDBOX */
+  .hero-sec { padding: 2.6rem 0 3rem; background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 100%); border-bottom: 1px solid var(--border); }
+  .hero-top { max-width: 920px; margin: 0 auto; text-align: center; }
+  .eyebrow-pill {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: var(--navy-soft); border: 1px solid var(--navy-border); color: var(--navy);
+    padding: 0.38rem 0.95rem; border-radius: 999px; font-size: 0.84rem; font-weight: 700; margin-bottom: 1.25rem;
+  }
+  .eyebrow-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .hero-sec h1 { font-size: clamp(2.1rem, 4.3vw, 3.45rem); font-weight: 800; margin-bottom: 1.15rem; color: var(--ink); }
+  .rotating-word { display: inline-block; color: var(--navy); border-bottom: 4px solid var(--orange); padding-bottom: 2px; transition: opacity 0.22s ease; }
+  .intro-answer { font-size: 1.12rem; color: var(--ink-sec); max-width: 790px; margin: 0 auto 1.75rem; line-height: 1.68; }
+  .hero-cta-row { display: flex; align-items: center; justify-content: center; gap: 0.9rem; flex-wrap: wrap; margin-bottom: 1.15rem; }
+  .hero-trust-strip { display: flex; align-items: center; justify-content: center; gap: 1.35rem; flex-wrap: wrap; font-size: 0.9rem; font-weight: 600; color: var(--ink-muted); }
+  .trust-item { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .check-svg { width: 17px; height: 17px; color: var(--green); flex-shrink: 0; }
 
-  footer.site-footer { background: var(--slate-50); border-top: 1px solid var(--border); padding: 2.5rem 0; font-size: 0.9rem; color: var(--ink-muted); }
-  @media (max-width: 960px) { .hero-grid, .mod-grid { grid-template-columns: 1fr; } .nav-links { display: none; } }
+  .sandbox-wrap { margin-top: 2.35rem; background: #FFFFFF; border: 2px solid var(--border-strong); border-radius: 18px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08); overflow: hidden; }
+  .sandbox-chrome { background: var(--slate-50); border-bottom: 1px solid var(--border); padding: 0.85rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .chrome-left { display: flex; align-items: center; gap: 0.75rem; }
+  .chrome-dots { display: inline-flex; gap: 6px; }
+  .chrome-dots span { width: 11px; height: 11px; border-radius: 50%; background: #CBD5E1; }
+  .chrome-dots span:first-child { background: #F87171; }
+  .chrome-dots span:nth-child(2) { background: #FBBF24; }
+  .chrome-dots span:nth-child(3) { background: #4ADE80; }
+  .chrome-company { font-size: 0.88rem; font-weight: 700; color: var(--ink); background: #FFFFFF; border: 1px solid var(--border-strong); padding: 0.3rem 0.75rem; border-radius: 8px; }
+  .sandbox-tabs { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+  .sb-tab { border: 1px solid var(--border-strong); background: #FFFFFF; color: var(--ink-sec); padding: 0.48rem 0.9rem; border-radius: 9px; font-size: 0.85rem; font-weight: 700; cursor: pointer; min-height: 40px; font-family: inherit; }
+  .sb-tab.active { background: var(--navy); border-color: var(--navy); color: #FFFFFF; }
+  .sb-panel { display: none; padding: 1.3rem; background: #FFFFFF; }
+  .sb-panel.active { display: block; }
+  .sb-kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; margin-bottom: 1.1rem; }
+  .sb-kpi { background: var(--slate-50); border: 1px solid var(--border); border-radius: 12px; padding: 0.85rem 1rem; }
+  .sb-kpi-lbl { font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
+  .sb-kpi-val { font-family: var(--font-display); font-size: 1.45rem; font-weight: 800; color: var(--ink); margin-top: 0.15rem; }
+  .sb-workspace-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 1.1rem; align-items: start; }
+  .sb-list { display: flex; flex-direction: column; gap: 0.6rem; }
+  .sb-row { border: 1px solid var(--border); background: var(--slate-50); border-radius: 12px; padding: 0.85rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
+  .sb-row:hover, .sb-row.selected { background: var(--navy-soft); border-color: var(--navy); }
+  .sb-code { font-size: 0.78rem; font-weight: 800; color: var(--navy); font-family: var(--font-mono); }
+  .sb-title { font-size: 0.96rem; font-weight: 700; color: var(--ink); }
+  .sb-sub { font-size: 0.83rem; color: var(--ink-muted); }
+  .badge-st { display: inline-flex; align-items: center; padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+  .st-orange { background: var(--orange-soft); color: var(--orange-text); border: 1px solid var(--orange-border); }
+  .st-navy { background: var(--navy-soft); color: var(--navy); border: 1px solid var(--navy-border); }
+  .st-green { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+  .sb-inspector { border: 2px solid var(--navy-border); background: #FFFFFF; border-radius: 14px; padding: 1.15rem; }
+  .sb-inspector-tag { font-size: 0.73rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--navy); margin-bottom: 0.35rem; }
+  .sb-field-box { background: var(--slate-50); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem; margin: 0.8rem 0; font-size: 0.86rem; color: var(--ink-sec); }
+  .sb-input { border: 1px solid var(--border-strong); border-radius: 9px; padding: 0.5rem 0.8rem; font-size: 0.9rem; min-height: 42px; color: var(--ink); background: #FFFFFF; font-family: inherit; width: 100%; }
+  .sandbox-footer { background: var(--navy-soft); border-top: 1px solid var(--navy-border); padding: 0.85rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .sandbox-footer p { font-size: 0.9rem; font-weight: 600; color: var(--navy); }
+
+  /* MARQUEE */
+  .marquee-sec { padding: 1.8rem 0 1.65rem; background: #FFFFFF; border-bottom: 1px solid var(--border); overflow: hidden; }
+  .marquee-label { text-align: center; font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-muted); margin-bottom: 1rem; }
+  .marquee-track-wrap { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .marquee-track { display: flex; gap: 0.85rem; width: max-content; animation: erpMarquee 36s linear infinite; }
+  .marquee-track-wrap:hover .marquee-track { animation-play-state: paused; }
+  @keyframes erpMarquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .m-chip { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.55rem 1.15rem; border-radius: 999px; background: var(--slate-50); border: 1px solid var(--border-strong); font-weight: 700; font-size: 0.88rem; color: var(--ink); white-space: nowrap; }
+  .m-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--navy); flex-shrink: 0; }
+  .m-dot.alt { background: var(--orange); }
+
+  /* SECTIONS */
+  .sec { padding: 4.5rem 0; border-bottom: 1px solid var(--border); }
+  .sec-slate { background: var(--slate-50); }
+  .sec-head { max-width: 760px; margin: 0 auto 2.6rem; text-align: center; }
+  .sec-kicker { display: inline-block; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--orange-text); background: var(--orange-soft); border: 1px solid var(--orange-border); padding: 0.25rem 0.75rem; border-radius: 999px; margin-bottom: 0.75rem; }
+  .sec-head h2 { font-size: clamp(1.75rem, 3.2vw, 2.5rem); margin-bottom: 0.8rem; }
+  .sec-head p { font-size: 1.05rem; color: var(--ink-sec); }
+
+  /* 4 OPERATIONAL CARDS */
+  .stories-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.15rem; }
+  .story-card { border-radius: 22px; min-height: 300px; padding: 1.45rem; display: flex; flex-direction: column; justify-content: space-between; color: #FFFFFF; box-shadow: 0 16px 34px rgba(15, 23, 42, 0.12); }
+  .story-card * { color: #FFFFFF; }
+  .st-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: 700; }
+  .st-pill { background: rgba(255, 255, 255, 0.18); padding: 0.26rem 0.75rem; border-radius: 999px; font-size: 0.74rem; font-weight: 800; }
+  .st-metric { font-family: var(--font-display); font-size: 2.1rem; font-weight: 800; line-height: 1.08; margin-bottom: 0.55rem; }
+  .st-quote { font-size: 0.92rem; opacity: 0.95; line-height: 1.52; margin-bottom: 0.85rem; }
+  .st-who { font-size: 0.8rem; font-weight: 700; opacity: 0.88; border-top: 1px solid rgba(255, 255, 255, 0.22); padding-top: 0.65rem; }
+
+  /* AUTHENTIC 16:9 FZPERP SCREENSHOT LANES WITH CURSOR HOVER-ZOOM & LIGHTBOX (MATCHING FZP) */
+  .lanes-sec { padding: 4.5rem 0; background: #FFFFFF; border-bottom: 1px solid var(--border); }
+  .lane-card {
+    display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 2.4rem; align-items: center;
+    background: var(--slate-50); border: 1px solid var(--border-strong); border-radius: 24px;
+    padding: 2.15rem; margin-bottom: 1.75rem;
+  }
+  .lane-card:last-child { margin-bottom: 0; }
+  .lane-card.reverse { grid-template-columns: 1.06fr 0.94fr; }
+  .lane-card h3 { font-size: clamp(1.35rem, 2.3vw, 1.75rem); margin-bottom: 0.75rem; }
+  .lane-card p { font-size: 0.98rem; color: var(--ink-sec); margin-bottom: 1.25rem; line-height: 1.65; }
+  .zoom-shot {
+    position: relative; background: #FFFFFF; border: 1.5px solid var(--border-strong);
+    border-radius: 16px; overflow: hidden; cursor: zoom-in;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.09);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .zoom-shot:hover { border-color: var(--navy); box-shadow: 0 22px 50px rgba(30, 58, 138, 0.16); }
+  .zoom-shot-bar {
+    height: 34px; padding: 0 14px; background: var(--slate-50); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; font-size: 0.76rem; font-weight: 700; color: var(--ink-muted);
+  }
+  .zoom-shot-dots { display: inline-flex; gap: 5px; }
+  .zoom-shot-dots i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: #CBD5E1; }
+  .zoom-shot-dots i:nth-child(1) { background: #F87171; }
+  .zoom-shot-dots i:nth-child(2) { background: #FBBF24; }
+  .zoom-shot-dots i:nth-child(3) { background: #4ADE80; }
+  .zoom-viewport { position: relative; width: 100%; aspect-ratio: 1366 / 768; overflow: hidden; background: #F8FAFC; }
+  .zoom-viewport picture, .zoom-viewport img {
+    width: 100%; height: auto; aspect-ratio: 1366 / 768; object-fit: contain; display: block;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); transform-origin: var(--zx, 50%) var(--zy, 50%);
+  }
+  .zoom-shot:hover .zoom-viewport img { transform: scale(1.42); }
+  .zoom-hint {
+    position: absolute; right: 12px; bottom: 12px; z-index: 3;
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(15, 23, 42, 0.84); color: #FFFFFF;
+    padding: 5px 11px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+    pointer-events: none; backdrop-filter: blur(6px);
+  }
+  .fzp-lightbox {
+    display: none; position: fixed; inset: 0; z-index: 9999;
+    background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(6px);
+    align-items: center; justify-content: center; padding: 1.25rem;
+  }
+  .fzp-lightbox.open { display: flex; }
+  .fzp-lightbox-inner {
+    width: 100%; max-width: 1260px; max-height: 92vh; background: #FFFFFF;
+    border-radius: 18px; overflow: hidden; border: 1px solid var(--border-strong);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column;
+  }
+  .fzp-lightbox-head {
+    padding: 0.8rem 1.15rem; background: var(--slate-50); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    font-size: 0.9rem; font-weight: 800; color: var(--ink);
+  }
+  .fzp-lightbox-close {
+    border: 1px solid var(--border-strong); background: #FFFFFF; color: var(--ink);
+    border-radius: 8px; padding: 0.35rem 0.8rem; font-size: 0.82rem; font-weight: 800; cursor: pointer;
+  }
+  .fzp-lightbox-inner img { width: 100%; height: auto; max-height: calc(92vh - 56px); object-fit: contain; display: block; background: #F8FAFC; }
+
+  /* 6-STEP FLOW */
+  .blueprint-sec {
+    padding: 4.5rem 0; background-color: var(--slate-50);
+    background-image: linear-gradient(to right, rgba(30, 58, 138, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(30, 58, 138, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px; border-bottom: 1px solid var(--border);
+  }
+  .tour-layout { display: grid; grid-template-columns: 1.06fr 0.94fr; gap: 2.5rem; align-items: center; }
+  .tour-steps { display: flex; flex-direction: column; gap: 0.65rem; }
+  .t-step { background: #FFFFFF; border: 1.5px solid var(--border-strong); border-radius: 16px; padding: 0.95rem 1.2rem; cursor: pointer; text-align: left; display: flex; align-items: flex-start; gap: 0.9rem; font-family: inherit; transition: all 0.16s ease; }
+  .t-step:hover { border-color: #93C5FD; }
+  .t-step.active { border-color: var(--navy); box-shadow: 0 12px 28px rgba(30, 58, 138, 0.11); transform: translateX(4px); }
+  .t-num { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; background: var(--navy-soft); color: var(--navy); font-family: var(--font-mono); font-weight: 800; font-size: 0.84rem; display: flex; align-items: center; justify-content: center; }
+  .t-step.active .t-num { background: var(--navy); color: #FFFFFF; }
+  .t-step h3 { font-size: 1rem; font-weight: 800; margin-bottom: 0.18rem; color: var(--ink); }
+  .t-step p { font-size: 0.87rem; color: var(--ink-muted); line-height: 1.48; }
+  .stage-card { background: #FFFFFF; border: 2px solid var(--navy-border); border-radius: 22px; padding: 1.75rem; box-shadow: 0 22px 48px rgba(15, 23, 42, 0.09); }
+
+  /* 01-09 CAPABILITY BENTO */
+  .bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.15rem; }
+  .bento-tile { background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 20px; padding: 1.55rem; transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+  .bento-tile:hover { transform: translateY(-3px); border-color: var(--navy); box-shadow: 0 16px 34px rgba(15, 23, 42, 0.08); }
+  .bento-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.95rem; }
+  .bento-num { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 800; color: var(--navy); background: var(--navy-soft); border: 1px solid var(--navy-border); padding: 0.2rem 0.65rem; border-radius: 999px; }
+  .bento-ico { width: 42px; height: 42px; border-radius: 12px; background: var(--navy-soft); border: 1px solid var(--navy-border); color: var(--navy); display: flex; align-items: center; justify-content: center; }
+  .bento-ico svg { width: 20px; height: 20px; }
+  .bento-tile h3 { font-size: 1.08rem; font-weight: 800; margin-bottom: 0.45rem; color: var(--ink); }
+  .bento-tile p { font-size: 0.91rem; color: var(--ink-muted); line-height: 1.58; }
+
+  /* COMPARISON & PRICING */
+  .switch-grid { display: grid; grid-template-columns: 1fr 1.06fr; gap: 1.75rem; align-items: stretch; }
+  .switch-pills { display: flex; flex-direction: column; gap: 0.65rem; }
+  .sw-pill { padding: 1rem 1.25rem; border-radius: 16px; border: 1.5px solid var(--border-strong); background: var(--slate-50); text-align: left; font-family: inherit; font-size: 0.96rem; font-weight: 800; color: var(--ink-sec); cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: all 0.16s ease; }
+  .sw-pill:hover { border-color: #93C5FD; color: var(--navy); }
+  .sw-pill.active { background: #FFFFFF; border-color: var(--navy); color: var(--navy); box-shadow: 0 10px 24px rgba(30, 58, 138, 0.11); }
+  .royal-anchor { background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 56%, #1E40AF 100%); border-radius: 24px; padding: 2.25rem; color: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 22px 50px rgba(30, 58, 138, 0.22); }
+  .royal-anchor h3, .royal-anchor p, .royal-anchor li { color: #FFFFFF; }
+
+  .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; align-items: stretch; }
+  .price-card { background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 18px; padding: 2rem; display: flex; flex-direction: column; }
+  .price-card.featured { border: 2px solid var(--navy); box-shadow: 0 18px 40px rgba(30, 58, 138, 0.11); position: relative; }
+  .pop-badge { position: absolute; top: -13px; right: 22px; background: var(--navy); color: #FFFFFF; font-size: 0.75rem; font-weight: 800; padding: 0.25rem 0.75rem; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .price-tier { font-size: 1.15rem; font-weight: 800; margin-bottom: 0.3rem; }
+  .price-amt { font-family: var(--font-display); font-size: 2.4rem; font-weight: 800; color: var(--ink); margin: 0.55rem 0 0.25rem; }
+  .price-amt span { font-size: 0.98rem; font-weight: 600; color: var(--ink-muted); }
+  .price-cap { font-size: 0.88rem; font-weight: 700; color: var(--green); margin-bottom: 1.1rem; }
+  .price-list { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; margin: 0.9rem 0 1.7rem; flex: 1; font-size: 0.92rem; color: var(--ink-sec); }
+  .price-list li { display: flex; align-items: flex-start; gap: 0.55rem; }
+
+  .final-cta-sec { padding: 4.25rem 0; background: #FFFFFF; border-bottom: 1px solid var(--border); }
+  .conic-cta { background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 55%, #2563EB 100%); border-radius: 28px; padding: 3.4rem 2.25rem; text-align: center; color: #FFFFFF; box-shadow: 0 24px 58px rgba(30, 58, 138, 0.22); }
+  .conic-cta h2 { color: #FFFFFF; font-size: clamp(1.85rem, 3.3vw, 2.65rem); margin-bottom: 0.85rem; }
+  .conic-cta p { color: #DBEAFE; max-width: 680px; margin: 0 auto 1.65rem; font-size: 1.05rem; }
+
+  footer.site-footer { background: var(--slate-50); padding: 3.75rem 0 2.5rem; color: var(--ink-sec); font-size: 0.92rem; }
+  .footer-grid { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 2rem; padding-bottom: 2.25rem; border-bottom: 1px solid var(--border); }
+  .footer-col h4 { font-size: 0.92rem; font-weight: 800; margin-bottom: 0.85rem; color: var(--ink); }
+  .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+  .footer-col a { color: var(--ink-muted); text-decoration: none; font-weight: 500; }
+  .footer-col a:hover { color: var(--navy); text-decoration: underline; }
+  .footer-bottom { padding-top: 1.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; color: var(--ink-muted); font-size: 0.86rem; }
+
+  @media (max-width: 1060px) {
+    .nav-links { display: none; }
+    .nav-toggle { display: inline-flex; }
+    .nav-inner { justify-content: flex-start; }
+    .nav-actions { margin-left: auto; }
+    .nav-links.open {
+      display: flex; position: absolute; top: 72px; left: 0.75rem; right: 0.75rem;
+      flex-direction: column; align-items: stretch; gap: 2px;
+      background: #FFFFFF; border: 1px solid var(--border-strong); border-radius: 18px;
+      padding: 0.75rem 1rem 1rem; box-shadow: 0 20px 44px rgba(15, 23, 42, 0.14); z-index: 110;
+    }
+    .nav-links.open > li > a, .nav-links.open .nav-drop-btn { width: 100%; justify-content: space-between; height: 44px; }
+    .nav-mega { position: static; width: 100%; box-shadow: none; margin: 0.25rem 0 0.5rem; background: var(--slate-50); }
+    .nav-links.open .nav-mobile-ctas {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem;
+      margin-top: 0.55rem; padding-top: 0.65rem; border-top: 1px solid var(--border);
+    }
+    .stories-grid, .bento-grid { grid-template-columns: repeat(2, 1fr); }
+    .sb-workspace-grid, .tour-layout, .switch-grid, .pricing-grid, .lane-card, .lane-card.reverse { grid-template-columns: 1fr; }
+    .sb-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .container { padding: 0 1rem; }
+    .nav-inner { padding: 0 0.85rem; height: 60px; min-height: 60px; gap: 0.45rem; }
+    .brand-wordmark { font-size: 1.18rem; }
+    .nav-actions .btn-nav-primary { display: none; }
+    .nav-actions .btn-signin { height: 36px; padding: 0 0.85rem; font-size: 0.84rem; }
+    .nav-toggle { width: 40px; min-width: 40px; height: 40px; }
+    .stories-grid, .bento-grid, .sb-kpi-strip, .footer-grid { grid-template-columns: 1fr; }
+    .lane-card { padding: 1.35rem; }
+  }
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com/"},{"@type":"ListItem","position":2,"name":"FzpERP","item":"https://fieldzenpro.com/enterprise-erp"}]}</script>
 </head>
 <body>
+
 <nav class="site-nav" aria-label="Primary Navigation">
   <div class="nav-inner">
-    <a href="/" class="brand-link">
-      <img src="/assets/images/fieldzenpro-logo.png" alt="FieldZenPro Logo" class="header-logo" width="36" height="36" />
-      <span class="brand-wordmark"><span class="w-navy">Field</span><span class="w-orange">Zen</span><span class="w-navy">Pro</span></span>
+    <a href="/enterprise-erp" class="brand-link" aria-label="FzpERP Home">
+      <span class="brand-badge">FZ</span>
+      <span class="brand-wordmark"><span class="w-navy">Fzp</span><span class="w-orange">ERP</span></span>
     </a>
-    <ul class="nav-links">
+    <ul class="nav-links" id="navLinks">
       <li class="nav-dropdown" id="productsDropdown">
         <button type="button" class="nav-drop-btn" id="productsDropBtn" aria-expanded="false">
           <span>Products</span>
@@ -114,96 +420,686 @@
         </button>
         <div class="nav-mega" role="menu">
           <div class="mega-kicker">FieldZenPro Connected Suite</div>
-          <a href="/try" class="mega-item"><span class="mega-icon fzp">FSM</span><span><span class="mega-title">FieldZenPro FSM</span><span class="mega-desc">1-Screen Dispatch, Truck Simple Mode, Muse AI &amp; instant invoicing.</span></span></a>
-          <a href="/enterprise-hrm" class="mega-item"><span class="mega-icon hrm">HRM</span><span><span class="mega-title">Enterprise HRM &amp; Payroll</span><span class="mega-desc">13-step statutory payroll, biometric attendance, loans, advances &amp; ledger sync.</span></span></a>
-          <a href="/enterprise-erp" class="mega-item current"><span class="mega-icon erp">ERP</span><span><span class="mega-title">FzpERP (Viewing)</span><span class="mega-desc">Industrial &amp; multi-branch ERP: quotations, AMCs, warehouses, POs &amp; ARF payables.</span></span></a>
+          <a href="/" class="mega-item"><span class="mega-icon fzp">FSM</span><span><span class="mega-title">FieldZenPro FSM</span><span class="mega-desc">1-Screen Dispatch, 50+ Truck Simple Mode, Muse AI &amp; 2-way QuickBooks sync.</span></span></a>
+          <a href="/enterprise-hrm" class="mega-item"><span class="mega-icon hrm">HRM</span><span><span class="mega-title">Enterprise HRM &amp; Payroll</span><span class="mega-desc">13-step statutory payroll, attendance, loans, advances &amp; 1-click ledger sync.</span></span></a>
+          <a href="/enterprise-erp" class="mega-item current"><span class="mega-icon erp">ERP</span><span><span class="mega-title">FzpERP (Viewing)</span><span class="mega-desc">Commercial &amp; multi-branch ERP: BOQ quotes, warehouses, procurement &amp; ARF payables.</span></span></a>
         </div>
       </li>
-      <li><a href="/#live-sandbox">FieldZenPro Sandbox</a></li>
-      <li><a href="/enterprise-hrm">Enterprise HRM</a></li>
-      <li><a href="/#pricing">Pricing</a></li>
+      <li><a href="#erp-sandbox">Live Preview</a></li>
+      <li><a href="#erp-screenshots">ERP Screens</a></li>
+      <li><a href="#erp-workflow">6-Step Flow</a></li>
+      <li><a href="#capabilities">Capabilities</a></li>
+      <li><a href="#pricing">Pricing</a></li>
       <li><a href="/blog">Blog</a></li>
+      <li class="nav-mobile-ctas">
+        <a href="https://erp.fieldzenpro.com/login" class="btn-signin" style="justify-content:center;">Sign In</a>
+        <a href="https://erp.fieldzenpro.com/signup" class="btn-nav-primary" style="display:inline-flex;justify-content:center;">Start Free &rarr;</a>
+      </li>
     </ul>
     <div class="nav-actions">
-      <a href="/login" class="btn btn-outline">Sign In</a>
-      <a href="/try" class="btn btn-navy">Try FieldZenPro Free &rarr;</a>
+      <a href="https://erp.fieldzenpro.com/login" class="btn-signin">Sign In</a>
+      <a href="https://erp.fieldzenpro.com/signup" class="btn-nav-primary">Start Free Workspace &rarr;</a>
     </div>
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
   </div>
 </nav>
 
 <main>
-  <section class="hero">
-    <div class="container hero-grid">
-      <div>
-        <span class="pill">FieldZenPro Product Suite &middot; Commercial &amp; Industrial ERP</span>
-        <h1>FzpERP &mdash; Multi-branch finance, procurement, AMCs &amp; warehouse control.</h1>
-        <p>When your service organization scales into multi-branch commercial contracts, engineering estimations, multi-warehouse inventory, formal Amount Request Forms (ARF), and cheque ledgers, <strong>FzpERP</strong> delivers enterprise governance with 1-click <strong>Enterprise HRM</strong> financial integration.</p>
-        <div class="cta-row">
-          <a href="https://erp.fieldzenpro.com/login" target="_blank" rel="noopener" class="btn btn-orange btn-lg">Open FzpERP Portal &rarr;</a>
-          <a href="/enterprise-hrm" class="btn btn-outline btn-lg">See HRM-to-ERP Finance Flow</a>
+  <!-- HERO + INTERACTIVE 1-SCREEN ERP PREVIEW -->
+  <section class="hero-sec">
+    <div class="container">
+      <div class="hero-top">
+        <div class="eyebrow-pill">
+          <span class="eyebrow-dot"></span>
+          <span>FieldZenPro Product Suite &middot; Commercial, Project &amp; Multi-Branch ERP</span>
+        </div>
+        <h1>
+          The Clean Enterprise ERP Built for
+          <span class="rotating-word" id="rotatingWord">BOQ-to-Quote Estimating</span>
+        </h1>
+        <p class="intro-answer">
+          When your service or contracting organization scales into multi-branch commercial bids, supply quotations, multi-warehouse inventory, role-gated procurement, and formal Amount Request Forms (ARF), <strong>FzpERP</strong> connects every department on one clean, easy-to-read workspace.
+        </p>
+        <div class="hero-cta-row">
+          <a href="https://erp.fieldzenpro.com/signup" class="btn btn-orange btn-lg">Create Your Company Workspace &rarr;</a>
+          <a href="https://erp.fieldzenpro.com/login" class="btn btn-outline btn-lg">Sign In to FzpERP Portal</a>
+        </div>
+        <div class="hero-trust-strip">
+          <span class="trust-item"><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Private per-company workspace</span>
+          <span class="trust-item"><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Works offline &amp; syncs automatically</span>
+          <span class="trust-item"><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>1-click Enterprise HRM payroll bridge</span>
         </div>
       </div>
-      <div class="shot-card">
-        <picture><source srcset="/products/dashboard.webp?v=2026" type="image/webp" /><img decoding="async" height="768" width="1366" src="/products/dashboard.PNG?v=2026" alt="FzpERP Executive KPI and Financial Dashboard" /></picture>
+
+      <div class="sandbox-wrap" id="erp-sandbox">
+        <div class="sandbox-chrome">
+          <div class="chrome-left">
+            <div class="chrome-dots"><span></span><span></span><span></span></div>
+            <span class="chrome-company">FzpERP Live Operations Workspace &middot; Interactive Preview</span>
+          </div>
+          <div class="sandbox-tabs" role="tablist">
+            <button type="button" class="sb-tab active" data-tab="quotes">1. BOQ &amp; Quotations</button>
+            <button type="button" class="sb-tab" data-tab="arf">2. ARF &amp; Cheque Approvals</button>
+            <button type="button" class="sb-tab" data-tab="inventory">3. Multi-Warehouse &amp; POs</button>
+            <button type="button" class="sb-tab" data-tab="copilot">4. Zen AI ERP Copilot</button>
+          </div>
+        </div>
+
+        <div class="sb-panel active" id="panel-quotes">
+          <div class="sb-kpi-strip">
+            <div class="sb-kpi"><div class="sb-kpi-lbl">Active Quote Pipeline</div><div class="sb-kpi-val mono" id="kpiPipeline">$184,500</div></div>
+            <div class="sb-kpi"><div class="sb-kpi-lbl">Approved This Month</div><div class="sb-kpi-val mono" style="color:var(--green);" id="kpiApproved">$96,200</div></div>
+            <div class="sb-kpi"><div class="sb-kpi-lbl">Average Gross Margin</div><div class="sb-kpi-val mono" style="color:var(--navy);">28.4%</div></div>
+            <div class="sb-kpi"><div class="sb-kpi-lbl">Pending Client Sign-Off</div><div class="sb-kpi-val mono" id="kpiPendingCnt">2 Quotes</div></div>
+          </div>
+          <div class="sb-workspace-grid">
+            <div class="sb-list" id="quoteList"></div>
+            <div class="sb-inspector" id="quoteDrawer"></div>
+          </div>
+        </div>
+
+        <div class="sb-panel" id="panel-arf">
+          <div class="sb-workspace-grid">
+            <div class="sb-list" id="arfList"></div>
+            <div class="sb-inspector" id="arfDrawer"></div>
+          </div>
+        </div>
+
+        <div class="sb-panel" id="panel-inventory">
+          <div class="sb-workspace-grid">
+            <div class="sb-list" id="invList"></div>
+            <div class="sb-inspector">
+              <div class="sb-inspector-tag">Quick Purchase Requisition</div>
+              <h3 style="margin-bottom:0.35rem;">Create Vendor PO in One Step</h3>
+              <p style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:0.8rem;">Replenish central warehouse or dispatch materials straight to a project site.</p>
+              <div style="display:flex;flex-direction:column;gap:0.55rem;">
+                <input type="text" id="poItemInput" class="sb-input" placeholder="Material or equipment name (e.g. Addressable Smoke Detector)" />
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;">
+                  <input type="number" id="poQtyInput" class="sb-input" value="25" min="1" placeholder="Quantity" />
+                  <select id="poWhSelect" class="sb-input">
+                    <option value="Central Store HQ">Central Store HQ</option>
+                    <option value="North Industrial Site">North Industrial Site</option>
+                    <option value="Harbor MEP Project">Harbor MEP Project</option>
+                  </select>
+                </div>
+                <button type="button" class="btn btn-navy" id="issuePoBtn">Issue Approved Purchase Order &rarr;</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sb-panel" id="panel-copilot">
+          <div style="max-width:860px;margin:0 auto;">
+            <p style="font-size:0.9rem;font-weight:700;color:var(--navy);margin-bottom:0.65rem;">Tap an ERP command or ask Zen AI across quotations, ARFs, warehouses, and site logs:</p>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+              <button type="button" class="sb-tab js-zen-cmd" data-cmd="Summarize pending ARF fund requests and expense audits">Summarize pending ARFs &amp; audits</button>
+              <button type="button" class="sb-tab js-zen-cmd" data-cmd="Convert 18-line MEP BOQ spreadsheet into a priced draft quotation">Convert BOQ to draft quotation</button>
+              <button type="button" class="sb-tab js-zen-cmd" data-cmd="Check low-stock items across Central Store and North Site">Check multi-warehouse stock alerts</button>
+            </div>
+            <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
+              <input type="text" id="zenInput" class="sb-input" style="flex:1;min-width:220px;" placeholder="Ask Zen AI about quotations, ARF balances, POs, or margins..." />
+              <button type="button" class="btn btn-orange" id="zenRunBtn">Run Command</button>
+            </div>
+            <div id="zenLog" class="sb-field-box" style="min-height:120px;margin-top:0.85rem;line-height:1.6;">
+              <strong>Zen AI ERP Copilot Ready.</strong> Connected to Quotations, Procurement, Warehouses, ARF Finance, and Project Sites. Select a prompt above to test.
+            </div>
+          </div>
+        </div>
+
+        <div class="sandbox-footer">
+          <p>Ready to run your company on FzpERP in your own private workspace with role-based approvals?</p>
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+            <a href="https://erp.fieldzenpro.com/login" class="btn btn-outline" style="min-height:40px;padding:0.45rem 1rem;">Sign In</a>
+            <a href="https://erp.fieldzenpro.com/signup" class="btn btn-navy" style="min-height:40px;padding:0.45rem 1.15rem;">Create Free ERP Workspace &rarr;</a>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
+  <!-- INDUSTRY MARQUEE -->
+  <section class="marquee-sec" aria-label="Industries Served">
+    <div class="marquee-label">Engineered for Commercial Contractors, EPC Teams &amp; Multi-Branch Service Enterprises</div>
+    <div class="marquee-track-wrap">
+      <div class="marquee-track">
+        <span class="m-chip"><span class="m-dot"></span>MEP &amp; HVAC Engineering</span>
+        <span class="m-chip"><span class="m-dot alt"></span>Fire Protection &amp; Life Safety</span>
+        <span class="m-chip"><span class="m-dot"></span>Solar &amp; Electrical EPC</span>
+        <span class="m-chip"><span class="m-dot alt"></span>Multi-Site Facility Maintenance</span>
+        <span class="m-chip"><span class="m-dot"></span>Industrial Equipment Supply</span>
+        <span class="m-chip"><span class="m-dot alt"></span>Civil &amp; Fit-Out Projects</span>
+        <span class="m-chip"><span class="m-dot"></span>Generator &amp; Power Systems</span>
+        <span class="m-chip"><span class="m-dot alt"></span>Telecom &amp; Security Integrators</span>
+        <span class="m-chip"><span class="m-dot"></span>MEP &amp; HVAC Engineering</span>
+        <span class="m-chip"><span class="m-dot alt"></span>Fire Protection &amp; Life Safety</span>
+        <span class="m-chip"><span class="m-dot"></span>Solar &amp; Electrical EPC</span>
+        <span class="m-chip"><span class="m-dot alt"></span>Multi-Site Facility Maintenance</span>
+        <span class="m-chip"><span class="m-dot"></span>Industrial Equipment Supply</span>
+        <span class="m-chip"><span class="m-dot alt"></span>Civil &amp; Fit-Out Projects</span>
+        <span class="m-chip"><span class="m-dot"></span>Generator &amp; Power Systems</span>
+        <span class="m-chip"><span class="m-dot alt"></span>Telecom &amp; Security Integrators</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 OPERATIONAL OUTCOME CARDS -->
   <section class="sec">
     <div class="container">
       <div class="sec-head">
-        <span class="kicker">Authentic Production Modules</span>
-        <h2>Every department on one governed financial backbone</h2>
-        <p>Designed for multi-office mechanical, electrical, HVAC, telecom, and industrial facility contractors.</p>
+        <span class="sec-kicker">Measurable ERP Control</span>
+        <h2>Stop Losing Project Margin Between Estimation, Site Spend &amp; Billing</h2>
+        <p>Every quotation, purchase order, warehouse transfer, and site cash advance reconciles automatically against the job budget.</p>
       </div>
-      <div class="mod-grid">
-        <article class="mod-card">
-          <picture><source srcset="/products/sales%20and%20quotes.webp?v=2026" type="image/webp" /><img decoding="async" height="768" width="1366" src="/products/sales%20and%20quotes.PNG?v=2026" alt="Engineering Estimation and Commercial Quotations" loading="lazy" /></picture>
-          <div class="mod-body">
-            <h3>Estimations, Supply &amp; Service Quotations</h3>
-            <p>Build multi-line engineering estimates, track director/CEO approval stages, export branded PDFs/Excel sheets, and convert won bids directly into active contracts and work orders.</p>
-          </div>
+      <div class="stories-grid">
+        <article class="story-card" style="background:linear-gradient(155deg,#0F172A 0%,#1E3A8A 100%);">
+          <div class="st-top"><span>BOQ Estimating</span><span class="st-pill">Zero Formula Errors</span></div>
+          <div><div class="st-metric">5x Faster</div><p class="st-quote">Upload or paste multi-line BOQs, match historical catalog pricing, compute import duties, taxes, and revisions, and export branded PDFs in minutes.</p><div class="st-who">Commercial Estimation &amp; Sales</div></div>
         </article>
-        <article class="mod-card">
-          <picture><source srcset="/products/contracts%20and%20amcs.webp?v=2026" type="image/webp" /><img decoding="async" height="768" width="1366" src="/products/contracts%20and%20amcs.PNG?v=2026" alt="Preventive Maintenance Contracts and AMCs" loading="lazy" /></picture>
-          <div class="mod-body">
-            <h3>Preventive Maintenance Contracts (AMCs)</h3>
-            <p>Manage multi-site, building/floor/room equipment lists, automated recurring maintenance work order scheduling, and response-time records.</p>
-          </div>
+        <article class="story-card" style="background:linear-gradient(155deg,#14532D 0%,#15803D 100%);">
+          <div class="st-top"><span>ARF &amp; Expense Audit</span><span class="st-pill">100% Voucher Trail</span></div>
+          <div><div class="st-metric">Zero Leakage</div><p class="st-quote">Every site Amount Request Form (ARF), cheque release, expense receipt, and unspent cash return is tracked through role-gated approvals.</p><div class="st-who">Finance &amp; Accounts Control</div></div>
         </article>
-        <article class="mod-card">
-          <picture><source srcset="/products/inventory.webp?v=2026" type="image/webp" /><img decoding="async" height="768" width="1366" src="/products/inventory.PNG?v=2026" alt="Multi-Warehouse Inventory and Stock Transfers" loading="lazy" /></picture>
-          <div class="mod-body">
-            <h3>Multi-Warehouse Inventory &amp; Procurement</h3>
-            <p>Track stock across central stores and regional branches, run inter-warehouse transfers, issue vendor Purchase Orders, and enforce store check-in audits.</p>
-          </div>
+        <article class="story-card" style="background:linear-gradient(155deg,#7C2D12 0%,#EA580C 100%);">
+          <div class="st-top"><span>Procurement &amp; Stores</span><span class="st-pill">Multi-Warehouse</span></div>
+          <div><div class="st-metric">Live Stock</div><p class="st-quote">Track tools, serial assets, daily check-in logs, vendor purchase orders, and material receiving across central and project warehouses.</p><div class="st-who">Supply Chain &amp; Storekeepers</div></div>
         </article>
-        <article class="mod-card">
-          <picture><source srcset="/products/invoices%20and%20billing.webp?v=2026" type="image/webp" /><img decoding="async" height="768" width="1366" src="/products/invoices%20and%20billing.PNG?v=2026" alt="Accounts Payable ARF Cheque Ledger and Billing" loading="lazy" /></picture>
-          <div class="mod-body">
-            <h3>Accounts Payable (ARF), Cheques &amp; HRM Ledger Sync</h3>
-            <p>Director-to-CEO-to-Accounts fund release workflows, cheque balance limits, expense auditing, and 1-click balanced double-entry journal posting from Enterprise HRM.</p>
-          </div>
+        <article class="story-card" style="background:linear-gradient(155deg,#1E293B 0%,#334155 100%);">
+          <div class="st-top"><span>Offline &amp; Mobile Ready</span><span class="st-pill">Web + Mobile App</span></div>
+          <div><div class="st-metric">1 Screen</div><p class="st-quote">Approve urgent ARFs, work offline on remote project sites with automatic sync on reconnect, and inspect real-time receivables anywhere.</p><div class="st-who">CEOs &amp; Project Directors</div></div>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTHENTIC FZPERP PRODUCT SCREENSHOTS WITH CURSOR HOVER-ZOOM & CLICK LIGHTBOX -->
+  <section class="lanes-sec" id="erp-screenshots">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">Inside FzpERP</span>
+        <h2>Authentic FzpERP Screens &mdash; Hover to Inspect Every Detail</h2>
+        <p>Hover over any live FzpERP module screenshot below to zoom in, or click to expand full screen.</p>
+      </div>
+
+      <div class="lane-card">
+        <div>
+          <span class="sec-kicker">Executive &amp; Financial Command</span>
+          <h3>Real-time quote pipeline, revenue analytics, and pending executive sign-offs on one screen</h3>
+          <p>CEOs and Project Directors see active BOQ pipeline value, won contracts, pending ARF releases, multi-warehouse SKU health, and Enterprise HRM payroll status immediately — plus 1-click Offline Mode and Zen AI Copilot in the top bar.</p>
+          <a href="https://erp.fieldzenpro.com/signup" class="btn btn-navy">Open FzpERP Executive Workspace &rarr;</a>
+        </div>
+        <div class="zoom-shot js-zoomable" data-zoom-title="FzpERP Executive &amp; Financial Dashboard">
+          <div class="zoom-shot-bar"><span class="zoom-shot-dots"><i></i><i></i><i></i></span><span>FzpERP Executive &amp; Financial Dashboard</span></div>
+          <div class="zoom-viewport">
+            <picture><source srcset="/products/erp/fzperp-dashboard.webp?v=2026.5" type="image/webp" /><img decoding="async" src="/products/erp/fzperp-dashboard.png?v=2026.5" alt="FzpERP Executive and Financial Overview Dashboard" width="1366" height="768" loading="lazy" /></picture>
+          </div>
+          <span class="zoom-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg> Hover to zoom &middot; Click to expand</span>
+        </div>
+      </div>
+
+      <div class="lane-card reverse">
+        <div class="zoom-shot js-zoomable" data-zoom-title="FzpERP Commercial &amp; Supply Quotations Register">
+          <div class="zoom-shot-bar"><span class="zoom-shot-dots"><i></i><i></i><i></i></span><span>BOQ, Commercial &amp; Supply Quotations</span></div>
+          <div class="zoom-viewport">
+            <picture><source srcset="/products/erp/fzperp-quotations.webp?v=2026.5" type="image/webp" /><img decoding="async" src="/products/erp/fzperp-quotations.png?v=2026.5" alt="FzpERP Commercial and Supply Quotations Module" width="1366" height="768" loading="lazy" /></picture>
+          </div>
+          <span class="zoom-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg> Hover to zoom &middot; Click to expand</span>
+        </div>
+        <div>
+          <span class="sec-kicker">BOQ, Commercial &amp; Supply Quotations</span>
+          <h3>Multi-currency estimating, supply bids, revision trees, and 1-click invoice conversion</h3>
+          <p>Import complex tender BOQs via Excel or Zen AI Vision, price local and import items with automatic duty, GST, and margin math, preserve Revision 0 / 1 / 2 history, and convert approved quotes straight into sales or tax invoices.</p>
+          <a href="https://erp.fieldzenpro.com/signup" class="btn btn-navy">Test BOQ &amp; Supply Quotations &rarr;</a>
+        </div>
+      </div>
+
+      <div class="lane-card">
+        <div>
+          <span class="sec-kicker">Procurement &amp; Multi-Warehouse Stores</span>
+          <h3>Role-gated material approvals from Site Supervisor to Project Director</h3>
+          <p>Eliminate unapproved site purchases. Every requisition moves cleanly from vendor quote comparison to Project Director sign-off, Purchase Order issuance, Goods Receipt Note (GRN), and multi-warehouse tool &amp; stock tracking.</p>
+          <a href="https://erp.fieldzenpro.com/signup" class="btn btn-navy">Explore Procurement &amp; Warehouses &rarr;</a>
+        </div>
+        <div class="zoom-shot js-zoomable" data-zoom-title="FzpERP Procurement Pending Approvals &amp; Multi-Warehouse Inventory">
+          <div class="zoom-shot-bar"><span class="zoom-shot-dots"><i></i><i></i><i></i></span><span>Procurement Approvals &amp; Warehouse Stock</span></div>
+          <div class="zoom-viewport">
+            <picture><source srcset="/products/erp/fzperp-procurement-inventory.webp?v=2026.5" type="image/webp" /><img decoding="async" src="/products/erp/fzperp-procurement-inventory.png?v=2026.5" alt="FzpERP Procurement Pending Approvals and Multi-Warehouse Stock" width="1366" height="768" loading="lazy" /></picture>
+          </div>
+          <span class="zoom-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg> Hover to zoom &middot; Click to expand</span>
+        </div>
+      </div>
+
+      <div class="lane-card reverse">
+        <div class="zoom-shot js-zoomable" data-zoom-title="FzpERP Manage Cheques Treasury, ARF Releases &amp; User Activity Audit Trail">
+          <div class="zoom-shot-bar"><span class="zoom-shot-dots"><i></i><i></i><i></i></span><span>Manage Cheques, ARF Treasury &amp; User Audit Trail</span></div>
+          <div class="zoom-viewport">
+            <picture><source srcset="/products/erp/fzperp-arf-cheques-audit.webp?v=2026.5" type="image/webp" /><img decoding="async" src="/products/erp/fzperp-arf-cheques-audit.png?v=2026.5" alt="FzpERP Cheque Ledger ARF Payables and User Audit Trail" width="1366" height="768" loading="lazy" /></picture>
+          </div>
+          <span class="zoom-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg> Hover to zoom &middot; Click to expand</span>
+        </div>
+        <div>
+          <span class="sec-kicker">ARF Payables, Cheques &amp; User Audit Trail</span>
+          <h3>Every cheque utilization bar, site fund voucher, and user action accounted for</h3>
+          <p>Track bank cheque balances against site Amount Request Forms (ARFs), audit actual expense receipts and cash returns, sync double-entry payroll journals from Enterprise HRM, and filter user-by-user activity trails with field-level diff inspection.</p>
+          <a href="/enterprise-hrm" class="btn btn-outline">See HRM-to-ERP Finance Flow &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6-STEP END-TO-END WORKFLOW -->
+  <section class="blueprint-sec" id="erp-workflow">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">End-to-End Operations</span>
+        <h2>One Connected Workflow From Client Inquiry to Final Settlement</h2>
+        <p>Click any stage below to see how data flows cleanly across departments without re-typing spreadsheets.</p>
+      </div>
+      <div class="tour-layout">
+        <div class="tour-steps" id="flowSteps">
+          <button type="button" class="t-step active" data-step="0"><span class="t-num">01</span><div><h3>CRM Lead, Site Visit &amp; Survey</h3><p>Log client inquiries, GPS site visits, technical scope notes, and project drawings in one client record.</p></div></button>
+          <button type="button" class="t-step" data-step="1"><span class="t-num">02</span><div><h3>BOQ Pricing &amp; Revision-Controlled Quotations</h3><p>Build local or import/supply quotations with automatic tax, commission, currency conversion, and revision history.</p></div></button>
+          <button type="button" class="t-step" data-step="2"><span class="t-num">03</span><div><h3>Multi-Stage Procurement &amp; Vendor POs</h3><p>Route site material requests from Site Supervisor to Regional Head to Project Director with full price comparison.</p></div></button>
+          <button type="button" class="t-step" data-step="3"><span class="t-num">04</span><div><h3>Warehouse GRN, Tool Logs &amp; Asset Tracking</h3><p>Receive goods against POs, log daily store tool check-outs, and track equipment serial numbers by site.</p></div></button>
+          <button type="button" class="t-step" data-step="4"><span class="t-num">05</span><div><h3>ARF Fund Requests, Cheques &amp; Expense Audit</h3><p>Disburse approved project funds, manage bank cheques, audit field receipts, and reconcile ARF returns.</p></div></button>
+          <button type="button" class="t-step" data-step="5"><span class="t-num">06</span><div><h3>DPR Execution, Tax Invoicing &amp; HRM Payroll Bridge</h3><p>Capture Daily Progress Reports, generate sales/service invoices, and sync payroll vouchers seamlessly.</p></div></button>
+        </div>
+        <div class="stage-card" id="flowStageCard"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01-09 CAPABILITY MATRIX -->
+  <section class="sec sec-slate" id="capabilities">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">Complete Capability Matrix</span>
+        <h2>Every Enterprise Module You Need &mdash; Clean, Fast &amp; Easy to Use</h2>
+        <p>Enable all modules for full enterprise governance, or switch on only the workspaces each department needs.</p>
+      </div>
+      <div class="bento-grid">
+        <div class="bento-tile"><div class="bento-top"><span class="bento-num">01</span><span class="bento-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></span></div><h3>Commercial &amp; Supply Quotations</h3><p>Multi-currency quotes, supply/installation split columns, revision trees, PDF export, and 1-click conversion to contracts or invoices.</p></div>
+        <div class="bento-tile"><div class="bento-top"><span class="bento-num">02</span><span class="bento-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 1v8m0 0v1"/></svg></span></div><h3>ARF Fund Requests &amp; Cheque Ledger</h3><p>Structured Amount Request Forms, CEO exception overrides, bank account &amp; cheque registers, expense auditing, and ARF cash returns.</p></div>
+        <div class="bento-tile"><div class="bento-top"><span class="bento-num">03</span><span class="bento-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg></span></div><h3>Multi-Warehouse Inventory &amp; Store Tools</h3><p>Real-time stock balances across warehouses, low-stock alerts, daily tool issue/check-in logs, and full stock movement history.</p></div>
+        <div class="bento-tile"><div class="bento-top"><span class="bento-num">04</span><span class="bento-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/></svg></span></div><h3>Role-Gated Procurement Workflow</h3><p>Dedicated approval chain for site requisitions, regional head sign-off, vendor management, purchase orders, and material receiving.</p></div>
+        <div class="bento-tile"><div class="bento-top"><span class="bento-num">05</span><span class="bento-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg></span></div><h3>Projects, DPRs, MOMs &amp; Handover Docs</h3><p>Manage project scopes, Daily Progress Reports (printable DPRs), Minutes of Meeting, toolbox talks, spot checks, and technical handovers.</p></div>
+        <div class="bento-tile"><div class="bento-top"><span class="bento-num">06</span><span class="bento-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></span></div><h3>Zen AI Copilot &amp; BOQ Estimator</h3><p>Upload Excel, CSV, or PDF/drawing BOQs to generate matched draft quotations automatically, or query live ERP numbers in plain English.</p></div>
+        <div class="bento-tile"><div class="bento-top"><span class="bento-num">07</span><span class="bento-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/></svg></span></div><h3>Employee Directory, Users &amp; Sales CRM</h3><p>Manage employee records, custom role permissions, salesman site visits, and paginated estimator workload tracking.</p></div>
+        <div class="bento-tile"><div class="bento-top"><span class="bento-num">08</span><span class="bento-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h.01M8.5 16.5a5 5 0 017 0M5 13a10 10 0 0114 0M2 9.5a15 15 0 0120 0"/></svg></span></div><h3>Offline Working Mode &amp; Auto-Sync</h3><p>Keep browsing cached pages and saving site updates when internet drops; changes send automatically in order the moment you reconnect.</p></div>
+        <div class="bento-tile"><div class="bento-top"><span class="bento-num">09</span><span class="bento-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg></span></div><h3>Conflict-Free Editing &amp; User Audit Trails</h3><p>Built-in double-save protection prevents two staff members from overwriting edits, while every sign-in, approval, and change is logged by user.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARE REAL DAY-TO-DAY DIFFERENCE -->
+  <section class="sec" id="why-fzperp">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">Why Teams Switch to FzpERP</span>
+        <h2>Compare the Real Day-to-Day Difference</h2>
+        <p>See how FzpERP replaces fragmented spreadsheets and bloated legacy ERPs with clean, readable screens.</p>
+      </div>
+      <div class="switch-grid">
+        <div class="switch-pills" id="cmpPills">
+          <button type="button" class="sw-pill active" data-cmp="0"><span>1. High-Contrast Light Interface vs Cluttered Menus</span><span>&rarr;</span></button>
+          <button type="button" class="sw-pill" data-cmp="1"><span>2. BOQ-to-Quotation Automation vs Manual Excel</span><span>&rarr;</span></button>
+          <button type="button" class="sw-pill" data-cmp="2"><span>3. ARF &amp; Cheque Governance vs WhatsApp Cash Requests</span><span>&rarr;</span></button>
+          <button type="button" class="sw-pill" data-cmp="3"><span>4. Offline Site Mode &amp; Ctrl+K Jump vs Slow Legacy Screens</span><span>&rarr;</span></button>
+          <button type="button" class="sw-pill" data-cmp="4"><span>5. Private Per-Company Workspace &amp; Module Toggles</span><span>&rarr;</span></button>
+        </div>
+        <div class="royal-anchor" id="cmpStage"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section class="sec sec-slate" id="pricing">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">Transparent ERP Pricing</span>
+        <h2>Predictable Plans That Scale With Your Operations</h2>
+        <p>Every plan includes your own private company workspace, daily backups, role-based permissions, offline mode, and web + mobile access.</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <div class="price-tier">Starter ERP</div>
+          <p style="font-size:0.9rem;color:var(--ink-muted);">For growing service &amp; contracting teams organizing quotes and jobs.</p>
+          <div class="price-amt">$79<span>/mo</span></div>
+          <div class="price-cap">Up to 10 internal users included</div>
+          <ul class="price-list">
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>CRM, Clients, Sites &amp; Product Catalog</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Quotations, Work Orders &amp; Tax Invoicing</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Offline Working Mode + Mobile App</li>
+          </ul>
+          <a href="https://erp.fieldzenpro.com/signup" class="btn btn-outline">Start Free Trial</a>
+        </div>
+        <div class="price-card featured">
+          <span class="pop-badge">Most Popular</span>
+          <div class="price-tier">Professional ERP</div>
+          <p style="font-size:0.9rem;color:var(--ink-muted);">Full commercial, procurement, multi-warehouse &amp; ARF finance suite.</p>
+          <div class="price-amt">$199<span>/mo</span></div>
+          <div class="price-cap">Up to 35 users across all departments</div>
+          <ul class="price-list">
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Everything in Starter + Multi-Warehouse Stores</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>ARF Fund Requests, Cheques &amp; Expense Audit</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Multi-Stage Procurement, DPRs &amp; Zen AI BOQ</li>
+          </ul>
+          <a href="https://erp.fieldzenpro.com/signup" class="btn btn-navy">Launch Professional Trial &rarr;</a>
+        </div>
+        <div class="price-card">
+          <div class="price-tier">Enterprise Unlimited</div>
+          <p style="font-size:0.9rem;color:var(--ink-muted);">For multi-branch industrial &amp; engineering groups with custom workflows.</p>
+          <div class="price-amt">$349<span>/mo</span></div>
+          <div class="price-cap">Unlimited users &amp; custom role matrix</div>
+          <ul class="price-list">
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Unlimited Sites, Warehouses &amp; Supply Quotes</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Enterprise HRM Payroll Finance Bridge</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>User Activity Audit Trails &amp; Dedicated Setup</li>
+          </ul>
+          <a href="https://erp.fieldzenpro.com/signup" class="btn btn-outline">Start Enterprise Workspace</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="final-cta-sec">
+    <div class="container">
+      <div class="conic-cta">
+        <h2>Bring Every Department Onto One Clean ERP Workspace</h2>
+        <p>Set up your private FzpERP company workspace in under 60 seconds and test BOQ quotations, procurement approvals, warehouses, and ARF cheques live.</p>
+        <div style="display:flex;justify-content:center;gap:0.9rem;flex-wrap:wrap;">
+          <a href="https://erp.fieldzenpro.com/signup" class="btn btn-orange btn-lg">Create Company Workspace &rarr;</a>
+          <a href="https://erp.fieldzenpro.com/login" class="btn btn-outline btn-lg" style="background:#FFFFFF;color:var(--navy);">Sign In to Existing Shop</a>
+        </div>
       </div>
     </div>
   </section>
 </main>
 
 <footer class="site-footer">
-  <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
-    <div><strong>FieldZenPro Product Suite</strong> &mdash; <a href="/" style="color:var(--navy);">FieldZenPro FSM</a> &middot; <a href="/enterprise-hrm" style="color:var(--navy);">Enterprise HRM</a> &middot; <a href="/enterprise-erp" style="color:var(--navy);">FzpERP</a></div>
-    <div>&copy; 2026 FieldZenPro. All rights reserved.</div>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <a href="/enterprise-erp" class="brand-link" style="margin-bottom:0.75rem;">
+          <span class="brand-badge">FZ</span>
+          <span class="brand-wordmark"><span class="w-navy">Fzp</span><span class="w-orange">ERP</span></span>
+        </a>
+        <p style="color:var(--ink-muted);max-width:300px;margin-bottom:0.75rem;">High-contrast, easy-to-use commercial and field operations ERP in the FieldZenPro connected product suite.</p>
+        <a href="mailto:fieldzenpro@gmail.com" style="color:var(--navy);font-weight:700;text-decoration:none;">fieldzenpro@gmail.com</a>
+      </div>
+      <div class="footer-col">
+        <h4>FzpERP Platform</h4>
+        <ul>
+          <li><a href="#erp-sandbox">Interactive ERP Preview</a></li>
+          <li><a href="#erp-screenshots">ERP Module Screenshots</a></li>
+          <li><a href="#erp-workflow">6-Step ERP Workflow</a></li>
+          <li><a href="#pricing">ERP Pricing Plans</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Product Suite</h4>
+        <ul>
+          <li><a href="/">FieldZenPro FSM</a></li>
+          <li><a href="/enterprise-hrm">Enterprise HRM &amp; Payroll</a></li>
+          <li><a href="https://erp.fieldzenpro.com/login">FzpERP Portal Sign In</a></li>
+          <li><a href="https://erp.fieldzenpro.com/signup">Create FzpERP Workspace</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Resources &amp; Trust</h4>
+        <ul>
+          <li><a href="/blog">Field Operations Blog</a></li>
+          <li><a href="/about">About FieldZenPro</a></li>
+          <li><a href="/security">Security &amp; Data Protection</a></li>
+          <li><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 FieldZenPro &amp; FzpERP. All rights reserved.</span>
+      <span>Encrypted Data Protection &middot; Private Company Workspaces &middot; Web, Android &amp; iOS</span>
+    </div>
   </div>
 </footer>
+
+<!-- FULL-RESOLUTION SCREENSHOT LIGHTBOX MODAL -->
+<div class="fzp-lightbox" id="fzpLightbox" role="dialog" aria-modal="true" aria-labelledby="fzpLightboxTitle">
+  <div class="fzp-lightbox-inner">
+    <div class="fzp-lightbox-head">
+      <span id="fzpLightboxTitle">FzpERP Module Preview</span>
+      <button type="button" class="fzp-lightbox-close" id="fzpLightboxClose">Close (Esc)</button>
+    </div>
+    <img id="fzpLightboxImg" src="/products/erp/fzperp-dashboard.webp?v=2026.5" alt="FzpERP Full Resolution Screenshot" width="1366" height="768" />
+  </div>
+</div>
+
 <script>
-  (function(){
-    var d = document.getElementById('productsDropdown'), b = document.getElementById('productsDropBtn');
-    if (d && b) {
-      b.addEventListener('click', function(e){ e.stopPropagation(); d.classList.toggle('open'); });
-      document.addEventListener('click', function(e){ if (!d.contains(e.target)) d.classList.remove('open'); });
+(function(){
+  var navToggle = document.getElementById('navToggle');
+  var navLinks = document.getElementById('navLinks');
+  var d = document.getElementById('productsDropdown'), b = document.getElementById('productsDropBtn');
+  if (navToggle && navLinks) {
+    navToggle.addEventListener('click', function(){ navLinks.classList.toggle('open'); });
+    navLinks.querySelectorAll('a').forEach(function(a){
+      a.addEventListener('click', function(){ navLinks.classList.remove('open'); });
+    });
+  }
+  if (d && b) {
+    b.addEventListener('click', function(e){ e.stopPropagation(); d.classList.toggle('open'); });
+    document.addEventListener('click', function(e){ if (!d.contains(e.target)) d.classList.remove('open'); });
+  }
+
+  var words = ['BOQ-to-Quote Estimating', 'ARF & Cheque Governance', 'Multi-Warehouse Procurement', '1-Screen Project Control', 'Supply & Tax Invoicing'];
+  var wIdx = 0, rotEl = document.getElementById('rotatingWord');
+  if (rotEl) {
+    setInterval(function(){
+      wIdx = (wIdx + 1) % words.length;
+      rotEl.style.opacity = '0';
+      setTimeout(function(){ rotEl.textContent = words[wIdx]; rotEl.style.opacity = '1'; }, 200);
+    }, 3200);
+  }
+
+  var sbTabs = document.querySelectorAll('.sb-tab[data-tab]');
+  sbTabs.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var target = btn.getAttribute('data-tab');
+      sbTabs.forEach(function(x){ x.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelectorAll('.sb-panel').forEach(function(p){ p.classList.remove('active'); });
+      var panel = document.getElementById('panel-' + target);
+      if (panel) panel.classList.add('active');
+    });
+  });
+
+  var quotes = [
+    { id: 'QT-2026-0412', client: 'Meridian Industrial Park', scope: 'Addressable Fire Detection & Pump Room Controls (Rev 2)', amount: 64800, margin: '31%', status: 'Pending Approval' },
+    { id: 'QT-2026-0415', client: 'Harbor Cold Chain Logistics', scope: 'Chiller Plant VFD Panels & Preventive AMC', amount: 48500, margin: '27%', status: 'Approved' },
+    { id: 'QT-2026-0419', client: 'Apex Commercial Towers', scope: 'Rooftop HVAC Package Units Supply & Commissioning', amount: 71200, margin: '28%', status: 'Pending Approval' }
+  ];
+  var selQuote = 0;
+  function renderQuotes(){
+    var listEl = document.getElementById('quoteList'), drawEl = document.getElementById('quoteDrawer');
+    if (!listEl || !drawEl) return;
+    listEl.innerHTML = quotes.map(function(q, idx){
+      var cls = q.status === 'Approved' ? 'st-green' : 'st-orange';
+      return '<div class="sb-row ' + (idx === selQuote ? 'selected' : '') + '" data-qidx="' + idx + '">' +
+        '<div><div class="sb-code">' + q.id + ' &middot; Margin ' + q.margin + '</div><div class="sb-title">' + q.client + '</div><div class="sb-sub">' + q.scope + '</div></div>' +
+        '<div style="text-align:right;"><div class="mono" style="font-weight:800;color:var(--ink);margin-bottom:4px;">$' + q.amount.toLocaleString() + '</div><span class="badge-st ' + cls + '">' + q.status + '</span></div></div>';
+    }).join('');
+    listEl.querySelectorAll('[data-qidx]').forEach(function(row){
+      row.addEventListener('click', function(){ selQuote = Number(row.getAttribute('data-qidx')); renderQuotes(); });
+    });
+    var cur = quotes[selQuote];
+    drawEl.innerHTML =
+      '<div class="sb-inspector-tag">Selected Quotation Details</div>' +
+      '<h3 style="font-size:1.12rem;margin-bottom:0.2rem;">' + cur.client + '</h3>' +
+      '<div class="sb-sub">' + cur.id + ' &middot; Gross Margin ' + cur.margin + '</div>' +
+      '<div class="sb-field-box"><strong>Scope:</strong> ' + cur.scope + '<br/><strong>Total Value:</strong> $' + cur.amount.toLocaleString() + ' USD</div>' +
+      (cur.status !== 'Approved'
+        ? '<button type="button" class="btn btn-navy" style="width:100%;" id="approveQuoteBtn">Approve &amp; Convert to Project / Invoice &rarr;</button>'
+        : '<div class="badge-st st-green" style="padding:0.55rem 0.9rem;width:100%;justify-content:center;">Approved &amp; Ready for Procurement / Billing</div>');
+    var apBtn = document.getElementById('approveQuoteBtn');
+    if (apBtn) {
+      apBtn.addEventListener('click', function(){
+        quotes[selQuote].status = 'Approved';
+        var appTotal = quotes.filter(function(x){ return x.status === 'Approved'; }).reduce(function(s, x){ return s + x.amount; }, 47700);
+        var pendCnt = quotes.filter(function(x){ return x.status !== 'Approved'; }).length;
+        document.getElementById('kpiApproved').textContent = '$' + appTotal.toLocaleString();
+        document.getElementById('kpiPendingCnt').textContent = pendCnt + (pendCnt === 1 ? ' Quote' : ' Quotes');
+        renderQuotes();
+      });
     }
-  })();
+  }
+  renderQuotes();
+
+  var arfs = [
+    { id: 'ARF-1084', site: 'Harbor MEP Site', requester: 'Engr. Salman (Site Lead)', purpose: 'Crane rental & cable tray rigging advance', amount: 2450, status: 'Awaiting Accounts Release' },
+    { id: 'ARF-1085', site: 'Meridian Pump Room', requester: 'Usman Tariq (Supervisor)', purpose: 'Pressure testing gauges & fittings', amount: 980, status: 'Released via Cheque #4419' }
+  ];
+  var selArf = 0;
+  function renderArfs(){
+    var listEl = document.getElementById('arfList'), drawEl = document.getElementById('arfDrawer');
+    if (!listEl || !drawEl) return;
+    listEl.innerHTML = arfs.map(function(a, idx){
+      var released = a.status.indexOf('Released') === 0;
+      return '<div class="sb-row ' + (idx === selArf ? 'selected' : '') + '" data-aidx="' + idx + '">' +
+        '<div><div class="sb-code">' + a.id + ' &middot; ' + a.site + '</div><div class="sb-title">' + a.purpose + '</div><div class="sb-sub">' + a.requester + '</div></div>' +
+        '<div style="text-align:right;"><div class="mono" style="font-weight:800;">$' + a.amount.toLocaleString() + '</div><span class="badge-st ' + (released ? 'st-green' : 'st-orange') + '">' + a.status + '</span></div></div>';
+    }).join('');
+    listEl.querySelectorAll('[data-aidx]').forEach(function(r){
+      r.addEventListener('click', function(){ selArf = Number(r.getAttribute('data-aidx')); renderArfs(); });
+    });
+    var cur = arfs[selArf], released = cur.status.indexOf('Released') === 0;
+    drawEl.innerHTML =
+      '<div class="sb-inspector-tag">ARF Fund Governance</div><h3>' + cur.id + ' &mdash; $' + cur.amount.toLocaleString() + '</h3>' +
+      '<div class="sb-field-box"><strong>Project Site:</strong> ' + cur.site + '<br/><strong>Requested By:</strong> ' + cur.requester + '<br/><strong>Purpose:</strong> ' + cur.purpose + '</div>' +
+      (!released ? '<button type="button" class="btn btn-orange" style="width:100%;" id="releaseArfBtn">Approve &amp; Release Cheque / Bank Transfer &rarr;</button>' : '<div class="badge-st st-green" style="padding:0.55rem;width:100%;justify-content:center;">' + cur.status + '</div>');
+    var relBtn = document.getElementById('releaseArfBtn');
+    if (relBtn) relBtn.addEventListener('click', function(){ arfs[selArf].status = 'Released via Bank Transfer'; renderArfs(); });
+  }
+  renderArfs();
+
+  var invItems = [
+    { sku: 'SKU-FD-1052', name: 'Optical Smoke Detector w/ Isolator Base', wh: 'Central Store HQ', qty: '140 Nos', status: 'In Stock' },
+    { sku: 'SKU-CB-2540', name: '2.5mm Fire-Resistant Shielded Cable (100m Roll)', wh: 'North Industrial Site', qty: '18 Rolls', status: 'Reorder Soon' },
+    { sku: 'SKU-VF-0090', name: '15kW HVAC Variable Frequency Drive Panel', wh: 'Harbor MEP Project', qty: '6 Units', status: 'Allocated to Job' }
+  ];
+  function renderInv(){
+    var el = document.getElementById('invList');
+    if (!el) return;
+    el.innerHTML = invItems.map(function(it){
+      var cls = it.status === 'Reorder Soon' ? 'st-orange' : 'st-navy';
+      return '<div class="sb-row"><div><div class="sb-code">' + it.sku + ' &middot; ' + it.wh + '</div><div class="sb-title">' + it.name + '</div></div><div style="text-align:right;"><div class="mono" style="font-weight:800;">' + it.qty + '</div><span class="badge-st ' + cls + '">' + it.status + '</span></div></div>';
+    }).join('');
+  }
+  renderInv();
+  var poBtn = document.getElementById('issuePoBtn');
+  if (poBtn) {
+    poBtn.addEventListener('click', function(){
+      var name = (document.getElementById('poItemInput').value || 'Industrial Control Valve Kit').trim();
+      var qty = document.getElementById('poQtyInput').value || '25';
+      var wh = document.getElementById('poWhSelect').value;
+      invItems.unshift({ sku: 'PO-' + Math.floor(1000 + Math.random() * 9000), name: name, wh: wh, qty: qty + ' Ordered', status: 'PO Approved' });
+      document.getElementById('poItemInput').value = '';
+      renderInv();
+    });
+  }
+
+  function runZen(cmd){
+    var log = document.getElementById('zenLog');
+    if (!log || !cmd) return;
+    var low = cmd.toLowerCase();
+    var reply = 'Scanned 3 active project sites, 12 quotations ($184,500 pipeline), and 2 ARF vouchers. Zero unapproved budget overruns.';
+    if (low.indexOf('arf') >= 0) reply = 'Pending ARF Summary: ARF-1084 ($2,450 at Harbor MEP Site) is awaiting Accounts release. All prior site advances have verified expense receipts attached.';
+    else if (low.indexOf('boq') >= 0) reply = 'Parsed 18 BOQ line items: 16 matched directly to catalog historical pricing (94% confidence), 2 flagged for margin review. Draft Quotation QT-2026-0420 is ready.';
+    else if (low.indexOf('stock') >= 0 || low.indexOf('warehouse') >= 0) reply = 'Warehouse Check: 2.5mm Fire-Resistant Cable at North Industrial Site is at 18 rolls (reorder threshold: 20). Suggested Vendor PO prepared for 40 rolls.';
+    log.innerHTML = '<div style="margin-bottom:6px;color:var(--navy);font-weight:700;">Command: ' + cmd + '</div><div><strong>Zen AI:</strong> ' + reply + '</div>';
+  }
+  document.querySelectorAll('.js-zen-cmd').forEach(function(x){ x.addEventListener('click', function(){ runZen(x.getAttribute('data-cmd')); }); });
+  var zenRunBtn = document.getElementById('zenRunBtn');
+  if (zenRunBtn) zenRunBtn.addEventListener('click', function(){ var inp = document.getElementById('zenInput'); if (inp && inp.value.trim()) { runZen(inp.value.trim()); inp.value = ''; } });
+
+  var stepDetails = [
+    { tag: 'STAGE 01 · CRM & SURVEY', title: 'Unified Client, Site & Drawing Repository', bullets: ['Log customer contacts, multi-branch sites, and GPS salesman visits.', 'Attach tender BOQs, single-line diagrams, and scope documents.', 'Assign estimators with automatic deadline notifications.'] },
+    { tag: 'STAGE 02 · COMMERCIAL ESTIMATION', title: 'Zero-Scroll BOQ & Multi-Currency Quotations', bullets: ['Switch seamlessly between Local, Import, and Supply + Install modes.', 'Track Revision 0, Revision 1, Revision 2 trees without losing history.', 'Instant branded PDF generation with customizable tax & terms.'] },
+    { tag: 'STAGE 03 · PROCUREMENT GOVERNANCE', title: 'Structured Site-to-HQ Purchase Approvals', bullets: ['Site supervisors raise material demands against approved project scopes.', 'Regional heads & project directors approve quantities and vendor rates.', 'Full visibility from Pending Approval to Completed Delivery.'] },
+    { tag: 'STAGE 04 · WAREHOUSE & ASSETS', title: 'Multi-Warehouse Stock, Tools & Serial Assets', bullets: ['Track stock balances across Central Store and active project sites.', 'Daily store tool check-out and return logs prevent lost equipment.', 'Maintain customer and internal asset service histories.'] },
+    { tag: 'STAGE 05 · ARF & TREASURY', title: 'Bulletproof ARF Fund Requests & Cheque Control', bullets: ['Replace informal cash advances with numbered Amount Request Forms.', 'Manage bank accounts, cheque utilization bars, and payment releases.', 'Audit actual expense vouchers and record unspent ARF cash returns.'] },
+    { tag: 'STAGE 06 · EXECUTION & BILLING', title: 'Printable DPRs, Work Orders & Tax Invoices', bullets: ['Record Daily Progress Reports (DPRs), MOMs, and safety checklists.', 'Generate compliant tax & sales invoices directly from approved quotes.', 'Sync finalized payroll summaries with Enterprise HRM in one click.'] }
+  ];
+  function renderFlowStage(idx){
+    var card = document.getElementById('flowStageCard');
+    if (!card) return;
+    var sd = stepDetails[idx] || stepDetails[0];
+    card.innerHTML =
+      '<div class="sb-inspector-tag" style="margin-bottom:0.5rem;">' + sd.tag + '</div>' +
+      '<h3 style="font-size:1.45rem;margin-bottom:1rem;">' + sd.title + '</h3>' +
+      '<ul class="price-list" style="margin:0 0 1.4rem;">' + sd.bullets.map(function(bl){
+        return '<li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg><span>' + bl + '</span></li>';
+      }).join('') + '</ul><a href="https://erp.fieldzenpro.com/signup" class="btn btn-navy">Test This Workflow Live &rarr;</a>';
+  }
+  renderFlowStage(0);
+  document.querySelectorAll('#flowSteps .t-step').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#flowSteps .t-step').forEach(function(x){ x.classList.remove('active'); });
+      btn.classList.add('active');
+      renderFlowStage(Number(btn.getAttribute('data-step')));
+    });
+  });
+
+  var cmpData = [
+    { title: 'Clean, High-Contrast Light Screens Built for Real Operators', oldWay: 'Legacy ERPs use cramped dark grids, tiny 11px fonts, and confusing warning clutter on every single input.', newWay: 'FzpERP uses FieldZenPro clean white cards, crisp navy & slate hierarchy, generous touch targets, and zero visual clutter so staff of every age work effortlessly.' },
+    { title: 'Instant BOQ-to-Quotation Pricing With Revision Trees', oldWay: 'Estimators copy-paste hundreds of rows in fragile Excel sheets where one broken formula wipes out project margin.', newWay: 'Upload BOQ files or paste items into Zen AI, auto-match catalog prices, apply GST/income tax/currency rules, and track every revision cleanly.' },
+    { title: 'End-to-End ARF Cash & Cheque Accountability', oldWay: 'Site engineers request petty cash on WhatsApp, cheques get issued without project tags, and receipts vanish at month-end.', newWay: 'Every fund request follows a transparent ARF -> Approval -> Cheque/Transfer -> Expense Voucher -> Cash Return lifecycle.' },
+    { title: 'Offline Working Mode & Ctrl+K Instant Navigation', oldWay: 'Cloud-only ERPs fail when project site internet drops and bury pages 7 clicks deep inside nested submenus.', newWay: 'Keep viewing cached records and saving updates offline on site, or press Ctrl+K to jump straight to any client, quote, ARF, or warehouse in under a second.' },
+    { title: 'Dedicated Per-Company Workspace & Module Control', oldWay: 'One-size-fits-none software forces growing teams to stare at 40 unused tabs.', newWay: 'Each company gets its own private workspace, country-aware tax & currency profiles, and toggleable department modules.' }
+  ];
+  function renderCmp(idx){
+    var el = document.getElementById('cmpStage');
+    if (!el) return;
+    var cd = cmpData[idx] || cmpData[0];
+    el.innerHTML =
+      '<div><span style="display:inline-block;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,0.16);font-size:0.74rem;font-weight:800;letter-spacing:0.05em;margin-bottom:14px;">DAY-TO-DAY COMPARISON</span>' +
+      '<h3 style="font-size:1.5rem;margin-bottom:1rem;">' + cd.title + '</h3>' +
+      '<div style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:14px;padding:1rem;margin-bottom:0.85rem;"><div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;opacity:0.8;margin-bottom:4px;">Old Spreadsheet / Legacy ERP Way</div><p style="font-size:0.93rem;">' + cd.oldWay + '</p></div>' +
+      '<div style="background:rgba(22,163,74,0.24);border:1px solid rgba(134,239,172,0.45);border-radius:14px;padding:1rem;"><div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;color:#BBF7D0;margin-bottom:4px;">The FzpERP Standard</div><p style="font-size:0.94rem;font-weight:600;">' + cd.newWay + '</p></div></div>' +
+      '<div style="margin-top:1.35rem;display:flex;gap:0.75rem;flex-wrap:wrap;"><a href="https://erp.fieldzenpro.com/signup" class="btn" style="background:#FFFFFF;color:var(--navy);">Start Free ERP Workspace &rarr;</a><a href="https://erp.fieldzenpro.com/login" class="btn" style="background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.3);color:#FFFFFF;">Sign In</a></div>';
+  }
+  renderCmp(0);
+  document.querySelectorAll('#cmpPills .sw-pill').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#cmpPills .sw-pill').forEach(function(x){ x.classList.remove('active'); });
+      btn.classList.add('active');
+      renderCmp(Number(btn.getAttribute('data-cmp')));
+    });
+  });
+
+  // Hover zoom + Click lightbox
+  var lb = document.getElementById('fzpLightbox'), lbImg = document.getElementById('fzpLightboxImg'), lbTitle = document.getElementById('fzpLightboxTitle'), lbClose = document.getElementById('fzpLightboxClose');
+  function closeLb(){ if (lb) lb.classList.remove('open'); }
+  if (lbClose) lbClose.addEventListener('click', closeLb);
+  if (lb) lb.addEventListener('click', function(e){ if (e.target === lb) closeLb(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeLb(); });
+  document.querySelectorAll('.js-zoomable').forEach(function(box){
+    box.addEventListener('mousemove', function(e){
+      var r = box.getBoundingClientRect();
+      var x = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+      var y = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
+      box.style.setProperty('--zx', x.toFixed(1) + '%');
+      box.style.setProperty('--zy', y.toFixed(1) + '%');
+    });
+    box.addEventListener('click', function(){
+      var img = box.querySelector('img');
+      if (!img || !lb || !lbImg) return;
+      lbImg.src = img.currentSrc || img.src;
+      lbImg.alt = img.alt || 'FzpERP Preview';
+      if (lbTitle) lbTitle.textContent = box.getAttribute('data-zoom-title') || img.alt || 'FzpERP Preview';
+      lb.classList.add('open');
+    });
+  });
+})();
 </script>
 </body>
 </html>

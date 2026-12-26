@@ -387,7 +387,7 @@ export const DashboardPage: React.FC = () => {
                             className={`h-7 px-2 xl:px-2.5 rounded-md text-xs font-extrabold flex items-center gap-1 whitespace-nowrap ${tab === "cockpit" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}
                         >
                             <LayoutGrid className="h-3.5 w-3.5" />
-                            <span>Cockpit</span>
+                            <span>1-Screen</span>
                         </button>
                         <button
                             type="button"

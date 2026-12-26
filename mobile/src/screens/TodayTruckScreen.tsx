@@ -241,7 +241,7 @@ export const TodayTruckScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.slate50 },
-  content: { padding: 12, paddingBottom: 28 },
+  content: { padding: 12, paddingBottom: 28, width: "100%", maxWidth: 760, alignSelf: "center" },
   headerCard: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: COLORS.white, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1.5, borderColor: COLORS.border, marginBottom: 10 },
   kicker: { fontSize: 11, fontWeight: "800", color: COLORS.orangeText, letterSpacing: 0.6 },
   title: { fontSize: 22, fontWeight: "800", color: COLORS.ink },

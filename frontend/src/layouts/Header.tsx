@@ -207,7 +207,7 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
                                     className="hidden xl:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold whitespace-nowrap shrink-0"
                                 >
                                     <LayoutGrid className="h-4 w-4 text-primary" />
-                                    <span>1-Screen Cockpit</span>
+                                    <span>1-Screen View</span>
                                 </button>
                             ) : (
                                 <button

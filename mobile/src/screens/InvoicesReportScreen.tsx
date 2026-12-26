@@ -612,7 +612,7 @@ export const InvoicesReportScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.slate50 },
-  content: { padding: 12, paddingBottom: 30 },
+  content: { padding: 12, paddingBottom: 30, width: "100%", maxWidth: 760, alignSelf: "center" },
   subRow: { flexDirection: "row", backgroundColor: COLORS.slate100, borderRadius: 12, padding: 3, borderWidth: 1, borderColor: COLORS.border, marginBottom: 12 },
   subBtn: { flex: 1, height: 44, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   subBtnActive: { backgroundColor: COLORS.navy },

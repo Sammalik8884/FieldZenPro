@@ -127,7 +127,7 @@ export const SubscriptionPlansPage: React.FC = () => {
  </div>
  <div className="flex items-center gap-3">
  <CheckCircle2 className="h-5 w-5 text-primary" />
- <span>1-Screen Dispatch Cockpit & Truck Simple View</span>
+ <span>1-Screen Dispatch View &amp; Truck Simple Mode</span>
  </div>
  <div className="flex items-center gap-3">
  <CheckCircle2 className="h-5 w-5 text-primary" />

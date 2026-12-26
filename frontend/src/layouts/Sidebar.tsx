@@ -33,7 +33,7 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }: Side
     const isAdminMgr = hasRole(["Admin", "Manager", "SuperAdmin"]);
 
     const coreItems: NavItem[] = [
-        { label: isTechOnly ? "Today Overview" : "1-Screen Cockpit", href: "/dashboard", icon: LayoutGrid, show: true },
+        { label: isTechOnly ? "Today Overview" : "1-Screen Job View", href: "/dashboard", icon: LayoutGrid, show: true },
         { label: "Dispatch Board", href: "/work-orders", icon: CalendarRange, show: isOffice },
         { label: "Truck Simple View", href: "/my-jobs", paths: ["/my-jobs", "/job"], icon: Wrench, show: true },
         { label: "2-Way SMS", href: "/messages", icon: MessageSquare, show: isOffice },

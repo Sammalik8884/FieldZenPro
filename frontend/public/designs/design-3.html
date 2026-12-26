@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>FieldZenPro — Editorial Precision &amp; Dual-Device Sync (Design 03)</title>
-  <meta name="description" content="Field service software engineered like precision hardware. Offline-first IndexedDB mobile PWA synced with live office dispatch from $49.99/mo." />
+  <meta name="description" content="Field service software engineered like precision hardware. Offline-first on-device phone storage mobile app synced with live office dispatch from $49.99/mo." />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1716,7 +1716,7 @@
       <div class="container">
         <div class="eyebrow-pill">
           <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span>Offline-First IndexedDB PWA + Live Office Console</span>
+          <span>Offline Phone & Tablet Saving + Live Office Console</span>
         </div>
         <h1>Field service software engineered like precision hardware.</h1>
         <p class="hero-subtitle">
@@ -1765,7 +1765,7 @@
                 <span id="signalPillText">Online (LTE Connected)</span>
               </div>
               <div class="queue-readout tabular">
-                <span>IndexedDB Queue:</span>
+                <span>on-device phone storage Queue:</span>
                 <span class="queue-badge" id="queueCounterTop">0</span>
               </div>
             </div>
@@ -1909,7 +1909,7 @@
               <div class="pwa-body">
                 <div class="pwa-job-card">
                   <div class="pwa-job-top">
-                    <span class="pwa-job-id">WO-4082 · PWA</span>
+                    <span class="pwa-job-id">WO-4082 · mobile app</span>
                     <span class="pwa-checkin-tag tabular">Check-In 09:14</span>
                   </div>
                   <div class="pwa-job-title">Mechanical Basement B2 — Chiller Valve</div>
@@ -1969,7 +1969,7 @@
           </div>
 
           <p class="showcase-caption">
-            Interactive architecture preview: Toggle <strong>Simulate Basement Mode (0 Bars)</strong>, check inspection steps, click <strong>Complete &amp; Queue Sign-Off</strong> to queue payloads locally in IndexedDB, then click <strong>Reconnect Signal &amp; Flush Queue</strong> to watch the Office Console reconcile automatically.
+            Interactive architecture preview: Toggle <strong>Simulate Basement Mode (0 Bars)</strong>, check inspection steps, click <strong>Complete &amp; Queue Sign-Off</strong> to queue payloads locally in on-device phone storage, then click <strong>Reconnect Signal &amp; Flush Queue</strong> to watch the Office Console reconcile automatically.
           </p>
         </div>
       </div>
@@ -2029,7 +2029,7 @@
             <div class="bento-mini-ui">
               <div class="bento-mini-row">
                 <span style="font-weight:600;">Preventive HVAC Checklist v3</span>
-                <span class="bento-tag">IndexedDB Cached</span>
+                <span class="bento-tag">on-device phone storage Cached</span>
               </div>
               <div class="bento-mini-row">
                 <span>Active-Session GPS Check-In</span>
@@ -2122,7 +2122,7 @@
                     <path d="m9 12 2 2 4-4" />
                   </svg>
                 </div>
-                <h3>RBAC Security, AMCs &amp; Payroll Tracking</h3>
+                <h3>role-based team permissions Security, AMCs &amp; Payroll Tracking</h3>
                 <p>Enforce five clean access roles (Admin, Manager, Engineer, Technician, Customer), manage recurring Annual Maintenance Contracts, and review timesheet and payroll tracking in one auditable system.</p>
               </div>
               <div class="bento-mini-ui" style="min-width:260px;flex:1;max-width:420px;">
@@ -2172,9 +2172,9 @@
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                 <path d="M7 11V7a5 5 0 0 1 10 0v4" />
               </svg>
-              <span>JWT Auth &amp; RBAC</span>
+              <span>encrypted session Auth &amp; role-based team permissions</span>
             </div>
-            <div class="spec-desc">Stateless short-lived JWT authentication paired with bcrypt password hashing and five strict roles: Admin, Manager, Engineer, Technician, and Customer.</div>
+            <div class="spec-desc">Stateless short-lived Encrypted sign-in protection paired with bcrypt password hashing and five strict roles: Admin, Manager, Engineer, Technician, and Customer.</div>
             <span class="spec-badge">Role Isolated</span>
           </div>
 
@@ -2187,7 +2187,7 @@
               </svg>
               <span>Tenant Isolation</span>
             </div>
-            <div class="spec-desc">Multi-tenant architecture scopes every query and API token to your organization boundary so one contractor can never access another company's records.</div>
+            <div class="spec-desc">Private per-company workspace scopes every query and API token to your organization boundary so one contractor can never access another company's records.</div>
             <span class="spec-badge">Tenant Scoped</span>
           </div>
 
@@ -2200,7 +2200,7 @@
               </svg>
               <span>TLS 1.2+ Encryption</span>
             </div>
-            <div class="spec-desc">HTTPS enforced across all web console, API, and offline PWA sync routes with TLS 1.2+ transport encryption and auto-renewing Azure SSL certificates.</div>
+            <div class="spec-desc">HTTPS enforced across all web console, API, and offline mobile app sync routes with TLS 1.2+ transport encryption and auto-renewing Azure SSL certificates.</div>
             <span class="spec-badge">HTTPS Enforced</span>
           </div>
 
@@ -2270,7 +2270,7 @@
                 </li>
                 <li>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
-                  <span>Offline-first PWA with IndexedDB sync</span>
+                  <span>Offline-first mobile app with automatic on-device phone saving sync</span>
                 </li>
                 <li>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
@@ -2355,7 +2355,7 @@
                 </li>
                 <li>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
-                  <span>Customer portal access &amp; RBAC controls</span>
+                  <span>Customer portal access &amp; role-based team permissions controls</span>
                 </li>
                 <li>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
@@ -2391,7 +2391,7 @@
               <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
             </button>
             <div class="faq-panel is-open" id="faq-panel-1" role="region" aria-labelledby="faq-btn-1">
-              FieldZenPro ships as an installable Progressive Web App (PWA) for iOS and Android powered by local IndexedDB storage. Assigned work orders, inspection steps, photos, parts usage, and customer signatures are stored cleanly on the device while offline and flush automatically to the office console when connectivity returns.
+              FieldZenPro ships as an offline-ready mobile & tablet app for iOS and Android powered by local on-device phone storage storage. Assigned work orders, inspection steps, photos, parts usage, and customer signatures are stored cleanly on the device while offline and flush automatically to the office console when connectivity returns.
             </div>
           </div>
 
@@ -2463,7 +2463,7 @@
             <span>FieldZenPro</span>
           </a>
           <p class="footer-brand-desc">
-            Cloud field service management ERP and offline-first technician PWA built for contractors who value reliability and clear pricing.
+            Cloud field service management ERP and offline-first technician mobile app built for contractors who value reliability and clear pricing.
           </p>
         </div>
 

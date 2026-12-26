@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>FieldZenPro — Institutional Dispatch &amp; Governance | Enterprise Field Operations</title>
-  <meta name="description" content="Enterprise field service governance with multi-crew dispatch scheduling, 5-role RBAC permissions, multi-site AMC contracts, offline-first PWA, and Azure security." />
+  <meta name="description" content="Enterprise field service governance with multi-crew dispatch scheduling, 5-role role-based team permissions permissions, multi-site AMC contracts, offline-ready mobile app, and Azure security." />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1475,7 +1475,7 @@
 
         <ul class="nav-links">
           <li><a href="#dispatch-board">Dispatch Board</a></li>
-          <li><a href="#rbac-matrix">RBAC Matrix</a></li>
+          <li><a href="#rbac-matrix">role-based team permissions Matrix</a></li>
           <li><a href="#amc-engine">AMC Contracts</a></li>
           <li><a href="#security">Security</a></li>
           <li><a href="#pricing">Pricing</a></li>
@@ -1505,7 +1505,7 @@
     <div class="mobile-drawer" id="mobileDrawer">
       <ul>
         <li><a href="#dispatch-board" class="drawer-link">Multi-Crew Dispatch Board</a></li>
-        <li><a href="#rbac-matrix" class="drawer-link">5-Role RBAC Matrix</a></li>
+        <li><a href="#rbac-matrix" class="drawer-link">5-Role role-based team permissions Matrix</a></li>
         <li><a href="#amc-engine" class="drawer-link">Multi-Site AMC Engine</a></li>
         <li><a href="#security" class="drawer-link">Azure Security</a></li>
         <li><a href="#pricing" class="drawer-link">Transparent Pricing</a></li>
@@ -1539,7 +1539,7 @@
           <div class="hero-action-panel">
             <div class="hero-action-btns">
               <a href="/signup" class="btn btn-primary btn-lg">Start 14-Day Free Trial</a>
-              <a href="#rbac-matrix" class="btn btn-secondary btn-lg">Inspect 5-Role RBAC Matrix</a>
+              <a href="#rbac-matrix" class="btn btn-secondary btn-lg">Inspect 5-Role role-based team permissions Matrix</a>
             </div>
             <ul class="hero-assurance-list">
               <li>
@@ -1893,7 +1893,7 @@
       <div class="container">
         <div class="section-head">
           <div class="section-kicker">Role-Based Access Control</div>
-          <h2 class="section-title">5-Role RBAC Permissions Matrix</h2>
+          <h2 class="section-title">5-Role role-based team permissions Permissions Matrix</h2>
           <p class="section-desc">
             Every route and API endpoint in FieldZenPro enforces strict role boundaries. Technicians never access payroll or invoicing ledgers; customers only view their own quotes, jobs, and Stripe payment portal.
           </p>
@@ -1968,8 +1968,8 @@
               </tr>
               <tr>
                 <td>
-                  <span class="rbac-mod-name">Offline PWA</span>
-                  <span class="rbac-mod-route">/job/:id · IndexedDB Sync</span>
+                  <span class="rbac-mod-name">Offline mobile app</span>
+                  <span class="rbac-mod-route">/job/:id · on-device phone storage Sync</span>
                 </td>
                 <td data-col="admin"><span class="perm-badge perm-full">Full + Sync Monitor</span></td>
                 <td data-col="manager"><span class="perm-badge perm-full">Full + Sync Monitor</span></td>
@@ -1982,7 +1982,7 @@
         </div>
 
         <div class="rbac-summary-bar" id="rbacSummaryBar" aria-live="polite">
-          <strong>All 5 Roles Displayed:</strong> Select any role pill above to inspect its exact governance scope across billing, dispatch, payroll/audit logs, and offline PWA tools.
+          <strong>All 5 Roles Displayed:</strong> Select any role pill above to inspect its exact governance scope across billing, dispatch, payroll/audit logs, and offline mobile app tools.
         </div>
       </div>
     </section>
@@ -2088,7 +2088,7 @@
           <div class="section-kicker">Infrastructure &amp; Compliance</div>
           <h2 class="section-title">Enterprise Azure Security &amp; Compliance Architecture</h2>
           <p class="section-desc">
-            Hosted on Microsoft Azure with strict multi-tenant separation, Key Vault secret governance, and verifiable audit trails on operational state transitions.
+            Hosted on Microsoft Azure with strict private per-company separation, Key Vault secret governance, and verifiable audit trails on operational state transitions.
           </p>
         </div>
 
@@ -2111,10 +2111,10 @@
 
           <article class="security-card">
             <div class="sec-head">
-              <h3>Stateless JWT &amp; RBAC Route Guards</h3>
+              <h3>Stateless encrypted session &amp; role-based team permissions Route Guards</h3>
               <span class="sec-tag">5-ROLE AUTH</span>
             </div>
-            <p>Short-lived JWT tokens power both client route protection and backend authorization across Admin, Manager, Engineer, Technician, and Customer Portal sessions.</p>
+            <p>Short-lived encrypted session tokens power both client route protection and backend authorization across Admin, Manager, Engineer, Technician, and Customer Portal sessions.</p>
           </article>
 
           <article class="security-card">
@@ -2165,7 +2165,7 @@
             <ul class="plan-features">
               <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Everything in Basic + HR &amp; Payroll</span></li>
               <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Checklist Form Builder &amp; Audit Logs</span></li>
-              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Offline-first IndexedDB PWA &amp; Sync Dashboard</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Offline-first on-device phone storage mobile app &amp; Sync Dashboard</span></li>
               <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Weekly QuickBooks-compatible CSV reports</span></li>
             </ul>
             <a href="/signup" class="btn btn-primary btn-lg">Start Pro Trial</a>
@@ -2202,21 +2202,21 @@
         <div class="faq-list">
           <div class="faq-item">
             <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>How strictly are the 5 RBAC roles enforced across web and mobile?</span>
+              <span>How strictly are the 5 role-based team permissions roles enforced across web and mobile?</span>
               <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             </button>
             <div class="faq-panel">
-              Roles are enforced both in UI route guards and on every backend API endpoint via JWT claims. Technicians cannot reach invoicing, payroll, or admin audit logs, while Customer Portal accounts are strictly isolated to their own jobs and invoices.
+              Roles are enforced both in UI route guards and on every backend API endpoint via encrypted session claims. Technicians cannot reach invoicing, payroll, or admin audit logs, while Customer Portal accounts are strictly isolated to their own jobs and invoices.
             </div>
           </div>
 
           <div class="faq-item">
             <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>How does offline-first IndexedDB sync work during multi-tech dispatch?</span>
+              <span>How does offline-first on-device phone storage sync work during multi-tech dispatch?</span>
               <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             </button>
             <div class="faq-panel">
-              Technicians cache assigned work orders, checklists, and site asset records locally in browser IndexedDB. Field edits and photos queue reliably while offline and synchronize automatically to Azure when signal resumes, visible in the Sync Dashboard.
+              Technicians cache assigned work orders, checklists, and site asset records locally in browser on-device phone storage. Field edits and photos queue reliably while offline and synchronize automatically to Azure when signal resumes, visible in the Sync Dashboard.
             </div>
           </div>
 
@@ -2259,7 +2259,7 @@
         <div class="cta-card">
           <div>
             <h2>Bring institutional clarity to your field dispatch today.</h2>
-            <p>Launch a 14-day free trial with multi-crew scheduling, 5-role RBAC governance, and zero setup charges.</p>
+            <p>Launch a 14-day free trial with multi-crew scheduling, 5-role role-based team permissions governance, and zero setup charges.</p>
           </div>
           <div class="cta-btns">
             <a href="/signup" class="btn btn-primary btn-lg">Start 14-Day Free Trial</a>
@@ -2279,7 +2279,7 @@
             <span class="brand-name">FieldZenPro</span>
           </a>
           <p class="footer-desc">
-            Institutional field service dispatch, multi-site AMC governance, offline-first PWA checklists, and Azure-secured operations.
+            Institutional field service dispatch, multi-site AMC governance, offline-ready mobile app checklists, and Azure-secured operations.
           </p>
         </div>
         <div class="footer-col">

@@ -81,15 +81,15 @@ const MainShell: React.FC = () => {
           </TouchableOpacity>
         )}
 
-        <TouchableOpacity style={styles.outBtn} onPress={signOut}>
-          <Text style={styles.outTxt} numberOfLines={1}>
-            Exit
+        <TouchableOpacity style={[styles.outBtn, isGuest && styles.signInPill]} onPress={signOut}>
+          <Text style={[styles.outTxt, isGuest && styles.signInPillTxt]} numberOfLines={1}>
+            {isGuest ? "Sign In" : "Exit"}
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Active screen */}
-      <View style={{ flex: 1 }}>
+      {/* Active centered screen */}
+      <View style={styles.screenWrap}>
         {tab === "truck" && <TodayTruckScreen />}
         {tab === "dispatch" && <DispatchCockpitScreen />}
         {tab === "quotes" && <QuotesSmsScreen />}
@@ -97,8 +97,9 @@ const MainShell: React.FC = () => {
         {tab === "muse" && <MuseCopilotModal />}
       </View>
 
-      {/* Oversized, single-line bottom navigation */}
-      <View style={styles.bottomBar}>
+      {/* Oversized, single-line centered bottom navigation */}
+      <View style={styles.bottomOuter}>
+        <View style={styles.bottomBar}>
         {tabs.map((t) => (
           <TouchableOpacity key={t.key} style={[styles.navBtn, tab === t.key && styles.navBtnActive]} onPress={() => setActiveTab(t.key)}>
             <Text style={[styles.navTxt, tab === t.key && styles.navTxtActive]} numberOfLines={1}>
@@ -106,6 +107,7 @@ const MainShell: React.FC = () => {
             </Text>
           </TouchableOpacity>
         ))}
+        </View>
       </View>
 
       <JobExecutionSheetScreen />
@@ -149,12 +151,16 @@ const styles = StyleSheet.create({
   saveTxt: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   outBtn: { paddingHorizontal: 12, height: 36, borderRadius: 10, backgroundColor: COLORS.slate100, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   outTxt: { color: COLORS.inkSecondary, fontSize: 13, fontWeight: "700" },
+  signInPill: { backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.border },
+  signInPillTxt: { color: COLORS.navy, fontWeight: "800" },
+  screenWrap: { flex: 1, width: "100%", maxWidth: 960, alignSelf: "center" },
+  bottomOuter: { borderTopWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.white, alignItems: "center" },
   bottomBar: {
     flexDirection: "row",
+    width: "100%",
+    maxWidth: 960,
     padding: 8,
     gap: 6,
-    borderTopWidth: 1.5,
-    borderColor: COLORS.border,
     backgroundColor: COLORS.white,
   },
   navBtn: {

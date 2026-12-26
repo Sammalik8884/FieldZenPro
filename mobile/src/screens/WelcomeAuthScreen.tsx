@@ -75,14 +75,28 @@ export const WelcomeAuthScreen: React.FC = () => {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <View style={styles.brandRow}>
-        <View style={styles.brandIcon}>
-          <Text style={styles.brandIconTxt}>FZ</Text>
+        <View style={styles.brandLeft}>
+          <View style={styles.brandIcon}>
+            <Text style={styles.brandIconTxt}>FZ</Text>
+          </View>
+          <Text style={styles.wordmark}>
+            <Text style={{ color: COLORS.navy }}>Field</Text>
+            <Text style={{ color: COLORS.orange }}>Zen</Text>
+            <Text style={{ color: COLORS.navy }}>Pro</Text>
+          </Text>
         </View>
-        <Text style={styles.wordmark}>
-          <Text style={{ color: COLORS.navy }}>Field</Text>
-          <Text style={{ color: COLORS.orange }}>Zen</Text>
-          <Text style={{ color: COLORS.navy }}>Pro</Text>
-        </Text>
+        {mode !== "login" && (
+          <TouchableOpacity
+            style={styles.topSignInBtn}
+            onPress={() => {
+              setMode("login");
+              setError("");
+              setInfo("");
+            }}
+          >
+            <Text style={styles.topSignInTxt}>Sign In</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <Text style={styles.headline}>Built for the Service Truck — All on One Screen.</Text>
@@ -214,11 +228,14 @@ export const WelcomeAuthScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.slate50 },
-  container: { padding: 22, paddingTop: 58 },
-  brandRow: { flexDirection: "row", alignItems: "center", marginBottom: 20, gap: 10 },
-  brandIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center" },
+  container: { padding: 22, paddingTop: 58, width: "100%", maxWidth: 680, alignSelf: "center" },
+  brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, gap: 10 },
+  brandLeft: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },
+  brandIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   brandIconTxt: { color: "#FFF", fontWeight: "900", fontSize: 16 },
   wordmark: { fontSize: 26, fontWeight: "900" },
+  topSignInBtn: { height: 38, paddingHorizontal: 14, borderRadius: 10, backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.border, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  topSignInTxt: { color: COLORS.ink, fontSize: 13.5, fontWeight: "800" },
   headline: { fontSize: 28, fontWeight: "800", color: COLORS.ink, lineHeight: 34, marginBottom: 10 },
   subhead: { fontSize: 16, color: COLORS.inkSecondary, lineHeight: 23, marginBottom: 22 },
   tabRow: { flexDirection: "row", backgroundColor: COLORS.slate100, borderRadius: 14, padding: 4, borderWidth: 1, borderColor: COLORS.border, marginBottom: 18 },

@@ -490,7 +490,7 @@ export const DispatchCockpitScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.slate50 },
-  content: { padding: 12, paddingBottom: 30 },
+  content: { padding: 12, paddingBottom: 30, width: "100%", maxWidth: 760, alignSelf: "center" },
   headRow: { flexDirection: "row", alignItems: "center", backgroundColor: COLORS.white, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, borderWidth: 1.5, borderColor: COLORS.border, marginBottom: 10, gap: 8 },
   title: { flex: 1, fontSize: 20, fontWeight: "800", color: COLORS.ink, minWidth: 0 },
   buildBtn: { backgroundColor: COLORS.navy, paddingHorizontal: 14, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", flexShrink: 0 },
