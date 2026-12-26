@@ -178,6 +178,7 @@ const server = http.createServer(async (req, res) => {
 
   <div class="cards">
     <div class="card"><h3>Agent 1 US SMB Lead Vault</h3><p id="cLeads">0</p></div>
+    <div class="card"><h3>Bounce-Safe Emails Ready</h3><p id="cBounceSafe" style="color:#15803D;">0</p></div>
     <div class="card"><h3>Agent 2 Social Pain Leads</h3><p id="cSocial">0</p></div>
     <div class="card"><h3>Agent 3 Email Previews</h3><p id="cPreviews">0</p></div>
     <div class="card"><h3>Replies Needing Personal Action</h3><p id="cAlerts" style="color:#EA580C;">0</p></div>
@@ -220,6 +221,7 @@ async function copyDm(idx) {
 async function load() {
   const d = await (await fetch('/api/data')).json();
   document.getElementById('cLeads').textContent = d.leads.length;
+  document.getElementById('cBounceSafe').textContent = d.leads.filter(l => l.bounceSafe && l.email).length;
   document.getElementById('cSocial').textContent = d.social.length;
   document.getElementById('cPreviews').textContent = d.previews.length;
   document.getElementById('cAlerts').textContent = d.alerts.length;
@@ -240,9 +242,12 @@ async function load() {
 
   const tb1 = document.querySelector('#tLeads tbody');
   tb1.innerHTML = '';
-  [...d.leads].reverse().slice(0, 120).forEach(l => {
+  d.leads.slice(0, 140).forEach(l => {
     const tr = document.createElement('tr');
-    tr.innerHTML = '<td><strong>' + esc(l.companyName) + '</strong></td><td>' + esc(l.phone) + '<br/>' + esc(l.email) + ' <small>[' + esc(l.emailTier || 'MX') + ' ' + esc(l.emailScore ?? 75) + '/100 &middot; ' + esc(l.mailProvider || l.emailStatus) + ']</small></td><td>' + esc([l.city, l.state].filter(Boolean).join(', ')) + '<br/><small>' + esc(l.trade) + '</small></td><td><small>' + esc(l.source) + '</small></td><td><a href="' + esc(l.magicLink) + '" target="_blank">Open Personalized Link &rarr;</a></td>';
+    const emailHtml = (l.bounceSafe && l.email)
+      ? '<strong style="color:#15803D;">' + esc(l.email) + '</strong> <small>[' + esc(l.emailTier) + ' ' + esc(l.emailScore) + '/100 &middot; ' + esc(l.mailProvider) + ' &middot; BOUNCE-SAFE]</small>'
+      : '<small style="color:#9A3412;">Web Form / Phone Only (' + esc(l.mailProvider || 'Hold Cold Email') + ')</small>';
+    tr.innerHTML = '<td><strong>' + esc(l.companyName) + '</strong>' + (l.currentSoftware ? '<br/><small style="color:#B45309;">Uses: ' + esc(l.currentSoftware) + '</small>' : '') + '</td><td>' + esc(l.phone) + '<br/>' + emailHtml + '</td><td>' + esc([l.city, l.state].filter(Boolean).join(', ')) + '<br/><small>' + esc(l.trade) + '</small></td><td><small>' + esc(l.source) + '</small></td><td><a href="' + esc(l.magicLink) + '" target="_blank">Open Personalized Link &rarr;</a></td>';
     tb1.appendChild(tr);
   });
 

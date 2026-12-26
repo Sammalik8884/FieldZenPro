@@ -288,11 +288,18 @@ function cellToString(val) {
 }
 
 async function readLeadsFromExcel() {
-  if (!fs.existsSync(LEADS_XLSX)) {
+  const latestXlsx = LEADS_XLSX.replace(/\.xlsx$/i, '_latest.xlsx');
+  let targetXlsx = LEADS_XLSX;
+  if (fs.existsSync(latestXlsx) && fs.existsSync(LEADS_XLSX)) {
+    if (fs.statSync(latestXlsx).mtimeMs > fs.statSync(LEADS_XLSX).mtimeMs) {
+      targetXlsx = latestXlsx;
+    }
+  }
+  if (!fs.existsSync(targetXlsx)) {
     throw new Error(`Excel lead file not found at ${LEADS_XLSX}. Run Agent 1 first (npm run agent1).`);
   }
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.readFile(LEADS_XLSX);
+  await wb.xlsx.readFile(targetXlsx);
   const ws = wb.getWorksheet('US Field Service Leads') || wb.worksheets[0];
   const leads = [];
   ws.eachRow((row, rowNumber) => {
@@ -310,14 +317,20 @@ async function readLeadsFromExcel() {
     const website = cellToString(row.getCell(13).value);
     let magicLink = cellToString(row.getCell(15).value);
     const rawScore = cellToString(row.getCell(18).value);
-    const emailScore = rawScore !== '' && !Number.isNaN(Number(rawScore)) ? Number(rawScore) : (mxActive === 'Yes' ? 75 : 0);
-    const emailTier = cellToString(row.getCell(19).value) || (mxActive === 'Yes' ? 'Grade B' : 'Invalid');
+    const emailScore = rawScore !== '' && !Number.isNaN(Number(rawScore)) ? Number(rawScore) : 0;
+    const emailTier = cellToString(row.getCell(19).value) || 'Invalid';
+    const bounceSafetyLabel = cellToString(row.getCell(21).value) || '';
+    const isBounceSafe =
+      mxActive === 'Yes' &&
+      emailScore >= 75 &&
+      (emailTier === 'Grade A' || emailTier === 'Grade B') &&
+      !/Pattern|Web Form|Unverified|Hold|Rejected|Invalid/i.test(`${emailStatus} ${bounceSafetyLabel}`);
 
     if (!companyName || !email) return;
     if (!magicLink) {
       magicLink = generateMagicLink({ companyName, contactName, email, phone, address, city, state, trade });
     }
-    leads.push({ rowNumber, companyName, contactName, email, emailStatus, mxActive, emailScore, emailTier, phone, address, city, state, trade, website, magicLink });
+    leads.push({ rowNumber, companyName, contactName, email, emailStatus, mxActive, emailScore, emailTier, bounceSafe: isBounceSafe, phone, address, city, state, trade, website, magicLink });
   });
   return { wb, ws, leads };
 }
@@ -443,7 +456,8 @@ async function main() {
   const args = process.argv.slice(2);
   const forceDryRun = args.includes('--dry-run') || !process.env.SMTP_USER || !process.env.SMTP_PASS;
   const checkRepliesOnly = args.includes('--check-replies');
-  const verifiedOnly = args.includes('--verified-only') || String(process.env.SEND_VERIFIED_ONLY || '').toLowerCase() === 'true';
+  // Default SEND_VERIFIED_ONLY to true so only bounce-safe (Grade A & Grade B verbatim published + MX verified) emails are queued
+  const verifiedOnly = args.includes('--verified-only') || String(process.env.SEND_VERIFIED_ONLY || 'true').toLowerCase() !== 'false';
   const simIdx = args.indexOf('--simulate-reply');
   const simulateEmail = simIdx !== -1 ? (args[simIdx + 1] || '').toLowerCase() : '';
   const testIdx = args.indexOf('--send-test');
@@ -534,8 +548,8 @@ async function main() {
     for (const lead of leads) {
       if (processedCount >= (forceDryRun ? dailyLimit : remainingToday)) break;
       if (suppression.has(lead.email)) continue;
-      if (lead.mxActive === 'No' || lead.emailScore < 60) continue;
-      if (verifiedOnly && /Pattern|Web Form/i.test(lead.emailStatus)) continue;
+      if (lead.mxActive !== 'Yes' || lead.emailScore < 75) continue;
+      if (verifiedOnly && (!lead.bounceSafe || /Pattern|Web Form|Unverified|Hold|Rejected/i.test(lead.emailStatus))) continue;
 
       const ls = state.leads[lead.email];
       if (!ls || ls.status !== 'ACTIVE') continue;
@@ -592,23 +606,31 @@ async function main() {
     }
   }
 
-  // Write updated statuses back into Excel Column 17
-  for (const lead of leads) {
-    const ls = state.leads[lead.email];
-    if (!ls) continue;
-    const statusText =
-      ls.status === 'REPLIED_PAUSED'
-        ? 'REPLIED — REPLY PERSONALLY'
-        : ls.status === 'OPTED_OUT'
-        ? 'OPTED OUT'
-        : ls.currentStep > 0
-        ? `Sent Step ${ls.currentStep}/4`
-        : 'Queued Step 1 (Magic Link Ready)';
-    ws.getRow(lead.rowNumber).getCell(17).value = statusText;
-  }
-  await wb.xlsx.writeFile(LEADS_XLSX);
+  // Write updated statuses back into Excel Column 17 (gracefully tolerating EBUSY if workbook is open in Excel)
   saveJson(STATE_FILE, state);
-  console.log('Campaign state & Excel lead statuses synchronized.');
+  try {
+    for (const lead of leads) {
+      const ls = state.leads[lead.email];
+      if (!ls) continue;
+      const statusText =
+        ls.status === 'REPLIED_PAUSED'
+          ? 'REPLIED — REPLY PERSONALLY'
+          : ls.status === 'OPTED_OUT'
+          ? 'OPTED OUT'
+          : ls.currentStep > 0
+          ? `Sent Step ${ls.currentStep}/4`
+          : 'Queued Step 1 (Magic Link Ready)';
+      ws.getRow(lead.rowNumber).getCell(17).value = statusText;
+    }
+    await wb.xlsx.writeFile(LEADS_XLSX);
+    console.log('Campaign state & Excel lead statuses synchronized.');
+  } catch (err) {
+    if (err && (err.code === 'EBUSY' || err.code === 'EPERM')) {
+      console.log('Campaign state saved (us_field_service_leads.xlsx is currently open in Excel; status column will sync next time Excel is closed).');
+    } else {
+      throw err;
+    }
+  }
 }
 
 if (require.main === module) {

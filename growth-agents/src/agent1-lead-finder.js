@@ -18,7 +18,23 @@ const JSON_CACHE_PATH = path.join(OUTPUT_DIR, 'us_field_service_leads.json');
 const STATE_FILE = path.join(DATA_DIR, 'campaign_state.json');
 const CURSOR_FILE = path.join(DATA_DIR, 'discovery_cursor.json');
 
-const NATIONAL_CHAIN_BLACKLIST = /homedepot|lowes|acehardware|tractorsupply|sears|roto-rooter|ars\.com|onehourheat|benjaminfranklinplumbing|mistersparky|aire-serv|mrrooter|mrelectric|angi\.com|yelp\.com|facebook\.com|instagram\.com|linkedin\.com|youtube\.com|thumbtack\.com|bbb\.org|homeadvisor\.com|nextdoor\.com|yellowpages\.com|mapquest\.com|google\.com|apple\.com|wikipedia\.org/i;
+const NATIONAL_CHAIN_BLACKLIST = /homedepot|lowes\.com|acehardware|tractorsupply|sears|roto-rooter|rotorooter|ars\.com|serviceexperts\.com|onehourheat|benjaminfranklinplumbing|mistersparky|aire-serv|aireserv|mrrooter|mrelectric|mrhandyman|mrappliance|a1garage\.com|terminix|orkin|servicemaster|stanleysteemer|trugreen|culligan|horizonservices|ferguson\.com|portalced\.com|grainger\.com|uri\.com|unitedrefrigeration|lennox\.com|trane\.com|carrier\.com|rheem\.com|kohler\.com|generac\.com|angi\.com|angieslist|yelp\.com|facebook\.com|instagram\.com|linkedin\.com|youtube\.com|tiktok\.com|twitter\.com|x\.com|thumbtack\.com|bbb\.org|homeadvisor\.com|nextdoor\.com|yellowpages\.com|superpages\.com|manta\.com|chamberofcommerce\.com|buildzoom\.com|houzz\.com|porch\.com|bark\.com|networx\.com|expertise\.com|threebestrated\.com|mapquest\.com|google\.com|apple\.com|wikipedia\.org|hugedomains\.com|afternic\.com|dan\.com|sedo\.com|\.gov$|\.edu$/i;
+
+const US_STATE_NAME_TO_CODE = {
+  alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA',
+  colorado: 'CO', connecticut: 'CT', delaware: 'DE', florida: 'FL', georgia: 'GA',
+  hawaii: 'HI', idaho: 'ID', illinois: 'IL', indiana: 'IN', iowa: 'IA',
+  kansas: 'KS', kentucky: 'KY', louisiana: 'LA', maine: 'ME', maryland: 'MD',
+  massachusetts: 'MA', michigan: 'MI', minnesota: 'MN', mississippi: 'MS', missouri: 'MO',
+  montana: 'MT', nebraska: 'NE', nevada: 'NV', 'new hampshire': 'NH', 'new jersey': 'NJ',
+  'new mexico': 'NM', 'new york': 'NY', 'north carolina': 'NC', 'north dakota': 'ND',
+  ohio: 'OH', oklahoma: 'OK', oregon: 'OR', pennsylvania: 'PA', 'rhode island': 'RI',
+  'south carolina': 'SC', 'south dakota': 'SD', tennessee: 'TN', texas: 'TX', utah: 'UT',
+  vermont: 'VT', virginia: 'VA', washington: 'WA', 'west virginia': 'WV',
+  wisconsin: 'WI', wyoming: 'WY', 'district of columbia': 'DC'
+};
+
+const VALID_US_STATE_CODES = new Set(Object.values(US_STATE_NAME_TO_CODE));
 
 // 76 US Metros across all regions for nationwide Map / Directory rotation
 const US_SCALE_METROS = [
@@ -37,24 +53,23 @@ const US_SCALE_METROS = [
   'Birmingham, AL', 'Huntsville, AL', 'Richmond, VA', 'Virginia Beach, VA'
 ];
 
+// Core FieldZenPro FSM SMB trades
 const US_SCALE_TRADES = [
   'HVAC repair contractor',
-  'plumbing service',
+  'plumbing contractor',
   'electrical contractor',
-  'small engine lawn mower generator repair',
+  'small engine generator repair',
   'commercial refrigeration repair',
-  'garage door repair',
-  'appliance repair',
-  'pest control service'
+  'garage door repair service',
+  'appliance repair service',
+  'septic and drain service'
 ];
 
-// Multi-mirror Overpass endpoints (automatic failover if primary mirror is busy/504)
 const OVERPASS_MIRRORS = [
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass-api.de/api/interpreter'
 ];
 
-// 30 US Metro bounding boxes for zero-key OpenStreetMap Overpass geospatial rotation
 const US_OSM_REGIONS = [
   { label: 'Portland, ME', bbox: '43.62,-70.34,43.73,-70.22', defaultState: 'ME' },
   { label: 'Austin, TX', bbox: '30.20,-97.82,30.40,-97.66', defaultState: 'TX' },
@@ -91,23 +106,15 @@ const US_OSM_REGIONS = [
 const BENCHMARK_AND_US_SMB_SEEDS = [
   { website: 'https://acumenserviceco.com', source: 'Benchmark Target (Portland, ME)' },
   { website: 'https://mainegenerator.com', source: 'US SMB Directory (ME Generator Service)' },
-  { website: 'https://davidjonesplumbing.com', source: 'US SMB Directory (Plumbing)' },
-  { website: 'https://stansac.com', source: 'US SMB Directory (Austin, TX HVAC)' },
   { website: 'https://austinplumbing.com', source: 'US SMB Directory (TX Plumbing)' },
-  { website: 'https://customairco.com', source: 'US SMB Directory (OH HVAC)' },
-  { website: 'https://boltonservice.com', source: 'US SMB Directory (NC HVAC & Plumbing)' },
-  { website: 'https://apexplumbing.com', source: 'US SMB Directory (CO Underground & Plumbing)' },
-  { website: 'https://dayandnightair.com', source: 'US SMB Directory (AZ HVAC & Plumbing)' },
-  { website: 'https://baysidehvac.com', source: 'US SMB Directory (FL/Coastal HVAC)' },
-  { website: 'https://radiantplumbing.com', source: 'US SMB Directory (TX Plumbing & HVAC)' },
-  { website: 'https://milestoneelectricdfw.com', source: 'US SMB Directory (DFW Electrical & HVAC)' },
-  { website: 'https://foxservice.com', source: 'US SMB Directory (Central TX HVAC/Plumbing)' },
-  { website: 'https://abacusplumbing.net', source: 'US SMB Directory (Houston Plumbing/HVAC)' },
-  { website: 'https://goettl.com', source: 'US SMB Directory (SW HVAC & Plumbing)' },
-  { website: 'https://bellbrothers.com', source: 'US SMB Directory (CA/NV HVAC & Plumbing)' }
+  { website: 'https://bellbrothers.com', source: 'US SMB Directory (IA HVAC & Plumbing)' }
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Paced Serper email-lookup counter so multi-worker pools respect 5 req/s and credit budget
+let serperLookupChain = Promise.resolve();
+let serperLookupsUsedThisRun = 0;
 
 function loadJson(filePath, fallback) {
   try {
@@ -135,10 +142,67 @@ function normalizeDomain(rawUrl) {
   }
 }
 
+function cleanWebsiteOrigin(rawUrl) {
+  try {
+    const u = new URL(rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`);
+    return `${u.protocol}//${u.hostname}`;
+  } catch {
+    return '';
+  }
+}
+
+function normalizeStateCode(rawState) {
+  const s = String(rawState || '').trim().replace(/\./g, '');
+  if (!s) return '';
+  const upper = s.toUpperCase();
+  if (upper.length === 2 && VALID_US_STATE_CODES.has(upper)) return upper;
+  const mapped = US_STATE_NAME_TO_CODE[s.toLowerCase()];
+  return mapped || (upper.length <= 3 ? upper : '');
+}
+
+function sanitizeCityName(rawCity, fallbackCity = '') {
+  let c = String(rawCity || '').trim();
+  // Strip accidentally captured street suffixes/directionals ("AVE TULSA" -> "Tulsa", "St. S. Bixby" -> "Bixby", "Ext. Schenectady" -> "Schenectady")
+  c = c.replace(/^(?:(?:ave|avenue|st|street|rd|road|dr|drive|ln|lane|blvd|hwy|pkwy|ct|ste|suite|ext|unit)\.?[\s,]+)+/i, '');
+  c = c.replace(/^(?:(?:n|s|e|w|ne|nw|se|sw)\.(?:\s+[nsew]\.)?\s+)/i, '');
+  c = c.replace(/^(?:(?:ne|nw|se|sw|n|s|e|w)\s+)(?=(?:West|East|North|South|New|Fort|Saint|St|Port|Mount|Lake|Grand|Salt|Little|Colorado|Virginia|Sioux|Green|Des|Las|San|Los|El)\b|[A-Z][a-z]+$)/, '');
+  if (c === c.toUpperCase() && c.length > 2) {
+    c = c.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
+  }
+  if ((!c || c.length < 2) && fallbackCity) return fallbackCity;
+  return c;
+}
+
+function parseGoogleMapsAddress(rawAddress) {
+  const s = String(rawAddress || '').replace(/,\s*(United States|USA)\s*$/i, '').trim();
+  if (!s) return { street: '', city: '', state: '', zip: '' };
+  // Standard Google Maps format: "1506 Ferguson Ln Suite 101, Austin, TX 78754"
+  const m = s.match(/^(.*?),\s*([^,]+?),\s*([A-Za-z]{2})\s*(\d{5}(?:-\d{4})?)?$/);
+  if (m) {
+    return {
+      street: m[1].trim(),
+      city: m[2].trim(),
+      state: normalizeStateCode(m[3]),
+      zip: (m[4] || '').trim()
+    };
+  }
+  // City, State ZIP only: "Austin, TX 78754"
+  const m2 = s.match(/^([^,]+?),\s*([A-Za-z]{2})\s*(\d{5}(?:-\d{4})?)?$/);
+  if (m2) {
+    return {
+      street: '',
+      city: m2[1].trim(),
+      state: normalizeStateCode(m2[2]),
+      zip: (m2[3] || '').trim()
+    };
+  }
+  return { street: s, city: '', state: '', zip: '' };
+}
+
 function isBotChallengeHtml(html, status) {
   if (status === 403 || status === 429 || status === 503) return true;
   const title = ((html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '').trim();
-  if (/^(just a moment|attention required|verify you are human|access denied|security check|human verification)/i.test(title)) {
+  if (/^(just a moment|attention required|verify you are human|access denied|security check|human verification|robot or human)/i.test(title)) {
     return true;
   }
   if (html.length < 12000 && /cf-challenge-running|enable javascript and cookies to continue|g-recaptcha|h-captcha|cf-turnstile/i.test(html)) {
@@ -147,7 +211,7 @@ function isBotChallengeHtml(html, status) {
   return false;
 }
 
-async function politeFetchHtml(url, timeoutMs = 9000) {
+async function politeFetchHtml(url, timeoutMs = 8500) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -156,7 +220,7 @@ async function politeFetchHtml(url, timeoutMs = 9000) {
       redirect: 'follow',
       signal: ctrl.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; FieldZenProSMBDirectory/2.0; +https://fieldzenpro.com)',
+        'User-Agent': 'Mozilla/5.0 (compatible; FieldZenProSMBDirectory/2.2; +https://fieldzenpro.com)',
         'Accept': 'text/html,application/xhtml+xml'
       }
     });
@@ -190,11 +254,69 @@ function decodeHtmlEntities(str) {
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;|&#x27;/gi, "'")
-    .replace(/&ndash;/gi, '-')
-    .replace(/&mdash;/gi, '-')
+    .replace(/&#39;|&apos;|&#x27;|&#8217;/gi, "'")
+    .replace(/&ndash;|&#8211;/gi, '-')
+    .replace(/&mdash;|&#8212;/gi, '-')
+    .replace(/&#038;/g, '&')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function cleanCompanyName(rawCandidates, domain) {
+  const genericSeoRx = /^(home|welcome|homepage|contact|contact us|about|about us|index|ac repair|air conditioning repair|hvac repair|plumbing|plumber|electrician|electrical contractor|best plumber|top rated|24\/7|emergency)$/i;
+
+  for (const raw of rawCandidates) {
+    if (!raw || typeof raw !== 'string') continue;
+    const decoded = decodeHtmlEntities(raw).replace(/\s+/g, ' ').trim();
+    if (!decoded || decoded.length < 3) continue;
+
+    // Split on SEO pipes or spaced dashes ("AC Repair | Columbus, OH | Custom Air")
+    const segments = decoded
+      .split(/\s*(?:\||—|–|\s-\s|::)\s*/)
+      .map((s) => s.replace(/^(welcome to|home of)\s+/i, '').trim())
+      .filter((s) => s.length >= 3 && s.length <= 68);
+
+    // Pick the best non-generic, non-city-state-only brand segment
+    let bestSeg = '';
+    for (const seg of segments) {
+      if (genericSeoRx.test(seg)) continue;
+      if (/^[A-Za-z\s]+,\s*[A-Z]{2}$/.test(seg)) continue; // Skip pure "Columbus, OH" segment
+      if (/^(403|404|500|page not found|access denied|domain for sale)/i.test(seg)) continue;
+      bestSeg = seg;
+      break;
+    }
+    if (!bestSeg && segments.length > 0 && !genericSeoRx.test(segments[segments.length - 1])) {
+      bestSeg = segments[segments.length - 1];
+    }
+    if (bestSeg && bestSeg.length >= 3) {
+      return bestSeg;
+    }
+  }
+  return domain;
+}
+
+function isNonFsmOrParkedSite(title, companyName, visibleSample, categoryHint, originalDomain, finalUrl) {
+  const finalDom = normalizeDomain(finalUrl);
+  if (finalDom && NATIONAL_CHAIN_BLACKLIST.test(finalDom)) return true;
+
+  // Reject cross-domain redirects to parked/unrelated SaaS or broker domains (e.g. baysidehvac.com -> bayside.io)
+  if (finalDom && originalDomain && finalDom !== originalDomain) {
+    const origStem = originalDomain.split('.')[0].slice(0, 5);
+    if (!finalDom.includes(origStem)) return true;
+  }
+
+  const headBlob = `${title} ${companyName} ${categoryHint || ''}`.toLowerCase();
+  if (/\b(restaurant|bar & grill|brewery|soapbox|music venue|live music|tattoo|bakery|nightclub|cocktail|coffee shop|pizzeria|hair salon|nail salon|barbershop|dentist|orthodontist|chiropractor|veterinar|law firm|attorney|apartments for rent|domain is for sale|buy this domain|this domain may be for sale|parked free|hugedomains|afternic|sedoparking)\b/i.test(headBlob)) {
+    return true;
+  }
+  if (/\b(wholesale distributor|electrical supply store|plumbing supply store|manufacturer)\b/i.test(categoryHint || '') && !/\b(contractor|repair|service)\b/i.test(categoryHint || '')) {
+    return true;
+  }
+  const sampleLower = String(visibleSample || '').slice(0, 1200).toLowerCase();
+  if (/\b(this domain is for sale|buy this domain|domain parked by|inquire about this domain)\b/i.test(sampleLower)) {
+    return true;
+  }
+  return false;
 }
 
 function normalizeUsPhone(raw) {
@@ -202,6 +324,8 @@ function normalizeUsPhone(raw) {
   const ten = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
   if (ten.length !== 10) return null;
   if (ten.startsWith('000') || ten.startsWith('111') || ten === '1234567890' || ten === '5555555555') return null;
+  // Area code & exchange code in North American Numbering Plan must start with 2-9
+  if (ten[0] === '0' || ten[0] === '1' || ten[3] === '0' || ten[3] === '1') return null;
   return `(${ten.slice(0, 3)}) ${ten.slice(3, 6)}-${ten.slice(6)}`;
 }
 
@@ -230,64 +354,94 @@ function extractAddress(visibleText, jsonLdObjects) {
     if (addr && typeof addr === 'object') {
       const street = addr.streetAddress || '';
       const city = addr.addressLocality || '';
-      const state = addr.addressRegion || '';
-      const zip = addr.postalCode || '';
+      const state = normalizeStateCode(addr.addressRegion || '');
+      const zipMatch = String(addr.postalCode || '').match(/\b\d{5}(?:-\d{4})?\b/);
+      const zip = zipMatch ? zipMatch[0] : '';
       if (street || city) {
         return {
           street: decodeHtmlEntities(street),
           city: decodeHtmlEntities(city),
-          state: decodeHtmlEntities(state),
-          zip: decodeHtmlEntities(zip)
+          state,
+          zip
         };
       }
     }
   }
-  const rx = /(\d{1,6}\s+[A-Za-z0-9.\s]{3,38}?(?:Ave|Avenue|St|Street|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|Way|Pkwy|Hwy|Highway|Ct|Court|Suite|Ste)\.?)[\s,]+([A-Za-z\s]{2,24}),\s*([A-Za-z]{2})\.?\s*(\d{5}(?:-\d{4})?)/i;
+  const rx = /(\d{1,6}\s+[A-Za-z0-9.#\s]{3,42}?(?:Ave|Avenue|St|Street|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|Way|Pkwy|Parkway|Hwy|Highway|Ct|Court|Cir|Circle|Pl|Place|Trl|Trail|Suite|Ste)\.?(?:\s+(?:Suite|Ste|Unit|#)\s*[A-Za-z0-9-]+)?)[\s,]+([A-Za-z.\s]{2,26}),\s*([A-Za-z]{2})\.?\s*(\d{5}(?:-\d{4})?)/i;
   const m = visibleText.match(rx);
   if (m) {
     return {
       street: m[1].trim(),
       city: m[2].trim(),
-      state: m[3].toUpperCase(),
+      state: normalizeStateCode(m[3]),
       zip: m[4].trim()
     };
   }
   return { street: '', city: '', state: '', zip: '' };
 }
 
-function classifyTrade(text) {
-  const lower = text.toLowerCase();
-  if (/small engine|lawn mower|snowblower|mobile equipment|liftgate|wood splitter|chipper/.test(lower)) {
-    return { label: 'Mobile Equipment & Small Engine Repair', preset: 'small_engine' };
-  }
-  if (/hvac|air conditioning|heating|furnace|heat pump|refrigeration|duct/.test(lower)) {
-    return { label: 'HVAC & Mechanical', preset: 'hvac' };
-  }
-  if (/plumb|drain|septic|water heater|sewer|pipe/.test(lower)) {
-    return { label: 'Plumbing & Septic', preset: 'plumbing' };
-  }
-  if (/electric|panel upgrade|rewire|breaker|lighting|generator/.test(lower)) {
-    return { label: 'Electrical & Generator Service', preset: 'electrical' };
-  }
-  if (/fire alarm|sprinkler|fire protection|life safety/.test(lower)) {
-    return { label: 'Fire Protection & Life Safety', preset: 'general' };
-  }
-  if (/locksmith|key|deadbolt|access control/.test(lower)) {
-    return { label: 'Locksmith & Security', preset: 'general' };
-  }
-  if (/pest|termite|exterminat/.test(lower)) {
-    return { label: 'Pest Control', preset: 'general' };
-  }
-  if (/garage door|overhead door/.test(lower)) {
-    return { label: 'Garage Door Service', preset: 'general' };
-  }
-  if (/appliance repair/.test(lower)) {
-    return { label: 'Appliance Repair', preset: 'general' };
-  }
-  if (/roofing|roofer|gutter/.test(lower)) {
-    return { label: 'Roofing & Exterior Service', preset: 'general' };
-  }
-  return { label: 'Field Service Contractor', preset: 'general' };
+/**
+ * Classifies contractor trade accurately by checking Google Maps category & Company Name FIRST
+ * before scanning body copy (preventing roofers mentioning "gutters/drains" from being mislabeled plumbing).
+ */
+function classifyTrade(companyName, categoryHint, bodyText) {
+  const matchTier = (str) => {
+    const lower = String(str || '').toLowerCase();
+    if (!lower) return null;
+    if (/small engine|lawn mower|snowblower|mobile equipment|liftgate|wood splitter|chipper|outdoor power/.test(lower)) {
+      return { label: 'Mobile Equipment & Small Engine Repair', preset: 'small_engine' };
+    }
+    if (/commercial refrigeration|walk-in cooler|ice machine/.test(lower)) {
+      return { label: 'Commercial Refrigeration & HVAC', preset: 'hvac' };
+    }
+    if (/hvac|air conditioning|heating|furnace|heat pump|cooling|mechanical|ac repair|a\/c/.test(lower)) {
+      return { label: 'HVAC & Mechanical', preset: 'hvac' };
+    }
+    if (/plumb|septic|sewer|drain cleaning|water heater|rooter/.test(lower)) {
+      return { label: 'Plumbing & Septic', preset: 'plumbing' };
+    }
+    if (/electric|panel upgrade|rewire|breaker|generator/.test(lower)) {
+      return { label: 'Electrical & Generator Service', preset: 'electrical' };
+    }
+    if (/garage door|overhead door/.test(lower)) {
+      return { label: 'Garage Door Service', preset: 'general' };
+    }
+    if (/appliance repair|appliance service/.test(lower)) {
+      return { label: 'Appliance Repair', preset: 'general' };
+    }
+    if (/pest|termite|exterminat/.test(lower)) {
+      return { label: 'Pest Control', preset: 'general' };
+    }
+    if (/locksmith|deadbolt|access control/.test(lower)) {
+      return { label: 'Locksmith & Security', preset: 'general' };
+    }
+    if (/fire alarm|sprinkler|fire protection/.test(lower)) {
+      return { label: 'Fire Protection & Life Safety', preset: 'general' };
+    }
+    if (/roofing|roofer/.test(lower)) {
+      return { label: 'Roofing & Exterior Service', preset: 'general' };
+    }
+    return null;
+  };
+
+  return (
+    matchTier(`${categoryHint || ''} ${companyName || ''}`) ||
+    matchTier(String(bodyText || '').slice(0, 3200)) ||
+    { label: 'Field Service Contractor', preset: 'general' }
+  );
+}
+
+function detectCurrentCompetitorStack(rawHtml, bookingHint = '') {
+  const blob = `${bookingHint} ${String(rawHtml || '').slice(0, 120000)}`.toLowerCase();
+  if (/servicetitan\.com|scheduleengine\.com/.test(blob)) return 'ServiceTitan';
+  if (/housecallpro\.com/.test(blob)) return 'Housecall Pro';
+  if (/getjobber\.com|clienthub\.getjobber/.test(blob)) return 'Jobber';
+  if (/workiz\.com/.test(blob)) return 'Workiz';
+  if (/fieldedge\.com/.test(blob)) return 'FieldEdge';
+  if (/servicefusion\.com/.test(blob)) return 'Service Fusion';
+  if (/gorilladesk\.com/.test(blob)) return 'GorillaDesk';
+  if (/fieldpulse\.com/.test(blob)) return 'FieldPulse';
+  return '';
 }
 
 function parseJsonLd(html) {
@@ -303,42 +457,134 @@ function parseJsonLd(html) {
   return list;
 }
 
-async function enrichBusinessWebsite(target, opts = {}) {
-  const rawUrl = target.website.startsWith('http') ? target.website : `https://${target.website}`;
-  let u;
+/**
+ * Optional 1-credit Serper organic snippet lookup (`"@<domain>"`) for phone-verified, MX-active SMBs
+ * whose main/contact HTML only showed a JS web form. Recovers 100% verbatim published `@<domain>` addresses
+ * indexed by Google (e.g. from subpages, BBB, Facebook intro, or PDF service flyers) without ever guessing.
+ */
+async function recoverPublishedEmailViaSerper(domain, companyName, maxCap) {
+  const apiKey = process.env.SERPER_API_KEY;
+  if (!apiKey || !domain || serperLookupsUsedThisRun >= maxCap) return [];
+
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const prev = serperLookupChain;
+  serperLookupChain = prev.then(() => gate);
+  await prev;
+
   try {
-    u = new URL(rawUrl);
+    if (serperLookupsUsedThisRun >= maxCap) return [];
+    serperLookupsUsedThisRun++;
+    await sleep(265); // Respect Serper 5 req/s rate limit
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const res = await fetch('https://google.serper.dev/search', {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: `"@${domain}"`, gl: 'us', num: 10 })
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      const textChunks = [];
+      for (const item of data.organic || []) {
+        textChunks.push(item.title || '', item.snippet || '');
+      }
+      if (data.knowledgeGraph?.description) textChunks.push(data.knowledgeGraph.description);
+      const blob = textChunks.join(' \n ');
+      // Only accept exact @domain addresses verbatim present in Google's indexed snippets
+      const found = extractCandidateEmails(blob, blob, domain, companyName)
+        .filter((e) => e.endsWith('@' + domain) || e.endsWith('.' + domain));
+      return found;
+    } finally {
+      clearTimeout(timer);
+    }
   } catch {
-    return null;
+    return [];
+  } finally {
+    release();
   }
-  const domain = u.hostname.replace(/^www\./i, '').toLowerCase();
-  if (NATIONAL_CHAIN_BLACKLIST.test(domain)) return null;
-  const origin = `${u.protocol}//${u.hostname}`;
+}
+
+async function enrichBusinessWebsite(target, opts = {}) {
+  const origin = cleanWebsiteOrigin(target.website);
+  if (!origin) return null;
+  const domain = normalizeDomain(origin);
+  if (!domain || NATIONAL_CHAIN_BLACKLIST.test(domain)) return null;
 
   const homeRes = await politeFetchHtml(origin);
   if (!homeRes || homeRes.skippedChallenge || !homeRes.html) return null;
 
-  const subPaths = new Set();
-  for (const m of homeRes.html.matchAll(/href=["']([^"'#]+)["']/gi)) {
+  const homeTitle = ((homeRes.html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '').trim();
+  const homeClean = stripNonVisibleBlocks(homeRes.html);
+  const homeVisible = decodeHtmlEntities(homeClean.replace(/<[^>]+>/g, ' '));
+
+  if (isNonFsmOrParkedSite(homeTitle, target.companyHint || '', homeVisible, target.categoryHint, domain, homeRes.finalUrl)) {
+    return null;
+  }
+
+  // Collect legitimate internal subpages (strip ?query before extension check so CSS/JS plugins are never crawled!)
+  const subPathScores = new Map();
+  for (const m of homeRes.html.matchAll(/href=["']([^"'#\s]+)["']/gi)) {
     const href = m[1].trim();
+    if (/^(mailto:|tel:|javascript:|sms:)/i.test(href)) continue;
     let full = null;
-    if (href.startsWith('/')) full = origin + href;
+    if (href.startsWith('/') && !href.startsWith('//')) full = origin + href;
     else if (href.toLowerCase().startsWith(origin.toLowerCase())) full = href;
     if (!full) continue;
-    if (/\/(contact|contact-us|about|about-us|team|owner|mobile-equipment|service)/i.test(full) && !/\.(pdf|jpg|jpeg|png|svg|webp|css|js)$/i.test(full)) {
-      subPaths.add(full);
+
+    let pathname = '';
+    try {
+      const parsed = new URL(full);
+      if (normalizeDomain(parsed.origin) !== domain) continue;
+      pathname = parsed.pathname.toLowerCase();
+      full = `${parsed.origin}${parsed.pathname}`;
+    } catch {
+      continue;
+    }
+
+    if (!pathname || pathname === '/') continue;
+    if (/\/(wp-content|wp-includes|wp-json|wp-admin|cdn-cgi|assets|static|feed|cart|checkout|my-account|tag|author)\b/i.test(pathname)) continue;
+    if (/\.(pdf|jpg|jpeg|png|svg|webp|gif|css|js|xml|json|zip|mp4|woff|woff2|ttf|ico)$/i.test(pathname)) continue;
+
+    let priority = -1;
+    if (/\/(contact|contact-us|reach-us|get-in-touch)\/?$/i.test(pathname)) priority = 0;
+    else if (/contact/i.test(pathname) && !/career|job/i.test(pathname)) priority = 1;
+    else if (/\/(about|about-us|our-team|meet-the-team|who-we-are|team|owner)\/?$/i.test(pathname)) priority = 2;
+    else if (/\/(privacy-policy|privacy|terms|terms-of-service|terms-and-conditions)\/?$/i.test(pathname)) priority = 3;
+    else if (/\/(request-service|schedule|estimate|free-estimate)\/?$/i.test(pathname)) priority = 4;
+
+    if (priority !== -1) {
+      const prev = subPathScores.get(full);
+      if (prev === undefined || priority < prev) subPathScores.set(full, priority);
     }
   }
 
-  // Prioritize /contact pages first so direct contact emails & phones are always captured
-  const orderedSubPaths = [...subPaths].sort((a, b) => (/contact/i.test(a) ? 0 : 1) - (/contact/i.test(b) ? 0 : 1));
+  const orderedSubPaths = [...subPathScores.entries()]
+    .sort((a, b) => a[1] - b[1])
+    .map((e) => e[0]);
+
   const pagesToInspect = [homeRes];
   let contactPageUrl = '';
-  for (const sp of orderedSubPaths.slice(0, 3)) {
+
+  // Check if homepage already has an exact @domain email; if so, 1 subpage (/contact or /about) is plenty!
+  const homeQuickEmails = extractCandidateEmails(homeRes.html, homeClean, domain, target.companyHint || '');
+  const hasDirectHomeEmail = homeQuickEmails.some((e) => e.endsWith('@' + domain));
+  const maxSubpages = hasDirectHomeEmail ? 1 : 4;
+
+  for (const sp of orderedSubPaths.slice(0, maxSubpages)) {
     if (/contact/i.test(sp) && !contactPageUrl) contactPageUrl = sp;
-    const subRes = await politeFetchHtml(sp, 7500);
+    const subRes = await politeFetchHtml(sp, 7000);
     if (subRes && subRes.html && !subRes.skippedChallenge) {
       pagesToInspect.push(subRes);
+      // Early-exit if we just found an exact @domain email on /contact or /about
+      const subClean = stripNonVisibleBlocks(subRes.html);
+      const subEmails = extractCandidateEmails(subRes.html, subClean, domain, target.companyHint || '');
+      if (subEmails.some((e) => e.endsWith('@' + domain)) && pagesToInspect.length >= 2) {
+        break;
+      }
     }
   }
 
@@ -352,67 +598,91 @@ async function enrichBusinessWebsite(target, opts = {}) {
   }
 
   const visibleText = decodeHtmlEntities(combinedClean.replace(/<[^>]+>/g, ' '));
-  const titleCheck = ((homeRes.html.match(/<title>([^<]+)<\/title>/i) || [])[1] || '').toLowerCase();
-  if (/\b(restaurant|bar & grill|brewery|soapbox|music venue|live music|tattoo|bakery|nightclub|cocktail)\b/i.test(titleCheck)) {
-    return null;
-  }
-
-  let companyName = target.companyHint || '';
-  if (!companyName) {
-    const ldName = allJsonLd.find((o) => o && o.name && typeof o.name === 'string' && o.name.length < 70)?.name;
-    const ogSite = (homeRes.html.match(/property=["']og:site_name["']\s+content=["']([^"']+)["']/i) || [])[1];
-    const titleTag = ((homeRes.html.match(/<title>([^<]+)<\/title>/i) || [])[1] || '').split(/[|\-–—]/)[0];
-    companyName = decodeHtmlEntities(ldName || ogSite || titleTag || domain);
-  }
+  const ldName = allJsonLd.find((o) => o && o.name && typeof o.name === 'string' && o.name.length < 75)?.name;
+  const ogSite = (homeRes.html.match(/property=["']og:site_name["']\s+content=["']([^"']+)["']/i) || [])[1];
+  const companyName = cleanCompanyName([target.companyHint, ogSite, ldName, homeTitle], domain);
 
   let contactName = target.contactHint || '';
   if (!contactName) {
     const founder = allJsonLd.find((o) => o && o.founder)?.founder;
-    if (founder && typeof founder === 'object' && founder.name) contactName = founder.name;
-    else if (typeof founder === 'string') contactName = founder;
+    if (founder && typeof founder === 'object' && founder.name) contactName = decodeHtmlEntities(founder.name);
+    else if (typeof founder === 'string') contactName = decodeHtmlEntities(founder);
     if (!contactName) {
-      const ownerMatch = visibleText.match(/(?:Owner|Founded by|President|Master Plumber|Master Electrician|General Manager)\s*[:,-]?\s*([A-Z][a-z]{2,14}\s+[A-Z][a-z]{2,16})/);
-      if (ownerMatch) contactName = ownerMatch[1];
+      const ownerMatch = visibleText.match(/(?:Owner|Founded by|Founder|President|Master Plumber|Master Electrician|General Manager)\s*[:,-]\s*([A-Z][a-z]{2,14}\s+[A-Z][a-z]{2,16})/);
+      if (ownerMatch && !/\b(Service|Heating|Plumbing|Cooling|Electric|Company|Team|Inc|LLC)\b/i.test(ownerMatch[1])) {
+        contactName = ownerMatch[1];
+      }
     }
   }
 
-  // Extract JSON-LD email + Nominatim POI emailHint + HTML/mailto/Cloudflare-encoded/obfuscated emails
+  const phones = extractPhones(combinedRaw, visibleText, allJsonLd);
+  const primaryPhone = phones[0] || target.phoneHint || '';
+  const addr = extractAddress(visibleText, allJsonLd);
+
+  // Gather all verbatim email candidates from directory hint, JSON-LD, mailto:, Cloudflare cfemail, and HTML
   const ldEmails = allJsonLd
     .map((o) => (o && typeof o.email === 'string' ? o.email.replace(/^mailto:/i, '').trim().toLowerCase() : ''))
     .filter(Boolean);
   const hintEmails = target.emailHint ? [String(target.emailHint).trim().toLowerCase()] : [];
-  const htmlCandidates = extractCandidateEmails(combinedRaw, combinedClean, domain);
-  const allEmailCandidates = [...new Set([...hintEmails, ...ldEmails, ...htmlCandidates])];
+  const htmlCandidates = extractCandidateEmails(combinedRaw, combinedClean, domain, companyName);
+  let allEmailCandidates = [...new Set([...hintEmails, ...ldEmails, ...htmlCandidates])];
 
-  // Multi-layer Email Validator (Syntax + Disposable/Trap Filter + DNS MX + Provider + SPF + DMARC + Score)
-  const validatedEmail = await selectAndValidateBestEmail(allEmailCandidates, domain, { smtpProbe: opts.smtpProbe });
+  // If on-site HTML only had a web form, check if domain has live MX and recover verbatim published @domain email via Serper
+  let discoveryEmailSource = allEmailCandidates.length > 0 ? 'On-Site HTML / Mailto' : '';
+  if (allEmailCandidates.length === 0 && primaryPhone && (opts.serperEmailLookupCap || 0) > 0) {
+    const domHealth = await inspectDomainMailHealth(domain);
+    if (domHealth.hasMx) {
+      const serperEmails = await recoverPublishedEmailViaSerper(domain, companyName, opts.serperEmailLookupCap);
+      if (serperEmails.length > 0) {
+        allEmailCandidates = serperEmails;
+        discoveryEmailSource = 'Google Indexed Snippet (@domain)';
+      }
+    }
+  }
 
-  const phones = extractPhones(combinedRaw, visibleText, allJsonLd);
-  const addr = extractAddress(visibleText, allJsonLd);
-  const tradeInfo = classifyTrade(companyName + ' ' + visibleText.slice(0, 3500));
+  // Strict Anti-Bounce Validation (never fabricates unverified guesses!)
+  const validatedEmail = await selectAndValidateBestEmail(allEmailCandidates, domain, {
+    companyName,
+    smtpProbe: opts.smtpProbe
+  });
+
+  const tradeInfo = classifyTrade(companyName, target.categoryHint || '', visibleText);
+  const currentSoftware = detectCurrentCompetitorStack(combinedRaw, target.bookingHint || '');
+
+  const city = sanitizeCityName(target.cityHint || addr.city || '', addr.city || '');
+  const state = normalizeStateCode(target.stateHint || addr.state || '');
+  const zip = addr.zip || target.zipHint || '';
 
   const record = {
     companyName,
     contactName: contactName || `${companyName} Team`,
-    email: validatedEmail.email || target.emailHint || '',
-    emailStatus: validatedEmail.statusLabel,
+    email: validatedEmail.bounceSafe ? validatedEmail.email : '',
+    emailStatus: discoveryEmailSource === 'Google Indexed Snippet (@domain)' && validatedEmail.bounceSafe
+      ? `${validatedEmail.statusLabel} [Indexed]`
+      : validatedEmail.statusLabel,
     mxActive: validatedEmail.mxActive,
-    emailScore: validatedEmail.score,
-    emailTier: validatedEmail.tier,
+    emailScore: validatedEmail.bounceSafe ? validatedEmail.score : 0,
+    emailTier: validatedEmail.bounceSafe ? validatedEmail.tier : 'Web Form Only',
     mailProvider: validatedEmail.provider,
     spfActive: validatedEmail.spfActive,
-    phone: phones[0] || target.phoneHint || '',
+    bounceSafe: Boolean(validatedEmail.bounceSafe),
+    bounceSafetyLabel: validatedEmail.bounceSafetyLabel,
+    phone: primaryPhone,
     altPhone: phones[1] || '',
     address: addr.street || target.addressHint || '',
-    city: addr.city || target.cityHint || '',
-    state: addr.state || target.stateHint || '',
-    zip: addr.zip || target.zipHint || '',
+    city,
+    state,
+    zip,
     trade: tradeInfo.label,
     tradePreset: tradeInfo.preset,
+    currentSoftware,
     website: origin,
     contactPageUrl: contactPageUrl || origin,
     source: target.source || 'Direct US SMB Directory'
   };
+
+  // Reject ghost shells that have neither a phone nor a bounce-safe email
+  if (!record.phone && !record.bounceSafe) return null;
 
   record.magicLink = generateMagicLink(record);
   return record;
@@ -420,8 +690,8 @@ async function enrichBusinessWebsite(target, opts = {}) {
 
 function buildSearchQueries(customCity, customTrade, queryCount, cursor) {
   if (customCity || customTrade) {
-    const cities = customCity ? [customCity] : US_SCALE_METROS.slice(0, Math.min(queryCount, 8));
-    const trades = customTrade ? [customTrade] : US_SCALE_TRADES.slice(0, 3);
+    const cities = customCity ? [customCity] : US_SCALE_METROS.slice(0, Math.min(queryCount, 10));
+    const trades = customTrade ? [customTrade] : US_SCALE_TRADES.slice(0, 4);
     const list = [];
     for (const c of cities) {
       for (const t of trades) {
@@ -431,24 +701,23 @@ function buildSearchQueries(customCity, customTrade, queryCount, cursor) {
     return list;
   }
 
+  // Stride across metros & trades using coprime step so every batch covers diverse US states AND FSM trades!
   const totalCombos = US_SCALE_METROS.length * US_SCALE_TRADES.length;
   let idx = Number(cursor.searchOffset || 0) % totalCombos;
   const list = [];
   for (let i = 0; i < queryCount; i++) {
-    const metroIdx = idx % US_SCALE_METROS.length;
-    const tradeIdx = Math.floor(idx / US_SCALE_METROS.length) % US_SCALE_TRADES.length;
+    const metroIdx = (idx * 5 + i * 7) % US_SCALE_METROS.length;
+    const tradeIdx = (idx + i) % US_SCALE_TRADES.length;
     const city = US_SCALE_METROS[metroIdx];
     const trade = US_SCALE_TRADES[tradeIdx];
     list.push({ q: `${trade} ${city}`, trade, city });
-    idx = (idx + 1) % totalCombos;
   }
-  cursor.searchOffset = idx;
+  cursor.searchOffset = (idx + queryCount) % totalCombos;
   return list;
 }
 
 /**
  * Channel 1: Fast Exact-Tag OpenStreetMap Overpass Geospatial Business Directory
- * Uses lightweight node/way exact-tag lookups (7s cap) instead of heavy nwr regex scans.
  */
 async function discoverViaUsOverpass(cursor, customCity) {
   let regions;
@@ -478,7 +747,7 @@ async function discoverViaUsOverpass(cursor, customCity) {
           signal: ctrl.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'User-Agent': 'FieldZenProSMBDirectory/2.0 (+https://fieldzenpro.com)'
+            'User-Agent': 'FieldZenProSMBDirectory/2.2 (+https://fieldzenpro.com)'
           },
           body: 'data=' + encodeURIComponent(query)
         });
@@ -506,8 +775,9 @@ async function discoverViaUsOverpass(cursor, customCity) {
         phoneHint: normalizeUsPhone(tags.phone || tags['contact:phone'] || '') || '',
         addressHint: [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' '),
         cityHint: tags['addr:city'] || reg.label.split(',')[0].trim(),
-        stateHint: tags['addr:state'] || reg.defaultState,
+        stateHint: normalizeStateCode(tags['addr:state'] || reg.defaultState),
         zipHint: tags['addr:postcode'] || '',
+        categoryHint: tags.craft || '',
         source: `OSM Map Directory (${reg.label})`
       });
     }
@@ -517,36 +787,32 @@ async function discoverViaUsOverpass(cursor, customCity) {
 
 /**
  * Channel 2: OpenStreetMap Nominatim Public POI Search API (1.15s polite rate-limit per OSM policy).
- * Uses clean POI business-name tokens ("Plumbing", "Heating", "Air Conditioning", "Electric", "Roofing", etc.)
- * which reliably match dozens of US independent contractors per metro with zero Google Search dependency.
  */
 const NOMINATIM_POI_KEYWORDS = [
-  'Plumbing', 'Heating', 'Air Conditioning', 'HVAC', 'Electric', 'Electrical',
-  'Roofing', 'Locksmith', 'Pest Control', 'Garage Door', 'Appliance Repair', 'Refrigeration'
+  'Plumbing', 'Heating', 'Air Conditioning', 'HVAC', 'Electrical Contractor',
+  'Garage Door', 'Appliance Repair', 'Refrigeration', 'Septic', 'Generator'
 ];
 
 function mapTradeToPoiKeyword(rawTrade, fallbackIdx) {
   const s = String(rawTrade || '').toLowerCase();
   if (!s) return NOMINATIM_POI_KEYWORDS[fallbackIdx % NOMINATIM_POI_KEYWORDS.length];
-  if (s.includes('plumb')) return 'Plumbing';
+  if (s.includes('plumb') || s.includes('septic')) return 'Plumbing';
   if (s.includes('hvac')) return fallbackIdx % 2 === 0 ? 'Heating' : 'Air Conditioning';
-  if (s.includes('electric')) return 'Electric';
+  if (s.includes('electric')) return 'Electrical';
   if (s.includes('refrigeration')) return 'Refrigeration';
   if (s.includes('garage')) return 'Garage Door';
-  if (s.includes('appliance')) return 'Appliance';
-  if (s.includes('pest')) return 'Pest Control';
-  if (s.includes('roof')) return 'Roofing';
-  if (s.includes('engine') || s.includes('mower') || s.includes('generator')) return 'Equipment';
+  if (s.includes('appliance')) return 'Appliance Repair';
+  if (s.includes('engine') || s.includes('generator')) return 'Generator';
   return NOMINATIM_POI_KEYWORDS[fallbackIdx % NOMINATIM_POI_KEYWORDS.length];
 }
 
 async function discoverViaNominatimDirectory(queries, cursor, customCity, customTrade) {
-  const batchSize = Math.min(8, Math.max(4, queries.length));
+  const batchSize = process.env.SERPER_API_KEY ? 4 : Math.min(8, Math.max(4, queries.length));
   const poiQueries = [];
 
   if (customCity || customTrade) {
-    const cities = customCity ? [customCity] : ['Dallas, TX', 'Austin, TX', 'Phoenix, AZ', 'Denver, CO', 'Tampa, FL', 'Columbus, OH'];
-    const kws = customTrade ? [mapTradeToPoiKeyword(customTrade, 0), 'Plumbing', 'Heating'] : NOMINATIM_POI_KEYWORDS.slice(0, 6);
+    const cities = customCity ? [customCity] : ['Dallas, TX', 'Austin, TX', 'Phoenix, AZ', 'Denver, CO'];
+    const kws = customTrade ? [mapTradeToPoiKeyword(customTrade, 0), 'Plumbing'] : NOMINATIM_POI_KEYWORDS.slice(0, 4);
     for (const c of cities) {
       for (const kw of kws) {
         if (poiQueries.length < batchSize) poiQueries.push({ q: `${kw} ${c.replace(',', '')}`, city: c });
@@ -566,7 +832,7 @@ async function discoverViaNominatimDirectory(queries, cursor, customCity, custom
   const discovered = [];
   for (let i = 0; i < poiQueries.length; i++) {
     const { q, city } = poiQueries[i];
-    if (i > 0) await sleep(1150); // Strict 1 req/sec Nominatim policy compliance
+    if (i > 0) await sleep(1150);
 
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 10000);
@@ -575,7 +841,7 @@ async function discoverViaNominatimDirectory(queries, cursor, customCity, custom
       const res = await fetch(url, {
         signal: ctrl.signal,
         headers: {
-          'User-Agent': 'FieldZenProSMBDirectory/2.0 (contact@fieldzenpro.com)',
+          'User-Agent': 'FieldZenProSMBDirectory/2.2 (contact@fieldzenpro.com)',
           'Accept': 'application/json'
         }
       });
@@ -587,6 +853,7 @@ async function discoverViaNominatimDirectory(queries, cursor, customCity, custom
         if (!web || NATIONAL_CHAIN_BLACKLIST.test(web)) continue;
         const addr = item.address || {};
         const rawName = (item.name || extra.operator || (item.display_name || '').split(',')[0] || '').trim();
+        if (/\b(soapbox|restaurant|brewery|cafe|bar|hotel|supply|distributor)\b/i.test(rawName)) continue;
         discovered.push({
           website: web,
           companyHint: rawName,
@@ -595,8 +862,9 @@ async function discoverViaNominatimDirectory(queries, cursor, customCity, custom
           phoneHint: normalizeUsPhone(extra.phone || extra['contact:phone'] || '') || '',
           addressHint: [addr.house_number, addr.road].filter(Boolean).join(' '),
           cityHint: addr.city || addr.town || addr.village || city.split(',')[0].trim(),
-          stateHint: addr['ISO3166-2-lvl4'] ? addr['ISO3166-2-lvl4'].replace('US-', '') : (city.split(',')[1] || '').trim(),
+          stateHint: normalizeStateCode(addr['ISO3166-2-lvl4'] ? addr['ISO3166-2-lvl4'].replace('US-', '') : (city.split(',')[1] || '').trim()),
           zipHint: addr.postcode || '',
+          categoryHint: item.type || '',
           source: `Nominatim Geospatial POI (${q})`
         });
       }
@@ -609,11 +877,9 @@ async function discoverViaNominatimDirectory(queries, cursor, customCity, custom
 
 /**
  * Channel 3: US Municipal Business License Open-Data Registry (Chicago Socrata REST JSON API).
- * Official US government open-data registry (1.5s response, zero bot gates).
- * Resolves verified active .com contractor domains via fast DNS MX pre-check.
  */
 async function discoverViaUsStateLicenseOpenData(cursor) {
-  const terms = ['HVAC', 'PLUMBING', 'HEATING', 'ELECTRIC', 'REFRIGERATION', 'ROOFING'];
+  const terms = ['HVAC', 'PLUMBING', 'HEATING', 'ELECTRIC', 'REFRIGERATION', 'APPLIANCE REPAIR'];
   const termIdx = Number(cursor.socrataTermIdx || 0) % terms.length;
   const term = terms[termIdx];
   const offset = Number(cursor.txLicenseOffset || 0) % 400;
@@ -627,7 +893,7 @@ async function discoverViaUsStateLicenseOpenData(cursor) {
     const url = `https://data.cityofchicago.org/resource/r5kz-chrr.json?$limit=35&$offset=${offset}&$q=${encodeURIComponent(term)}`;
     const res = await fetch(url, {
       signal: ctrl.signal,
-      headers: { 'Accept': 'application/json', 'User-Agent': 'FieldZenProSMBDirectory/2.0' }
+      headers: { 'Accept': 'application/json', 'User-Agent': 'FieldZenProSMBDirectory/2.2' }
     });
     if (!res.ok) return [];
     const rows = await res.json();
@@ -648,7 +914,7 @@ async function discoverViaUsStateLicenseOpenData(cursor) {
         bizName: biz.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()),
         address: String(r.address || '').trim(),
         city: String(r.city || 'Chicago').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()),
-        state: String(r.state || 'IL').toUpperCase(),
+        state: normalizeStateCode(r.state || 'IL'),
         zip: String(r.zip_code || '').trim()
       });
     }
@@ -659,7 +925,7 @@ async function discoverViaUsStateLicenseOpenData(cursor) {
   }
 
   const verified = [];
-  await runPool(candidates.slice(0, 18), 6, async (c) => {
+  await runPool(candidates.slice(0, 16), 6, async (c) => {
     const dom = `${c.slug}.com`;
     if (NATIONAL_CHAIN_BLACKLIST.test(dom)) return null;
     const health = await inspectDomainMailHealth(dom);
@@ -671,6 +937,7 @@ async function discoverViaUsStateLicenseOpenData(cursor) {
       cityHint: c.city,
       stateHint: c.state,
       zipHint: c.zip,
+      categoryHint: term,
       source: `US Municipal License OpenData (${c.city}, ${c.state})`
     });
     return null;
@@ -680,16 +947,19 @@ async function discoverViaUsStateLicenseOpenData(cursor) {
 }
 
 /**
- * Channel 4A: Serper Google Maps Places API (if SERPER_API_KEY configured)
+ * Channel 4A: Serper Google Maps API (`/maps` -> 20 verified places per 1-credit query, paced < 4 req/s)
+ * Filters to genuine Small-to-Mid FSM Contractors (excludes 2,500+ review PE mega-chains & retail stores).
  */
 async function discoverViaSerperIfConfigured(queries) {
   const apiKey = process.env.SERPER_API_KEY;
   if (!apiKey) return [];
-  console.log(`[Serper Google Maps] Running ${queries.length} US contractor Places search(es)...`);
+  console.log(`[Serper Google Maps] Running ${queries.length} US FSM contractor Maps search(es) (20 businesses/query)...`);
   const out = [];
-  for (const item of queries) {
+  for (let i = 0; i < queries.length; i++) {
+    const item = queries[i];
+    if (i > 0) await sleep(270); // Strict pacing under Serper 5 req/sec rateLimit
     try {
-      const res = await fetch('https://google.serper.dev/places', {
+      const res = await fetch('https://google.serper.dev/maps', {
         method: 'POST',
         headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
         body: JSON.stringify({ q: item.q, gl: 'us' })
@@ -697,18 +967,32 @@ async function discoverViaSerperIfConfigured(queries) {
       if (!res.ok) continue;
       const data = await res.json();
       for (const p of data.places || []) {
-        if (p.website && !NATIONAL_CHAIN_BLACKLIST.test(p.website)) {
-          const cityParts = (item.city || '').split(',');
-          out.push({
-            website: p.website,
-            companyHint: p.title || '',
-            phoneHint: normalizeUsPhone(p.phoneNumber || '') || '',
-            addressHint: p.address || '',
-            cityHint: (cityParts[0] || '').trim(),
-            stateHint: (cityParts[1] || '').trim(),
-            source: `Google Maps Places via Serper (${item.city})`
-          });
+        if (!p.website || NATIONAL_CHAIN_BLACKLIST.test(p.website)) continue;
+        // Skip giant PE conglomerates (>2,500 Google reviews) to focus strictly on 1-25 truck SMBs
+        if (typeof p.ratingCount === 'number' && p.ratingCount > 2500) continue;
+
+        const allTypes = [p.type, ...(Array.isArray(p.types) ? p.types : [])].filter(Boolean).join(', ');
+        if (/\b(restaurant|bar|cafe|hotel|department store|hardware store|home improvement store|apartment)\b/i.test(allTypes) &&
+            !/\b(contractor|plumber|electrician|hvac|heating|air conditioning|repair|service|pest|locksmith|garage|septic)\b/i.test(allTypes)) {
+          continue;
         }
+
+        const parsedAddr = parseGoogleMapsAddress(p.address || '');
+        const cityParts = (item.city || '').split(',');
+        const bookingBlob = Array.isArray(p.bookingLinks) ? p.bookingLinks.join(' ') : '';
+
+        out.push({
+          website: cleanWebsiteOrigin(p.website) || p.website,
+          companyHint: p.title || '',
+          phoneHint: normalizeUsPhone(p.phoneNumber || '') || '',
+          addressHint: parsedAddr.street || p.address || '',
+          cityHint: parsedAddr.city || (cityParts[0] || '').trim(),
+          stateHint: parsedAddr.state || normalizeStateCode(cityParts[1] || ''),
+          zipHint: parsedAddr.zip || '',
+          categoryHint: allTypes || item.trade || '',
+          bookingHint: bookingBlob,
+          source: `Google Maps via Serper (${item.city})`
+        });
       }
     } catch { /* ignore */ }
   }
@@ -738,14 +1022,17 @@ async function discoverViaGooglePlacesIfConfigured(queries) {
       const data = await res.json();
       for (const p of data.places || []) {
         if (p.websiteUri && !NATIONAL_CHAIN_BLACKLIST.test(p.websiteUri)) {
+          const parsedAddr = parseGoogleMapsAddress(p.formattedAddress || '');
           const cityParts = (item.city || '').split(',');
           out.push({
-            website: p.websiteUri,
+            website: cleanWebsiteOrigin(p.websiteUri) || p.websiteUri,
             companyHint: p.displayName?.text || '',
             phoneHint: normalizeUsPhone(p.nationalPhoneNumber || '') || '',
-            addressHint: p.formattedAddress || '',
-            cityHint: (cityParts[0] || '').trim(),
-            stateHint: (cityParts[1] || '').trim(),
+            addressHint: parsedAddr.street || p.formattedAddress || '',
+            cityHint: parsedAddr.city || (cityParts[0] || '').trim(),
+            stateHint: parsedAddr.state || normalizeStateCode(cityParts[1] || ''),
+            zipHint: parsedAddr.zip || '',
+            categoryHint: item.trade || '',
             source: `Google Maps Places Official (${item.city})`
           });
         }
@@ -773,13 +1060,14 @@ async function discoverViaOutscraperIfConfigured(queries) {
       for (const p of flat) {
         if (p && p.site && !NATIONAL_CHAIN_BLACKLIST.test(p.site)) {
           out.push({
-            website: p.site,
+            website: cleanWebsiteOrigin(p.site) || p.site,
             companyHint: p.name || '',
             phoneHint: normalizeUsPhone(p.phone || '') || '',
             addressHint: p.street || p.full_address || '',
             cityHint: p.city || '',
-            stateHint: p.state_code || p.state || '',
+            stateHint: normalizeStateCode(p.state_code || p.state || ''),
             zipHint: p.postal_code || '',
+            categoryHint: p.type || item.trade || '',
             source: `Outscraper Google Maps (${item.city})`
           });
         }
@@ -807,13 +1095,14 @@ async function discoverViaYelpIfConfigured(queries) {
         const attrsUrl = b.attributes?.menu_url || '';
         if (attrsUrl && !NATIONAL_CHAIN_BLACKLIST.test(attrsUrl)) {
           out.push({
-            website: attrsUrl,
+            website: cleanWebsiteOrigin(attrsUrl) || attrsUrl,
             companyHint: b.name || '',
             phoneHint: normalizeUsPhone(b.phone || b.display_phone || '') || '',
-            addressHint: (b.location?.address1 || ''),
-            cityHint: (b.location?.city || ''),
-            stateHint: (b.location?.state || ''),
-            zipHint: (b.location?.zip_code || ''),
+            addressHint: b.location?.address1 || '',
+            cityHint: b.location?.city || '',
+            stateHint: normalizeStateCode(b.location?.state || ''),
+            zipHint: b.location?.zip_code || '',
+            categoryHint: item.trade || '',
             source: `Yelp Fusion Directory (${item.city})`
           });
         }
@@ -838,11 +1127,11 @@ async function runPool(items, concurrency, worker) {
 }
 
 function resolveCampaignStatus(lead, state) {
-  if (lead.mxActive === 'No' || (typeof lead.emailScore === 'number' && lead.emailScore < 60)) {
-    return 'Blocked by Email Validator';
+  if (!lead.bounceSafe || !lead.email || lead.mxActive !== 'Yes' || (lead.emailScore || 0) < 75) {
+    return 'Phone / Web Form Only (Cold Email Held)';
   }
-  const ls = lead.email ? state.leads?.[lead.email.toLowerCase()] : null;
-  if (!ls) return 'Validated — Ready for Agent 3';
+  const ls = state.leads?.[lead.email.toLowerCase()];
+  if (!ls) return 'Bounce-Safe — Ready for Agent 3';
   if (ls.status === 'REPLIED_PAUSED') return 'REPLIED — REPLY PERSONALLY';
   if (ls.status === 'OPTED_OUT') return 'OPTED OUT';
   if (ls.currentStep > 0) return `Sent Step ${ls.currentStep}/4`;
@@ -859,28 +1148,30 @@ async function exportLeadsToExcel(leads, acumenCheck, campaignState) {
     views: [{ state: 'frozen', ySplit: 1 }]
   });
 
-  // Columns 1–17 kept in identical positions for Agent 3 compatibility; Columns 18–20 add rich Email Validator telemetry
+  // Columns 1–19 preserved for 100% Agent 3 compatibility; Columns 20–22 surface Mail Host, Bounce Safety & Competitor Stack
   ws.columns = [
-    { header: 'Company Name', key: 'companyName', width: 30 },
-    { header: 'Contact / Owner', key: 'contactName', width: 24 },
-    { header: 'Outreach Email', key: 'email', width: 30 },
-    { header: 'Email Verification', key: 'emailStatus', width: 30 },
+    { header: 'Company Name', key: 'companyName', width: 32 },
+    { header: 'Contact / Owner', key: 'contactName', width: 25 },
+    { header: 'Outreach Email', key: 'email', width: 32 },
+    { header: 'Email Verification', key: 'emailStatus', width: 36 },
     { header: 'MX Active', key: 'mxActive', width: 11 },
     { header: 'Primary Phone', key: 'phone', width: 18 },
     { header: 'Secondary Phone', key: 'altPhone', width: 18 },
-    { header: 'Street Address', key: 'address', width: 28 },
+    { header: 'Street Address', key: 'address', width: 30 },
     { header: 'City', key: 'city', width: 16 },
     { header: 'State', key: 'state', width: 8 },
     { header: 'ZIP', key: 'zip', width: 10 },
     { header: 'Trade / Niche', key: 'trade', width: 30 },
     { header: 'Website', key: 'website', width: 30 },
-    { header: 'Contact Page', key: 'contactPageUrl', width: 32 },
+    { header: 'Contact Page', key: 'contactPageUrl', width: 34 },
     { header: 'Personalized FieldZenPro Magic Link', key: 'magicLink', width: 52 },
     { header: 'Discovery Source', key: 'source', width: 32 },
-    { header: 'Campaign Status', key: 'campaignStatus', width: 26 },
+    { header: 'Campaign Status', key: 'campaignStatus', width: 30 },
     { header: 'Email Score (0-100)', key: 'emailScore', width: 18 },
-    { header: 'Email Tier', key: 'emailTier', width: 14 },
-    { header: 'Mail Host & SPF', key: 'mailHostSpf', width: 26 }
+    { header: 'Email Tier', key: 'emailTier', width: 15 },
+    { header: 'Mail Host & SPF', key: 'mailHostSpf', width: 28 },
+    { header: 'Bounce Safety', key: 'bounceSafetyLabel', width: 28 },
+    { header: 'Detected Software', key: 'currentSoftware', width: 18 }
   ];
 
   const headerRow = ws.getRow(1);
@@ -888,12 +1179,24 @@ async function exportLeadsToExcel(leads, acumenCheck, campaignState) {
   headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
   headerRow.height = 26;
 
-  for (const lead of leads) {
+  // Put Bounce-Safe (Grade A -> Grade B, highest score) leads right at the top for immediate cold emailing
+  const sortedLeads = [...leads].sort((a, b) => {
+    const aSafe = a.bounceSafe ? 1 : 0;
+    const bSafe = b.bounceSafe ? 1 : 0;
+    if (bSafe !== aSafe) return bSafe - aSafe;
+    if ((b.emailScore || 0) !== (a.emailScore || 0)) return (b.emailScore || 0) - (a.emailScore || 0);
+    return String(a.companyName || '').localeCompare(String(b.companyName || ''));
+  });
+
+  for (const lead of sortedLeads) {
+    const bounceSafe = Boolean(lead.bounceSafe && lead.email);
     const row = ws.addRow({
       ...lead,
-      emailScore: typeof lead.emailScore === 'number' ? lead.emailScore : (lead.mxActive === 'Yes' ? 75 : 0),
-      emailTier: lead.emailTier || (lead.mxActive === 'Yes' ? 'Grade B' : 'No Email'),
-      mailHostSpf: `${lead.mailProvider || 'Business MX'} (SPF: ${lead.spfActive || 'Yes'})`,
+      emailScore: bounceSafe ? lead.emailScore : 0,
+      emailTier: bounceSafe ? lead.emailTier : 'Web Form Only',
+      mailHostSpf: `${lead.mailProvider || 'None'} (SPF: ${lead.spfActive || 'No'})`,
+      bounceSafetyLabel: bounceSafe ? 'OK_TO_SEND (Bounce-Safe)' : 'HOLD (Web Form / Phone Only)',
+      currentSoftware: lead.currentSoftware || '',
       campaignStatus: resolveCampaignStatus(lead, campaignState)
     });
     const webCell = row.getCell('website');
@@ -906,11 +1209,16 @@ async function exportLeadsToExcel(leads, acumenCheck, campaignState) {
       mlCell.value = { text: lead.magicLink, hyperlink: lead.magicLink };
       mlCell.font = { color: { argb: 'FFD97706' }, underline: true, bold: true };
     }
+    const bsCell = row.getCell('bounceSafetyLabel');
+    bsCell.font = {
+      bold: true,
+      color: { argb: bounceSafe ? 'FF15803D' : 'FF9A3412' }
+    };
   }
 
   const proof = wb.addWorksheet('Acumen Benchmark Proof');
   proof.columns = [
-    { header: 'Verification Check', key: 'check', width: 38 },
+    { header: 'Verification Check', key: 'check', width: 40 },
     { header: 'Extracted Value', key: 'val', width: 58 },
     { header: 'Status', key: 'status', width: 14 }
   ];
@@ -925,15 +1233,25 @@ async function exportLeadsToExcel(leads, acumenCheck, campaignState) {
       ['Secondary Phone Extracted', acumenCheck.altPhone, acumenCheck.altPhone ? 'PASS' : 'INFO'],
       ['Street Address Extracted', `${acumenCheck.address}, ${acumenCheck.city}, ${acumenCheck.state} ${acumenCheck.zip}`, acumenCheck.address.includes('1958') ? 'PASS' : 'CHECK'],
       ['Trade Classification', acumenCheck.trade, acumenCheck.tradePreset === 'small_engine' ? 'PASS' : 'CHECK'],
-      ['CSS Font-Author Junk Emails Filtered Out', acumenCheck.email, (!acumenCheck.email.includes('micahrich') && !acumenCheck.email.includes('impallari')) ? 'PASS' : 'FAIL'],
-      ['Multi-Layer Email Validator Score & MX Host', `${acumenCheck.emailScore || 0}/100 (${acumenCheck.emailTier || 'Verified'} · ${acumenCheck.mailProvider || 'MX'})`, acumenCheck.mxActive === 'Yes' ? 'PASS' : 'CHECK'],
+      ['CSS Font-Author Junk Emails Filtered Out', acumenCheck.email || '(None published — Web Form Only)', (!String(acumenCheck.email || '').includes('micahrich') && !String(acumenCheck.email || '').includes('impallari')) ? 'PASS' : 'FAIL'],
+      ['Anti-Bounce Guard (No Fabricated Guess on No-MX Site)', acumenCheck.bounceSafetyLabel || 'HOLD (Web Form / Phone Only)', !acumenCheck.bounceSafe ? 'PASS' : 'CHECK'],
       ['Personalized Magic Link Generated', acumenCheck.magicLink, acumenCheck.magicLink.includes('?m=') ? 'PASS' : 'FAIL']
     ];
     checks.forEach(([check, val, status]) => proof.addRow({ check, val, status }));
   }
 
-  await wb.xlsx.writeFile(EXCEL_PATH);
-  fs.writeFileSync(JSON_CACHE_PATH, JSON.stringify(leads, null, 2), 'utf8');
+  fs.writeFileSync(JSON_CACHE_PATH, JSON.stringify(sortedLeads, null, 2), 'utf8');
+  try {
+    await wb.xlsx.writeFile(EXCEL_PATH);
+  } catch (err) {
+    if (err && (err.code === 'EBUSY' || err.code === 'EPERM')) {
+      const fallbackPath = EXCEL_PATH.replace(/\.xlsx$/i, '_latest.xlsx');
+      await wb.xlsx.writeFile(fallbackPath);
+      console.warn(`[NOTE] ${path.basename(EXCEL_PATH)} is currently open in Excel — saved JSON vault and wrote fresh workbook copy to ${fallbackPath}.`);
+    } else {
+      throw err;
+    }
+  }
 }
 
 async function main() {
@@ -949,34 +1267,73 @@ async function main() {
   const customTrade = getArgValue(args, '--trade') || defaultProductTrade;
   const customUrlsRaw = getArgValue(args, '--urls');
   const forceFresh = args.includes('--fresh');
+  const cleanVault = args.includes('--clean-vault');
   const verifyAcumenOnly = args.includes('--verify-acumen');
   const smtpProbe = args.includes('--smtp-probe');
   const revalidateExisting = args.includes('--revalidate');
-  const limitArg = Number(getArgValue(args, '--limit') || process.env.MAX_LEADS_PER_RUN || 80);
-  const queryCount = Number(getArgValue(args, '--queries') || process.env.SEARCH_QUERIES_PER_RUN || 10);
-  const concurrency = Math.min(8, Math.max(1, Number(process.env.CRAWL_CONCURRENCY || 5)));
+  const limitArg = Number(getArgValue(args, '--limit') || process.env.MAX_LEADS_PER_RUN || 150);
+  const queryCount = Number(getArgValue(args, '--queries') || process.env.SEARCH_QUERIES_PER_RUN || 14);
+  const serperEmailLookupCap = Number(getArgValue(args, '--serper-email-cap') || 45);
+  const concurrency = Math.min(10, Math.max(1, Number(process.env.CRAWL_CONCURRENCY || 8)));
 
-  console.log('=== FieldZenPro Growth Agent 1: Multi-Directory Maps/POI Lead Finder + Email Validator ===');
+  serperLookupsUsedThisRun = 0;
+
+  console.log('=== FieldZenPro Growth Agent 1: Multi-Directory Maps/POI Lead Finder + Anti-Bounce Email Validator ===');
 
   const existingLeads = forceFresh ? [] : loadJson(JSON_CACHE_PATH, []);
   const campaignState = loadJson(STATE_FILE, { leads: {} });
-  const cursor = loadJson(CURSOR_FILE, { searchOffset: 0, osmOffset: 0, txLicenseOffset: 0 });
+  const cursor = loadJson(CURSOR_FILE, { searchOffset: 0, osmOffset: 0, txLicenseOffset: 0, nominatimOffset: 0 });
 
   const leadMap = new Map();
   for (const l of existingLeads) {
     const dom = normalizeDomain(l.website);
-    if (!dom) continue;
-    // Upgrade any legacy cached lead lacking Email Validator score/provider metadata
-    if (revalidateExisting || typeof l.emailScore !== 'number' || !l.mailProvider) {
-      const foundOnSite = !/Pattern|Web Form/i.test(l.emailStatus || '');
-      const v = await validateEmail(l.email, { companyDomain: dom, foundOnSite, smtpProbe });
+    if (!dom || NATIONAL_CHAIN_BLACKLIST.test(dom)) continue;
+
+    // Filter out any legacy non-FSM / broken rows during clean-vault or normal load
+    if (/\b(soapbox|restaurant|brewery|nightclub|consolidated electrical distributors|bayside io)\b/i.test(l.companyName || '')) {
+      continue;
+    }
+
+    if (cleanVault && dom !== 'acumenserviceco.com') {
+      // Re-enrich legacy guessed/broken entries with upgraded crawler
+      const wasGuessed = /Pattern|Web Form|Unverified/i.test(l.emailStatus || '') || /\|/.test(l.companyName || '');
+      if (wasGuessed) {
+        const refreshed = await enrichBusinessWebsite({
+          website: l.website,
+          companyHint: /\|/.test(l.companyName || '') ? '' : l.companyName,
+          phoneHint: l.phone,
+          addressHint: l.address,
+          cityHint: l.city,
+          stateHint: l.state,
+          zipHint: l.zip,
+          source: l.source
+        }, { smtpProbe, serperEmailLookupCap });
+        if (refreshed) leadMap.set(dom, refreshed);
+        continue;
+      }
+    }
+
+    if (revalidateExisting || typeof l.bounceSafe !== 'boolean' || !l.mailProvider) {
+      const wasGuessed = /Pattern|Unverified Guess|Web Form/i.test(l.emailStatus || '');
+      const foundOnSite = Boolean(l.email) && !wasGuessed;
+      const v = l.email
+        ? await validateEmail(l.email, { companyDomain: dom, companyName: l.companyName || '', foundOnSite, smtpProbe })
+        : await selectAndValidateBestEmail([], dom, { companyName: l.companyName || '' });
+
+      l.email = v.bounceSafe ? v.email : '';
       l.emailStatus = v.statusLabel;
       l.mxActive = v.mxActive;
-      l.emailScore = v.score;
-      l.emailTier = v.tier;
+      l.emailScore = v.bounceSafe ? v.score : 0;
+      l.emailTier = v.bounceSafe ? v.tier : 'Web Form Only';
       l.mailProvider = v.provider;
       l.spfActive = v.spfActive;
+      l.bounceSafe = Boolean(v.bounceSafe);
+      l.bounceSafetyLabel = v.bounceSafetyLabel;
+      l.city = sanitizeCityName(l.city);
+      l.state = normalizeStateCode(l.state);
+      l.magicLink = generateMagicLink(l);
     }
+    if (!l.phone && !l.bounceSafe && dom !== 'acumenserviceco.com') continue;
     leadMap.set(dom, l);
   }
 
@@ -989,18 +1346,18 @@ async function main() {
     discovered = [{ website: 'https://acumenserviceco.com', source: 'Benchmark Target (Portland, ME)' }];
   } else {
     const searchQueries = buildSearchQueries(customCity, customTrade, queryCount, cursor);
-    console.log(`[Discovery] Querying non-SERP Maps & Contractor Directories (OSM Multi-Mirror + Nominatim POI + US State License OpenData + Map APIs)...`);
-    const [osmTargets, nominatimTargets, licenseTargets, serperTargets, gplacesTargets, outscraperTargets, yelpTargets] = await Promise.all([
+    console.log(`[Discovery] Querying Serper Google Maps + OSM Multi-Mirror + Nominatim POI + US State License OpenData...`);
+    const [serperTargets, osmTargets, nominatimTargets, licenseTargets, gplacesTargets, outscraperTargets, yelpTargets] = await Promise.all([
+      discoverViaSerperIfConfigured(searchQueries),
       discoverViaUsOverpass(cursor, customCity),
       discoverViaNominatimDirectory(searchQueries, cursor, customCity, customTrade),
       discoverViaUsStateLicenseOpenData(cursor),
-      discoverViaSerperIfConfigured(searchQueries),
       discoverViaGooglePlacesIfConfigured(searchQueries),
       discoverViaOutscraperIfConfigured(searchQueries),
       discoverViaYelpIfConfigured(searchQueries)
     ]);
     saveJson(CURSOR_FILE, cursor);
-    console.log(`[Discovery Yield] OSM Overpass=${osmTargets.length} | Nominatim POI=${nominatimTargets.length} | State License OpenData=${licenseTargets.length} | Paid Map APIs=${serperTargets.length + gplacesTargets.length + outscraperTargets.length + yelpTargets.length}`);
+    console.log(`[Discovery Yield] Serper Google Maps=${serperTargets.length} | Nominatim POI=${nominatimTargets.length} | OSM Overpass=${osmTargets.length} | License OpenData=${licenseTargets.length}`);
     discovered = [
       ...customTargets,
       ...BENCHMARK_AND_US_SMB_SEEDS,
@@ -1018,19 +1375,22 @@ async function main() {
   const queue = [];
   for (const item of discovered) {
     const dom = normalizeDomain(item.website);
-    if (!dom || seenThisQueue.has(dom)) continue;
+    if (!dom || seenThisQueue.has(dom) || NATIONAL_CHAIN_BLACKLIST.test(dom)) continue;
     seenThisQueue.add(dom);
     if (leadMap.has(dom) && !(verifyAcumenOnly && dom === 'acumenserviceco.com')) continue;
     queue.push(item);
   }
 
   const batch = queue.slice(0, Math.max(1, limitArg));
-  console.log(`Vault currently holds ${leadMap.size} US leads. Enriching & Email-Validating ${batch.length} new candidate business(es) (concurrency=${concurrency})...`);
+  console.log(`Vault currently holds ${leadMap.size} US FSM leads. Enriching & Anti-Bounce Validating ${batch.length} new candidate business(es) (concurrency=${concurrency})...`);
 
   const newlyEnriched = await runPool(batch, concurrency, async (target) => {
-    const enriched = await enrichBusinessWebsite(target, { smtpProbe });
-    if (enriched && (enriched.phone || enriched.email)) {
-      console.log(`  [+] ${enriched.companyName} | ${enriched.phone || 'no-phone'} | ${enriched.email || 'no-email'} [${enriched.emailTier || 'N/A'} ${enriched.emailScore || 0}/100 · ${enriched.mailProvider || 'None'}] | ${enriched.city} ${enriched.state}`);
+    const enriched = await enrichBusinessWebsite(target, { smtpProbe, serperEmailLookupCap });
+    if (enriched && (enriched.phone || enriched.bounceSafe)) {
+      const badge = enriched.bounceSafe
+        ? `${enriched.email} [${enriched.emailTier} ${enriched.emailScore}/100 · ${enriched.mailProvider} · BOUNCE-SAFE]`
+        : `Web-Form/Phone-Only (${enriched.mailProvider})`;
+      console.log(`  [+] ${enriched.companyName} | ${enriched.phone || 'no-phone'} | ${badge} | ${enriched.city}, ${enriched.state}`);
       return enriched;
     }
     return null;
@@ -1042,7 +1402,7 @@ async function main() {
   }
 
   if (!leadMap.has('acumenserviceco.com')) {
-    const ac = await enrichBusinessWebsite({ website: 'https://acumenserviceco.com', source: 'Benchmark Target (Portland, ME)' }, { smtpProbe });
+    const ac = await enrichBusinessWebsite({ website: 'https://acumenserviceco.com', source: 'Benchmark Target (Portland, ME)' }, { smtpProbe, serperEmailLookupCap: 0 });
     if (ac) leadMap.set('acumenserviceco.com', ac);
   }
 
@@ -1054,9 +1414,13 @@ async function main() {
   }
 
   await exportLeadsToExcel(allLeads, acumen, campaignState);
-  const validEmailsCount = allLeads.filter((l) => l.mxActive === 'Yes' && (l.emailScore ?? 70) >= 60).length;
-  console.log(`\n[CONFIRMATION PASS] acumenserviceco.com verified (${acumen.companyName} | ${acumen.phone} | Email Score: ${acumen.emailScore}/100 · ${acumen.mailProvider}).`);
-  console.log(`Added ${newlyEnriched.length} new lead(s). Total deduplicated US vault: ${allLeads.length} leads (${validEmailsCount} MX/SPF-validated deliverable emails) -> ${EXCEL_PATH}`);
+  const bounceSafeCount = allLeads.filter((l) => l.bounceSafe && l.email).length;
+  const gradeACount = allLeads.filter((l) => l.bounceSafe && l.emailTier === 'Grade A').length;
+  const gradeBCount = allLeads.filter((l) => l.bounceSafe && l.emailTier === 'Grade B').length;
+
+  console.log(`\n[CONFIRMATION PASS] acumenserviceco.com verified (${acumen.companyName} | ${acumen.phone} | ${acumen.address}, ${acumen.city}, ${acumen.state}).`);
+  console.log(`Added ${newlyEnriched.length} new US FSM business(es) (Serper @domain snippet lookups used: ${serperLookupsUsedThisRun}).`);
+  console.log(`Total Deduplicated US FSM Vault: ${allLeads.length} businesses | Bounce-Safe Cold-Email Ready: ${bounceSafeCount} (Grade A Direct: ${gradeACount}, Grade B Published Role: ${gradeBCount}) -> ${EXCEL_PATH}`);
 }
 
 if (require.main === module) {
