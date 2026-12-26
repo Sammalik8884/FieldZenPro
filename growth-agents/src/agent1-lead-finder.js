@@ -4,6 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const ExcelJS = require('exceljs');
 const { generateMagicLink } = require('./magicLink');
+const { serperPool } = require('./serperKeyPool');
+const { US_FSM_MARKETS, US_FSM_TRADES } = require('./usFsmMarkets');
 const {
   extractCandidateEmails,
   inspectDomainMailHealth,
@@ -17,6 +19,7 @@ const EXCEL_PATH = path.join(OUTPUT_DIR, 'us_field_service_leads.xlsx');
 const JSON_CACHE_PATH = path.join(OUTPUT_DIR, 'us_field_service_leads.json');
 const STATE_FILE = path.join(DATA_DIR, 'campaign_state.json');
 const CURSOR_FILE = path.join(DATA_DIR, 'discovery_cursor.json');
+const VISITED_DOMAINS_FILE = path.join(DATA_DIR, 'visited_domains.json');
 
 const NATIONAL_CHAIN_BLACKLIST = /homedepot|lowes\.com|acehardware|tractorsupply|sears|roto-rooter|rotorooter|ars\.com|serviceexperts\.com|onehourheat|benjaminfranklinplumbing|mistersparky|aire-serv|aireserv|mrrooter|mrelectric|mrhandyman|mrappliance|a1garage\.com|terminix|orkin|servicemaster|stanleysteemer|trugreen|culligan|horizonservices|ferguson\.com|portalced\.com|grainger\.com|uri\.com|unitedrefrigeration|lennox\.com|trane\.com|carrier\.com|rheem\.com|kohler\.com|generac\.com|angi\.com|angieslist|yelp\.com|facebook\.com|instagram\.com|linkedin\.com|youtube\.com|tiktok\.com|twitter\.com|x\.com|thumbtack\.com|bbb\.org|homeadvisor\.com|nextdoor\.com|yellowpages\.com|superpages\.com|manta\.com|chamberofcommerce\.com|buildzoom\.com|houzz\.com|porch\.com|bark\.com|networx\.com|expertise\.com|threebestrated\.com|mapquest\.com|google\.com|apple\.com|wikipedia\.org|hugedomains\.com|afternic\.com|dan\.com|sedo\.com|\.gov$|\.edu$/i;
 
@@ -36,34 +39,9 @@ const US_STATE_NAME_TO_CODE = {
 
 const VALID_US_STATE_CODES = new Set(Object.values(US_STATE_NAME_TO_CODE));
 
-// 76 US Metros across all regions for nationwide Map / Directory rotation
-const US_SCALE_METROS = [
-  'Portland, ME', 'Manchester, NH', 'Burlington, VT', 'Worcester, MA', 'Providence, RI', 'Hartford, CT',
-  'Albany, NY', 'Rochester, NY', 'Syracuse, NY', 'Harrisburg, PA', 'Allentown, PA', 'Pittsburgh, PA',
-  'Columbus, OH', 'Cincinnati, OH', 'Cleveland, OH', 'Dayton, OH', 'Indianapolis, IN', 'Fort Wayne, IN',
-  'Grand Rapids, MI', 'Lansing, MI', 'Madison, WI', 'Green Bay, WI', 'Des Moines, IA', 'Omaha, NE',
-  'Kansas City, MO', 'St. Louis, MO', 'Springfield, MO', 'Wichita, KS', 'Minneapolis, MN', 'Fargo, ND',
-  'Sioux Falls, SD', 'Billings, MT', 'Boise, ID', 'Spokane, WA', 'Seattle, WA', 'Tacoma, WA',
-  'Portland, OR', 'Eugene, OR', 'Sacramento, CA', 'Fresno, CA', 'Bakersfield, CA', 'Reno, NV',
-  'Las Vegas, NV', 'Salt Lake City, UT', 'Denver, CO', 'Colorado Springs, CO', 'Phoenix, AZ', 'Tucson, AZ',
-  'Albuquerque, NM', 'Dallas, TX', 'Fort Worth, TX', 'Austin, TX', 'San Antonio, TX', 'Houston, TX',
-  'Oklahoma City, OK', 'Tulsa, OK', 'Little Rock, AR', 'Nashville, TN', 'Knoxville, TN', 'Chattanooga, TN',
-  'Louisville, KY', 'Lexington, KY', 'Raleigh, NC', 'Charlotte, NC', 'Greensboro, NC', 'Greenville, SC',
-  'Charleston, SC', 'Atlanta, GA', 'Savannah, GA', 'Tampa, FL', 'Orlando, FL', 'Jacksonville, FL',
-  'Birmingham, AL', 'Huntsville, AL', 'Richmond, VA', 'Virginia Beach, VA'
-];
-
-// Core FieldZenPro FSM SMB trades
-const US_SCALE_TRADES = [
-  'HVAC repair contractor',
-  'plumbing contractor',
-  'electrical contractor',
-  'small engine generator repair',
-  'commercial refrigeration repair',
-  'garage door repair service',
-  'appliance repair service',
-  'septic and drain service'
-];
+// 650+ US Cities & Suburbs across all 50 states x 16 pure FieldZenPro FSM trades (>10,400 Page-1 + >10,400 Page-2 unique Maps queries)
+const US_SCALE_METROS = US_FSM_MARKETS;
+const US_SCALE_TRADES = US_FSM_TRADES;
 
 const OVERPASS_MIRRORS = [
   'https://overpass.kumi.systems/api/interpreter',
@@ -463,48 +441,22 @@ function parseJsonLd(html) {
  * indexed by Google (e.g. from subpages, BBB, Facebook intro, or PDF service flyers) without ever guessing.
  */
 async function recoverPublishedEmailViaSerper(domain, companyName, maxCap) {
-  const apiKey = process.env.SERPER_API_KEY;
-  if (!apiKey || !domain || serperLookupsUsedThisRun >= maxCap) return [];
-
-  let release;
-  const gate = new Promise((r) => { release = r; });
-  const prev = serperLookupChain;
-  serperLookupChain = prev.then(() => gate);
-  await prev;
-
+  if (!serperPool.hasAnyKeyConfigured() || !domain || serperLookupsUsedThisRun >= maxCap) return [];
+  serperLookupsUsedThisRun++;
   try {
-    if (serperLookupsUsedThisRun >= maxCap) return [];
-    serperLookupsUsedThisRun++;
-    await sleep(265); // Respect Serper 5 req/s rate limit
-
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 8000);
-    try {
-      const res = await fetch('https://google.serper.dev/search', {
-        method: 'POST',
-        signal: ctrl.signal,
-        headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ q: `"@${domain}"`, gl: 'us', num: 10 })
-      });
-      if (!res.ok) return [];
-      const data = await res.json();
-      const textChunks = [];
-      for (const item of data.organic || []) {
-        textChunks.push(item.title || '', item.snippet || '');
-      }
-      if (data.knowledgeGraph?.description) textChunks.push(data.knowledgeGraph.description);
-      const blob = textChunks.join(' \n ');
-      // Only accept exact @domain addresses verbatim present in Google's indexed snippets
-      const found = extractCandidateEmails(blob, blob, domain, companyName)
-        .filter((e) => e.endsWith('@' + domain) || e.endsWith('.' + domain));
-      return found;
-    } finally {
-      clearTimeout(timer);
+    const data = await serperPool.request('search', { q: `"@${domain}"`, gl: 'us', num: 10 });
+    if (!data) return [];
+    const textChunks = [];
+    for (const item of data.organic || []) {
+      textChunks.push(item.title || '', item.snippet || '');
     }
+    if (data.knowledgeGraph?.description) textChunks.push(data.knowledgeGraph.description);
+    const blob = textChunks.join(' \n ');
+    // Only accept exact @domain addresses verbatim present in Google's indexed snippets
+    return extractCandidateEmails(blob, blob, domain, companyName)
+      .filter((e) => e.endsWith('@' + domain) || e.endsWith('.' + domain));
   } catch {
     return [];
-  } finally {
-    release();
   }
 }
 
@@ -688,31 +640,54 @@ async function enrichBusinessWebsite(target, opts = {}) {
   return record;
 }
 
+function gcd(a, b) {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x;
+}
+
+function findCoprimeStride(total) {
+  let p = 257;
+  while (gcd(p, total) !== 1) p += 2;
+  return p;
+}
+
 function buildSearchQueries(customCity, customTrade, queryCount, cursor) {
   if (customCity || customTrade) {
-    const cities = customCity ? [customCity] : US_SCALE_METROS.slice(0, Math.min(queryCount, 10));
-    const trades = customTrade ? [customTrade] : US_SCALE_TRADES.slice(0, 4);
+    const cities = customCity ? [customCity] : US_SCALE_METROS.slice(0, Math.min(queryCount, 25));
+    const trades = customTrade ? [customTrade] : US_SCALE_TRADES.slice(0, 6);
     const list = [];
     for (const c of cities) {
       for (const t of trades) {
-        if (list.length < queryCount) list.push({ q: `${t} ${c}`, trade: t, city: c });
+        if (list.length < queryCount) list.push({ q: `${t} ${c}`, trade: t, city: c, page: 1 });
       }
     }
     return list;
   }
 
-  // Stride across metros & trades using coprime step so every batch covers diverse US states AND FSM trades!
+  // 100% bijective coprime permutation over all ~10,400+ (City x Trade) pairs (Page 1, then Page 2) — zero repeats!
   const totalCombos = US_SCALE_METROS.length * US_SCALE_TRADES.length;
-  let idx = Number(cursor.searchOffset || 0) % totalCombos;
+  const stride = findCoprimeStride(totalCombos);
+  let rawCursor = Number(cursor.searchCursorV2 ?? cursor.searchOffset ?? 0);
   const list = [];
+
   for (let i = 0; i < queryCount; i++) {
-    const metroIdx = (idx * 5 + i * 7) % US_SCALE_METROS.length;
-    const tradeIdx = (idx + i) % US_SCALE_TRADES.length;
+    const k = rawCursor + i;
+    const page = Math.min(3, Math.floor(k / totalCombos) + 1);
+    const permIdx = ((k % totalCombos) * stride) % totalCombos;
+    const metroIdx = permIdx % US_SCALE_METROS.length;
+    const tradeIdx = Math.floor(permIdx / US_SCALE_METROS.length);
     const city = US_SCALE_METROS[metroIdx];
     const trade = US_SCALE_TRADES[tradeIdx];
-    list.push({ q: `${trade} ${city}`, trade, city });
+    list.push({ q: `${trade} ${city}`, trade, city, page });
   }
-  cursor.searchOffset = (idx + queryCount) % totalCombos;
+  cursor.searchCursorV2 = rawCursor + queryCount;
+  cursor.searchOffset = cursor.searchCursorV2 % totalCombos;
   return list;
 }
 
@@ -947,55 +922,56 @@ async function discoverViaUsStateLicenseOpenData(cursor) {
 }
 
 /**
- * Channel 4A: Serper Google Maps API (`/maps` -> 20 verified places per 1-credit query, paced < 4 req/s)
- * Filters to genuine Small-to-Mid FSM Contractors (excludes 2,500+ review PE mega-chains & retail stores).
+ * Channel 4A: Multi-Key Serper Google Maps Pool (`/maps` -> 20 verified places per 1-credit query)
+ * Load-balances across up to 25 Serper API keys simultaneously with automatic failover & per-key rate pacing.
  */
 async function discoverViaSerperIfConfigured(queries) {
-  const apiKey = process.env.SERPER_API_KEY;
-  if (!apiKey) return [];
-  console.log(`[Serper Google Maps] Running ${queries.length} US FSM contractor Maps search(es) (20 businesses/query)...`);
+  if (!serperPool.hasAnyKeyConfigured()) return [];
+  const slots = await serperPool.init();
+  if (slots.length === 0) return [];
+
+  const poolConcurrency = Math.min(16, Math.max(2, slots.length * 2));
+  console.log(`[Serper Google Maps Pool] Running ${queries.length} US FSM Maps search(es) across ${slots.length} active key(s) (20 businesses/query)...`);
   const out = [];
-  for (let i = 0; i < queries.length; i++) {
-    const item = queries[i];
-    if (i > 0) await sleep(270); // Strict pacing under Serper 5 req/sec rateLimit
-    try {
-      const res = await fetch('https://google.serper.dev/maps', {
-        method: 'POST',
-        headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ q: item.q, gl: 'us' })
-      });
-      if (!res.ok) continue;
-      const data = await res.json();
-      for (const p of data.places || []) {
-        if (!p.website || NATIONAL_CHAIN_BLACKLIST.test(p.website)) continue;
-        // Skip giant PE conglomerates (>2,500 Google reviews) to focus strictly on 1-25 truck SMBs
-        if (typeof p.ratingCount === 'number' && p.ratingCount > 2500) continue;
 
-        const allTypes = [p.type, ...(Array.isArray(p.types) ? p.types : [])].filter(Boolean).join(', ');
-        if (/\b(restaurant|bar|cafe|hotel|department store|hardware store|home improvement store|apartment)\b/i.test(allTypes) &&
-            !/\b(contractor|plumber|electrician|hvac|heating|air conditioning|repair|service|pest|locksmith|garage|septic)\b/i.test(allTypes)) {
-          continue;
-        }
+  await runPool(queries, poolConcurrency, async (item) => {
+    const payload = item.page && item.page > 1
+      ? { q: item.q, gl: 'us', page: item.page }
+      : { q: item.q, gl: 'us' };
+    const data = await serperPool.request('maps', payload);
+    if (!data) return null;
 
-        const parsedAddr = parseGoogleMapsAddress(p.address || '');
-        const cityParts = (item.city || '').split(',');
-        const bookingBlob = Array.isArray(p.bookingLinks) ? p.bookingLinks.join(' ') : '';
+    for (const p of data.places || []) {
+      if (!p.website || NATIONAL_CHAIN_BLACKLIST.test(p.website)) continue;
+      // Skip giant PE conglomerates (>2,500 Google reviews) to focus strictly on 1-25 truck SMBs
+      if (typeof p.ratingCount === 'number' && p.ratingCount > 2500) continue;
 
-        out.push({
-          website: cleanWebsiteOrigin(p.website) || p.website,
-          companyHint: p.title || '',
-          phoneHint: normalizeUsPhone(p.phoneNumber || '') || '',
-          addressHint: parsedAddr.street || p.address || '',
-          cityHint: parsedAddr.city || (cityParts[0] || '').trim(),
-          stateHint: parsedAddr.state || normalizeStateCode(cityParts[1] || ''),
-          zipHint: parsedAddr.zip || '',
-          categoryHint: allTypes || item.trade || '',
-          bookingHint: bookingBlob,
-          source: `Google Maps via Serper (${item.city})`
-        });
+      const allTypes = [p.type, ...(Array.isArray(p.types) ? p.types : [])].filter(Boolean).join(', ');
+      if (/\b(restaurant|bar|cafe|hotel|department store|hardware store|home improvement store|apartment)\b/i.test(allTypes) &&
+          !/\b(contractor|plumber|electrician|hvac|heating|air conditioning|repair|service|pest|locksmith|garage|septic|sprinkler|irrigation)\b/i.test(allTypes)) {
+        continue;
       }
-    } catch { /* ignore */ }
-  }
+
+      const parsedAddr = parseGoogleMapsAddress(p.address || '');
+      const cityParts = (item.city || '').split(',');
+      const bookingBlob = Array.isArray(p.bookingLinks) ? p.bookingLinks.join(' ') : '';
+
+      out.push({
+        website: cleanWebsiteOrigin(p.website) || p.website,
+        companyHint: p.title || '',
+        phoneHint: normalizeUsPhone(p.phoneNumber || '') || '',
+        addressHint: parsedAddr.street || p.address || '',
+        cityHint: parsedAddr.city || (cityParts[0] || '').trim(),
+        stateHint: parsedAddr.state || normalizeStateCode(cityParts[1] || ''),
+        zipHint: parsedAddr.zip || '',
+        categoryHint: allTypes || item.trade || '',
+        bookingHint: bookingBlob,
+        source: `Google Maps via Serper (${item.city})`
+      });
+    }
+    return null;
+  });
+
   return out;
 }
 
@@ -1216,6 +1192,35 @@ async function exportLeadsToExcel(leads, acumenCheck, campaignState) {
     };
   }
 
+  // Dedicated Sheet 2: ONLY 100% Bounce-Safe Ready-to-Send Emails (for 1-click Cold Email Import or Agent 3)
+  const wsSafe = wb.addWorksheet('Bounce-Safe Emails Only', {
+    views: [{ state: 'frozen', ySplit: 1 }]
+  });
+  wsSafe.columns = ws.columns.map((c) => ({ header: c.header, key: c.key, width: c.width }));
+  const safeHdr = wsSafe.getRow(1);
+  safeHdr.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+  safeHdr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF15803D' } };
+  safeHdr.height = 26;
+
+  for (const lead of sortedLeads) {
+    if (!lead.bounceSafe || !lead.email) continue;
+    const r = wsSafe.addRow({
+      ...lead,
+      mailHostSpf: `${lead.mailProvider || 'Business MX'} (SPF: ${lead.spfActive || 'No'})`,
+      bounceSafetyLabel: 'OK_TO_SEND (Bounce-Safe)',
+      currentSoftware: lead.currentSoftware || '',
+      campaignStatus: resolveCampaignStatus(lead, campaignState)
+    });
+    if (lead.website) {
+      r.getCell('website').value = { text: lead.website, hyperlink: lead.website };
+      r.getCell('website').font = { color: { argb: 'FF1E3A8A' }, underline: true };
+    }
+    if (lead.magicLink) {
+      r.getCell('magicLink').value = { text: lead.magicLink, hyperlink: lead.magicLink };
+      r.getCell('magicLink').font = { color: { argb: 'FFD97706' }, underline: true, bold: true };
+    }
+  }
+
   const proof = wb.addWorksheet('Acumen Benchmark Proof');
   proof.columns = [
     { header: 'Verification Check', key: 'check', width: 40 },
@@ -1271,31 +1276,38 @@ async function main() {
   const verifyAcumenOnly = args.includes('--verify-acumen');
   const smtpProbe = args.includes('--smtp-probe');
   const revalidateExisting = args.includes('--revalidate');
-  const limitArg = Number(getArgValue(args, '--limit') || process.env.MAX_LEADS_PER_RUN || 150);
-  const queryCount = Number(getArgValue(args, '--queries') || process.env.SEARCH_QUERIES_PER_RUN || 14);
-  const serperEmailLookupCap = Number(getArgValue(args, '--serper-email-cap') || 45);
-  const concurrency = Math.min(10, Math.max(1, Number(process.env.CRAWL_CONCURRENCY || 8)));
+  const limitArg = Number(getArgValue(args, '--limit') || process.env.MAX_LEADS_PER_RUN || 300);
+  const queryCount = Number(getArgValue(args, '--queries') || process.env.SEARCH_QUERIES_PER_RUN || 30);
+  const serperEmailLookupCap = Number(getArgValue(args, '--serper-email-cap') ?? 25);
+  const concurrency = Math.min(32, Math.max(1, Number(getArgValue(args, '--concurrency') || process.env.CRAWL_CONCURRENCY || 16)));
+  const targetLeads = Number(getArgValue(args, '--target-leads') || 0);
+  const targetEmails = Number(getArgValue(args, '--target-emails') || 0);
+  const maxWaves = Math.max(1, Number(getArgValue(args, '--waves') || (targetLeads || targetEmails ? 80 : 1)));
+  const quietRows = args.includes('--quiet-rows') || maxWaves > 2;
 
   serperLookupsUsedThisRun = 0;
 
-  console.log('=== FieldZenPro Growth Agent 1: Multi-Directory Maps/POI Lead Finder + Anti-Bounce Email Validator ===');
+  console.log('=== FieldZenPro Growth Agent 1: Multi-Key 20K Scale US FSM Lead Finder + Anti-Bounce Email Validator ===');
 
   const existingLeads = forceFresh ? [] : loadJson(JSON_CACHE_PATH, []);
   const campaignState = loadJson(STATE_FILE, { leads: {} });
-  const cursor = loadJson(CURSOR_FILE, { searchOffset: 0, osmOffset: 0, txLicenseOffset: 0, nominatimOffset: 0 });
+  const cursor = loadJson(CURSOR_FILE, { searchOffset: 0, searchCursorV2: 78, osmOffset: 0, txLicenseOffset: 0, nominatimOffset: 0 });
+  const visitedArr = forceFresh ? [] : loadJson(VISITED_DOMAINS_FILE, []);
+  const visitedDomains = new Set(Array.isArray(visitedArr) ? visitedArr : []);
 
   const leadMap = new Map();
+  const seenBounceSafeEmails = new Set();
+
   for (const l of existingLeads) {
     const dom = normalizeDomain(l.website);
     if (!dom || NATIONAL_CHAIN_BLACKLIST.test(dom)) continue;
+    visitedDomains.add(dom);
 
-    // Filter out any legacy non-FSM / broken rows during clean-vault or normal load
     if (/\b(soapbox|restaurant|brewery|nightclub|consolidated electrical distributors|bayside io)\b/i.test(l.companyName || '')) {
       continue;
     }
 
     if (cleanVault && dom !== 'acumenserviceco.com') {
-      // Re-enrich legacy guessed/broken entries with upgraded crawler
       const wasGuessed = /Pattern|Web Form|Unverified/i.test(l.emailStatus || '') || /\|/.test(l.companyName || '');
       if (wasGuessed) {
         const refreshed = await enrichBusinessWebsite({
@@ -1308,7 +1320,22 @@ async function main() {
           zipHint: l.zip,
           source: l.source
         }, { smtpProbe, serperEmailLookupCap });
-        if (refreshed) leadMap.set(dom, refreshed);
+        if (refreshed) {
+          if (refreshed.bounceSafe && refreshed.email) {
+            const em = refreshed.email.toLowerCase();
+            if (seenBounceSafeEmails.has(em)) {
+              refreshed.bounceSafe = false;
+              refreshed.email = '';
+              refreshed.emailScore = 0;
+              refreshed.emailTier = 'Web Form Only';
+              refreshed.emailStatus = 'Shared Multi-Branch Inbox (Held — Duplicate Prevented)';
+              refreshed.bounceSafetyLabel = 'HOLD (Duplicate Shared Inbox)';
+            } else {
+              seenBounceSafeEmails.add(em);
+            }
+          }
+          leadMap.set(dom, refreshed);
+        }
         continue;
       }
     }
@@ -1333,6 +1360,22 @@ async function main() {
       l.state = normalizeStateCode(l.state);
       l.magicLink = generateMagicLink(l);
     }
+
+    // Enforce global unique outreach email across distinct branch domains
+    if (l.bounceSafe && l.email) {
+      const em = l.email.toLowerCase();
+      if (seenBounceSafeEmails.has(em)) {
+        l.bounceSafe = false;
+        l.email = '';
+        l.emailScore = 0;
+        l.emailTier = 'Web Form Only';
+        l.emailStatus = 'Shared Multi-Branch Inbox (Held — Duplicate Prevented)';
+        l.bounceSafetyLabel = 'HOLD (Duplicate Shared Inbox)';
+      } else {
+        seenBounceSafeEmails.add(em);
+      }
+    }
+
     if (!l.phone && !l.bounceSafe && dom !== 'acumenserviceco.com') continue;
     leadMap.set(dom, l);
   }
@@ -1341,64 +1384,130 @@ async function main() {
     ? customUrlsRaw.split(',').map((w) => ({ website: w.trim(), source: 'Custom Target List' })).filter((x) => x.website)
     : [];
 
-  let discovered = [];
-  if (verifyAcumenOnly) {
-    discovered = [{ website: 'https://acumenserviceco.com', source: 'Benchmark Target (Portland, ME)' }];
-  } else {
-    const searchQueries = buildSearchQueries(customCity, customTrade, queryCount, cursor);
-    console.log(`[Discovery] Querying Serper Google Maps + OSM Multi-Mirror + Nominatim POI + US State License OpenData...`);
-    const [serperTargets, osmTargets, nominatimTargets, licenseTargets, gplacesTargets, outscraperTargets, yelpTargets] = await Promise.all([
-      discoverViaSerperIfConfigured(searchQueries),
-      discoverViaUsOverpass(cursor, customCity),
-      discoverViaNominatimDirectory(searchQueries, cursor, customCity, customTrade),
-      discoverViaUsStateLicenseOpenData(cursor),
-      discoverViaGooglePlacesIfConfigured(searchQueries),
-      discoverViaOutscraperIfConfigured(searchQueries),
-      discoverViaYelpIfConfigured(searchQueries)
-    ]);
-    saveJson(CURSOR_FILE, cursor);
-    console.log(`[Discovery Yield] Serper Google Maps=${serperTargets.length} | Nominatim POI=${nominatimTargets.length} | OSM Overpass=${osmTargets.length} | License OpenData=${licenseTargets.length}`);
-    discovered = [
-      ...customTargets,
-      ...BENCHMARK_AND_US_SMB_SEEDS,
-      ...serperTargets,
-      ...gplacesTargets,
-      ...outscraperTargets,
-      ...yelpTargets,
-      ...nominatimTargets,
-      ...osmTargets,
-      ...licenseTargets
-    ];
-  }
+  let totalAddedAcrossWaves = 0;
 
-  const seenThisQueue = new Set();
-  const queue = [];
-  for (const item of discovered) {
-    const dom = normalizeDomain(item.website);
-    if (!dom || seenThisQueue.has(dom) || NATIONAL_CHAIN_BLACKLIST.test(dom)) continue;
-    seenThisQueue.add(dom);
-    if (leadMap.has(dom) && !(verifyAcumenOnly && dom === 'acumenserviceco.com')) continue;
-    queue.push(item);
-  }
-
-  const batch = queue.slice(0, Math.max(1, limitArg));
-  console.log(`Vault currently holds ${leadMap.size} US FSM leads. Enriching & Anti-Bounce Validating ${batch.length} new candidate business(es) (concurrency=${concurrency})...`);
-
-  const newlyEnriched = await runPool(batch, concurrency, async (target) => {
-    const enriched = await enrichBusinessWebsite(target, { smtpProbe, serperEmailLookupCap });
-    if (enriched && (enriched.phone || enriched.bounceSafe)) {
-      const badge = enriched.bounceSafe
-        ? `${enriched.email} [${enriched.emailTier} ${enriched.emailScore}/100 · ${enriched.mailProvider} · BOUNCE-SAFE]`
-        : `Web-Form/Phone-Only (${enriched.mailProvider})`;
-      console.log(`  [+] ${enriched.companyName} | ${enriched.phone || 'no-phone'} | ${badge} | ${enriched.city}, ${enriched.state}`);
-      return enriched;
+  for (let wave = 1; wave <= maxWaves; wave++) {
+    if (targetLeads > 0 && leadMap.size >= targetLeads) {
+      console.log(`[Target Reached] Vault reached ${leadMap.size}/${targetLeads} total verified US FSM leads.`);
+      break;
     }
-    return null;
-  });
+    if (targetEmails > 0 && seenBounceSafeEmails.size >= targetEmails) {
+      console.log(`[Target Reached] Vault reached ${seenBounceSafeEmails.size}/${targetEmails} bounce-safe verified emails.`);
+      break;
+    }
 
-  for (const rec of newlyEnriched) {
-    const dom = normalizeDomain(rec.website);
-    if (dom) leadMap.set(dom, rec);
+    serperLookupsUsedThisRun = 0;
+    let discovered = [];
+    if (verifyAcumenOnly) {
+      discovered = [{ website: 'https://acumenserviceco.com', source: 'Benchmark Target (Portland, ME)' }];
+    } else {
+      const searchQueries = buildSearchQueries(customCity, customTrade, queryCount, cursor);
+      const useSlowDirectories = !serperPool.hasAnyKeyConfigured() || wave === 1;
+      console.log(`\n[Wave ${wave}/${maxWaves}] Querying ${searchQueries.length} US FSM markets (Vault: ${leadMap.size} leads | Bounce-Safe Emails: ${seenBounceSafeEmails.size})...`);
+      const [serperTargets, osmTargets, nominatimTargets, licenseTargets, gplacesTargets, outscraperTargets, yelpTargets] = await Promise.all([
+        discoverViaSerperIfConfigured(searchQueries),
+        useSlowDirectories ? discoverViaUsOverpass(cursor, customCity) : Promise.resolve([]),
+        useSlowDirectories ? discoverViaNominatimDirectory(searchQueries, cursor, customCity, customTrade) : Promise.resolve([]),
+        discoverViaUsStateLicenseOpenData(cursor),
+        discoverViaGooglePlacesIfConfigured(searchQueries),
+        discoverViaOutscraperIfConfigured(searchQueries),
+        discoverViaYelpIfConfigured(searchQueries)
+      ]);
+      saveJson(CURSOR_FILE, cursor);
+      console.log(`[Wave ${wave} Discovery] Serper Maps=${serperTargets.length} | OpenData/OSM/POI=${osmTargets.length + nominatimTargets.length + licenseTargets.length}`);
+
+      if (serperPool.hasAnyKeyConfigured() && serperTargets.length === 0 && serperPool.getStats().activeKeys === 0) {
+        console.warn(`[Wave ${wave}] All configured Serper API keys have reached 0 remaining credits — stopping discovery cleanly.`);
+        break;
+      }
+
+      discovered = [
+        ...(wave === 1 ? customTargets : []),
+        ...(wave === 1 ? BENCHMARK_AND_US_SMB_SEEDS : []),
+        ...serperTargets,
+        ...gplacesTargets,
+        ...outscraperTargets,
+        ...yelpTargets,
+        ...nominatimTargets,
+        ...osmTargets,
+        ...licenseTargets
+      ];
+    }
+
+    const seenThisQueue = new Set();
+    const queue = [];
+    for (const item of discovered) {
+      const dom = normalizeDomain(item.website);
+      if (!dom || seenThisQueue.has(dom) || NATIONAL_CHAIN_BLACKLIST.test(dom)) continue;
+      seenThisQueue.add(dom);
+      if ((leadMap.has(dom) || visitedDomains.has(dom)) && !(verifyAcumenOnly && dom === 'acumenserviceco.com')) continue;
+      queue.push(item);
+    }
+
+    const batch = queue.slice(0, Math.max(1, limitArg));
+    if (batch.length === 0) {
+      if (verifyAcumenOnly) break;
+      console.log(`[Wave ${wave}] 0 unvisited domains in this slice — advancing cursor to next US markets...`);
+      continue;
+    }
+
+    console.log(`[Wave ${wave}] Crawling & Anti-Bounce Validating ${batch.length} new US contractor websites (concurrency=${concurrency})...`);
+
+    let waveAdded = 0;
+    let sinceLastCheckpoint = 0;
+
+    await runPool(batch, concurrency, async (target) => {
+      const dom = normalizeDomain(target.website);
+      if (dom) visitedDomains.add(dom);
+
+      const enriched = await enrichBusinessWebsite(target, { smtpProbe, serperEmailLookupCap });
+      if (enriched && (enriched.phone || enriched.bounceSafe)) {
+        // Global unique email deduplication across multi-branch websites
+        if (enriched.bounceSafe && enriched.email) {
+          const em = enriched.email.toLowerCase();
+          if (seenBounceSafeEmails.has(em)) {
+            enriched.bounceSafe = false;
+            enriched.email = '';
+            enriched.emailScore = 0;
+            enriched.emailTier = 'Web Form Only';
+            enriched.emailStatus = 'Shared Multi-Branch Inbox (Held — Duplicate Prevented)';
+            enriched.bounceSafetyLabel = 'HOLD (Duplicate Shared Inbox)';
+          } else {
+            seenBounceSafeEmails.add(em);
+          }
+        }
+
+        if (dom) leadMap.set(dom, enriched);
+        waveAdded++;
+        totalAddedAcrossWaves++;
+        sinceLastCheckpoint++;
+
+        if (!quietRows) {
+          const badge = enriched.bounceSafe
+            ? `${enriched.email} [${enriched.emailTier} ${enriched.emailScore}/100 · ${enriched.mailProvider} · BOUNCE-SAFE]`
+            : `Web-Form/Phone-Only (${enriched.mailProvider})`;
+          console.log(`  [+] ${enriched.companyName} | ${enriched.phone || 'no-phone'} | ${badge} | ${enriched.city}, ${enriched.state}`);
+        }
+
+        // Crash-safe JSON checkpoint every 100 new leads during 10k-20k scale runs
+        if (sinceLastCheckpoint >= 100) {
+          sinceLastCheckpoint = 0;
+          saveJson(JSON_CACHE_PATH, [...leadMap.values()]);
+          saveJson(VISITED_DOMAINS_FILE, [...visitedDomains]);
+          const poolStats = serperPool.getStats();
+          console.log(`  [Checkpoint] Vault=${leadMap.size} leads | Bounce-Safe=${seenBounceSafeEmails.size} | Serper Credits Left=${poolStats.remainingCredits.toLocaleString()} (${poolStats.activeKeys} keys)`);
+        }
+        return enriched;
+      }
+      return null;
+    });
+
+    saveJson(JSON_CACHE_PATH, [...leadMap.values()]);
+    saveJson(VISITED_DOMAINS_FILE, [...visitedDomains]);
+    const poolStats = serperPool.getStats();
+    console.log(`[Wave ${wave} Complete] +${waveAdded} verified leads | Total Vault=${leadMap.size} | Bounce-Safe Emails=${seenBounceSafeEmails.size} | Serper Credits Left=${poolStats.remainingCredits.toLocaleString()}`);
+
+    if (verifyAcumenOnly) break;
   }
 
   if (!leadMap.has('acumenserviceco.com')) {
@@ -1413,13 +1522,15 @@ async function main() {
     process.exit(1);
   }
 
+  saveJson(VISITED_DOMAINS_FILE, [...visitedDomains]);
   await exportLeadsToExcel(allLeads, acumen, campaignState);
   const bounceSafeCount = allLeads.filter((l) => l.bounceSafe && l.email).length;
   const gradeACount = allLeads.filter((l) => l.bounceSafe && l.emailTier === 'Grade A').length;
   const gradeBCount = allLeads.filter((l) => l.bounceSafe && l.emailTier === 'Grade B').length;
+  const finalPool = serperPool.getStats();
 
   console.log(`\n[CONFIRMATION PASS] acumenserviceco.com verified (${acumen.companyName} | ${acumen.phone} | ${acumen.address}, ${acumen.city}, ${acumen.state}).`);
-  console.log(`Added ${newlyEnriched.length} new US FSM business(es) (Serper @domain snippet lookups used: ${serperLookupsUsedThisRun}).`);
+  console.log(`Added ${totalAddedAcrossWaves} new US FSM business(es) this session (Serper credits used this process: ${finalPool.usedThisRun}, remaining across active keys: ${finalPool.remainingCredits.toLocaleString()}).`);
   console.log(`Total Deduplicated US FSM Vault: ${allLeads.length} businesses | Bounce-Safe Cold-Email Ready: ${bounceSafeCount} (Grade A Direct: ${gradeACount}, Grade B Published Role: ${gradeBCount}) -> ${EXCEL_PATH}`);
 }
 

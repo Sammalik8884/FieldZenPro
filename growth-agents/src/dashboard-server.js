@@ -60,7 +60,7 @@ const server = http.createServer(async (req, res) => {
       previews: readJsonSafe(OUTPUT_DIR, 'outbox_previews.json'),
       alerts: readJsonSafe(OUTPUT_DIR, 'replied_alerts.json'),
       smtpConfigured: Boolean(process.env.SMTP_USER && process.env.SMTP_PASS),
-      scaleApiConfigured: Boolean(process.env.SERPER_API_KEY || process.env.GOOGLE_PLACES_API_KEY || process.env.OUTSCRAPER_API_KEY || process.env.YELP_API_KEY),
+      scaleApiConfigured: Boolean(process.env.SERPER_API_KEYS || process.env.SERPER_API_KEY || process.env.GOOGLE_PLACES_API_KEY || process.env.OUTSCRAPER_API_KEY || process.env.YELP_API_KEY),
       sentToday: Number((state.dailySent || {})[todayKey] || 0),
       dailyCap: Number(process.env.MAX_DAILY_EMAILS || 35),
       activeJob,

@@ -3,6 +3,7 @@ require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const ExcelJS = require('exceljs');
+const { serperPool } = require('./serperKeyPool');
 
 const OUTPUT_DIR = path.join(__dirname, '..', 'output');
 const EXCEL_PATH = path.join(OUTPUT_DIR, 'competitor_pain_leads.xlsx');
@@ -136,23 +137,17 @@ async function enrichRedditAuthorFromPermalink(redditUrl) {
 }
 
 async function fetchSerperFsmComplaints() {
-  const apiKey = process.env.SERPER_API_KEY;
-  if (!apiKey) return [];
-  console.log(`[Serper Social & Trade Forum Scout] Scanning ${SERPER_FORUM_QUERIES.length} Reddit & US Contractor Forums for high-intent FSM complaints...`);
+  if (!serperPool.hasAnyKeyConfigured()) return [];
+  const slots = await serperPool.init();
+  if (slots.length === 0) return [];
+  console.log(`[Serper Social & Trade Forum Scout] Scanning ${SERPER_FORUM_QUERIES.length} Reddit & US Contractor Forums across ${slots.length} key(s)...`);
   const results = [];
 
   for (let i = 0; i < SERPER_FORUM_QUERIES.length; i++) {
     const { platform, q } = SERPER_FORUM_QUERIES[i];
-    if (i > 0) await sleep(270); // Respect Serper 5 req/s rate limit
-
     try {
-      const res = await fetch('https://google.serper.dev/search', {
-        method: 'POST',
-        headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ q, gl: 'us', num: 10 })
-      });
-      if (!res.ok) continue;
-      const data = await res.json();
+      const data = await serperPool.request('search', { q, gl: 'us', num: 10 });
+      if (!data) continue;
 
       for (const hit of data.organic || []) {
         const link = String(hit.link || '').trim();
