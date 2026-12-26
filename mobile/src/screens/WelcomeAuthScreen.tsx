@@ -74,7 +74,7 @@ export const WelcomeAuthScreen: React.FC = () => {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <View style={styles.brandRow}>
+      <View style={styles.pillBrandBar}>
         <View style={styles.brandLeft}>
           <View style={styles.brandIcon}>
             <Text style={styles.brandIconTxt}>FZ</Text>
@@ -85,18 +85,23 @@ export const WelcomeAuthScreen: React.FC = () => {
             <Text style={{ color: COLORS.navy }}>Pro</Text>
           </Text>
         </View>
-        {mode !== "login" && (
-          <TouchableOpacity
-            style={styles.topSignInBtn}
-            onPress={() => {
-              setMode("login");
-              setError("");
-              setInfo("");
-            }}
-          >
-            <Text style={styles.topSignInTxt}>Sign In</Text>
+        <View style={styles.brandRightRow}>
+          {mode !== "login" && (
+            <TouchableOpacity
+              style={styles.topSignInBtn}
+              onPress={() => {
+                setMode("login");
+                setError("");
+                setInfo("");
+              }}
+            >
+              <Text style={styles.topSignInTxt}>Sign In</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity style={styles.topStartPill} onPress={() => startInstantDemo(null)}>
+            <Text style={styles.topStartPillTxt}>Start Free →</Text>
           </TouchableOpacity>
-        )}
+        </View>
       </View>
 
       <Text style={styles.headline}>Built for the Service Truck — All on One Screen.</Text>
@@ -229,13 +234,28 @@ export const WelcomeAuthScreen: React.FC = () => {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.slate50 },
   container: { padding: 22, paddingTop: 58, width: "100%", maxWidth: 680, alignSelf: "center" },
-  brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, gap: 10 },
-  brandLeft: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },
-  brandIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  brandIconTxt: { color: "#FFF", fontWeight: "900", fontSize: 16 },
-  wordmark: { fontSize: 26, fontWeight: "900" },
-  topSignInBtn: { height: 38, paddingHorizontal: 14, borderRadius: 10, backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.border, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  topSignInTxt: { color: COLORS.ink, fontSize: 13.5, fontWeight: "800" },
+  pillBrandBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: COLORS.white,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 20,
+    gap: 8,
+  },
+  brandLeft: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
+  brandRightRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 },
+  brandIcon: { width: 36, height: 36, borderRadius: 999, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  brandIconTxt: { color: "#FFF", fontWeight: "900", fontSize: 14 },
+  wordmark: { fontSize: 21, fontWeight: "900" },
+  topSignInBtn: { height: 36, paddingHorizontal: 13, borderRadius: 999, backgroundColor: COLORS.navySoft, borderWidth: 1.5, borderColor: COLORS.navyBorder, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  topSignInTxt: { color: COLORS.navy, fontSize: 13, fontWeight: "800" },
+  topStartPill: { height: 36, paddingHorizontal: 13, borderRadius: 999, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  topStartPillTxt: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   headline: { fontSize: 28, fontWeight: "800", color: COLORS.ink, lineHeight: 34, marginBottom: 10 },
   subhead: { fontSize: 16, color: COLORS.inkSecondary, lineHeight: 23, marginBottom: 22 },
   tabRow: { flexDirection: "row", backgroundColor: COLORS.slate100, borderRadius: 14, padding: 4, borderWidth: 1, borderColor: COLORS.border, marginBottom: 18 },

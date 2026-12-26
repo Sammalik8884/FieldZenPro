@@ -85,7 +85,7 @@ export const TodayTruckScreen: React.FC = () => {
           <Text style={[styles.offlineTitle, isSimulatedOffline && { color: COLORS.amber }]} numberOfLines={1}>
             {isSimulatedOffline
               ? `0-SIGNAL OFFLINE MODE · ${pendingSyncCount} queued`
-              : `Offline Cache Ready (${jobs.length} stops cached)`}
+              : `Offline Ready (${jobs.length} stops saved on phone)`}
           </Text>
           <Text style={styles.offlineSub} numberOfLines={1}>
             {isSimulatedOffline

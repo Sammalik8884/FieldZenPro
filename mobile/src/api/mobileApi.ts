@@ -148,6 +148,53 @@ export interface EnabledModulesConfig {
   museAi: boolean;
 }
 
+export interface MobileSubscriptionPlan {
+  id: number;
+  name: string;
+  monthlyPrice: number;
+  usersLabel: string;
+  popular?: boolean;
+  highlights: string[];
+}
+
+export const FZP_MOBILE_PLANS: MobileSubscriptionPlan[] = [
+  {
+    id: 1,
+    name: "Starter Crew",
+    monthlyPrice: 29.99,
+    usersLabel: "Up to 3 technicians · Month-to-month",
+    highlights: [
+      "1-Screen Dispatch & 50+ friendly Truck Simple View",
+      "0-signal offline working mode & 1-click CSV import",
+      "Invoices, Card & ACH payment links + weekly CSV export",
+    ],
+  },
+  {
+    id: 2,
+    name: "Growth Dispatch",
+    monthlyPrice: 79.99,
+    usersLabel: "Up to 10 technicians · Most Popular",
+    popular: true,
+    highlights: [
+      "Everything in Starter Crew",
+      "Good / Better / Best 3-option quotes & 2-way customer SMS",
+      "Automated Google Review SMS & 2-way QuickBooks Online sync",
+      "Muse AI dispatch commands & Build Week auto-routing",
+    ],
+  },
+  {
+    id: 3,
+    name: "Scale Unlimited",
+    monthlyPrice: 199.99,
+    usersLabel: "Unlimited technicians · Custom shop workflow",
+    highlights: [
+      "Everything in Growth Dispatch",
+      "Custom shop equipment fields, labels & module toggles",
+      "Dedicated onboarding, CSV migration & priority support",
+    ],
+  },
+];
+
 /** Same defaults as the web app: Good/Better/Best Quotes, Chase List, and Muse AI are enabled out of the box. */
 export const DEFAULT_MOBILE_MODULES: EnabledModulesConfig = {
   quotes: true,
@@ -1232,12 +1279,20 @@ export const mobileApi = {
     });
   },
 
-  // ───────── Native Card & ACH Payment Links ─────────
+  // ───────── Native Card & ACH Payment Links & Crew Management ─────────
   async sendInvoicePayLinkSms(invoiceId: number, phoneNumber?: string) {
     return this.request<any>("/Payment/send-link-sms", "POST", {
       invoiceId,
       phoneNumber,
       frontendOrigin: "https://fieldzenpro.com",
     });
+  },
+
+  async createCrewUser(payload: { fullName: string; email: string; password: string; role: string }) {
+    return this.request<any>("/Auth/create-user", "POST", payload);
+  },
+
+  async getSubscriptionPlans() {
+    return this.request<any[]>("/subscription/plans");
   },
 };

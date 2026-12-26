@@ -49,43 +49,45 @@ const MainShell: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.root}>
-      {/* Single-line top bar */}
-      <View style={styles.topHeader}>
-        <View style={styles.fzBadge}>
-          <Text style={styles.fzBadgeTxt}>FZ</Text>
-        </View>
-        <Text style={styles.titleLine} numberOfLines={1}>
-          <Text style={{ color: COLORS.navy }}>Field</Text>
-          <Text style={{ color: COLORS.orange }}>Zen</Text>
-          <Text style={{ color: COLORS.navy }}>Pro</Text>
-          <Text style={styles.titleDot}> · </Text>
-          <Text style={styles.companyTxt}>{companyName}</Text>
-        </Text>
-
-        {(isSimulatedOffline || pendingSyncCount > 0) && (
-          <TouchableOpacity
-            style={[styles.syncPill, isSimulatedOffline && styles.offlinePill]}
-            onPress={() => (isSimulatedOffline ? toggleSimulatedOffline() : syncOfflineNow())}
-          >
-            <Text style={[styles.syncTxt, isSimulatedOffline && styles.offlineTxt]} numberOfLines={1}>
-              {isSimulatedOffline ? `Offline (${pendingSyncCount})` : `Sync (${pendingSyncCount})`}
-            </Text>
-          </TouchableOpacity>
-        )}
-
-        {isGuest && (
-          <TouchableOpacity style={styles.savePill} onPress={() => setSaveOtpVisible(true)}>
-            <Text style={styles.saveTxt} numberOfLines={1}>
-              Save{unsavedGuestChanges > 0 ? ` (${unsavedGuestChanges})` : ""}
-            </Text>
-          </TouchableOpacity>
-        )}
-
-        <TouchableOpacity style={[styles.outBtn, isGuest && styles.signInPill]} onPress={signOut}>
-          <Text style={[styles.outTxt, isGuest && styles.signInPillTxt]} numberOfLines={1}>
-            {isGuest ? "Sign In" : "Exit"}
+      {/* Detached Floating Rounded Pill Navbar (matches FieldZenPro Web) */}
+      <View style={styles.pillShell}>
+        <View style={styles.pillNav}>
+          <View style={styles.fzBadge}>
+            <Text style={styles.fzBadgeTxt}>FZ</Text>
+          </View>
+          <Text style={styles.titleLine} numberOfLines={1}>
+            <Text style={{ color: COLORS.navy }}>Field</Text>
+            <Text style={{ color: COLORS.orange }}>Zen</Text>
+            <Text style={{ color: COLORS.navy }}>Pro</Text>
+            <Text style={styles.titleDot}> · </Text>
+            <Text style={styles.companyTxt}>{companyName}</Text>
           </Text>
-        </TouchableOpacity>
+
+          {(isSimulatedOffline || pendingSyncCount > 0) && (
+            <TouchableOpacity
+              style={[styles.syncPill, isSimulatedOffline && styles.offlinePill]}
+              onPress={() => (isSimulatedOffline ? toggleSimulatedOffline() : syncOfflineNow())}
+            >
+              <Text style={[styles.syncTxt, isSimulatedOffline && styles.offlineTxt]} numberOfLines={1}>
+                {isSimulatedOffline ? `Offline (${pendingSyncCount})` : `Sync (${pendingSyncCount})`}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {isGuest && (
+            <TouchableOpacity style={styles.savePill} onPress={() => setSaveOtpVisible(true)}>
+              <Text style={styles.saveTxt} numberOfLines={1}>
+                Save{unsavedGuestChanges > 0 ? ` (${unsavedGuestChanges})` : ""}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          <TouchableOpacity style={[styles.outBtn, isGuest && styles.signInPill]} onPress={signOut}>
+            <Text style={[styles.outTxt, isGuest && styles.signInPillTxt]} numberOfLines={1}>
+              {isGuest ? "Sign In" : "Exit"}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Active centered screen */}
@@ -100,13 +102,13 @@ const MainShell: React.FC = () => {
       {/* Oversized, single-line centered bottom navigation */}
       <View style={styles.bottomOuter}>
         <View style={styles.bottomBar}>
-        {tabs.map((t) => (
-          <TouchableOpacity key={t.key} style={[styles.navBtn, tab === t.key && styles.navBtnActive]} onPress={() => setActiveTab(t.key)}>
-            <Text style={[styles.navTxt, tab === t.key && styles.navTxtActive]} numberOfLines={1}>
-              {t.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+          {tabs.map((t) => (
+            <TouchableOpacity key={t.key} style={[styles.navBtn, tab === t.key && styles.navBtnActive]} onPress={() => setActiveTab(t.key)}>
+              <Text style={[styles.navTxt, tab === t.key && styles.navTxtActive]} numberOfLines={1}>
+                {t.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </View>
       </View>
 
@@ -127,31 +129,41 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.white },
-  topHeader: {
+  root: { flex: 1, backgroundColor: COLORS.slate50 },
+  pillShell: {
+    paddingHorizontal: 10,
+    paddingTop: 8,
+    paddingBottom: 6,
+    backgroundColor: COLORS.slate50,
+    alignItems: "center",
+  },
+  pillNav: {
     flexDirection: "row",
     alignItems: "center",
+    width: "100%",
+    maxWidth: 960,
     height: 52,
-    paddingHorizontal: 12,
-    borderBottomWidth: 1.5,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    borderWidth: 1.5,
     borderColor: COLORS.border,
     backgroundColor: COLORS.white,
-    gap: 8,
+    gap: 7,
   },
-  fzBadge: { width: 30, height: 30, borderRadius: 8, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  fzBadge: { width: 32, height: 32, borderRadius: 999, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   fzBadgeTxt: { color: "#FFFFFF", fontWeight: "900", fontSize: 12 },
-  titleLine: { flex: 1, fontSize: 16, fontWeight: "900", minWidth: 0 },
+  titleLine: { flex: 1, fontSize: 15.5, fontWeight: "900", minWidth: 0 },
   titleDot: { color: COLORS.inkMuted, fontWeight: "700" },
-  companyTxt: { color: COLORS.ink, fontWeight: "800", fontSize: 15 },
-  syncPill: { backgroundColor: COLORS.navySoft, borderWidth: 1, borderColor: COLORS.navyBorder, paddingHorizontal: 10, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  syncTxt: { color: COLORS.navy, fontSize: 12, fontWeight: "800" },
+  companyTxt: { color: COLORS.ink, fontWeight: "800", fontSize: 14.5 },
+  syncPill: { backgroundColor: COLORS.navySoft, borderWidth: 1, borderColor: COLORS.navyBorder, paddingHorizontal: 10, height: 34, borderRadius: 999, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  syncTxt: { color: COLORS.navy, fontSize: 11.5, fontWeight: "800" },
   offlinePill: { backgroundColor: COLORS.amberSoft, borderColor: COLORS.amber },
   offlineTxt: { color: COLORS.amber },
-  savePill: { backgroundColor: COLORS.orange, paddingHorizontal: 12, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  saveTxt: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
-  outBtn: { paddingHorizontal: 12, height: 36, borderRadius: 10, backgroundColor: COLORS.slate100, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  outTxt: { color: COLORS.inkSecondary, fontSize: 13, fontWeight: "700" },
-  signInPill: { backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.border },
+  savePill: { backgroundColor: COLORS.orange, paddingHorizontal: 12, height: 34, borderRadius: 999, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  saveTxt: { color: "#FFFFFF", fontSize: 12.5, fontWeight: "800" },
+  outBtn: { paddingHorizontal: 12, height: 34, borderRadius: 999, backgroundColor: COLORS.slate100, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  outTxt: { color: COLORS.inkSecondary, fontSize: 12.5, fontWeight: "800" },
+  signInPill: { backgroundColor: COLORS.navySoft, borderWidth: 1.5, borderColor: COLORS.navyBorder },
   signInPillTxt: { color: COLORS.navy, fontWeight: "800" },
   screenWrap: { flex: 1, width: "100%", maxWidth: 960, alignSelf: "center" },
   bottomOuter: { borderTopWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.white, alignItems: "center" },

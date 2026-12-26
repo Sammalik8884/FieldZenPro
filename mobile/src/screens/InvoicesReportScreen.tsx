@@ -17,10 +17,11 @@ import {
   mondayOf,
   addDays,
   isoDay,
+  FZP_MOBILE_PLANS,
 } from "../api/mobileApi";
 import { trackMobileFeature } from "../services/mobileEngagementTracker";
 
-type SubTab = "invoices" | "report" | "chase";
+type SubTab = "invoices" | "report" | "chase" | "plans";
 
 const STATUS_LABEL: Record<number, string> = { 0: "Draft", 1: "Issued", 2: "Paid", 3: "Overdue" };
 const PAY_METHODS = [
@@ -354,6 +355,7 @@ export const InvoicesReportScreen: React.FC = () => {
     { key: "report", label: "Weekly CSV" },
   ];
   if (enabledModules.chaseList) tabs.push({ key: "chase", label: "Chase List" });
+  tabs.push({ key: "plans", label: "Plans" });
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -604,6 +606,48 @@ export const InvoicesReportScreen: React.FC = () => {
               </View>
             ))
           )}
+        </>
+      )}
+
+      {sub === "plans" && (
+        <>
+          <View style={styles.card}>
+            <Text style={styles.qbKicker}>TRANSPARENT MONTH-TO-MONTH PLANS</Text>
+            <Text style={styles.formTitle}>FieldZenPro Power Plans</Text>
+            <Text style={styles.meta}>No setup fees, no long-term lock-in, and zero per-estimate charges.</Text>
+          </View>
+          {FZP_MOBILE_PLANS.map((p) => (
+            <View key={p.id} style={[styles.card, p.popular && { borderColor: COLORS.navy, borderWidth: 2 }]}>
+              <View style={styles.cardTop}>
+                <Text style={styles.invNo}>{p.name}</Text>
+                {p.popular ? (
+                  <Text style={[styles.badge, { backgroundColor: COLORS.greenSoft, color: COLORS.green, borderColor: COLORS.greenBorder }]}>
+                    Most Popular
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={[styles.amt, { color: COLORS.navy }]}>
+                ${p.monthlyPrice.toFixed(2)}
+                <Text style={styles.meta}> /mo</Text>
+              </Text>
+              <Text style={styles.meta}>{p.usersLabel}</Text>
+              <View style={{ marginTop: 8 }}>
+                {p.highlights.map((h) => (
+                  <Text key={h} style={[styles.cust, { fontSize: 13.5, marginTop: 4 }]}>{"\u2713"} {h}</Text>
+                ))}
+              </View>
+              <TouchableOpacity
+                style={[styles.primary, p.popular && { backgroundColor: COLORS.orange }]}
+                onPress={() =>
+                  Linking.openURL(`mailto:fieldzenpro@gmail.com?subject=${encodeURIComponent(`FieldZenPro ${p.name} Plan`)}`).catch(() => {
+                    Alert.alert("Activate Plan", `Contact fieldzenpro@gmail.com to activate ${p.name} ($${p.monthlyPrice.toFixed(2)}/mo).`);
+                  })
+                }
+              >
+                <Text style={styles.primaryTxt}>Choose {p.name} →</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
         </>
       )}
     </ScrollView>

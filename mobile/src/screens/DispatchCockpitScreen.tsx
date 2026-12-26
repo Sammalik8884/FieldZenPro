@@ -26,6 +26,7 @@ export const DispatchCockpitScreen: React.FC = () => {
     jobs,
     customers,
     technicians,
+    addCrewMember,
     isGuest,
     createQuickJob,
     updateJob,
@@ -50,6 +51,14 @@ export const DispatchCockpitScreen: React.FC = () => {
   const [desc, setDesc] = useState("");
   const [techName, setTechName] = useState(technicians[0]?.fullName || "Mike Reynolds");
   const [showCreator, setShowCreator] = useState(false);
+
+  // Add Crew Member form (role defaults to Technician)
+  const [showCrewForm, setShowCrewForm] = useState(false);
+  const [crewFullName, setCrewFullName] = useState("");
+  const [crewEmail, setCrewEmail] = useState("");
+  const [crewPassword, setCrewPassword] = useState("");
+  const [crewRole, setCrewRole] = useState<"Technician" | "Manager" | "Engineer">("Technician");
+  const [crewBusy, setCrewBusy] = useState(false);
 
   const matchingCustomers = useMemo(() => {
     const q = custSearch.trim().toLowerCase();
@@ -291,7 +300,7 @@ export const DispatchCockpitScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      {/* 1-Tap Sample CSV Import Bar */}
+      {/* 1-Tap Sample CSV Import & Crew Bar */}
       <View style={styles.csvBar}>
         <TouchableOpacity
           style={styles.csvImportBtn}
@@ -304,7 +313,18 @@ export const DispatchCockpitScreen: React.FC = () => {
             }
           }}
         >
-          <Text style={styles.csvImportTxt} numberOfLines={1}>1-Click Test Sample CSV (6 Stops)</Text>
+          <Text style={styles.csvImportTxt} numberOfLines={1}>1-Click Test CSV (6 Stops)</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.csvShareBtn}
+          onPress={() => {
+            setCrewRole("Technician");
+            setShowCrewForm((v) => !v);
+          }}
+        >
+          <Text style={[styles.csvShareTxt, { color: COLORS.navy }]} numberOfLines={1}>
+            {showCrewForm ? "Close" : "+ Crew"}
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.csvShareBtn}
@@ -313,9 +333,83 @@ export const DispatchCockpitScreen: React.FC = () => {
             Share.share({ title: "sample-fieldzenpro-import.csv", message: SAMPLE_MOBILE_CSV_TEXT }).catch(() => {});
           }}
         >
-          <Text style={styles.csvShareTxt} numberOfLines={1}>Sample .CSV</Text>
+          <Text style={styles.csvShareTxt} numberOfLines={1}>.CSV</Text>
         </TouchableOpacity>
       </View>
+
+      {showCrewForm && (
+        <View style={styles.creatorCard}>
+          <Text style={styles.secTitle}>Add Crew Member (Default Role: Technician)</Text>
+          <TextInput
+            style={styles.input}
+            value={crewFullName}
+            onChangeText={setCrewFullName}
+            placeholder="Technician Full Name (e.g. Jake Miller)"
+            placeholderTextColor={COLORS.inkMuted}
+          />
+          <TextInput
+            style={styles.input}
+            value={crewEmail}
+            onChangeText={setCrewEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            placeholder="Work Email (tech@yourshop.com)"
+            placeholderTextColor={COLORS.inkMuted}
+          />
+          <TextInput
+            style={styles.input}
+            value={crewPassword}
+            onChangeText={setCrewPassword}
+            secureTextEntry
+            placeholder="Temporary Password (optional in trial)"
+            placeholderTextColor={COLORS.inkMuted}
+          />
+          <Text style={styles.assignLbl}>Role (Technician is default):</Text>
+          <View style={styles.techRow}>
+            {(["Technician", "Manager", "Engineer"] as const).map((r) => (
+              <TouchableOpacity
+                key={r}
+                style={[styles.chip, crewRole === r && styles.chipActive]}
+                onPress={() => setCrewRole(r)}
+              >
+                <Text style={[styles.chipTxt, crewRole === r && { color: "#FFF" }]}>{r}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <TouchableOpacity
+            style={[styles.submitBtn, crewBusy && { opacity: 0.6 }]}
+            disabled={crewBusy}
+            onPress={async () => {
+              if (!crewFullName.trim() || (!isGuest && !crewEmail.includes("@"))) {
+                Alert.alert("Details Needed", "Enter the crew member's full name and work email.");
+                return;
+              }
+              setCrewBusy(true);
+              try {
+                const msg = await addCrewMember({
+                  fullName: crewFullName,
+                  email: crewEmail || "tech@yourshop.com",
+                  password: crewPassword || "TechPass#2026",
+                  role: crewRole,
+                });
+                setTechName(crewFullName.trim());
+                setCrewFullName("");
+                setCrewEmail("");
+                setCrewPassword("");
+                setCrewRole("Technician");
+                setShowCrewForm(false);
+                Alert.alert("Crew Member Added", msg);
+              } catch (e: any) {
+                Alert.alert("Could not add user", e?.message || "Please check email & password strength.");
+              } finally {
+                setCrewBusy(false);
+              }
+            }}
+          >
+            {crewBusy ? <ActivityIndicator color="#FFF" /> : <Text style={styles.submitTxt}>Add {crewRole} to Shop</Text>}
+          </TouchableOpacity>
+        </View>
+      )}
 
       {showCreator && (
         <View style={styles.creatorCard}>

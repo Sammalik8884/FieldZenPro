@@ -107,7 +107,8 @@ interface MobileContextValue {
   connectQuickBooksMobile: () => Promise<string>;
   runTwoWayQuickBooksMobile: () => Promise<string>;
   pullQuickBooksPaymentMobile: (invoiceId?: number) => Promise<string>;
-  technicians: { id: string; fullName: string }[];
+  technicians: { id: string; fullName: string; role?: string }[];
+  addCrewMember: (input: { fullName: string; email: string; password?: string; role?: string }) => Promise<string>;
   customFields: CustomFieldDef[];
   workOrdersLabel: string;
   pendingSyncCount: number;
@@ -183,7 +184,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [qbCompanyName, setQbCompanyName] = useState("FieldZenPro Books (2-Way Mirror)");
   const [qbLastSummary, setQbLastSummary] = useState("");
 
-  const [technicians, setTechnicians] = useState<{ id: string; fullName: string }[]>(DEFAULT_TECHS);
+  const [technicians, setTechnicians] = useState<{ id: string; fullName: string; role?: string }[]>(DEFAULT_TECHS);
   const [customFields, setCustomFields] = useState<CustomFieldDef[]>([{ key: "equipment_serial", label: "Equipment Make / Serial #" }]);
   const [workOrdersLabel, setWorkOrdersLabel] = useState("Truck Stops");
 
@@ -309,7 +310,13 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setCustomers(normalizedCustomers);
       }
       if (Array.isArray(users) && users.length > 0) {
-        setTechnicians(users.map((u: any) => ({ id: u.id, fullName: u.fullName || u.email })));
+        setTechnicians(
+          users.map((u: any) => ({
+            id: u.id,
+            fullName: u.fullName || u.email,
+            role: Array.isArray(u.roles) && u.roles.length > 0 ? u.roles[0] : "Technician",
+          }))
+        );
       }
       if (Array.isArray(invs)) {
         setInvoices(
@@ -361,9 +368,24 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setQbCompanyName(qbStat.companyName || "QuickBooks Online");
         setQbLastSummary(qbStat.lastSyncSummary || "");
       }
+      await AsyncStorage.setItem(
+        "fzp_cached_workspace_v2",
+        JSON.stringify({
+          customers: normalizedCustomers,
+          invoices: Array.isArray(invs) ? invs : [],
+        })
+      ).catch(() => {});
     } catch {
       const cached = await AsyncStorage.getItem("fzp_cached_jobs");
       if (cached) setJobs(JSON.parse(cached));
+      const cachedWs = await AsyncStorage.getItem("fzp_cached_workspace_v2");
+      if (cachedWs) {
+        try {
+          const parsedWs = JSON.parse(cachedWs);
+          if (Array.isArray(parsedWs.customers)) setCustomers(parsedWs.customers);
+          if (Array.isArray(parsedWs.invoices)) setInvoices(parsedWs.invoices);
+        } catch {}
+      }
     }
   };
 
@@ -1219,6 +1241,43 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return { synced: 0 };
   };
 
+  const addCrewMember = async (input: { fullName: string; email: string; password?: string; role?: string }): Promise<string> => {
+    const role = input.role || "Technician";
+    const cleanName = sanitizeCustomerName(input.fullName, "Field Technician");
+    trackMobileFeature("mobile_add_crew_user", `Added crew member (${role})`);
+    const localTech = { id: `tech-${Date.now()}`, fullName: cleanName, role };
+    setTechnicians((prev) => [...prev, localTech]);
+    recordGuestMutation();
+
+    if (isSimulatedOffline) {
+      await offlineQueue.enqueue({
+        endpoint: "/Auth/create-user",
+        method: "POST",
+        payload: {
+          fullName: cleanName,
+          email: input.email.trim(),
+          password: input.password || "TechPass#2026",
+          role,
+        },
+        summary: `Add ${role}: ${cleanName}`,
+        demoOnly: isGuest,
+      });
+      await refreshPending();
+      return `${cleanName} (${role}) saved on phone and queued to sync when signal returns.`;
+    }
+
+    if (!isGuest) {
+      await mobileApi.createCrewUser({
+        fullName: cleanName,
+        email: input.email.trim(),
+        password: input.password || "TechPass#2026",
+        role,
+      });
+      await loadCloudWorkspace();
+    }
+    return `${cleanName} added as ${role} and ready for dispatch.`;
+  };
+
   const importSampleCsvStops = async (): Promise<number> => {
     trackMobileFeature("mobile_import_sample_csv", "Imported 1-click sample CSV stops");
     let nextCustId = customers.reduce((m, c) => Math.max(m, c.id), 10) + 1;
@@ -1323,6 +1382,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         runTwoWayQuickBooksMobile,
         pullQuickBooksPaymentMobile,
         technicians,
+        addCrewMember,
         customFields,
         workOrdersLabel,
         pendingSyncCount,
