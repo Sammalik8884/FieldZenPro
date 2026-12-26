@@ -769,53 +769,74 @@ async function runCli() {
   let gradeACount = 0;
   let gradeBCount = 0;
   let heldOrWebFormCount = 0;
-  const details = [];
+  const details = new Array(leads.length);
+  let cursorIdx = 0;
+  const seenEmails = new Set();
 
-  for (const lead of leads) {
-    let dom = '';
-    try { dom = new URL(lead.website).hostname.replace(/^www\./i, ''); } catch { /* ignore */ }
-    const wasGuessedPattern = /Pattern|Unverified Guess|Web Form/i.test(lead.emailStatus || '');
-    const foundOnSite = Boolean(lead.email) && !wasGuessedPattern;
+  async function worker() {
+    while (cursorIdx < leads.length) {
+      const idx = cursorIdx++;
+      const lead = leads[idx];
+      let dom = '';
+      try { dom = new URL(lead.website).hostname.replace(/^www\./i, ''); } catch { /* ignore */ }
+      const wasGuessedPattern = /Pattern|Unverified Guess|Web Form|Duplicate Shared/i.test(lead.emailStatus || '');
+      const foundOnSite = Boolean(lead.email) && !wasGuessedPattern;
 
-    const v = lead.email
-      ? await validateEmail(lead.email, {
-          companyDomain: dom,
-          companyName: lead.companyName || '',
-          foundOnSite,
-          smtpProbe
-        })
-      : await selectAndValidateBestEmail([], dom, { companyName: lead.companyName || '' });
+      const v = lead.email
+        ? await validateEmail(lead.email, {
+            companyDomain: dom,
+            companyName: lead.companyName || '',
+            foundOnSite,
+            smtpProbe
+          })
+        : await selectAndValidateBestEmail([], dom, { companyName: lead.companyName || '' });
 
-    // Clear out legacy unverified guesses so nobody accidentally blasts guessed info@ addresses
-    if (!v.bounceSafe) {
-      lead.email = '';
-    } else {
-      lead.email = v.email;
+      let finalBounceSafe = Boolean(v.bounceSafe);
+      if (finalBounceSafe && v.email) {
+        const em = v.email.toLowerCase();
+        if (seenEmails.has(em)) {
+          finalBounceSafe = false;
+          v.statusLabel = 'Shared Multi-Branch Inbox (Held — Duplicate Prevented)';
+          v.bounceSafetyLabel = 'HOLD (Duplicate Shared Inbox)';
+        } else {
+          seenEmails.add(em);
+        }
+      }
+
+      lead.email = finalBounceSafe ? v.email : '';
+      lead.emailStatus = v.statusLabel;
+      lead.mxActive = v.mxActive;
+      lead.emailScore = finalBounceSafe ? v.score : 0;
+      lead.emailTier = finalBounceSafe ? v.tier : 'Web Form Only';
+      lead.mailProvider = v.provider;
+      lead.spfActive = v.spfActive;
+      lead.bounceSafe = finalBounceSafe;
+      lead.bounceSafetyLabel = finalBounceSafe ? 'OK_TO_SEND (Bounce-Safe)' : v.bounceSafetyLabel;
+
+      if (finalBounceSafe) {
+        bounceSafeCount++;
+        if (v.tier === 'Grade A') gradeACount++;
+        else gradeBCount++;
+      } else {
+        heldOrWebFormCount++;
+      }
+      details[idx] = {
+        companyName: lead.companyName,
+        website: lead.website,
+        email: lead.email,
+        bounceSafe: finalBounceSafe,
+        tier: lead.emailTier,
+        score: lead.emailScore,
+        provider: v.provider,
+        mxActive: v.mxActive,
+        spfActive: v.spfActive
+      };
     }
-    lead.emailStatus = v.statusLabel;
-    lead.mxActive = v.mxActive;
-    lead.emailScore = v.bounceSafe ? v.score : 0;
-    lead.emailTier = v.bounceSafe ? v.tier : 'Web Form Only';
-    lead.mailProvider = v.provider;
-    lead.spfActive = v.spfActive;
-    lead.bounceSafe = Boolean(v.bounceSafe);
-    lead.bounceSafetyLabel = v.bounceSafetyLabel;
-
-    if (v.bounceSafe) {
-      bounceSafeCount++;
-      if (v.tier === 'Grade A') gradeACount++;
-      else gradeBCount++;
-    } else {
-      heldOrWebFormCount++;
-    }
-    details.push({
-      companyName: lead.companyName,
-      website: lead.website,
-      ...v
-    });
   }
 
-  fs.writeFileSync(jsonPath, JSON.stringify(leads, null, 2), 'utf8');
+  await Promise.all(Array.from({ length: Math.min(45, Math.max(1, leads.length)) }, () => worker()));
+
+  fs.writeFileSync(jsonPath, JSON.stringify(leads), 'utf8');
   const summary = {
     validatedAt: new Date().toISOString(),
     totalLeads: leads.length,
@@ -823,7 +844,7 @@ async function runCli() {
     gradeADirectInbox: gradeACount,
     gradeBPublishedRoleInbox: gradeBCount,
     heldWebFormOrPhoneOnly: heldOrWebFormCount,
-    details
+    sampleDetails: details.slice(0, 500)
   };
   fs.writeFileSync(reportPath, JSON.stringify(summary, null, 2), 'utf8');
 

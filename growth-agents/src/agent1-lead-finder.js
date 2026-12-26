@@ -16,6 +16,7 @@ const {
 const OUTPUT_DIR = path.join(__dirname, '..', 'output');
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const EXCEL_PATH = path.join(OUTPUT_DIR, 'us_field_service_leads.xlsx');
+const CSV_SAFE_PATH = path.join(OUTPUT_DIR, 'us_field_service_bounce_safe_leads.csv');
 const JSON_CACHE_PATH = path.join(OUTPUT_DIR, 'us_field_service_leads.json');
 const STATE_FILE = path.join(DATA_DIR, 'campaign_state.json');
 const CURSOR_FILE = path.join(DATA_DIR, 'discovery_cursor.json');
@@ -189,7 +190,7 @@ function isBotChallengeHtml(html, status) {
   return false;
 }
 
-async function politeFetchHtml(url, timeoutMs = 8500) {
+async function politeFetchHtml(url, timeoutMs = 10500) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -198,13 +199,15 @@ async function politeFetchHtml(url, timeoutMs = 8500) {
       redirect: 'follow',
       signal: ctrl.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; FieldZenProSMBDirectory/2.2; +https://fieldzenpro.com)',
-        'Accept': 'text/html,application/xhtml+xml'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9'
       }
     });
-    const ct = res.headers.get('content-type') || '';
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct.includes('text/html') && !ct.includes('xhtml')) return null;
-    const html = await res.text();
+    const rawHtml = await res.text();
+    const html = rawHtml.length > 500000 ? rawHtml.slice(0, 500000) : rawHtml;
     // Strictly respect anti-bot / CAPTCHA gates — never solve or bypass, immediately skip
     if (isBotChallengeHtml(html, res.status)) {
       return { skippedChallenge: true };
@@ -521,20 +524,19 @@ async function enrichBusinessWebsite(target, opts = {}) {
   const pagesToInspect = [homeRes];
   let contactPageUrl = '';
 
-  // Check if homepage already has an exact @domain email; if so, 1 subpage (/contact or /about) is plenty!
+  // Fast-path: if homepage already has a valid on-site email + phone, skip subpage round-trips!
   const homeQuickEmails = extractCandidateEmails(homeRes.html, homeClean, domain, target.companyHint || '');
-  const hasDirectHomeEmail = homeQuickEmails.some((e) => e.endsWith('@' + domain));
-  const maxSubpages = hasDirectHomeEmail ? 1 : 4;
+  const homeHasPhone = Boolean(target.phoneHint) || /(?:tel:|\(\d{3}\)\s*\d{3}-\d{4}|\d{3}[-.]\d{3}[-.]\d{4})/.test(homeRes.html);
+  const maxSubpages = (homeQuickEmails.length > 0 && homeHasPhone) ? 0 : (homeQuickEmails.length > 0 ? 1 : 3);
 
   for (const sp of orderedSubPaths.slice(0, maxSubpages)) {
     if (/contact/i.test(sp) && !contactPageUrl) contactPageUrl = sp;
-    const subRes = await politeFetchHtml(sp, 7000);
+    const subRes = await politeFetchHtml(sp, 7500);
     if (subRes && subRes.html && !subRes.skippedChallenge) {
       pagesToInspect.push(subRes);
-      // Early-exit if we just found an exact @domain email on /contact or /about
       const subClean = stripNonVisibleBlocks(subRes.html);
       const subEmails = extractCandidateEmails(subRes.html, subClean, domain, target.companyHint || '');
-      if (subEmails.some((e) => e.endsWith('@' + domain)) && pagesToInspect.length >= 2) {
+      if (subEmails.length > 0) {
         break;
       }
     }
@@ -1164,6 +1166,8 @@ async function exportLeadsToExcel(leads, acumenCheck, campaignState) {
     return String(a.companyName || '').localeCompare(String(b.companyName || ''));
   });
 
+  // Excel .xlsx spec caps hyperlinks at 65,530 per worksheet; guard hyperlink count so 35,000+ row sheets open with zero warnings!
+  let sheet1Links = 0;
   for (const lead of sortedLeads) {
     const bounceSafe = Boolean(lead.bounceSafe && lead.email);
     const row = ws.addRow({
@@ -1175,15 +1179,17 @@ async function exportLeadsToExcel(leads, acumenCheck, campaignState) {
       currentSoftware: lead.currentSoftware || '',
       campaignStatus: resolveCampaignStatus(lead, campaignState)
     });
-    const webCell = row.getCell('website');
-    if (lead.website) {
+    if (lead.website && sheet1Links < 60000) {
+      const webCell = row.getCell('website');
       webCell.value = { text: lead.website, hyperlink: lead.website };
       webCell.font = { color: { argb: 'FF1E3A8A' }, underline: true };
+      sheet1Links++;
     }
-    const mlCell = row.getCell('magicLink');
-    if (lead.magicLink) {
+    if (lead.magicLink && sheet1Links < 60000) {
+      const mlCell = row.getCell('magicLink');
       mlCell.value = { text: lead.magicLink, hyperlink: lead.magicLink };
       mlCell.font = { color: { argb: 'FFD97706' }, underline: true, bold: true };
+      sheet1Links++;
     }
     const bsCell = row.getCell('bounceSafetyLabel');
     bsCell.font = {
@@ -1202,8 +1208,20 @@ async function exportLeadsToExcel(leads, acumenCheck, campaignState) {
   safeHdr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF15803D' } };
   safeHdr.height = 26;
 
+  let sheet2Links = 0;
+  const csvLines = [
+    ['Company Name','Contact / Owner','Outreach Email','Email Tier','Email Score','Mail Provider','SPF Active','Primary Phone','Street Address','City','State','ZIP','Trade','Detected Software','Website','Personalized Magic Link'].join(',')
+  ];
+  const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
   for (const lead of sortedLeads) {
     if (!lead.bounceSafe || !lead.email) continue;
+    csvLines.push([
+      lead.companyName, lead.contactName, lead.email, lead.emailTier, lead.emailScore,
+      lead.mailProvider, lead.spfActive, lead.phone, lead.address, lead.city, lead.state,
+      lead.zip, lead.trade, lead.currentSoftware || '', lead.website, lead.magicLink
+    ].map(csvEsc).join(','));
+
     const r = wsSafe.addRow({
       ...lead,
       mailHostSpf: `${lead.mailProvider || 'Business MX'} (SPF: ${lead.spfActive || 'No'})`,
@@ -1211,15 +1229,18 @@ async function exportLeadsToExcel(leads, acumenCheck, campaignState) {
       currentSoftware: lead.currentSoftware || '',
       campaignStatus: resolveCampaignStatus(lead, campaignState)
     });
-    if (lead.website) {
+    if (lead.website && sheet2Links < 60000) {
       r.getCell('website').value = { text: lead.website, hyperlink: lead.website };
       r.getCell('website').font = { color: { argb: 'FF1E3A8A' }, underline: true };
+      sheet2Links++;
     }
-    if (lead.magicLink) {
+    if (lead.magicLink && sheet2Links < 60000) {
       r.getCell('magicLink').value = { text: lead.magicLink, hyperlink: lead.magicLink };
       r.getCell('magicLink').font = { color: { argb: 'FFD97706' }, underline: true, bold: true };
+      sheet2Links++;
     }
   }
+  fs.writeFileSync(CSV_SAFE_PATH, csvLines.join('\n'), 'utf8');
 
   const proof = wb.addWorksheet('Acumen Benchmark Proof');
   proof.columns = [
@@ -1276,13 +1297,14 @@ async function main() {
   const verifyAcumenOnly = args.includes('--verify-acumen');
   const smtpProbe = args.includes('--smtp-probe');
   const revalidateExisting = args.includes('--revalidate');
-  const limitArg = Number(getArgValue(args, '--limit') || process.env.MAX_LEADS_PER_RUN || 300);
-  const queryCount = Number(getArgValue(args, '--queries') || process.env.SEARCH_QUERIES_PER_RUN || 30);
-  const serperEmailLookupCap = Number(getArgValue(args, '--serper-email-cap') ?? 25);
-  const concurrency = Math.min(32, Math.max(1, Number(getArgValue(args, '--concurrency') || process.env.CRAWL_CONCURRENCY || 16)));
+  const limitArg = Number(getArgValue(args, '--limit') || process.env.MAX_LEADS_PER_RUN || 2500);
+  const queryCount = Number(getArgValue(args, '--queries') || process.env.SEARCH_QUERIES_PER_RUN || 140);
+  const rawSerperCap = getArgValue(args, '--serper-email-cap');
+  const serperEmailLookupCap = rawSerperCap !== '' ? Number(rawSerperCap) : 25;
+  const concurrency = Math.min(96, Math.max(1, Number(getArgValue(args, '--concurrency') || process.env.CRAWL_CONCURRENCY || 65)));
   const targetLeads = Number(getArgValue(args, '--target-leads') || 0);
   const targetEmails = Number(getArgValue(args, '--target-emails') || 0);
-  const maxWaves = Math.max(1, Number(getArgValue(args, '--waves') || (targetLeads || targetEmails ? 80 : 1)));
+  const maxWaves = Math.max(1, Number(getArgValue(args, '--waves') || (targetLeads || targetEmails ? 160 : 1)));
   const quietRows = args.includes('--quiet-rows') || maxWaves > 2;
 
   serperLookupsUsedThisRun = 0;
@@ -1489,11 +1511,11 @@ async function main() {
           console.log(`  [+] ${enriched.companyName} | ${enriched.phone || 'no-phone'} | ${badge} | ${enriched.city}, ${enriched.state}`);
         }
 
-        // Crash-safe JSON checkpoint every 100 new leads during 10k-20k scale runs
-        if (sinceLastCheckpoint >= 100) {
+        // Crash-safe compact JSON checkpoint every 500 new leads during 15k-20k scale runs
+        if (sinceLastCheckpoint >= 500) {
           sinceLastCheckpoint = 0;
-          saveJson(JSON_CACHE_PATH, [...leadMap.values()]);
-          saveJson(VISITED_DOMAINS_FILE, [...visitedDomains]);
+          fs.writeFileSync(JSON_CACHE_PATH, JSON.stringify([...leadMap.values()]), 'utf8');
+          fs.writeFileSync(VISITED_DOMAINS_FILE, JSON.stringify([...visitedDomains]), 'utf8');
           const poolStats = serperPool.getStats();
           console.log(`  [Checkpoint] Vault=${leadMap.size} leads | Bounce-Safe=${seenBounceSafeEmails.size} | Serper Credits Left=${poolStats.remainingCredits.toLocaleString()} (${poolStats.activeKeys} keys)`);
         }
@@ -1502,8 +1524,8 @@ async function main() {
       return null;
     });
 
-    saveJson(JSON_CACHE_PATH, [...leadMap.values()]);
-    saveJson(VISITED_DOMAINS_FILE, [...visitedDomains]);
+    fs.writeFileSync(JSON_CACHE_PATH, JSON.stringify([...leadMap.values()]), 'utf8');
+    fs.writeFileSync(VISITED_DOMAINS_FILE, JSON.stringify([...visitedDomains]), 'utf8');
     const poolStats = serperPool.getStats();
     console.log(`[Wave ${wave} Complete] +${waveAdded} verified leads | Total Vault=${leadMap.size} | Bounce-Safe Emails=${seenBounceSafeEmails.size} | Serper Credits Left=${poolStats.remainingCredits.toLocaleString()}`);
 

@@ -27,18 +27,39 @@ const COMPETITOR_REDDIT_QUERIES = [
 // High-intent Serper Google Search queries across Reddit & veteran US contractor forums
 const SERPER_FORUM_QUERIES = [
   { platform: 'Reddit', q: 'site:reddit.com/r/HVAC ("ServiceTitan" OR "Housecall Pro" OR "Jobber" OR "FieldEdge") (expensive OR switching OR alternative OR price OR hate OR complicated)' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/HVAC ("ServiceTitan") ("contract" OR "cancel" OR "overpriced" OR "per tech" OR "leaving")' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/HVAC ("Housecall Pro" OR "Jobber") ("buggy" OR "quickbooks" OR "support" OR "switching" OR "price")' },
   { platform: 'Reddit', q: 'site:reddit.com/r/Plumbing ("ServiceTitan" OR "Housecall Pro" OR "Jobber") (expensive OR switching OR alternative OR frustrating OR price)' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/Plumbing ("ServiceTitan" OR "FieldEdge" OR "Service Fusion") (contract OR overkill OR switching OR software)' },
   { platform: 'Reddit', q: 'site:reddit.com/r/electricians ("ServiceTitan" OR "Housecall Pro" OR "Jobber") (expensive OR switching OR alternative OR software)' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/electricians ("Jobber" OR "Simpro" OR "FieldPulse") (dispatch OR quoting OR expensive OR switching)' },
   { platform: 'Reddit', q: 'site:reddit.com/r/sweatystartup ("Jobber" OR "Housecall Pro" OR "Workiz" OR "GorillaDesk") (expensive OR switching OR alternative OR frustrating OR price increase)' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/sweatystartup ("Jobber") ("cancel" OR "leaving" OR "overpriced" OR "tier" OR "upgrade")' },
   { platform: 'Reddit', q: 'site:reddit.com/r/smallbusiness ("Jobber" OR "Housecall Pro" OR "ServiceTitan") (price increase OR cancel OR expensive OR alternative)' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/smallbusiness ("Workiz" OR "FieldEdge" OR "Service Fusion" OR "Kickserv") (software OR alternative OR switching)' },
   { platform: 'Reddit', q: 'site:reddit.com ("FieldEdge" OR "Service Fusion" OR "Workiz" OR "FieldPulse" OR "GorillaDesk") (expensive OR buggy OR switching OR alternative OR support)' },
   { platform: 'Reddit', q: 'site:reddit.com ("Housecall Pro" OR "Jobber") ("too expensive" OR "price hike" OR "raised prices" OR "leaving" OR "switching from")' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/pestcontrol ("GorillaDesk" OR "Jobber" OR "Housecall Pro" OR "FieldRoutes") (expensive OR switching OR alternative)' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/Locksmith ("Workiz" OR "Housecall Pro" OR "Jobber") (expensive OR switching OR dispatch OR alternative)' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/GarageDoorService ("ServiceTitan" OR "Housecall Pro" OR "Jobber" OR "Workiz") (software OR expensive OR switching)' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/ApplianceRepair ("Housecall Pro" OR "Workiz" OR "Jobber") (software OR dispatch OR expensive OR switching)' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/landscaping ("Jobber" OR "Service Autopilot" OR "Housecall Pro") (expensive OR price increase OR alternative OR switching)' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/handyman ("Jobber" OR "Housecall Pro") (expensive OR quoting OR invoicing OR alternative)' },
+  { platform: 'Reddit', q: 'site:reddit.com/r/Roofing ("Jobber" OR "Housecall Pro" OR "ServiceTitan") (expensive OR switching OR alternative)' },
   { platform: 'HVAC-Talk Contractor Forum', q: 'site:hvac-talk.com ("ServiceTitan" OR "Housecall Pro" OR "Jobber" OR "FieldEdge") (expensive OR price OR switching OR complicated OR software)' },
+  { platform: 'HVAC-Talk Contractor Forum', q: 'site:hvac-talk.com ("ServiceTitan") ("contract" OR "cost" OR "per month" OR "leaving" OR "small shop")' },
+  { platform: 'HVAC-Talk Contractor Forum', q: 'site:hvac-talk.com ("Housecall Pro" OR "Service Fusion" OR "FieldPulse") (dispatch OR quickbooks OR switching)' },
   { platform: 'ContractorTalk Forum', q: 'site:contractortalk.com ("Jobber" OR "Housecall Pro" OR "ServiceTitan") (expensive OR alternative OR frustrating OR software)' },
+  { platform: 'ContractorTalk Forum', q: 'site:contractortalk.com ("Jobber" OR "Kickserv" OR "FieldPulse") (quoting OR scheduling OR expensive OR switching)' },
   { platform: 'ElectricianTalk Forum', q: 'site:electriciantalk.com ("Jobber" OR "Housecall Pro" OR "ServiceTitan") (expensive OR alternative OR software OR dispatch)' },
+  { platform: 'ElectricianTalk Forum', q: 'site:electriciantalk.com ("ServiceTitan" OR "Simpro" OR "FieldEdge") (price OR overkill OR small shop)' },
   { platform: 'PlumbingZone Contractor Forum', q: 'site:plumbingzone.com ("ServiceTitan" OR "Housecall Pro" OR "Jobber") (expensive OR software OR switching OR contract)' },
+  { platform: 'PlumbingZone Contractor Forum', q: 'site:plumbingzone.com ("FieldEdge" OR "Service Fusion" OR "Workiz") (dispatch OR invoicing OR software)' },
   { platform: 'LawnSite & Outdoor Power Forum', q: 'site:lawnsite.com ("Jobber" OR "Housecall Pro" OR "GorillaDesk" OR "Service Autopilot") (expensive OR price increase OR switching OR alternative)' },
-  { platform: 'GarageJournal / Trade Forum', q: 'site:reddit.com/r/pestcontrol OR site:reddit.com/r/Locksmith OR site:reddit.com/r/GarageDoorService OR site:reddit.com/r/ApplianceRepair ("Jobber" OR "Housecall Pro" OR "Workiz" OR "GorillaDesk")' }
+  { platform: 'LawnSite & Outdoor Power Forum', q: 'site:lawnsite.com ("Jobber") ("price" OR "leaving" OR "quickbooks" OR "alternative")' },
+  { platform: 'GarageJournal / Trade Forum', q: 'site:garagejournal.com ("Jobber" OR "Housecall Pro" OR "ServiceTitan") (software OR invoicing OR expensive)' },
+  { platform: 'DIYChatroom / Pro Forum', q: 'site:diychatroom.com ("ServiceTitan" OR "Housecall Pro" OR "Jobber") (contractor OR expensive)' },
+  { platform: 'Trustpilot Public Complaint', q: 'site:trustpilot.com/review ("getjobber.com" OR "housecallpro.com" OR "servicetitan.com" OR "workiz.com")' }
 ];
 
 function identifyCompetitor(text, fallback = '') {
