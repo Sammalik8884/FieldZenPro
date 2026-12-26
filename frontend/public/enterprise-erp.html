@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FzpERP","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","description":"Commercial and industrial ERP built for multi-branch contracting, engineering, and facility service companies with BOQ estimation, supply quotations, AMCs, multi-warehouse inventory, procurement approvals, Accounts Payable (ARF), cheque ledgers, and Enterprise HRM finance integration.","url":"https://fieldzenpro.com/enterprise-erp","publisher":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FzpERP","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","description":"Commercial and industrial ERP built for multi-branch contracting, engineering, and facility service companies with BOQ estimation, supply quotations, AMCs, multi-warehouse inventory, procurement approvals, Accounts Payable (ARF), cheque ledgers, and Enterprise HRM finance integration.","url":"https://fieldzenpro.com/enterprise-erp","offers":{"@type":"AggregateOffer","lowPrice":"299","highPrice":"1199","priceCurrency":"USD","offerCount":"3"},"publisher":{"@type":"Organization","name":"FieldZenPro","url":"https://fieldzenpro.com"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fieldzenpro.com/"},{"@type":"ListItem","position":2,"name":"FzpERP","item":"https://fieldzenpro.com/enterprise-erp"}]}</script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -755,50 +755,61 @@
 
   <!-- PRICING -->
   <section class="sec sec-slate" id="pricing">
-    <div class="container">
+    <div class="container" style="text-align:center;">
       <div class="sec-head">
-        <span class="sec-kicker">Transparent ERP Pricing</span>
-        <h2>Predictable Plans That Scale With Your Operations</h2>
-        <p>Every plan includes your own private company workspace, daily backups, role-based permissions, offline mode, and web + mobile access.</p>
+        <span class="sec-kicker">Transparent Commercial ERP Pricing</span>
+        <h2>Predictable Flat Company Tiers &mdash; Zero Per-Seat Penalties</h2>
+        <p>Every plan includes a private company workspace, daily backups, role-based permissions, offline site mode, and web + mobile access. Annual billing saves ~17% and waives the $1,250 white-glove migration &amp; setup fee.</p>
       </div>
-      <div class="pricing-grid">
+      <div style="display:inline-flex;background:#FFFFFF;border:1px solid var(--border-strong);border-radius:999px;padding:4px;margin-bottom:2rem;" role="group" aria-label="Billing Period">
+        <button type="button" id="erpMonthlyBtn" style="border:none;background:var(--navy);color:#FFFFFF;padding:0.5rem 1.15rem;border-radius:999px;font-family:inherit;font-size:0.88rem;font-weight:700;cursor:pointer;">Monthly</button>
+        <button type="button" id="erpAnnualBtn" style="border:none;background:transparent;color:var(--ink-sec);padding:0.5rem 1.15rem;border-radius:999px;font-family:inherit;font-size:0.88rem;font-weight:700;cursor:pointer;">Annual &middot; Save 17% + $0 Setup</button>
+      </div>
+      <div class="pricing-grid" style="text-align:left;">
         <div class="price-card">
-          <div class="price-tier">Starter ERP</div>
-          <p style="font-size:0.9rem;color:var(--ink-muted);">For growing service &amp; contracting teams organizing quotes and jobs.</p>
-          <div class="price-amt">$79<span>/mo</span></div>
-          <div class="price-cap">Up to 10 internal users included</div>
+          <div class="price-tier">Commercial Core</div>
+          <p style="font-size:0.9rem;color:var(--ink-muted);">For commercial service &amp; contracting teams organizing BOQ quotes, sites, and tax invoicing.</p>
+          <div class="price-amt" data-monthly="299" data-annual="249">$299<span>/mo</span></div>
+          <div class="price-cap">Up to 10 active users &middot; 1 company / 2 warehouses</div>
           <ul class="price-list">
-            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>CRM, Clients, Sites &amp; Product Catalog</li>
-            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Quotations, Work Orders &amp; Tax Invoicing</li>
-            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Offline Working Mode + Mobile App</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>CRM, Clients, Multi-Site Hierarchy &amp; Catalog</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>BOQ &amp; Commercial Quotations, Work Orders &amp; Tax Invoicing</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Offline Working Mode + Web &amp; Mobile App</li>
           </ul>
-          <a href="https://erp.fieldzenpro.com/signup" class="btn btn-outline">Start Free Trial</a>
+          <a href="https://erp.fieldzenpro.com/signup" class="btn btn-outline">Start Commercial Core</a>
         </div>
         <div class="price-card featured">
           <span class="pop-badge">Most Popular</span>
-          <div class="price-tier">Professional ERP</div>
-          <p style="font-size:0.9rem;color:var(--ink-muted);">Full commercial, procurement, multi-warehouse &amp; ARF finance suite.</p>
-          <div class="price-amt">$199<span>/mo</span></div>
-          <div class="price-cap">Up to 35 users across all departments</div>
+          <div class="price-tier">Operations &amp; Treasury Pro</div>
+          <p style="font-size:0.9rem;color:var(--ink-muted);">Full commercial estimation, role-gated procurement, multi-warehouse stores &amp; ARF cheque control.</p>
+          <div class="price-amt" data-monthly="599" data-annual="499">$599<span>/mo</span></div>
+          <div class="price-cap">Up to 30 active users &middot; Unlimited warehouses</div>
           <ul class="price-list">
-            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Everything in Starter + Multi-Warehouse Stores</li>
-            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>ARF Fund Requests, Cheques &amp; Expense Audit</li>
-            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Multi-Stage Procurement, DPRs &amp; Zen AI BOQ</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Everything in Commercial Core + Supply Quotations</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Multi-Stage Procurement, Store Tool Logs &amp; GRNs</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>ARF Fund Governance, Cheques, DPRs &amp; Zen AI BOQ</li>
           </ul>
-          <a href="https://erp.fieldzenpro.com/signup" class="btn btn-navy">Launch Professional Trial &rarr;</a>
+          <a href="https://erp.fieldzenpro.com/signup" class="btn btn-navy">Launch Operations Pro &rarr;</a>
         </div>
         <div class="price-card">
-          <div class="price-tier">Enterprise Unlimited</div>
-          <p style="font-size:0.9rem;color:var(--ink-muted);">For multi-branch industrial &amp; engineering groups with custom workflows.</p>
-          <div class="price-amt">$349<span>/mo</span></div>
-          <div class="price-cap">Unlimited users &amp; custom role matrix</div>
+          <div class="price-tier">Enterprise Multi-Branch</div>
+          <p style="font-size:0.9rem;color:var(--ink-muted);">For multi-branch engineering &amp; industrial groups with custom workflows &amp; HRM finance bridge.</p>
+          <div class="price-amt" data-monthly="1,199" data-annual="999">$1,199<span>/mo</span></div>
+          <div class="price-cap">Unlimited users &middot; Custom approval matrix</div>
           <ul class="price-list">
-            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Unlimited Sites, Warehouses &amp; Supply Quotes</li>
-            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Enterprise HRM Payroll Finance Bridge</li>
-            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>User Activity Audit Trails &amp; Dedicated Setup</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>Unlimited Sites, Warehouses &amp; Multi-Branch Entities</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>1-Click Enterprise HRM Double-Entry Payroll Bridge</li>
+            <li><svg class="check-svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>User Activity Audit Diffs, Migration &amp; Priority SLA</li>
           </ul>
           <a href="https://erp.fieldzenpro.com/signup" class="btn btn-outline">Start Enterprise Workspace</a>
         </div>
+      </div>
+      <div style="max-width:860px;margin:1.75rem auto 0;background:#FFFFFF;border:1px solid var(--navy-border);border-radius:16px;padding:1.15rem 1.4rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;text-align:left;">
+        <div>
+          <strong style="color:var(--navy);font-size:0.95rem;">Connected Suite Bundle (FzpERP Pro + Enterprise HRM Business):</strong>
+          <div style="font-size:0.88rem;color:var(--ink-sec);margin-top:2px;">Unify commercial ERP, warehouses &amp; ARF treasury with multi-company 13-step statutory payroll (up to 120 staff) for <strong>$799/mo</strong> (<strong>$649/mo</strong> billed annually &mdash; save $149/mo).</div>
+        </div>
+        <a href="/enterprise-hrm" class="btn btn-outline" style="min-height:40px;padding:0.45rem 1rem;">View Enterprise HRM &rarr;</a>
       </div>
     </div>
   </section>
@@ -1075,6 +1086,22 @@
       renderCmp(Number(btn.getAttribute('data-cmp')));
     });
   });
+
+  // Monthly / Annual ERP Pricing Toggle
+  var erpM = document.getElementById('erpMonthlyBtn'), erpA = document.getElementById('erpAnnualBtn');
+  function setErpBilling(annual){
+    if (!erpM || !erpA) return;
+    erpM.style.background = annual ? 'transparent' : 'var(--navy)';
+    erpM.style.color = annual ? 'var(--ink-sec)' : '#FFFFFF';
+    erpA.style.background = annual ? 'var(--navy)' : 'transparent';
+    erpA.style.color = annual ? '#FFFFFF' : 'var(--ink-sec)';
+    document.querySelectorAll('.price-amt[data-monthly]').forEach(function(el){
+      var v = annual ? el.getAttribute('data-annual') : el.getAttribute('data-monthly');
+      el.innerHTML = '$' + v + '<span>/mo' + (annual ? ' &middot; billed yearly' : '') + '</span>';
+    });
+  }
+  if (erpM) erpM.addEventListener('click', function(){ setErpBilling(false); });
+  if (erpA) erpA.addEventListener('click', function(){ setErpBilling(true); });
 
   // Hover zoom + Click lightbox
   var lb = document.getElementById('fzpLightbox'), lbImg = document.getElementById('fzpLightboxImg'), lbTitle = document.getElementById('fzpLightboxTitle'), lbClose = document.getElementById('fzpLightboxClose');
