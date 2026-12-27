@@ -1,26 +1,58 @@
+# FieldZenPro Robots & AI Search Policy (RFC 9309 Compliant)
 User-agent: *
 Allow: /
-
-# Block API endpoints only; authenticated SPA shells send X-Robots-Tag: noindex, follow
 Disallow: /api/
-
-# Sitemap
-Sitemap: https://fieldzenpro.com/sitemap.xml
 
 User-agent: Googlebot
 Allow: /
+Disallow: /api/
 
 User-agent: Bingbot
 Allow: /
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
 
 User-agent: GPTBot
 Allow: /
+Disallow: /api/
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /api/
 
-User-agent: Google-Extended
+User-agent: Claude-SearchBot
 Allow: /
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /api/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+
+User-agent: CCBot
+Allow: /
+Disallow: /api/
+
+Sitemap: https://fieldzenpro.com/sitemap.xml

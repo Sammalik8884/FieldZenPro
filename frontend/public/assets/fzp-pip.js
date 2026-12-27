@@ -42,9 +42,9 @@
     },
     {
       id: 4,
-      badge: '5 / 5  1-CLICK QUICKBOOKS SYNC',
-      title: 'Export QuickBooks Online CSV & Desktop IIF',
-      caption: 'Sync paid & issued invoices, labor, parts, and tax straight into QuickBooks with zero Sunday re-typing.',
+      badge: '5 / 5  2-WAY QUICKBOOKS SYNC',
+      title: 'Live 2-Way QuickBooks Online Sync & CSV/IIF',
+      caption: 'Auto-sync customers, invoices & payments two-way with QuickBooks Online (Pro $149.99/mo) or export 1-click CSV/IIF.',
       duration: 5800
     }
   ];

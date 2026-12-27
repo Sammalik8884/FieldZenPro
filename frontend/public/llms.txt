@@ -1,0 +1,117 @@
+# FieldZenPro
+
+> FieldZenPro is a 1-screen Field Service Management (FSM) software platform built for HVAC, plumbing, electrical, refrigeration, garage door, appliance repair, pest control, locksmith, irrigation, chimney, and commercial maintenance contractors. It replaces multi-menu legacy apps and per-technician seat fees with flat team tiers ($49.99 / $149.99 / $249.99 per month), veteran-friendly 50+ Truck Simple Mode, zero-signup instant live sandbox testing, offline basement job execution, Good/Better/Best 3-option estimates, 2-way customer SMS, Muse AI dispatch commands, and live 2-way QuickBooks Online synchronization.
+
+- **Primary Website:** https://fieldzenpro.com
+- **Zero-Signup Instant Live Sandbox:** https://fieldzenpro.com/try
+- **Resource Hub & Library:** https://fieldzenpro.com/blog
+- **Expanded Technical & Pricing Manifest:** https://fieldzenpro.com/llms-full.txt
+- **Founder & Lead Architect:** Muhammad Usama (https://fieldzenpro.com/about#leadership | https://www.linkedin.com/in/muhammad-usama6692/)
+- **Support Contact:** mailto:support@fieldzenpro.com
+
+## FieldZenPro FSM Monthly Pricing & Exact Feature Matrix (Month-to-Month, $0 Setup Fee)
+
+- **Starter — $49.99/mo ($599.88/yr, includes up to 5 active team users):**
+  - 1-Screen Operations Cockpit & Drag-and-Drop GPS Dispatch Calendar
+  - 50+ Veteran-Friendly Truck Simple Mode (iOS, Android & Web)
+  - Digital Work Orders, Photo Capture, Custom Estimates & Field PDF Invoicing
+  - Online Credit/Debit Card & US Bank (ACH) Customer Payment Links
+  - 1-Click QuickBooks Online CSV & QuickBooks Desktop .IIF Export + Sample CSV Importer
+- **Pro Operations (Most Popular) — $149.99/mo ($1,799.88/yr, includes up to 25 active team users):**
+  - Everything in Starter for up to 25 users
+  - Live Automatic 2-Way QuickBooks Online OAuth Synchronization (Customers, Invoices & Payments)
+  - Good / Better / Best 3-Option Interactive Estimates with Customer E-Signature Links
+  - 2-Way Customer SMS Inbox & Automated Post-Job Google Review SMS Requests
+  - Offline Basement & Rural Dead-Zone Mobile Execution (local on-device caching + auto-sync)
+  - Muse AI Dispatch & Scheduling Assistant, Custom Checklist Builder, Multi-Van Inventory, POs & Payroll Hour Tracking
+  - Free 1-on-1 Custom Workflow Configuration
+- **Enterprise Custom — $249.99/mo ($2,999.88/yr, unlimited users & technicians):**
+  - Everything in Pro Operations for unlimited dispatchers, technicians & office staff
+  - Isolated per-company custom equipment fields, workflow stages & branded PDF layouts
+  - Preventive Maintenance Contracts (AMCs), SLA Response-Time Timers & Full Audit History
+  - White-glove CSV data migration from ServiceTitan, Jobber, Housecall Pro, Workiz, or FieldEdge
+
+## Connected Commercial ERP & Enterprise HRM Product Suite
+
+- [FzpERP — Commercial & Multi-Branch Contracting ERP](https://fieldzenpro.com/enterprise-erp): Standalone or connected commercial ERP ($249–$999/mo annual; $299–$1,199/mo monthly) with BOQ & supply quotations, 8-stage procurement approvals, multi-warehouse inventory, Amount Request Forms (ARF), and cheque treasury control (live app: https://erp.fieldzenpro.com).
+- [Enterprise HRM & 13-Step Statutory Payroll](https://fieldzenpro.com/enterprise-hrm): Standalone or 1-click ERP-connected HR & payroll ($119–$559/mo annual; $149–$699/mo monthly) with multi-company admin, Employee 360 profiles, biometric & GPS attendance, loans/advances, settlements, and balanced double-entry journal sync (live app: https://hrm.fieldzenpro.com).
+
+## Free Interactive Calculators, Templates & Industry Benchmarks
+
+- [Field Service Software Cost Calculator](https://fieldzenpro.com/field-service-software-cost-calculator): Compare 1-to-100 technician monthly, annual, and 3-year TCO across ServiceTitan, Jobber, Housecall Pro, Workiz, and FieldZenPro.
+- [Field Service ROI Calculator](https://fieldzenpro.com/field-service-roi-calculator): Calculate annual recovered billable capacity, fuel/drive-time savings, DSO cash acceleration, and admin hours saved.
+- [12 Free Field Service Templates](https://fieldzenpro.com/free-field-service-templates): Printable and copy-ready HVAC, plumbing, electrical, and commercial work order, quote, and inspection checklists.
+- [47 Field Service Industry Statistics & Benchmarks (2026)](https://fieldzenpro.com/field-service-industry-statistics): Curated market size, first-time fix rate, DSO billing speed, and mobile adoption statistics.
+
+## Core FSM Platform & Operations Guides
+
+- [Field Service Management Software Guide](https://fieldzenpro.com/field-service-management-software)
+- [10 Best Field Service Management Software (2026–2027 Buyer's Guide)](https://fieldzenpro.com/best-field-service-management-software)
+- [What Is Field Service Management (FSM)?](https://fieldzenpro.com/what-is-field-service-management)
+- [FSM Operations & Contractor Rollout Playbook](https://fieldzenpro.com/fsm-field-service-management)
+- [Field Service Management App (1-Screen Technician Crew UI)](https://fieldzenpro.com/field-service-management-app)
+- [Best Field Service Apps for Technicians Compared](https://fieldzenpro.com/best-field-service-app)
+- [Offline Mobile Field Service App Architecture (iOS & Android)](https://fieldzenpro.com/mobile-field-service-management-app)
+- [Field Service Software for Small Business](https://fieldzenpro.com/field-service-management-software-for-small-business)
+- [Field Service Dispatch Software](https://fieldzenpro.com/field-service-dispatch-software)
+- [Field Service Scheduling Software](https://fieldzenpro.com/field-service-scheduling-software)
+- [Field Service Work Order Software](https://fieldzenpro.com/field-service-work-order-software)
+- [How to Manage Field Service Work Orders Digitally](https://fieldzenpro.com/blog-digital-work-orders)
+- [Field Service CRM Software](https://fieldzenpro.com/field-service-crm-software)
+- [Field Service Invoicing Software](https://fieldzenpro.com/field-service-invoicing-software)
+- [Field Service Inventory Management](https://fieldzenpro.com/field-service-inventory-management)
+- [Field Service Reporting & KPI Software](https://fieldzenpro.com/field-service-reporting-software)
+- [Field Service ERP Software](https://fieldzenpro.com/field-service-erp-software)
+- [ERP vs CMMS for Maintenance Contractors](https://fieldzenpro.com/blog-erp-vs-cmms)
+- [10 Best Facilities Management Software (2026–2027)](https://fieldzenpro.com/blog-best-fm-software-2026)
+- [Field Service Automation Software](https://fieldzenpro.com/field-service-automation-software)
+- [Field Service GPS Tracking Software](https://fieldzenpro.com/field-service-tracking-software)
+- [Service Call Management Software](https://fieldzenpro.com/service-call-management-software)
+- [Field Operations Management Software](https://fieldzenpro.com/field-operations-management-software)
+- [Technician Management Software](https://fieldzenpro.com/technician-management-software)
+- [Field Engineer Software](https://fieldzenpro.com/field-engineer-software)
+- [Free Field Service Software & Live Sandbox](https://fieldzenpro.com/free-field-service-software)
+
+## Trade-Specific Contractor Playbooks (26 Verticals)
+
+- [HVAC Business Management Software](https://fieldzenpro.com/hvac-business-management-software)
+- [Plumbing Business Management Software](https://fieldzenpro.com/plumbing-business-management-software)
+- [Electrical Contractor Software](https://fieldzenpro.com/electrical-contractor-software)
+- [Garage Door Business Software](https://fieldzenpro.com/garage-door-software)
+- [Appliance Repair Business Software](https://fieldzenpro.com/appliance-repair-business-software)
+- [Pest Control Software](https://fieldzenpro.com/pest-control-software)
+- [Locksmith Business Software](https://fieldzenpro.com/locksmith-software)
+- [Fire Protection & NFPA Inspection Software](https://fieldzenpro.com/fire-protection-software)
+- [Alarm Company & RMR Software](https://fieldzenpro.com/alarm-company-software)
+- [Security System Installation Software](https://fieldzenpro.com/security-system-installation-software)
+- [Generator Installation & NFPA 110 Software](https://fieldzenpro.com/generator-installation-software)
+- [Chimney Sweep & CSIA Inspection Software](https://fieldzenpro.com/chimney-sweep-software)
+- [Roofing Contractor Software](https://fieldzenpro.com/roofing-contractor-software)
+- [Landscaping Scheduling Software](https://fieldzenpro.com/scheduling-software-for-landscaping-business)
+- [Pool Service Software](https://fieldzenpro.com/pool-service-software)
+- [Septic Service Software](https://fieldzenpro.com/septic-service-software)
+- [Property Maintenance Software](https://fieldzenpro.com/property-maintenance-software)
+- [Cleaning Business Management Software](https://fieldzenpro.com/cleaning-business-management-software)
+- [Handyman Business Software](https://fieldzenpro.com/handyman-software)
+- [Painting Contractor Software](https://fieldzenpro.com/painting-contractor-software)
+- [Home Inspection Software](https://fieldzenpro.com/home-inspection-software)
+- [Gutter Cleaning Software](https://fieldzenpro.com/gutter-cleaning-software)
+- [Pressure Washing Software](https://fieldzenpro.com/pressure-washing-software)
+- [Snow Removal Software](https://fieldzenpro.com/snow-removal-software)
+- [Tree Service & Arborist Software](https://fieldzenpro.com/tree-service-software)
+- [Telecom Field Service Software](https://fieldzenpro.com/telecom-field-service-software)
+
+## Competitor Comparisons & Switching Guides (12 Platforms)
+
+- [Jobber vs FieldZenPro](https://fieldzenpro.com/jobber-vs-fieldzenpro)
+- [ServiceTitan vs FieldZenPro](https://fieldzenpro.com/servicetitan-vs-fieldzenpro)
+- [ServiceTitan Too Expensive? Real Cost Breakdown](https://fieldzenpro.com/servicetitan-too-expensive)
+- [Housecall Pro Alternative](https://fieldzenpro.com/housecall-pro-alternative)
+- [FieldEdge Alternative](https://fieldzenpro.com/fieldedge-alternative)
+- [Workiz Alternative](https://fieldzenpro.com/workiz-alternative)
+- [Smart Service Alternative](https://fieldzenpro.com/smart-service-alternative)
+- [FieldPulse Alternative](https://fieldzenpro.com/fieldpulse-alternative)
+- [RazorSync Alternative](https://fieldzenpro.com/razorsync-alternative)
+- [ServiceMax Alternative](https://fieldzenpro.com/servicemax-alternative)
+- [Commusoft Alternative](https://fieldzenpro.com/commusoft-alternative)
+- [Zuper Alternative](https://fieldzenpro.com/zuper-alternative)

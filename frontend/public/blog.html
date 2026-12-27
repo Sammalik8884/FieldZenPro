@@ -47,7 +47,7 @@ h1{font-size:clamp(2.5rem, 5vw, 3.5rem);font-weight:800;margin-bottom:1rem;color
 .cta-box p,.cta-section p,.cta-sub{color:rgba(255,255,255,0.92) !important;}
 .nav-links{display:flex;gap:1.35rem;align-items:center;}.nav-links a{color:#0f172a;text-decoration:none;font-size:0.9rem;font-weight:500;}.nav-links a:hover{color:#1e3a8a;}
 @media(max-width:768px){body>nav{padding:10px 0.85rem !important;flex-wrap:nowrap;gap:0.5rem;height:auto !important;min-height:60px;}.header-logo{height:32px !important;width:auto !important;}.nav-logo span{font-size:1.15rem !important;line-height:1.2 !important;}.nav-links{gap:0.65rem !important;flex-wrap:nowrap;}.nav-links a{font-size:0.82rem;white-space:nowrap;}.nav-links a.nav-hide-mobile{display:none;}.nav-cta,.btn-nav{padding:0.4rem 0.8rem !important;font-size:0.82rem !important;white-space:nowrap !important;}.container,main,article{padding-left:1.1rem !important;padding-right:1.1rem !important;}.container,article{margin-top:108px !important;}h1{font-size:1.75rem !important;line-height:1.25 !important;}h2{font-size:1.35rem !important;}table,.comparison-table,.ctbl{display:block !important;width:100% !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;}.cta-box{padding:1.75rem 1.25rem !important;}.author-bio{flex-direction:column !important;}.stat-grid,.feature-grid,.values-grid{grid-template-columns:1fr !important;}}
-@media(max-width:640px){body>nav,header.nav,.navbar{padding-left:0.65rem !important;padding-right:0.65rem !important;}.nav-logo{gap:6px !important;}.header-logo,.nav-logo img{height:28px !important;}.nav-logo span{font-size:1.02rem !important;}.nav-links{gap:0.4rem !important;}.nav-links a[href="/blog"]{display:none !important;}.nav-signin{padding:0.35rem 0.6rem !important;font-size:0.76rem !important;}.nav-cta,.btn-nav,.cta-btn{padding:0.38rem 0.66rem !important;font-size:0.76rem !important;white-space:nowrap !important;}}
+@media(max-width:640px){body>nav,header.nav,.navbar{padding-left:0.65rem !important;padding-right:0.65rem !important;}.nav-logo{gap:6px !important;}.header-logo,.nav-logo img{height:28px !important;}.nav-logo span{font-size:1.02rem !important;}.nav-links{gap:0.4rem !important;}.nav-signin{padding:0.35rem 0.55rem !important;font-size:0.75rem !important;}.nav-cta,.btn-nav,.cta-btn{padding:0.38rem 0.62rem !important;font-size:0.75rem !important;white-space:nowrap !important;}}
 </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-H54SMK14ZK"></script>
@@ -94,18 +94,18 @@ h1{font-size:clamp(2.5rem, 5vw, 3.5rem);font-weight:800;margin-bottom:1rem;color
     <a href="/free-field-service-templates" class="nav-hide-mobile">Free Templates</a>
     <a href="/blog">Blog</a>
     <a href="/login" class="nav-signin" style="color:#1e3a8a !important;border:1px solid #cbd5e1;background:#ffffff;padding:0.45rem 0.95rem;border-radius:7px;font-weight:700;text-decoration:none;white-space:nowrap;">Sign In</a>
-    <a href="/signup" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Start Free Trial</a>
+    <a href="/try" class="nav-cta" style="background:#f97316;color:#fff !important;padding:0.5rem 1.2rem;border-radius:7px;font-weight:700;text-decoration:none;">Try Live Sandbox</a>
   </div>
 </nav>
 <div class="container">
   <div class="header-text">
     <h1>The Field Service Library</h1>
     <p class="subtitle">Actionable strategies, software guides, and industry insights for modern field service professionals.</p>
-    <p class="page-meta"><a href="/">Home</a> &rsaquo; The Field Service Library &middot; Updated December 21, 2026</p>
+    <p class="page-meta"><a href="/">Home</a> &rsaquo; The Field Service Library &middot; Updated December 27, 2026 &middot; Curated by <a href="/about#leadership">Muhammad Usama</a></p>
   </div>
 
   <figure class="product-showcase">
-  <picture><source srcset="/products/dashboard.webp?v=2026.5" type="image/webp" /><img src="/products/dashboard.PNG?v=2026.5" alt="FieldZenPro operations command center showing live work orders, scheduling, and business metrics" width="1366" height="768" loading="lazy" decoding="async" /></picture>
+  <picture><source srcset="/products/dashboard.webp?v=2026.5" type="image/webp" /><img src="/products/dashboard.PNG?v=2026.5" alt="FieldZenPro operations command center showing live work orders, scheduling, and business metrics" width="1366" height="768" loading="eager" fetchpriority="high" decoding="async" /></picture>
   <figcaption>Inside FieldZenPro: manage dispatch workflows, field sync queues, work orders, and invoicing from one hub.</figcaption>
 </figure>
   <div class="category-section">
@@ -200,53 +200,64 @@ h1{font-size:clamp(2.5rem, 5vw, 3.5rem);font-weight:800;margin-bottom:1rem;color
     </div>
   </div>
 
+  <div class="category-section">
+    <h2>Connected Commercial ERP &amp; Enterprise HRM Suite</h2>
+    <div class="post-grid">
+      <a href="/enterprise-erp" class="post-card"><span class="post-tag">Product Suite &middot; FzpERP</span><h3>FzpERP: Commercial, Multi-Branch &amp; BOQ Contracting ERP</h3><p style="font-size:0.88rem;color:var(--muted);margin-bottom:0.75rem;">Scale into BOQ &amp; supply quotations, 8-stage procurement approvals, multi-warehouse inventory, ARF payables &amp; cheque treasury control from $249/mo.</p><span style="font-size:0.85rem;font-weight:600;color:var(--primary);">Explore FzpERP &rarr;</span></a>
+      <a href="/enterprise-hrm" class="post-card"><span class="post-tag">Product Suite &middot; HRM &amp; Payroll</span><h3>Enterprise HRM &amp; 13-Step Statutory Payroll Engine</h3><p style="font-size:0.88rem;color:var(--muted);margin-bottom:0.75rem;">Multi-company HR, biometric &amp; GPS attendance, employee loans, salary advances, settlements &amp; 1-click balanced double-entry ERP ledger sync from $119/mo.</p><span style="font-size:0.85rem;font-weight:600;color:var(--primary);">Explore Enterprise HRM &rarr;</span></a>
+    </div>
+  </div>
+
   <section style="background:#ffffff;border:1px solid var(--border);border-radius:16px;padding:2.25rem;margin:3rem auto 2rem;box-shadow:0 4px 20px rgba(15,23,42,0.05);">
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.75rem;margin-bottom:2rem;">
       <div>
         <h2 style="margin-top:0;font-size:1.35rem;color:#1e3a8a;">Field Service Management Guides</h2>
-        <p style="color:var(--muted);margin:0;">Our playbooks focus on the daily operational workflows HVAC, plumbing, electrical, landscaping, and specialty trade teams rely on — from GPS dispatch and offline mobile checklists to fast invoicing and clean QuickBooks CSV exports.</p>
+        <p style="color:var(--muted);margin:0;">Our playbooks focus on the daily operational workflows HVAC, plumbing, electrical, landscaping, and specialty trade teams rely on — from 1-screen GPS dispatch and offline mobile checklists to Good/Better/Best quoting and live 2-way QuickBooks Online sync.</p>
       </div>
       <div>
         <h2 style="margin-top:0;font-size:1.35rem;color:#1e3a8a;">Why Field Service Teams Read This Hub</h2>
-        <p style="color:var(--muted);margin:0;">Every guide is built around practical trade workflows: keeping technician credentials and custom checklists on one screen, eliminating truck-stock guesswork, closing digital work orders offline, and accelerating job-to-invoice turnaround.</p>
+        <p style="color:var(--muted);margin:0;">Every guide is built around practical trade workflows: keeping technician credentials and custom checklists on one screen, eliminating truck-stock guesswork, closing digital work orders offline, and accelerating job-to-cash collection.</p>
       </div>
     </div>
 
     <h2 style="font-size:1.25rem;margin:0 0 1rem;color:var(--text);">Core Topics Covered</h2>
     <ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0.85rem;list-style:none;margin:0;padding:0;">
       <li style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:0.9rem 1rem;"><strong style="color:#1e3a8a;display:block;margin-bottom:0.25rem;">Scheduling &amp; GPS Dispatch</strong><span style="font-size:0.9rem;color:var(--muted);">Route density, live fleet maps, custom equipment fields &amp; urgent callout triage.</span></li>
-      <li style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:0.9rem 1rem;"><strong style="color:#1e3a8a;display:block;margin-bottom:0.25rem;">Invoicing &amp; QuickBooks CSV Exports</strong><span style="font-size:0.9rem;color:var(--muted);">Digital quotes, field billing, and structured weekly QuickBooks CSV reports.</span></li>
-      <li style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:0.9rem 1rem;"><strong style="color:#1e3a8a;display:block;margin-bottom:0.25rem;">Offline-First mobile app &amp; Work Orders</strong><span style="font-size:0.9rem;color:var(--muted);">on-device phone storage offline checklists, photo proof &amp; signatures without signal drops.</span></li>
+      <li style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:0.9rem 1rem;"><strong style="color:#1e3a8a;display:block;margin-bottom:0.25rem;">Invoicing &amp; 2-Way QuickBooks Sync</strong><span style="font-size:0.9rem;color:var(--muted);">Good/Better/Best quotes, Card &amp; ACH links, live 2-way QBO sync (Pro Operations) &amp; 1-click CSV/.IIF export.</span></li>
+      <li style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:0.9rem 1rem;"><strong style="color:#1e3a8a;display:block;margin-bottom:0.25rem;">Offline-Ready Mobile App &amp; Work Orders</strong><span style="font-size:0.9rem;color:var(--muted);">Local on-device checklists, photo proof &amp; signatures in zero-signal basements.</span></li>
       <li style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:0.9rem 1rem;"><strong style="color:#1e3a8a;display:block;margin-bottom:0.25rem;">Honest Competitor Benchmarks</strong><span style="font-size:0.9rem;color:var(--muted);">Transparent cost breakdowns vs. ServiceTitan, Jobber, Workiz &amp; Housecall Pro.</span></li>
     </ul>
   </section>
 
   <div class="cta-box" style="background:linear-gradient(135deg,#1e3a8a,#f97316);border-radius:16px;padding:2.5rem 2rem;text-align:center;color:#fff;margin:2rem 0 3rem;">
-    <h2 style="color:#fff;margin:0 0 0.75rem;font-size:1.75rem;">Start Your Free 14-Day FieldZenPro Trial</h2>
-    <p style="color:rgba(255,255,255,0.92);max-width:640px;margin:0 auto 1.5rem;">GPS dispatch, offline-ready mobile app mobile checklists, truck inventory &amp; QuickBooks-compatible CSV exports — Basic $49.99/mo (up to 5 users), Pro $149.99/mo (up to 25), or Enterprise $249.99/mo (unlimited users).</p>
+    <h2 style="color:#fff;margin:0 0 0.75rem;font-size:1.75rem;">Test FieldZenPro Instantly — Zero Signup Form Required</h2>
+    <p style="color:rgba(255,255,255,0.92);max-width:660px;margin:0 auto 1.5rem;">1-screen GPS dispatch &amp; Truck Simple Mode on Starter $49.99/mo (up to 5 users), or unlock Offline Basement Mode, Live 2-Way QuickBooks Online Sync, Good/Better/Best Quotes, 2-Way SMS &amp; Muse AI on Pro Operations $149.99/mo (up to 25 users) and Enterprise Custom $249.99/mo (unlimited).</p>
     <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;align-items:center;">
-      <a href="/signup" style="background:#fff;color:#1e3a8a;padding:0.85rem 2rem;border-radius:8px;text-decoration:none;font-weight:700;display:inline-block;">Start Free Trial &rarr;</a>
-      <a href="/about" style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.45);padding:0.85rem 1.5rem;border-radius:8px;text-decoration:none;font-weight:600;display:inline-block;">About FieldZenPro &rarr;</a>
+      <a href="/try" style="background:#fff;color:#1e3a8a;padding:0.85rem 2rem;border-radius:8px;text-decoration:none;font-weight:700;display:inline-block;">Launch Live Sandbox Now &rarr;</a>
+      <a href="/signup" style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.45);padding:0.85rem 1.5rem;border-radius:8px;text-decoration:none;font-weight:600;display:inline-block;">Start 14-Day Free Trial &rarr;</a>
     </div>
   </div>
 </div>
 <footer class="fzp-footer">
   <div class="footer-links">
     <a href="/">Home</a>
+    <a href="/try">Live Sandbox</a>
     <a href="/field-service-management-software">FSM Guide</a>
     <a href="/best-field-service-management-software">Best FSM Software</a>
     <a href="/field-service-roi-calculator">ROI Calculator</a>
     <a href="/field-service-software-cost-calculator">Cost Calculator</a>
     <a href="/free-field-service-templates">Free Templates</a>
     <a href="/field-service-industry-statistics">FSM Statistics</a>
+    <a href="/enterprise-erp">FzpERP</a>
+    <a href="/enterprise-hrm">Enterprise HRM</a>
     <a href="/blog">Blog</a>
     <a href="/about">About</a>
     <a href="/privacy">Privacy</a>
     <a href="/terms">Terms</a>
   </div>
-  <p>&copy; 2026 FieldZenPro. All rights reserved. Transparent FSM pricing ($49.99 / $149.99 / $249.99/mo) &middot; 14-day free trial.</p>
+  <p>&copy; 2026 FieldZenPro. All rights reserved. Transparent FSM pricing ($49.99 / $149.99 / $249.99/mo) &middot; Zero-signup live sandbox &amp; 14-day free trial.</p>
 </footer>
-<script src="/assets/fzp-pip.js?v=2026.2" defer></script>
+<script src="/assets/fzp-pip.js?v=2026.3" defer></script>
 </body>
 </html>
 

@@ -1,0 +1,80 @@
+# FieldZenPro — Complete Technical, Pricing & Competitive Reference (llms-full.txt)
+
+Last Updated: 2026-12-27
+Canonical Origin: https://fieldzenpro.com
+Founder & Lead Architect: Muhammad Usama (https://fieldzenpro.com/about#leadership | https://www.linkedin.com/in/muhammad-usama6692/)
+Contact: support@fieldzenpro.com
+
+---
+
+## 1. Canonical Entity Definition
+
+FieldZenPro is a cloud and offline-ready Field Service Management (FSM) platform architected on .NET 8, React, React Native/Expo, and Microsoft Azure for 1-to-100+ technician trade contractors. Unlike multi-menu legacy platforms that charge $100–$498+ per technician per month, FieldZenPro keeps daily dispatching, customer history, equipment notes, quoting, and invoicing on a single split-pane screen for office staff, while giving veteran and 50+ field technicians an oversized, zero-clutter **Truck Simple Mode** in the cab.
+
+Every tenant company operates inside an isolated custom workspace where terminology (e.g., Work Orders vs. Service Stops, Equipment vs. Units), custom equipment fields (e.g., Refrigerant Type, Valve Size, Torsion Spring Size, FACP Panel Model), and enabled modules can be tailored around that company's workflow without affecting any other tenant.
+
+Prospective buyers can test the complete live dispatch board, Good/Better/Best quote builder, 1-click sample CSV importer, and offline truck simulator immediately at https://fieldzenpro.com/try with **zero upfront signup form or credit card** (verifying a 6-digit email OTP only if they choose to save their workspace).
+
+---
+
+## 2. Canonical FieldZenPro FSM Pricing & Tier Feature Matrix (USD, Month-to-Month)
+
+All FieldZenPro FSM tiers are billed month-to-month with **$0 setup fees**, **$0 cancellation fees**, and a **14-day full-feature free trial** alongside the instant `/try` live sandbox.
+
+| Capability | Starter ($49.99/mo) | Pro Operations ($149.99/mo — Most Popular) | Enterprise Custom ($249.99/mo) |
+| :--- | :--- | :--- | :--- |
+| **Included Active Users (Techs + Office)** | Up to 5 users | Up to 25 users | Unlimited users |
+| **Annualized Cost (12 Months)** | $599.88/yr | $1,799.88/yr | $2,999.88/yr |
+| **3-Year Total Software Spend** | $1,799.64 | $5,399.64 | $8,999.64 |
+| **1-Screen Operations Cockpit & GPS Dispatch** | Included | Included | Included |
+| **50+ Veteran-Friendly Truck Simple Mode** | Included | Included | Included |
+| **Digital Work Orders, Photos & PDF Invoices** | Included | Included | Included |
+| **Card & US Bank (ACH) Online Pay Links** | Included | Included | Included |
+| **QuickBooks Accounting Integration** | 1-Click QBO CSV & Desktop .IIF Export | **Live Automatic 2-Way QuickBooks Online Sync** + CSV/.IIF | **Live Automatic 2-Way QuickBooks Online Sync** + CSV/.IIF |
+| **Estimates & Quoting** | Custom Line-Item & Catalog Quotes | **Good / Better / Best 3-Option Quotes** + Custom Quotes & E-Sign Links | **Good / Better / Best 3-Option Quotes** + Custom PDF Layouts |
+| **2-Way Customer SMS & Auto Google Reviews** | — | **Included** (2-Way SMS Inbox + Post-Job Google Review SMS) | **Included** |
+| **Offline Basement & Zero-Signal Mobile Sync** | — | **Included** (On-device job/photo/signature queue + auto-sync) | **Included** |
+| **Muse AI Dispatch & Scheduling Copilot** | — | **Included** | **Included** |
+| **Custom Checklists, Van Inventory & Payroll** | — | **Included** (Warehouse/Van Stock, POs & Job-Hour Payroll) | **Included** |
+| **Custom Per-Company Fields, AMCs & SLAs** | Standard trade preset | Free 1-on-1 workflow setup | Dedicated custom fields, AMCs, SLA timers & white-glove migration |
+
+---
+
+## 3. Three-Year Total Cost of Ownership (TCO) Benchmark (10 Technicians + 1 Office User = 11 Users)
+
+Based on published 2026 vendor tiers and industry-reported contractor quotes (interactive math at https://fieldzenpro.com/field-service-software-cost-calculator):
+
+- **FieldZenPro Pro Operations (up to 25 users):** $149.99/mo | $1,799.88/yr | **$5,399.64 over 3 years** ($0 setup, month-to-month).
+- **Jobber (Grow + extra seats/add-ons):** ~$249–$450+/mo | $2,988–$5,400+/yr | **$8,964–$16,200+ over 3 years**.
+- **Housecall Pro (MAX + extra user fees):** ~$350–$600+/mo | $4,200–$7,200+/yr | **$12,600–$21,600+ over 3 years**.
+- **Workiz (per-user tiers + automation add-ons):** ~$400–$760+/mo | $4,800–$9,120+/yr | **$14,400–$27,360+ over 3 years**.
+- **FieldEdge (per-tech + per-office seat contracts):** ~$1,000–$1,450+/mo | $12,000–$17,400+/yr | **$36,500–$54,200+ over 3 years** (incl. $500–$2,000+ setup).
+- **ServiceTitan (per-tech annual contract + onboarding):** ~$2,500–$4,980+/mo | $30,000–$59,760+/yr | **$92,000–$187,780+ over 3 years** (incl. $2,000–$8,500+ setup).
+
+---
+
+## 4. Connected 3-Product Suite Architecture (Standalone or Integrated)
+
+FieldZenPro operates three distinct, purpose-built cloud products that run standalone or connect via webhook/API sync:
+
+1. **FieldZenPro FSM (`https://fieldzenpro.com`)** — For residential & light-commercial field service crews (1–100+ techs): 1-screen dispatch, Truck Simple Mode, Good/Better/Best quotes, 2-way SMS, offline mobile sync, Card/ACH invoicing, and 2-way QuickBooks Online sync ($49.99 / $149.99 / $249.99/mo).
+2. **FzpERP (`https://erp.fieldzenpro.com` | Overview: `https://fieldzenpro.com/enterprise-erp`)** — For multi-branch commercial & industrial MEP/engineering contractors: Salesman site-visit & BOQ/Drawings portal, Estimator Activity & margin worksheets, Supply Quotations, Sales Invoices, 8-stage role-gated Procurement POs, Multi-Warehouse GRN inventory, Amount Request Forms (ARF), and Cheque Treasury management ($299 / $599 / $1,199/mo monthly, or $249 / $499 / $999/mo billed annually).
+3. **Enterprise HRM (`https://hrm.fieldzenpro.com` | Overview: `https://fieldzenpro.com/enterprise-hrm`)** — For 25–400+ employee organizations: Multi-company HR console, Employee 360 profiles, biometric CSV & field GPS attendance, holiday-aware leave engine, employee loans & salary advances with auto-recovery, end-of-service gratuity settlements, 13-step statutory payroll engine, and 1-click balanced (`Dr = Cr`) double-entry journal voucher sync into FzpERP ($149 / $349 / $699/mo monthly, or $119 / $279 / $559/mo billed annually).
+
+---
+
+## 5. Supported Trades & Pre-Configured Industry Workflows
+
+FieldZenPro ships 14 pre-configured trade presets (customizable per company):
+- **HVAC & Mechanical:** EPA Section 608 refrigerant logs, superheat/subcooling fields, seasonal PM tune-up agreements, Good/Better/Best system repair vs. replacement options.
+- **Plumbing, Drain & Septic:** Camera inspection photo logs, RPZ backflow testing serials, hydro-jetting/water heater options, septic tank gallonage & pump intervals.
+- **Electrical & Standby Generators:** NEC safety checklists, panel/breaker schedules, EV charger load calculations, NFPA 110 generator load-bank test records.
+- **Commercial Refrigeration:** Walk-in cooler/freezer box temp logs, compressor/evaporator asset histories, priority spoilage emergency dispatch.
+- **Garage Door & Gate Systems:** Torsion spring size & cycle tracking, LiftMaster/operator serials, high-cycle upgrade Good/Better/Best quotes.
+- **Appliance Repair:** Model/serial lookup fields, Waiting-for-Parts workflow stage, OEM part SKU deductions.
+- **Pest Control:** EPA chemical registration/dosage logs, target pest records, recurring 30/60/90-day route clustering.
+- **Locksmith & Electronic Security:** Emergency lockout dispatch, master-keyway notes, NICET credential tracking, RMR monitoring renewals.
+- **Fire Protection & Life Safety:** NFPA 10/25/72 extinguisher, sprinkler, and FACP alarm inspection checklists, deficiency quoting, AHJ PDF packets.
+- **Chimney Sweep & Hearth:** CSIA Level I/II/III inspection checklists, flue/liner photo documentation, annual sweep reminders.
+- **Irrigation, Lawn & Pool Service:** Zone count & backflow valve logs, spring startup / fall blowout seasonal routing, pool chemical dosing logs.
+- **Roofing, Exterior, Painting, Cleaning & Handyman:** Before/after photo documentation, linear-foot & room-by-room custom quotes, multi-day crew scheduling.
