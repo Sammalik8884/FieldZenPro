@@ -18,7 +18,7 @@ namespace MytechERP.API.Controllers
             _categoryService = categoryService;
         }
 
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician + "," + Roles.SuperAdmin)]
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
@@ -27,7 +27,7 @@ namespace MytechERP.API.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.SuperAdmin)]
         public async Task<IActionResult> Create([FromBody] CreateCategoryDto request)
         {
             try
@@ -41,7 +41,7 @@ namespace MytechERP.API.Controllers
             }
         }
         [HttpPut("{id}")]
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.SuperAdmin)]
         public async Task<IActionResult> Update(int id, [FromBody] CreateCategoryDto request)
         {
             var success = await _categoryService.UpdateCategoryAsync(id, request);
@@ -51,7 +51,7 @@ namespace MytechERP.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.SuperAdmin)]
         public async Task<IActionResult> Delete(int id)
         {
             try

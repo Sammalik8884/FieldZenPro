@@ -469,7 +469,7 @@ namespace MyTechERP.Infrastructure.Services
                                 Amount = it.TotalPrice > 0 ? it.TotalPrice : (it.Quantity * it.UnitPrice),
                                 DetailType = "SalesItemLineDetail",
                                 Description = it.Description,
-                                SalesItemLineDetail = new { Qty = it.Quantity, UnitPrice = it.UnitPrice }
+                                SalesItemLineDetail = new { ItemRef = new { value = "1" }, Qty = it.Quantity, UnitPrice = it.UnitPrice }
                             }).ToList();
 
                             if (lines.Count > 0)

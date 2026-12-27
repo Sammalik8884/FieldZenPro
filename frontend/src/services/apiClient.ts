@@ -219,14 +219,17 @@ export const apiClient = axios.create({
             url.includes("/health");
 
         const isReplay = Boolean((config.headers as any)?.["x-fzp-sync-replay"]);
+        const isGuestPublicTokenCall =
+            /\/quotation\/public\/guest-est-/i.test(url) ||
+            /\/payment\/public\/guest-pay-/i.test(url);
 
-        if (!isRealAuthOrLeadCall && !isReplay && isEffectiveOfflineMode()) {
+        if (!isRealAuthOrLeadCall && !isReplay && !isGuestPublicTokenCall && isEffectiveOfflineMode()) {
             return handleOfflineRequest(config);
         }
 
-        if (isGuestSandboxActive() && !isRealAuthOrLeadCall) {
+        if ((isGuestSandboxActive() && !isRealAuthOrLeadCall) || isGuestPublicTokenCall) {
             const guestRes = await handleGuestApiRequest(config);
-            if ((config.method || "get").toLowerCase() === "get") {
+            if ((config.method || "get").toLowerCase() === "get" && !isGuestPublicTokenCall) {
                 const key = normalizeCacheKey(config.url || "");
                 if (key) writeOfflineCache(key, guestRes.data);
             }

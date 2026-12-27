@@ -100,7 +100,9 @@ export const PublicEstimateApprovalPage = () => {
                         <h1 className="text-2xl font-extrabold text-slate-900 mt-0.5">{company.name}</h1>
                         <p className="text-sm text-slate-600">
                             Prepared for <strong>{estimate.customerName}</strong> &middot; Valid through{" "}
-                            {new Date(estimate.validUntil).toLocaleDateString()}
+                            {estimate.validUntil && !Number.isNaN(new Date(estimate.validUntil).getTime())
+                                ? new Date(estimate.validUntil).toLocaleDateString()
+                                : "30 days"}
                         </p>
                     </div>
                     {company.phone && (
@@ -157,7 +159,7 @@ export const PublicEstimateApprovalPage = () => {
                                                         selected ? "bg-blue-900 text-white" : "bg-slate-100 text-slate-800"
                                                     }`}
                                                 >
-                                                    {t.key}
+                                                    {selected ? `✓ ${t.key} Selected` : t.key}
                                                 </span>
                                                 {t.isRecommended && (
                                                     <span className="inline-flex items-center gap-1 text-xs font-extrabold text-orange-600">

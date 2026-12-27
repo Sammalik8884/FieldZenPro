@@ -369,46 +369,57 @@ function classifyTrade(companyName, categoryHint, bodyText) {
   const matchTier = (str) => {
     const lower = String(str || '').toLowerCase();
     if (!lower) return null;
-    if (/small engine|lawn mower|snowblower|mobile equipment|liftgate|wood splitter|chipper|outdoor power/.test(lower)) {
+    if (/garage\s*door|overhead\s*door|door\s*opener|torsion\s*spring|roll[\s-]*up\s*door|gate\s*operator/.test(lower)) {
+      return { label: 'Garage Door Service', preset: 'garage_door' };
+    }
+    if (/small\s*engine|lawn\s*mower|zero[\s-]*turn|snow\s*blower|mobile\s*equipment|liftgate|wood\s*splitter|chipper|outdoor\s*power/.test(lower)) {
       return { label: 'Mobile Equipment & Small Engine Repair', preset: 'small_engine' };
     }
-    if (/commercial refrigeration|walk-in cooler|ice machine/.test(lower)) {
-      return { label: 'Commercial Refrigeration & HVAC', preset: 'hvac' };
+    if (/appliance\s*repair|appliance\s*service|\bappliance\b|washer|dryer\s*repair|dishwasher|sub[\s-]*zero/.test(lower)) {
+      return { label: 'Appliance Repair', preset: 'appliance' };
     }
-    if (/hvac|air conditioning|heating|furnace|heat pump|cooling|mechanical|ac repair|a\/c/.test(lower)) {
-      return { label: 'HVAC & Mechanical', preset: 'hvac' };
+    if (/pest|termite|exterminat|mosquito|rodent|wildlife\s*control/.test(lower)) {
+      return { label: 'Pest Control', preset: 'pest_control' };
     }
-    if (/plumb|septic|sewer|drain cleaning|water heater|rooter/.test(lower)) {
+    if (/locksmith|lock\s*&\s*key|deadbolt|access\s*control|safe\s*&\s*lock|cctv|security\s*system/.test(lower)) {
+      return { label: 'Locksmith & Security', preset: 'locksmith' };
+    }
+    if (/fire\s*alarm|fire\s*sprinkler|fire\s*protection|fire\s*extinguisher|hood\s*suppression|life\s*safety/.test(lower)) {
+      return { label: 'Fire Protection & Life Safety', preset: 'fire_protection' };
+    }
+    if (/chimney|fireplace|hearth|dryer\s*vent|air\s*duct\s*clean|duct\s*cleaning/.test(lower)) {
+      return { label: 'Chimney, Fireplace & Vent Service', preset: 'chimney' };
+    }
+    if (/irrigation|irrig|landscap|\bsprinklers?\b|sprinkling|\bdrip\b|\blawn\b|turf|well\s*pump|\bpumps?\s*service|pool\s*service|pool\s*repair|spa\s*repair/.test(lower)) {
+      return { label: 'Irrigation & Outdoor Water Service', preset: 'irrigation' };
+    }
+    if (/roofing|roofer|roof\s*repair|gutter|siding/.test(lower)) {
+      return { label: 'Roofing & Exterior Service', preset: 'roofing' };
+    }
+    if (/commercial\s*refrigeration|walk[\s-]*in\s*cooler|walk[\s-]*in\s*freezer|ice\s*machine|cold\s*storage|\brefrigeration\b/.test(lower)) {
+      return { label: 'Commercial Refrigeration', preset: 'refrigeration' };
+    }
+    if (/plumb|septic|sewer|drain|water\s*heater|rooter|backflow/.test(lower)) {
       return { label: 'Plumbing & Septic', preset: 'plumbing' };
     }
-    if (/electric|panel upgrade|rewire|breaker|generator/.test(lower)) {
+    if (/electric|panel\s*upgrade|rewire|breaker|generator|ev\s*charger/.test(lower)) {
       return { label: 'Electrical & Generator Service', preset: 'electrical' };
     }
-    if (/garage door|overhead door/.test(lower)) {
-      return { label: 'Garage Door Service', preset: 'general' };
+    if (/hvac|air\s*conditioning|heating|furnace|heat\s*pump|cooling|mechanical|ac\s*repair|a\/c|boiler/.test(lower)) {
+      return { label: 'HVAC & Mechanical', preset: 'hvac' };
     }
-    if (/appliance repair|appliance service/.test(lower)) {
-      return { label: 'Appliance Repair', preset: 'general' };
-    }
-    if (/pest|termite|exterminat/.test(lower)) {
-      return { label: 'Pest Control', preset: 'general' };
-    }
-    if (/locksmith|deadbolt|access control/.test(lower)) {
-      return { label: 'Locksmith & Security', preset: 'general' };
-    }
-    if (/fire alarm|sprinkler|fire protection/.test(lower)) {
-      return { label: 'Fire Protection & Life Safety', preset: 'general' };
-    }
-    if (/roofing|roofer/.test(lower)) {
-      return { label: 'Roofing & Exterior Service', preset: 'general' };
+    if (/handyman|facility\s*maintenance|property\s*maintenance|carpentry|door\s*&\s*window/.test(lower)) {
+      return { label: 'Handyman & Facility Maintenance', preset: 'handyman' };
     }
     return null;
   };
 
+  // Always trust the company's own name FIRST before any search-query / category hint
   return (
-    matchTier(`${categoryHint || ''} ${companyName || ''}`) ||
+    matchTier(companyName) ||
+    matchTier(categoryHint) ||
     matchTier(String(bodyText || '').slice(0, 3200)) ||
-    { label: 'Field Service Contractor', preset: 'general' }
+    { label: 'Handyman & Facility Maintenance', preset: 'handyman' }
   );
 }
 
@@ -1563,4 +1574,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { enrichBusinessWebsite };
+module.exports = { enrichBusinessWebsite, classifyTrade, exportLeadsToExcel };

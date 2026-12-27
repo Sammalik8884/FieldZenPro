@@ -104,9 +104,19 @@ namespace MytechERP.API.Controllers
             object labels = preset switch
             {
                 "hvac" => new { workOrders = "Service Dispatches", customers = "HVAC Accounts", assets = "HVAC Units", technicians = "HVAC Techs" },
+                "refrigeration" => new { workOrders = "Service Calls", customers = "Commercial Accounts", assets = "Coolers & Ice Machines", technicians = "Refrigeration Techs" },
                 "small_engine" => new { workOrders = "Mobile Repair Stops", customers = "Equipment Owners", assets = "Engines & Machines", technicians = "Mobile Mechanics" },
                 "plumbing" => new { workOrders = "Service Calls", customers = "Customers", assets = "Fixtures & Systems", technicians = "Plumbers" },
                 "electrical" => new { workOrders = "Electrical Jobs", customers = "Clients", assets = "Panels & Generators", technicians = "Electricians" },
+                "garage_door" => new { workOrders = "Door Service Calls", customers = "Customers", assets = "Doors & Openers", technicians = "Door Technicians" },
+                "appliance" => new { workOrders = "Repair Calls", customers = "Homeowners", assets = "Appliances", technicians = "Appliance Techs" },
+                "pest_control" => new { workOrders = "Route Stops", customers = "Accounts", assets = "Bait Stations & Zones", technicians = "Route Technicians" },
+                "locksmith" => new { workOrders = "Dispatch Calls", customers = "Clients", assets = "Doors & Access Systems", technicians = "Locksmiths" },
+                "fire_protection" => new { workOrders = "Inspections & Calls", customers = "Facilities", assets = "Risers, Alarms & Hoods", technicians = "Life-Safety Techs" },
+                "roofing" => new { workOrders = "Roof Repairs", customers = "Property Owners", assets = "Roof Sections", technicians = "Roofing Crew" },
+                "irrigation" => new { workOrders = "Sprinkler Calls", customers = "Properties", assets = "Controllers & Zones", technicians = "Irrigation Techs" },
+                "chimney" => new { workOrders = "Sweep & Vent Stops", customers = "Homeowners", assets = "Flues & Fireplaces", technicians = "CSIA Technicians" },
+                "handyman" => new { workOrders = "Work Orders", customers = "Clients", assets = "Properties & Units", technicians = "Service Pros" },
                 _ => new { workOrders = "Jobs & Dispatch", customers = "Customers", assets = "Equipment", technicians = "Technicians" }
             };
 
@@ -116,6 +126,10 @@ namespace MytechERP.API.Controllers
                 {
                     new { key = "unit_model", label = "Unit Make / Tonnage", type = "text" },
                     new { key = "refrigerant", label = "Refrigerant Type & Charge (oz)", type = "text" }
+                },
+                "refrigeration" => new[]
+                {
+                    new { key = "box_temp", label = "Box Temp / Refrigerant / Serial #", type = "text" }
                 },
                 "small_engine" => new[]
                 {
@@ -131,6 +145,42 @@ namespace MytechERP.API.Controllers
                 {
                     new { key = "panel_amps", label = "Panel Amperage & Brand", type = "text" },
                     new { key = "permit_no", label = "Permit / Inspection #", type = "text" }
+                },
+                "garage_door" => new[]
+                {
+                    new { key = "door_spec", label = "Door Size / Torsion Spring Pair / Opener", type = "text" }
+                },
+                "appliance" => new[]
+                {
+                    new { key = "appliance_model", label = "Appliance Brand / Model # / Serial #", type = "text" }
+                },
+                "pest_control" => new[]
+                {
+                    new { key = "pest_target", label = "Target Pest / EPA Product / Bait Stations", type = "text" }
+                },
+                "locksmith" => new[]
+                {
+                    new { key = "keyway_spec", label = "Keyway / Cylinder / Door Hardware", type = "text" }
+                },
+                "fire_protection" => new[]
+                {
+                    new { key = "nfpa_system", label = "NFPA System / FACP Panel / Tag Due", type = "text" }
+                },
+                "roofing" => new[]
+                {
+                    new { key = "roof_spec", label = "Roof Type / Pitch / Flashing Area", type = "text" }
+                },
+                "irrigation" => new[]
+                {
+                    new { key = "zone_spec", label = "Controller / Zone Count / Backflow #", type = "text" }
+                },
+                "chimney" => new[]
+                {
+                    new { key = "flue_spec", label = "Flue Liner / Appliance / Vent Run", type = "text" }
+                },
+                "handyman" => new[]
+                {
+                    new { key = "property_area", label = "Room / Suite / Materials Needed", type = "text" }
                 },
                 _ => new[]
                 {

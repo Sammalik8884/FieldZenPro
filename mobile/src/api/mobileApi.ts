@@ -350,6 +350,202 @@ export function deriveWorkspaceNameFromEmail(email: string): string {
 
 // ───────────────────────── Seed data (matches the web /try sandbox) ─────────────────────────
 
+function resolveMobileTradeKey(tradeRaw?: string | null, companyName?: string | null): string {
+  const s = `${tradeRaw || ""} ${companyName || ""}`.toLowerCase();
+  if (/garage\s*door|overhead\s*door|door\s*opener|torsion\s*spring|roll[\s-]*up|gate\s*operator/.test(s)) return "garage_door";
+  if (/small\s*engine|lawn\s*mower|zero[\s-]*turn|snow\s*blower|outdoor\s*power|liftgate|mobile\s*equipment/.test(s)) return "small_engine";
+  if (/appliance|washer|dryer\s*repair|dishwasher|oven\s*repair|sub[\s-]*zero/.test(s)) return "appliance";
+  if (/pest|termite|exterminat|mosquito|rodent|wildlife/.test(s)) return "pest_control";
+  if (/locksmith|lock\s*&\s*key|deadbolt|rekey|access\s*control|cctv|security/.test(s)) return "locksmith";
+  if (/fire\s*protection|fire\s*alarm|fire\s*sprinkler|extinguisher|hood\s*suppression|life\s*safety/.test(s)) return "fire_protection";
+  if (/chimney|fireplace|hearth|dryer\s*vent|duct\s*clean/.test(s)) return "chimney";
+  if (/irrigation|sprinkler|well\s*pump|pool\s*service|spa\s*repair/.test(s)) return "irrigation";
+  if (/roofing|roofer|roof\s*repair|gutter|siding/.test(s)) return "roofing";
+  if (/refrigeration|walk[\s-]*in\s*cooler|walk[\s-]*in\s*freezer|ice\s*machine|cold\s*storage/.test(s)) return "refrigeration";
+  if (/plumb|rooter|septic|sewer|drain|water\s*heater|backflow/.test(s)) return "plumbing";
+  if (/electric|panel\s*upgrade|rewire|breaker|generator|ev\s*charger/.test(s)) return "electrical";
+  if (/hvac|air\s*conditioning|heating|furnace|heat\s*pump|cooling|mechanical/.test(s)) return "hvac";
+  if (/handyman|facility\s*maintenance|property\s*maintenance|carpentry/.test(s)) return "handyman";
+  return "hvac";
+}
+
+const MOBILE_NICHE_SEEDS: Record<string, {
+  clients: [string, string, string, string];
+  jobs: [string, string, string, string];
+  notes: [string, string, string, string];
+  quoteTitle: string;
+  tiers: [{ l: string; p: number }, { l: string; p: number }, { l: string; p: number }];
+}> = {
+  hvac: {
+    clients: ["Oakridge Medical Plaza", "Maple Grove Dental", "Riverside Family Bistro", "Summit Ridge Residence"],
+    jobs: [
+      "Rooftop RTU #2 high-pressure trip — inspect condenser fan & dual run capacitor",
+      "Split-system heat pump blowing warm air — test contactor & subcooling",
+      "Seasonal preventive HVAC tune-up, coil wash & belt tension check",
+      "ECM variable-speed blower module replacement (part on truck)",
+    ],
+    notes: ["Carrier 7.5-Ton RTU", "Trane XR16 4-Ton", "Lennox 5-Ton", "Rheem 3.5-Ton"],
+    quoteTitle: "Condenser Electrical & Airflow Restoration",
+    tiers: [{ l: "Essential Capacitor Repair", p: 290 }, { l: "Capacitor + Contactor & Coil Wash", p: 530 }, { l: "Full Electrical Rebuild & Surge Guard", p: 890 }],
+  },
+  refrigeration: {
+    clients: ["Harbor View Cold Storage", "Downtown Steakhouse", "FreshMart Grocer", "Artisan Bakery Commissary"],
+    jobs: [
+      "Walk-in freezer high-temp alarm (24°F) — iced evap coil & defrost timer check",
+      "Hoshizaki ice machine harvest fault — descale & float switch replacement",
+      "Quarterly commercial reach-in & condenser degrease PM",
+      "Replace torn 36x78 magnetic walk-in door gasket (on truck)",
+    ],
+    notes: ["Copeland Scroll R-448A", "Hoshizaki KM-901", "True T-49F", "Kolpak Walk-In"],
+    quoteTitle: "Walk-In Cooler Controls & Defrost Upgrade",
+    tiers: [{ l: "Defrost Sensor & De-Ice", p: 385 }, { l: "Digital Defrost Timer + Coil Clean", p: 650 }, { l: "Full Cold-Room Controls & Door Seal", p: 1020 }],
+  },
+  plumbing: {
+    clients: ["Westwood Medical Clinic", "Henderson Residence", "Cornerstone Cafe", "Creekside Townhomes HOA"],
+    jobs: [
+      "Main sewer line backup — hydro-jet 4-inch cleanout & HD sewer camera scan",
+      "50-gal gas water heater pilot/thermocouple & T&P relief valve service",
+      "Kitchen grease line jetting & annual RPZ backflow certification",
+      "Replace 1-inch brass Pressure Reducing Valve (PRV) & expansion tank",
+    ],
+    notes: ["4\" Rear Cleanout", "Bradford White 50-Gal", "Watts 1\" RPZ", "Zurn Wilkins PRV"],
+    quoteTitle: "Water Heater & Home Pressure Protection",
+    tiers: [{ l: "Essential Valve & Burner Repair", p: 320 }, { l: "Repair + Thermal Expansion Tank & Flush", p: 585 }, { l: "Whole-Home Brass PRV + Full Rebuild", p: 920 }],
+  },
+  electrical: {
+    clients: ["Oakridge Dental Suite", "Carter Residence", "Harbor Point Marina", "Artisan Warehouse"],
+    jobs: [
+      "Flickering circuits & warm 100A subpanel lug — thermal scan & breaker repair",
+      "Install 60A dedicated Level-2 EV charger circuit & Type-2 surge arrestor",
+      "Annual 22kW standby generator load-transfer test & battery/oil tune-up",
+      "Warehouse LED high-bay retrofit & GFCI breaker swap",
+    ],
+    notes: ["Square D QO 200A", "Siemens 200A Copper Bus", "Generac 22kW + ATS", "277V Lighting Bay 2"],
+    quoteTitle: "200A Panel Safety & Whole-Home Surge Protection",
+    tiers: [{ l: "Targeted Breaker & Lug Repair", p: 314 }, { l: "Panel Torque Tune-Up + 80kA Surge Guard", p: 620 }, { l: "Panel Upgrade + 50A Generator Inlet", p: 1130 }],
+  },
+  small_engine: {
+    clients: ["GreenScape Property Care", "Meadowbrook Estates", "Northwood Logistics Fleet", "Ridgeview Homestead"],
+    jobs: [
+      "On-site mobile truck service: Scag 61\" zero-turn surging — carb/EFI & spindles",
+      "John Deere riding mower annual tune-up, blade sharpen & hydro filter",
+      "Mobile hydraulic liftgate seal check & Honda GX630 generator tune-up",
+      "Ariens 28\" snowblower carburetor kit, friction disc & shear pins",
+    ],
+    notes: ["Kawasaki FX850V 27HP", "John Deere X350", "Honda GX630 Liftgate", "Ariens Deluxe 28"],
+    quoteTitle: "On-Site Zero-Turn Mower & Small Engine Tune-Up",
+    tiers: [{ l: "Fuel System & Start-Up Repair", p: 250 }, { l: "Full V-Twin Tune-Up & Blade Balance", p: 360 }, { l: "Fleet Overhaul + Kevlar Belt & Blades", p: 590 }],
+  },
+  garage_door: {
+    clients: ["Miller Residence (Car Trapped)", "Metro Fleet Bay", "Brookside Townhomes", "Parkview Distribution"],
+    jobs: [
+      "Emergency broken torsion spring on 16x7 insulated door — replace matched pair",
+      "12x14 commercial sectional overhead door off-track — reset cables & drums",
+      "LiftMaster DC belt-drive Wi-Fi opener install & safety photo-eye alignment",
+      "Install 10 quiet sealed nylon ball-bearing rollers & bottom weather seal",
+    ],
+    notes: ["16x7 Steel .250x2\" Pair", "LiftMaster Commercial Hoist", "LiftMaster 87504 Belt", "10x10 Dock Door #3"],
+    quoteTitle: "High-Cycle Torsion Spring & Quiet Roller Options",
+    tiers: [{ l: "Matched Dual Torsion Spring Pair", p: 345 }, { l: "25k-Cycle Springs + 10 Quiet Nylon Rollers", p: 525 }, { l: "Lifetime Springs, Rollers, Cables & Seal", p: 745 }],
+  },
+  appliance: {
+    clients: ["Reynolds Family", "Dawson Residence", "Patterson Home", "Bennett Kitchen"],
+    jobs: [
+      "Sub-Zero built-in refrigerator at 48°F — replace evaporator fan & thermistor",
+      "LG front-load washer OE drain fault — install OEM drain pump assembly",
+      "Whirlpool gas dryer no-heat — replace igniter, radiant sensor & gas coils",
+      "Bosch dishwasher E15 flood sensor — install OEM sump seal & inlet valve",
+    ],
+    notes: ["Sub-Zero BI-36U/S", "LG WM4000HWA", "Whirlpool Gas Dryer", "Bosch 800 Series"],
+    quoteTitle: "Refrigerator Cooling & Sensor Repair Options",
+    tiers: [{ l: "Direct OEM Fan Motor Repair", p: 275 }, { l: "Fan Motor + Updated Sensor & Coil Clean", p: 410 }, { l: "Complete Cooling Rebuild + Surge Guard", p: 555 }],
+  },
+  pest_control: {
+    clients: ["Harbor Bistro & Taproom", "Callahan Residence", "Oakwood Estates", "Sunnyvale Daycare"],
+    jobs: [
+      "Commercial monthly IPM: inspect 12 exterior rodent stations & drain bio-foam",
+      "Carpenter ant & spider clean-out: crack/crevice + 3-ft foundation barrier",
+      "Rodent exclusion sealing: galvanized hardware cloth on 4 gable/soffit vents",
+      "Botanical mosquito/tick yard barrier & eave wasp nest sweep",
+    ],
+    notes: ["12 EVO Locked Stations", "Termidor SC Barrier", "4 Attic Entry Gaps", "Zero Re-Entry Botanical"],
+    quoteTitle: "Perimeter Pest, Rodent & Termite Shield",
+    tiers: [{ l: "One-Time Interior/Exterior Clean-Out", p: 229 }, { l: "4-Season Perimeter Shield + Free Re-Service", p: 509 }, { l: "Total Pest, Rodent Exclusion & Termite Guard", p: 890 }],
+  },
+  locksmith: {
+    clients: ["First Choice Medical Suite", "Apex Distribution Center", "Morgan Residence", "Downtown Co-Working"],
+    jobs: [
+      "Urgent turnover rekey: rekey 6 commercial cylinders to 2-level master key",
+      "Install UL Rim Panic Exit Bar, Grade-1 lever trim & tune hydraulic closer",
+      "Homeowner rekey (4 doors matched) + Wi-Fi smart keypad deadbolt install",
+      "Lobby electric strike & PoE keycard reader troubleshooting",
+    ],
+    notes: ["Schlage SC1 / Adams Rite", "Von Duprin 99 + LCN Closer", "Schlage Encode Keypad", "HES 5000C Strike"],
+    quoteTitle: "Commercial Rekey & Grade-1 Security Options",
+    tiers: [{ l: "Standard Rekey & Latch Alignment", p: 213 }, { l: "Rekey + Grade-1 Heavy-Duty Deadbolt", p: 380 }, { l: "Restricted High-Security Key Control Upgrade", p: 670 }],
+  },
+  fire_protection: {
+    clients: ["Oakridge Medical Plaza", "Harbor Smokehouse", "Westgate Logistics", "Summit Office Tower"],
+    jobs: [
+      "FACP supervisory trouble — test OS&Y tamper switch & swap 12V 18Ah batteries",
+      "Semi-annual Ansul R-102 kitchen hood inspection, fusible links & K-Class tag",
+      "Annual NFPA 10 barcoded tagging for 28 ABC extinguishers & 6 exit signs",
+      "NFPA 25 quarterly wet sprinkler riser waterflow test & gauge swap",
+    ],
+    notes: ["Notifier NFS-320 FACP", "Ansul R-102 3-Gal", "28x Amerex 10lb ABC", "4\" Viking Wet Riser"],
+    quoteTitle: "NFPA Fire Panel & Annual Compliance Options",
+    tiers: [{ l: "FACP Trouble Repair & Battery Pair", p: 310 }, { l: "Panel Repair + Extinguisher & Exit Tags", p: 585 }, { l: "Full NFPA 72 + 25 + 10 Annual Bundle", p: 940 }],
+  },
+  roofing: {
+    clients: ["Oakridge Medical Plaza", "Wallace Residence", "Heritage Oaks HOA", "Riverbend Retail"],
+    jobs: [
+      "Active leak near north roof curb — heat-weld TPO flashing & scupper seal",
+      "Wind-lifted architectural shingles & 2 cracked plumbing vent pipe boots",
+      "6-inch seamless K-style gutter re-pitch, downspout flush & miter seal",
+      "Parapet counter-flashing reglet & elastomeric seam membrane install",
+    ],
+    notes: ["60-mil White TPO", "CertainTeed Landmark 7/12", "140 LF 6\" Gutter", "24-Ga Kynar Steel"],
+    quoteTitle: "Roof Penetration Leak & Flashing Tune-Up",
+    tiers: [{ l: "Active Pipe Boot & Ice-Shield Repair", p: 365 }, { l: "Leak Repair + Whole-Roof Flashing Tune-Up", p: 665 }, { l: "Full Roof Restoration + Gutter Flow Guard", p: 980 }],
+  },
+  irrigation: {
+    clients: ["Oakridge Corporate Park", "Sullivan Residence", "Willow Creek HOA", "Graham Estate"],
+    jobs: [
+      "Zone 3 stuck open — rebuild 1.5\" Hunter ICV diaphragm valve & solenoid",
+      "8-zone wet-check: replace 4 broken Rain Bird 5004 rotors & adjust arcs",
+      "State-certified PVB/RPZ backflow test + wireless rain/freeze sensor install",
+      "Upgrade timer to Hunter Hydrawise 12-zone Wi-Fi smart weather controller",
+    ],
+    notes: ["Hunter ACC2 18-Zone", "Rain Bird ESP-TM2", "Wilkins 1\" RPZ", "Hunter Hydrawise Wi-Fi"],
+    quoteTitle: "Sprinkler Zone Repair & Smart Wi-Fi Controller",
+    tiers: [{ l: "Zone Valve Rebuild & Broken Rotors", p: 291 }, { l: "Repair + 8-Zone Tune-Up & Rain Sensor", p: 460 }, { l: "Repairs + Hunter Hydrawise Smart Controller", p: 725 }],
+  },
+  chimney: {
+    clients: ["Hawthorne Residence", "Creekside Townhomes", "Fletcher Home", "Lancaster Colonial"],
+    jobs: [
+      "NFPA 211 Level-2 video inspection, HEPA creosote sweep & stainless cap",
+      "Rotary dryer vent line cleaning + digital CFM airflow test (4 units)",
+      "Direct-vent gas fireplace annual tune-up, thermopile clean & CO test",
+      "Apply elastomeric chimney crown seal & breathable masonry waterproofing",
+    ],
+    notes: ["13x13 Clay Tile Flue", "22-ft Roof Dryer Vent", "Heat & Glo Nat Gas", "34x48 Masonry Crown"],
+    quoteTitle: "HEPA Chimney Sweep, Stainless Cap & Crown Seal",
+    tiers: [{ l: "HEPA Chimney Sweep & Video Scan", p: 199 }, { l: "Sweep + 304 Stainless Animal/Rain Cap", p: 414 }, { l: "Sweep, Cap, Crown Seal & Waterproofing", p: 780 }],
+  },
+  handyman: {
+    clients: ["Oakridge Medical Suite", "Anderson Residence", "Harbor Boutique", "Parkside Turnover"],
+    jobs: [
+      "Storefront entry door adjustment, 4 ceiling tiles & ADA restroom grab bar",
+      "Half-day punch list: rot-proof PVC exterior brickmold, disposal & drywall",
+      "Mount commercial slatwall into metal studs & caulk breakroom counter",
+      "Tenant turnover: swap 3 interior lever sets, patio weatherstrip & GFCI",
+    ],
+    notes: ["Suite 104 Punch List", "Azek PVC + Drywall", "16\" OC Metal Studs", "Unit 2B Move-In"],
+    quoteTitle: "Property Repair & Craftsman Punch-List Options",
+    tiers: [{ l: "2-Hour Priority Single Repair Block", p: 225 }, { l: "Half-Day (4-Hr) Punch-List + Materials", p: 460 }, { l: "Full-Day (8-Hr) Complete Property Refresh", p: 860 }],
+  },
+};
+
 export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
   companyName: string;
   customers: MobileCustomer[];
@@ -359,16 +555,22 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
   smsMessages: MobileSmsMessage[];
 } {
   const companyName = magic?.company || "Your Field Service Workspace";
-  const isSmallEngine = /engine|equipment|mower|generator/i.test(magic?.trade || "");
+  const tradeKey = resolveMobileTradeKey(magic?.trade, magic?.company);
+  const seed = MOBILE_NICHE_SEEDS[tradeKey] || MOBILE_NICHE_SEEDS.hvac;
+  const cityState = [magic?.city, magic?.state].filter(Boolean).join(", ") || "Austin, TX";
+  const digits = String(magic?.phone || "").replace(/\D/g, "");
+  const ten = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+  const area = ten.length === 10 && ten[0] >= "2" ? ten.slice(0, 3) : "512";
+
   const now = new Date();
   const todayIso = dayIso9(now);
   const tomorrowIso = dayIso9(addDays(now, 1));
 
   const customers: MobileCustomer[] = [
-    { id: 1, name: "Oakridge Medical Plaza", phone: "(207) 555-0148", address: "1402 Congress St, Portland, ME", email: "facilities@oakridgemed.example.com" },
-    { id: 2, name: "Harbor View Cold Storage", phone: "(207) 555-0192", address: "88 Commercial Wharf, Portland, ME", email: "ops@harborcold.example.com" },
-    { id: 3, name: "Pine Street Bakery", phone: "(207) 555-0114", address: "415 Forest Ave, Portland, ME", email: "owner@pinestreetbakery.example.com" },
-    { id: 4, name: "Westbrook Equipment Yard", phone: "(207) 555-0177", address: "90 Larrabee Rd, Westbrook, ME", email: "fleet@westbrookyard.example.com" },
+    { id: 1, name: seed.clients[0], phone: `(${area}) 555-0148`, address: `1402 Main St, ${cityState}`, email: "client1@service.example.com" },
+    { id: 2, name: seed.clients[1], phone: `(${area}) 555-0192`, address: `310 Oak Ave, ${cityState}`, email: "client2@service.example.com" },
+    { id: 3, name: seed.clients[2], phone: `(${area}) 555-0114`, address: `415 Market St, ${cityState}`, email: "client3@service.example.com" },
+    { id: 4, name: seed.clients[3], phone: `(${area}) 555-0177`, address: `88 Commerce Way, ${cityState}`, email: "client4@service.example.com" },
   ];
 
   const jobs: MobileWorkOrder[] = [
@@ -378,13 +580,11 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       customerName: customers[0].name,
       customerPhone: customers[0].phone,
       customerAddress: customers[0].address,
-      description: isSmallEngine
-        ? "On-site mobile workshop tune-up: commercial zero-turn mower & standby generator"
-        : "Rooftop RTU #2 high-pressure trip — inspect condenser fan & run capacitor",
+      description: seed.jobs[0],
       status: "Created",
       scheduledDate: null,
       sequenceOrder: 1,
-      technicianNotes: isSmallEngine ? "Kohler 25HP | Hydraulic liftgate truck" : "Carrier 7.5-Ton | Roof key at front desk",
+      technicianNotes: seed.notes[0],
       isPriority: true,
     },
     {
@@ -393,13 +593,13 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       customerName: customers[1].name,
       customerPhone: customers[1].phone,
       customerAddress: customers[1].address,
-      description: "Walk-in compressor contactor replacement (parts in truck)",
+      description: seed.jobs[1],
       status: "Assigned",
       scheduledDate: todayIso,
       sequenceOrder: 1,
       technicianId: "tech-mike",
       technicianName: "Mike Reynolds",
-      technicianNotes: "Call manager 15 mins before arrival.",
+      technicianNotes: seed.notes[1],
     },
     {
       id: 1043,
@@ -407,13 +607,13 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       customerName: customers[2].name,
       customerPhone: customers[2].phone,
       customerAddress: customers[2].address,
-      description: "Quarterly preventive maintenance & kitchen refrigeration inspection",
+      description: seed.jobs[2],
       status: "InProgress",
       scheduledDate: todayIso,
       sequenceOrder: 2,
       technicianId: "tech-dave",
       technicianName: "Dave Turner",
-      technicianNotes: "Checked in on site.",
+      technicianNotes: seed.notes[2],
     },
     {
       id: 1044,
@@ -421,13 +621,13 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       customerName: customers[3].name,
       customerPhone: customers[3].phone,
       customerAddress: customers[3].address,
-      description: "Standby generator transfer switch & hydraulic lift service",
+      description: seed.jobs[3],
       status: "WaitingForParts",
       scheduledDate: tomorrowIso,
       sequenceOrder: 1,
       technicianId: "tech-sarah",
       technicianName: "Sarah Kimball",
-      technicianNotes: "Parts arrived this morning — ready to dispatch.",
+      technicianNotes: seed.notes[3],
     },
   ];
 
@@ -450,9 +650,9 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       paymentReference: "ACH-20261225-6789",
       publicPayToken: "demo-pay-inv-501",
       items: [
-        { id: 1, description: "Standard Diagnostic & Service Call", quantity: 1, unitPrice: 125, totalPrice: 125, itemCategory: 1 },
-        { id: 2, description: "Dual Run Capacitor 45/5 MFD", quantity: 2, unitPrice: 68, totalPrice: 136, itemCategory: 0 },
-        { id: 3, description: "Hydraulic lift service labor (2.5 hrs)", quantity: 1, unitPrice: 198.72, totalPrice: 198.72, itemCategory: 1 },
+        { id: 1, description: "Diagnostic & Service Call", quantity: 1, unitPrice: 125, totalPrice: 125, itemCategory: 1 },
+        { id: 2, description: `${seed.notes[0]} OEM Parts`, quantity: 1, unitPrice: 136, totalPrice: 136, itemCategory: 0 },
+        { id: 3, description: seed.jobs[3].slice(0, 48), quantity: 1, unitPrice: 198.72, totalPrice: 198.72, itemCategory: 1 },
       ],
     },
     {
@@ -470,8 +670,8 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       amountPaid: 0,
       publicPayToken: "demo-pay-inv-503",
       items: [
-        { id: 4, description: "Rooftop RTU inspection labor", quantity: 1, unitPrice: 245, totalPrice: 245, itemCategory: 1 },
-        { id: 5, description: "Mobile Workshop Preventive Tune-Up Kit", quantity: 1, unitPrice: 77.27, totalPrice: 77.27, itemCategory: 0 },
+        { id: 4, description: seed.jobs[0].slice(0, 48), quantity: 1, unitPrice: 245, totalPrice: 245, itemCategory: 1 },
+        { id: 5, description: `${seed.notes[0]} Service Kit`, quantity: 1, unitPrice: 77.27, totalPrice: 77.27, itemCategory: 0 },
       ],
     },
     {
@@ -489,8 +689,8 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       amountPaid: 0,
       publicPayToken: "demo-pay-inv-502",
       items: [
-        { id: 6, description: "Walk-in compressor contactor replacement", quantity: 1, unitPrice: 340, totalPrice: 340, itemCategory: 1 },
-        { id: 7, description: "Contactor 40A 2-pole", quantity: 1, unitPrice: 266.64, totalPrice: 266.64, itemCategory: 0 },
+        { id: 6, description: seed.jobs[1].slice(0, 48), quantity: 1, unitPrice: 340, totalPrice: 340, itemCategory: 1 },
+        { id: 7, description: `${seed.notes[1]} Replacement Hardware`, quantity: 1, unitPrice: 266.64, totalPrice: 266.64, itemCategory: 0 },
       ],
     },
   ];
@@ -502,90 +702,43 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       customerId: 1,
       customerName: customers[0].name,
       customerPhone: customers[0].phone,
-      title: "Rooftop RTU #2 Condenser & Airflow Restoration",
+      title: seed.quoteTitle,
       status: "SentToCustomer",
       isTiered: true,
       selectedTier: "Better",
-      grandTotal: 690,
+      grandTotal: seed.tiers[1].p,
       publicToken: "demo-est-801",
       createdAt: issue,
       tiers: [
         {
           key: "Good",
-          label: "Essential Repair",
-          subtitle: "Replace failed dual-run capacitor & restart unit",
+          label: seed.tiers[0].l,
+          subtitle: "Essential repair with standard workmanship warranty",
           isRecommended: false,
-          items: [{ description: "45/5 MFD Capacitor + Diagnostic Labor", quantity: 1, unitPrice: 385 }],
-          subTotal: 385,
+          items: [{ description: seed.tiers[0].l, quantity: 1, unitPrice: seed.tiers[0].p }],
+          subTotal: seed.tiers[0].p,
           taxAmount: 0,
-          total: 385,
+          total: seed.tiers[0].p,
         },
         {
           key: "Better",
-          label: "Recommended Service + Coil Clean",
-          subtitle: "Capacitor, contactor upgrade & chemical condenser wash",
+          label: seed.tiers[1].l,
+          subtitle: "Recommended complete repair + preventive tune-up",
           isRecommended: true,
-          items: [{ description: "Capacitor, Heavy-Duty Contactor & Coil Wash", quantity: 1, unitPrice: 690 }],
-          subTotal: 690,
+          items: [{ description: seed.tiers[1].l, quantity: 1, unitPrice: seed.tiers[1].p }],
+          subTotal: seed.tiers[1].p,
           taxAmount: 0,
-          total: 690,
+          total: seed.tiers[1].p,
         },
         {
           key: "Best",
-          label: "Complete Reliability Package",
-          subtitle: "Fan motor, capacitor, contactor + 12-month PM protection",
+          label: seed.tiers[2].l,
+          subtitle: "Full reliability upgrade & extended warranty coverage",
           isRecommended: false,
-          items: [{ description: "OEM Condenser Fan Motor Assembly + Full Tune-Up", quantity: 1, unitPrice: 1180 }],
-          subTotal: 1180,
+          items: [{ description: seed.tiers[2].l, quantity: 1, unitPrice: seed.tiers[2].p }],
+          subTotal: seed.tiers[2].p,
           taxAmount: 0,
-          total: 1180,
-        },
-      ],
-    },
-    {
-      id: 802,
-      quoteNumber: "EST-2026-0802",
-      customerId: 2,
-      customerName: customers[1].name,
-      customerPhone: customers[1].phone,
-      title: "Walk-In Cooler Controls & Door Gasket Upgrade",
-      status: "Approved",
-      isTiered: true,
-      selectedTier: "Best",
-      grandTotal: 1450,
-      publicToken: "demo-est-802",
-      createdAt: addDays(now, -2).toISOString(),
-      acceptedByName: "Harbor View Ops Manager",
-      tiers: [
-        {
-          key: "Good",
-          label: "Contactor Swap Only",
-          subtitle: "Direct 40A 2-pole contactor replacement",
-          isRecommended: false,
-          items: [{ description: "40A 2-Pole Contactor + Labor", quantity: 1, unitPrice: 490 }],
-          subTotal: 490,
-          taxAmount: 0,
-          total: 490,
-        },
-        {
-          key: "Better",
-          label: "Contactor + Digital Defrost Timer",
-          subtitle: "Prevents overnight icing & short cycling",
-          isRecommended: true,
-          items: [{ description: "Contactor + Defrost Control Upgrade", quantity: 1, unitPrice: 890 }],
-          subTotal: 890,
-          taxAmount: 0,
-          total: 890,
-        },
-        {
-          key: "Best",
-          label: "Full Cold-Room Efficiency Overhaul",
-          subtitle: "Controls, magnetic door gasket & condenser service",
-          isRecommended: false,
-          items: [{ description: "Controls, Magnetic Door Seal & Full PM", quantity: 1, unitPrice: 1450 }],
-          subTotal: 1450,
-          taxAmount: 0,
-          total: 1450,
+          total: seed.tiers[2].p,
         },
       ],
     },
@@ -600,7 +753,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       direction: "Outbound",
       fromNumber: "+1 (800) 555-0199",
       toNumber: customers[1].phone,
-      body: `Hi ${customers[1].name}, Mike from ${companyName} is scheduled today for your walk-in compressor contactor service. Reply here anytime.`,
+      body: `Hi ${customers[1].name}, Mike from ${companyName} is 15 minutes away for: ${seed.jobs[1]}. Reply here anytime.`,
       status: "Delivered",
       isRead: true,
       category: "Chat",
@@ -614,7 +767,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       direction: "Inbound",
       fromNumber: customers[1].phone,
       toNumber: "+1 (800) 555-0199",
-      body: "Thanks! Loading dock B is unlocked — ask for Ray when Mike pulls in.",
+      body: "Thanks for the heads-up! Access gate is unlocked — see Mike shortly.",
       status: "Received",
       isRead: false,
       category: "Chat",
@@ -628,7 +781,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       direction: "Outbound",
       fromNumber: "+1 (800) 555-0199",
       toNumber: customers[0].phone,
-      body: `Hi ${customers[0].name}, ${companyName} prepared your Good / Better / Best estimate (EST-2026-0801). Compare options & approve in 1 tap: https://fieldzenpro.com/estimate/demo-est-801`,
+      body: `Hi ${customers[0].name}, ${companyName} prepared your Good / Better / Best options for ${seed.quoteTitle} (EST-2026-0801). Approve in 1 tap: https://fieldzenpro.com/estimate/demo-est-801`,
       status: "Delivered",
       isRead: true,
       category: "Quote",

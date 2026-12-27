@@ -56,11 +56,12 @@ export const SignupPage: React.FC = () => {
     const [miniQueued, setMiniQueued] = useState(0);
     const [miniSyncedMsg, setMiniSyncedMsg] = useState("");
 
+    const initialMagic = parseMagicFromUrl(location.search);
     const [formData, setFormData] = useState<FormData>({
-        companyName: params.get("company") || "",
-        contactPerson: params.get("contact") || "",
-        email: params.get("email") || "",
-        phoneNumber: params.get("phone") || "",
+        companyName: params.get("company") || initialMagic?.company || "",
+        contactPerson: params.get("contact") || initialMagic?.contact || "",
+        email: params.get("email") || initialMagic?.email || "",
+        phoneNumber: params.get("phone") || initialMagic?.phone || "",
         numberOfUsers: "1-5",
         details: "",
     });

@@ -1,7 +1,8 @@
 {
-  "searchOffset": 11,
-  "osmOffset": 8,
-  "txLicenseOffset": 80,
-  "nominatimOffset": 7,
-  "socrataTermIdx": 1
+  "searchOffset": 4338,
+  "osmOffset": 20,
+  "txLicenseOffset": 145,
+  "nominatimOffset": 31,
+  "socrataTermIdx": 0,
+  "searchCursorV2": 4338
 }

@@ -2570,6 +2570,195 @@
     };
   }
 
+  function resolveLandingTradeKey(tradeRaw, companyRaw) {
+    var exact = String(tradeRaw || '').trim().toLowerCase();
+    var validKeys = ['hvac','refrigeration','plumbing','electrical','small_engine','garage_door','appliance','pest_control','locksmith','fire_protection','roofing','irrigation','chimney','handyman'];
+    if (validKeys.indexOf(exact) !== -1) return exact;
+    var s = (String(tradeRaw || '') + ' ' + String(companyRaw || '')).toLowerCase();
+    if (/garage\s*door|overhead\s*door|door\s*opener|torsion\s*spring|roll[\s-]*up|gate\s*operator/.test(s)) return 'garage_door';
+    if (/small\s*engine|lawn\s*mower|zero[\s-]*turn|snow\s*blower|outdoor\s*power|liftgate|mobile\s*equipment/.test(s)) return 'small_engine';
+    if (/appliance|washer|dryer\s*repair|dishwasher|oven\s*repair|sub[\s-]*zero/.test(s)) return 'appliance';
+    if (/pest|termite|exterminat|mosquito|rodent|wildlife/.test(s)) return 'pest_control';
+    if (/locksmith|lock\s*&\s*key|deadbolt|rekey|access\s*control|cctv|security/.test(s)) return 'locksmith';
+    if (/fire\s*protection|fire\s*alarm|fire\s*sprinkler|extinguisher|hood\s*suppression|life\s*safety/.test(s)) return 'fire_protection';
+    if (/chimney|fireplace|hearth|dryer\s*vent|duct\s*clean/.test(s)) return 'chimney';
+    if (/irrigation|sprinkler|well\s*pump|pool\s*service|spa\s*repair/.test(s)) return 'irrigation';
+    if (/roofing|roofer|roof\s*repair|gutter|siding/.test(s)) return 'roofing';
+    if (/refrigeration|walk[\s-]*in\s*cooler|walk[\s-]*in\s*freezer|ice\s*machine|cold\s*storage/.test(s)) return 'refrigeration';
+    if (/plumb|rooter|septic|sewer|drain|water\s*heater|backflow/.test(s)) return 'plumbing';
+    if (/electric|panel\s*upgrade|rewire|breaker|generator|ev\s*charger/.test(s)) return 'electrical';
+    if (/hvac|air\s*conditioning|heating|furnace|heat\s*pump|cooling|mechanical/.test(s)) return 'hvac';
+    if (/handyman|facility\s*maintenance|property\s*maintenance|carpentry/.test(s)) return 'handyman';
+    return 'hvac';
+  }
+
+  var LANDING_NICHE_PRESETS = {
+    hvac: {
+      wfTitle: 'Commercial & Residential HVAC Preset',
+      wfDesc: 'Renames jobs to Service Dispatches, tracks tonnage & refrigerant charge, and keeps seasonal maintenance renewals automated.',
+      wfFields: ['Unit Make / Tonnage / Rooftop Location', 'Refrigerant Type & Subcooling Reading', 'Dual Run Capacitor & Amp-Draw Proof'],
+      stops: [
+        { cust: 'Oakridge Medical Plaza', st: '1402 Main St', desc: 'Rooftop RTU #2 high-pressure trip; inspect condenser fan & dual run capacitor', custom: 'Carrier 7.5-Ton RTU | Zone B', tech: 'Unassigned', status: 'Priority', amount: 340, day: null, seq: 0 },
+        { cust: 'Maple Grove Dental', st: '310 Oak Ave', desc: 'Split-system heat pump blowing warm air; test contactor & TXV subcooling', custom: 'Trane XR16 4-Ton | R-410A', tech: 'Mike R.', status: 'Assigned', amount: 425, day: 0, seq: 1 },
+        { cust: 'Riverside Family Bistro', st: '415 Market St', desc: 'Seasonal preventive HVAC tune-up, coil wash & belt tension check', custom: 'Lennox Landmark 5-Ton', tech: 'Dave T.', status: 'Assigned', amount: 265, day: 1, seq: 1 },
+        { cust: 'Summit Ridge Residence', st: '88 Pinecrest Dr', desc: 'ECM blower motor module replacement completed & tested', custom: 'Rheem 3.5-Ton Variable Speed', tech: 'Sarah K.', status: 'Completed', amount: 585, day: 2, seq: 1 },
+        { cust: 'Harbor Point Pharmacy', st: '120 Central Blvd', desc: 'Condensate float switch trip & primary drain line flush', custom: 'Goodman 4-Ton Split', tech: 'Unassigned', status: 'Priority', amount: 235, day: null, seq: 0 },
+        { cust: 'Creekside Pediatric Suite', st: '301 Brighton Ave', desc: 'Quarterly commercial RTU filter swap & economizer damper check', custom: 'York 6-Ton Package Unit', tech: 'Mike R.', status: 'Assigned', amount: 210, day: 3, seq: 1 }
+      ]
+    },
+    refrigeration: {
+      wfTitle: 'Commercial Refrigeration & Cold-Chain Preset',
+      wfDesc: 'Tracks box temperatures, defrost control timers, ice machine descale schedules, and emergency product-loss SLA dispatches.',
+      wfFields: ['Box Temperature & Refrigerant Type (R-448A / R-290)', 'Defrost Timer & Superheat Reading', 'Door Gasket & Condenser Clean Checklist'],
+      stops: [
+        { cust: 'Harbor View Cold Storage', st: '88 Commercial Pkwy', desc: 'Emergency walk-in freezer high-temp alarm (24°F); iced evaporator & defrost check', custom: 'Copeland Scroll | R-448A | Box #1', tech: 'Unassigned', status: 'Priority', amount: 495, day: null, seq: 0 },
+        { cust: 'Downtown Steakhouse', st: '214 Central Ave', desc: 'Hoshizaki ice machine harvest fault; nickel-safe descale & float switch swap', custom: 'Hoshizaki KM-901MAJ | 900 lb', tech: 'Mike R.', status: 'Assigned', amount: 385, day: 0, seq: 1 },
+        { cust: 'FreshMart Grocer', st: '620 Commerce Blvd', desc: 'Quarterly dairy reach-in PM: condenser degrease & superheat verification', custom: 'True T-49F + Display Case', tech: 'Dave T.', status: 'Assigned', amount: 320, day: 1, seq: 1 },
+        { cust: 'Artisan Bakery Commissary', st: '415 Baker St', desc: '36x78 magnetic walk-in door gasket & EC evap fan motor installed', custom: 'Kolpak Walk-In Cooler | R-290', tech: 'Sarah K.', status: 'Completed', amount: 440, day: 2, seq: 1 },
+        { cust: 'Bayside Seafood Market', st: '72 Wharf Rd', desc: 'Prep table temperature creeping to 44°F; low charge / capillary check', custom: 'Turbo Air 60" Sandwich Prep', tech: 'Unassigned', status: 'Priority', amount: 310, day: null, seq: 0 }
+      ]
+    },
+    plumbing: {
+      wfTitle: 'Plumbing, Drain & Water Heater Preset',
+      wfDesc: 'Streamlines emergency sewer/leak priority, sewer camera notes, PSI pressure tests, and truck-side Good/Better/Best approvals.',
+      wfFields: ['Cleanout / Main Shutoff Location & Static PSI', 'Water Heater Gallon / Fuel & Serial #', 'Camera Locate & Backflow Test Proof'],
+      stops: [
+        { cust: 'Westwood Medical Clinic', st: '1402 Main St', desc: 'Main sewer line backup — hydro-jet 4-inch cleanout & run HD sewer camera scan', custom: '4" Rear Cleanout | 74 PSI', tech: 'Unassigned', status: 'Priority', amount: 465, day: null, seq: 0 },
+        { cust: 'Henderson Family Home', st: '318 Maple Ave', desc: '50-gallon gas water heater thermocouple & T&P relief valve weeping', custom: 'Bradford White 50-Gal Nat Gas', tech: 'Mike R.', status: 'Assigned', amount: 345, day: 0, seq: 1 },
+        { cust: 'Cornerstone Cafe & Bakery', st: '415 Market St', desc: 'Kitchen grease line jetting & annual RPZ backflow certification test', custom: 'Watts 1" 009M2QT RPZ', tech: 'Dave T.', status: 'Assigned', amount: 295, day: 1, seq: 1 },
+        { cust: 'Creekside Townhomes HOA', st: '90 Cedar Ridge Ln', desc: '1-inch brass Pressure Reducing Valve (PRV) & thermal expansion tank installed', custom: 'Zurn Wilkins NR3XL 1" PRV', tech: 'Sarah K.', status: 'Completed', amount: 540, day: 2, seq: 1 },
+        { cust: 'Oak Park Dental', st: '220 Elm St', desc: 'Pinhole copper riser leak above breakroom ceiling; ProPress repair', custom: '3/4" Type-L Copper | Ceiling Tile #4', tech: 'Unassigned', status: 'Priority', amount: 330, day: null, seq: 0 }
+      ]
+    },
+    electrical: {
+      wfTitle: 'Electrical & Standby Generator Preset',
+      wfDesc: 'Tracks panel amperage, breaker brands, EV charger load calculations, permit numbers, and standby generator transfer tests.',
+      wfFields: ['Main Panel Amperage & Busbar Brand', 'Permit / AHJ Inspection Status', 'Generator kW & ATS Load Test Reading'],
+      stops: [
+        { cust: 'Oakridge Dental Associates', st: '1402 Main St', desc: 'Flickering suite circuits & warm 100A subpanel lug — infrared thermal scan & repair', custom: 'Square D QO 200A Main Panel', tech: 'Unassigned', status: 'Priority', amount: 395, day: null, seq: 0 },
+        { cust: 'Carter Residence', st: '512 Highland Dr', desc: 'Install 60A dedicated Level-2 EV charger circuit & 80kA whole-home surge protector', custom: 'Siemens 200A Copper Bus | Permit #4412', tech: 'Mike R.', status: 'Assigned', amount: 645, day: 0, seq: 1 },
+        { cust: 'Harbor Point Marina', st: '77 Marina Way', desc: 'Annual 22kW standby generator service & simulated outage ATS transfer test', custom: 'Generac Guardian 22kW + 200A ATS', tech: 'Dave T.', status: 'Assigned', amount: 335, day: 1, seq: 1 },
+        { cust: 'Artisan Roasters Warehouse', st: '90 Industrial Pkwy', desc: 'LED high-bay warehouse retrofit & dual-function AFCI/GFCI breakers completed', custom: '277V Lighting Circuit | Bay 2', tech: 'Sarah K.', status: 'Completed', amount: 780, day: 2, seq: 1 },
+        { cust: 'Willowbrook Bistro', st: '305 Market St', desc: 'Tripping 3-phase kitchen oven breaker; test amp draw & contactor lugs', custom: 'Eaton Cutler-Hammer 3-Phase', tech: 'Unassigned', status: 'Priority', amount: 315, day: null, seq: 0 }
+      ]
+    },
+    small_engine: {
+      wfTitle: 'Mobile Equipment & Small Engine Preset',
+      wfDesc: 'Defaults to 50+ Friendly Simple Truck Mode, hides complex warehouse menus, and tracks on-site mobile workshop repairs.',
+      wfFields: ['Machine Type (Zero-Turn, Generator, Snowblower, Liftgate)', 'Engine Make, Horsepower & Serial #', 'Fuel System / Blade / Belt Checklist'],
+      stops: [
+        { cust: 'GreenScape Property Care', st: '410 Industrial Pkwy', desc: 'On-site mobile truck tune-up: Scag 61" zero-turn surging — carb/EFI & spindles', custom: 'Kawasaki FX850V 27HP | Liftgate Truck #1', tech: 'Unassigned', status: 'Priority', amount: 315, day: null, seq: 0 },
+        { cust: 'Meadowbrook Estates', st: '225 Orchard Ln', desc: 'John Deere riding mower annual tune-up: blades balanced, hydro filter & belts', custom: 'John Deere X350 | 21.5HP V-Twin', tech: 'Mike R.', status: 'Assigned', amount: 245, day: 0, seq: 1 },
+        { cust: 'Northwood Logistics Fleet', st: '90 Fleet Way', desc: 'Mobile hydraulic liftgate seal check & Honda GX630 generator oil/plug service', custom: 'Honda GX630 | Liftgate #4', tech: 'Dave T.', status: 'Assigned', amount: 390, day: 1, seq: 1 },
+        { cust: 'Ridgeview Homestead', st: '78 Birchwood Rd', desc: 'Ariens 28" snowblower carburetor rebuild, friction disc & shear pins completed', custom: 'Ariens Deluxe 28 SHO | 306cc', tech: 'Sarah K.', status: 'Completed', amount: 235, day: 2, seq: 1 },
+        { cust: 'Oak Hill Landscaping', st: '140 Mill Rd', desc: 'Exmark commercial walk-behind PTO clutch & Kevlar deck drive belt swap', custom: 'Kohler Command PRO 25HP', tech: 'Unassigned', status: 'Priority', amount: 295, day: null, seq: 0 }
+      ]
+    },
+    garage_door: {
+      wfTitle: 'Garage Door & Overhead Door Preset',
+      wfDesc: 'Prioritizes trapped-vehicle emergency spring calls, tracks door dimensions & spring wire gauges, and presents 3-tier hardware upgrades.',
+      wfFields: ['Door Size & Construction (e.g. 16x7 Insulated Steel)', 'Torsion Spring Wire Size / ID / Length Pair', 'Opener Model & Force Reversal Safety Test'],
+      stops: [
+        { cust: 'Miller Residence (Car Trapped)', st: '312 Oakwood Dr', desc: 'Emergency broken torsion spring on 16x7 insulated door — replace matched pair & balance', custom: '16x7 Steel | .250 x 2" x 33" Pair', tech: 'Unassigned', status: 'Priority', amount: 385, day: null, seq: 0 },
+        { cust: 'Metro Fleet & Fire Bay', st: '88 Industrial Blvd', desc: '12x14 commercial sectional overhead door off-track — reset lift cables & drums', custom: 'LiftMaster Commercial Hoist T501L5', tech: 'Mike R.', status: 'Assigned', amount: 545, day: 0, seq: 1 },
+        { cust: 'Brookside Townhomes', st: '415 Willow Ln', desc: 'LiftMaster DC belt-drive smart opener install, safety photo-eyes & keypad setup', custom: 'LiftMaster 87504-267 w/ Battery Backup', tech: 'Dave T.', status: 'Assigned', amount: 625, day: 1, seq: 1 },
+        { cust: 'Parkview Distribution', st: '90 Commerce Way', desc: '10 quiet sealed nylon ball-bearing rollers & bottom weather seal installed', custom: '10x10 Dock Door #3', tech: 'Sarah K.', status: 'Completed', amount: 310, day: 2, seq: 1 },
+        { cust: 'Summit Custom Homes', st: '54 Crestview Ct', desc: 'Carriage-house door grinding noise; replace center bearing plate & tune force limits', custom: 'Clopay Coachman 18x8', tech: 'Unassigned', status: 'Priority', amount: 265, day: null, seq: 0 }
+      ]
+    },
+    appliance: {
+      wfTitle: 'Appliance Repair Service Preset',
+      wfDesc: 'Captures appliance brand/model/serial upfront so OEM parts ride on the van for first-visit completion and diagnostic-fee credit.',
+      wfFields: ['Appliance Brand, Model # & Serial Tag', 'Error Code & Multimeter / Thermistor Reading', 'OEM Part SKU & Warranty Coverage'],
+      stops: [
+        { cust: 'Reynolds Family', st: '214 Elmwood Ave', desc: 'Sub-Zero built-in refrigerator fresh-food warming to 48°F — evap fan & thermistor swap', custom: 'Sub-Zero BI-36U/S | SN-4129883', tech: 'Unassigned', status: 'Priority', amount: 345, day: null, seq: 0 },
+        { cust: 'Dawson Residence', st: '508 Meadow Ln', desc: 'LG front-load washer OE drain error — replace OEM drain pump motor & clean trap', custom: 'LG WM4000HWA Washer', tech: 'Mike R.', status: 'Assigned', amount: 265, day: 0, seq: 1 },
+        { cust: 'Patterson Home', st: '119 Heritage Ct', desc: 'Whirlpool gas dryer tumbling with no heat — replace igniter, sensor & gas valve coils', custom: 'Whirlpool WED5000DW Gas Dryer', tech: 'Dave T.', status: 'Assigned', amount: 245, day: 1, seq: 1 },
+        { cust: 'Bennett Kitchen', st: '74 Ridgeway Dr', desc: 'Bosch dishwasher E15 base flood fault — OEM sump seal & inlet valve installed', custom: 'Bosch 800 Series SHPM78Z55N', tech: 'Sarah K.', status: 'Completed', amount: 310, day: 2, seq: 1 },
+        { cust: 'Keller Residence', st: '330 Oak St', desc: 'Viking dual-fuel range oven not holding temp; test bake igniter amp draw', custom: 'Viking 36" Pro Range', tech: 'Unassigned', status: 'Priority', amount: 295, day: null, seq: 0 }
+      ]
+    },
+    pest_control: {
+      wfTitle: 'Pest, Termite & Wildlife Control Preset',
+      wfDesc: 'Clusters high-density seasonal route stops, logs EPA product & dilution notes, and texts automated pet/gate arrival alerts.',
+      wfFields: ['Target Pest & Active Activity Zones', 'EPA Reg # / Product Applied & Wind/Weather Note', 'Exterior Rodent / Termite Station Count'],
+      stops: [
+        { cust: 'Harbor Bistro & Taproom', st: '1402 Main St', desc: 'Commercial monthly IPM: inspect 12 exterior rodent stations, drain bio-foam & health log', custom: '12 Locked EVO Stations | Kitchen IPM', tech: 'Unassigned', status: 'Priority', amount: 195, day: null, seq: 0 },
+        { cust: 'Callahan Residence', st: '315 Sycamore Dr', desc: 'Carpenter ant & spider clean-out: crack/crevice interior + 3-ft foundation barrier', custom: 'Termidor SC Perimeter | Pet-Safe Dry 30m', tech: 'Mike R.', status: 'Assigned', amount: 249, day: 0, seq: 1 },
+        { cust: 'Oakwood Estates', st: '420 Timberline Rd', desc: 'Rodent exclusion sealing: galvanized hardware cloth on 4 gable vents & attic check', custom: '4 Soffit/Ridge Entry Points Sealed', tech: 'Dave T.', status: 'Assigned', amount: 485, day: 1, seq: 1 },
+        { cust: 'Sunnyvale Daycare Center', st: '88 Park Ave', desc: 'After-hours botanical mosquito/tick barrier & eave wasp sweep completed', custom: 'Botanical Exempt Formula | Play Yard', tech: 'Sarah K.', status: 'Completed', amount: 185, day: 2, seq: 1 },
+        { cust: 'Cedar Creek Realty', st: '610 Elm Ave', desc: 'Real-estate WDI / subterranean termite inspection & Sentricon station check', custom: '18 Perimeter Termite Stations', tech: 'Unassigned', status: 'Priority', amount: 225, day: null, seq: 0 }
+      ]
+    },
+    locksmith: {
+      wfTitle: 'Locksmith & Commercial Access Control Preset',
+      wfDesc: 'Dispatches mobile key vans fast, tracks keyways, master-key bitting notes, panic hardware compliance, and smart access strikes.',
+      wfFields: ['Keyway / Cylinder Type & Master Pinning Note', 'Door Handing, Closer & Fire-Rating Grade', 'Access Reader / Electric Strike Voltage'],
+      stops: [
+        { cust: 'First Choice Medical Suite', st: '1402 Main St', desc: 'Urgent staff-turnover rekey: rekey 6 storefront/office cylinders to 2-level master key', custom: 'Schlage SC1 / Adams Rite Mortise', tech: 'Unassigned', status: 'Priority', amount: 295, day: null, seq: 0 },
+        { cust: 'Apex Distribution Center', st: '88 Commerce Dr', desc: 'Install UL Rim Panic Exit Bar + Grade-1 clutch lever trim & tune hydraulic closer', custom: 'Von Duprin 99 + LCN 4040XP Closer', tech: 'Mike R.', status: 'Assigned', amount: 565, day: 0, seq: 1 },
+        { cust: 'Morgan Residence', st: '310 Birch Ln', desc: 'New homeowner rekey (4 doors matched to 1 key) + Wi-Fi keypad deadbolt install', custom: 'Schlage Encode Satin Nickel', tech: 'Dave T.', status: 'Assigned', amount: 340, day: 1, seq: 1 },
+        { cust: 'Downtown Co-Working Loft', st: '415 Market St', desc: 'Lobby electric strike & PoE keycard reader fail-secure solenoid replaced', custom: 'HES 5000C Strike | HID Signo', tech: 'Sarah K.', status: 'Completed', amount: 425, day: 2, seq: 1 },
+        { cust: 'Harbor Retail Plaza', st: '190 Broad St', desc: 'Glass storefront door slamming & failing to latch; replace concealed overhead closer', custom: 'Jackson 20-330 Concealed Closer', tech: 'Unassigned', status: 'Priority', amount: 380, day: null, seq: 0 }
+      ]
+    },
+    fire_protection: {
+      wfTitle: 'Fire Protection & Life-Safety Preset',
+      wfDesc: 'Automates NFPA 10 / 25 / 72 inspection checklists, central-station test mode reminders, deficiency quotes, and AHJ compliance PDFs.',
+      wfFields: ['NFPA Standard (10 / 17A / 25 / 72) & FACP Model', 'Central Station Account # & Test-Mode Confirmation', 'Extinguisher / Riser / Fusible Link Tag Count'],
+      stops: [
+        { cust: 'Oakridge Medical Plaza', st: '1402 Main St', desc: 'FACP supervisory trouble — test OS&Y tamper switch & replace two 12V 18Ah SLA batteries', custom: 'Notifier NFS-320 FACP | Wet Riser #1', tech: 'Unassigned', status: 'Priority', amount: 395, day: null, seq: 0 },
+        { cust: 'Harbor Grill & Smokehouse', st: '210 Market St', desc: 'Semi-annual Ansul R-102 kitchen hood suppression inspection, new links & K-Class tags', custom: 'Ansul R-102 3-Gal | 450°F Links', tech: 'Mike R.', status: 'Assigned', amount: 365, day: 0, seq: 1 },
+        { cust: 'Westgate Logistics Park', st: '90 Commerce Blvd', desc: 'Annual NFPA 10 barcoded tagging for 28 ABC fire extinguishers & 6 exit combos', custom: '28x Amerex 10lb ABC | Warehouse A', tech: 'Dave T.', status: 'Assigned', amount: 440, day: 1, seq: 1 },
+        { cust: 'Summit Office Tower', st: '500 Central Pkwy', desc: 'NFPA 25 quarterly wet-pipe sprinkler waterflow test & 5-yr gauge swap completed', custom: '4" Viking Wet Riser | Central Station Tested', tech: 'Sarah K.', status: 'Completed', amount: 520, day: 2, seq: 1 }
+      ]
+    },
+    roofing: {
+      wfTitle: 'Roofing, Leak Repair & Gutter Service Preset',
+      wfDesc: 'Organizes storm/leak priority dispatches, roof pitch & shingle specs, before/after roof photo proof, and 3-tier tune-up quotes.',
+      wfFields: ['Roof Material, Color & Pitch (e.g. Arch Shingle 7/12 / 60-mil TPO)', 'Flashing / Pipe Boot / Valley Leak Source', 'Before & After Photo Proof Attached'],
+      stops: [
+        { cust: 'Oakridge Medical Plaza', st: '1402 Main St', desc: 'Active ceiling stain near north curb — heat-weld TPO pitch pocket & scupper flashing', custom: '60-mil White TPO | North Roof', tech: 'Unassigned', status: 'Priority', amount: 485, day: null, seq: 0 },
+        { cust: 'Wallace Residence', st: '318 Crestview Dr', desc: 'Wind-lifted architectural shingles & 2 cracked pipe boots — install lifetime silicone boots', custom: 'CertainTeed Landmark Charcoal | 7/12 Pitch', tech: 'Mike R.', status: 'Assigned', amount: 395, day: 0, seq: 1 },
+        { cust: 'Heritage Oaks HOA', st: '415 Oak Hollow Ln', desc: '6-inch seamless K-style gutter re-pitch, downspout flush & miter corner reseal', custom: '140 LF 6" Bronze Aluminum Gutter', tech: 'Dave T.', status: 'Assigned', amount: 340, day: 1, seq: 1 },
+        { cust: 'Riverbend Retail Strip', st: '90 Market Pkwy', desc: 'Parapet counter-flashing reglet & elastomeric seam membrane completed', custom: '24-Ga Kynar Steel Flashing', tech: 'Sarah K.', status: 'Completed', amount: 640, day: 2, seq: 1 }
+      ]
+    },
+    irrigation: {
+      wfTitle: 'Irrigation, Sprinkler & Backflow Preset',
+      wfDesc: 'Routes spring start-ups, zone wet-checks, backflow compliance filings, smart Wi-Fi controller upgrades, and winter blowouts.',
+      wfFields: ['Controller Brand, Zone Count & Location', 'Backflow Preventer Model / Serial / PSI', 'Broken Rotors, Nozzles & Solenoid Notes'],
+      stops: [
+        { cust: 'Oakridge Corporate Park', st: '1402 Main St', desc: 'Zone 3 stuck open flooding walkway — rebuild 1.5" Hunter ICV diaphragm valve & solenoid', custom: 'Hunter ACC2 18-Zone | Febco 765 PVB', tech: 'Unassigned', status: 'Priority', amount: 285, day: null, seq: 0 },
+        { cust: 'Sullivan Residence', st: '312 Meadowbrook Dr', desc: '8-zone wet-check: replace 4 broken Rain Bird 5004 rotors, flush nozzles & adjust arcs', custom: 'Rain Bird ESP-TM2 8-Zone', tech: 'Mike R.', status: 'Assigned', amount: 245, day: 0, seq: 1 },
+        { cust: 'Willow Creek HOA', st: '415 Parkside Blvd', desc: 'Certified annual RPZ backflow test & municipal filing + wireless rain/freeze sensor', custom: 'Wilkins 1" 975XL2 RPZ', tech: 'Dave T.', status: 'Assigned', amount: 215, day: 1, seq: 1 },
+        { cust: 'Graham Estate', st: '88 Lakeview Ct', desc: 'Upgraded failed timer to Hunter Hydrawise 12-zone Wi-Fi smart weather controller', custom: 'Hunter HPC-400 Hydrawise', tech: 'Sarah K.', status: 'Completed', amount: 465, day: 2, seq: 1 }
+      ]
+    },
+    chimney: {
+      wfTitle: 'Chimney, Fireplace & Dryer Vent Preset',
+      wfDesc: 'Supports NFPA 211 sweep documentation, internal flue camera findings, cap/crown waterproofing quotes, and dryer vent CFM logs.',
+      wfFields: ['Flue Size / Liner Type & Appliance Fuel', 'NFPA 211 Inspection Level & Camera Findings', 'Cap Dimensions / Dryer Vent CFM Reading'],
+      stops: [
+        { cust: 'Hawthorne Residence', st: '312 Colonial Way', desc: 'NFPA 211 Level-2 camera scan, HEPA dust-free creosote sweep & 304 stainless cap install', custom: '13x13 Clay Tile Flue | Wood Insert', tech: 'Unassigned', status: 'Priority', amount: 365, day: null, seq: 0 },
+        { cust: 'Creekside Townhomes (4 Units)', st: '415 Willow Ct', desc: 'Rotary dryer vent line cleaning + digital CFM back-pressure test & bird-guard hoods', custom: '22-ft Vertical Roof Dryer Runs', tech: 'Mike R.', status: 'Assigned', amount: 245, day: 0, seq: 1 },
+        { cust: 'Fletcher Home', st: '88 Maple Ridge Rd', desc: 'Direct-vent gas fireplace annual tune-up: thermopile clean, ceramic glass & CO check', custom: 'Heat & Glo SL-750TR Nat Gas', tech: 'Dave T.', status: 'Assigned', amount: 225, day: 1, seq: 1 },
+        { cust: 'Lancaster Colonial', st: '204 Heritage Ave', desc: 'Elastomeric chimney crown seal & breathable masonry water-repellent completed', custom: '34x48 Crown + Brick Shoulder', tech: 'Sarah K.', status: 'Completed', amount: 540, day: 2, seq: 1 }
+      ]
+    },
+    handyman: {
+      wfTitle: 'Handyman & Facility Maintenance Preset',
+      wfDesc: 'Organizes multi-trade punch lists, commercial store maintenance tickets, 2-hr / half-day / full-day blocks, and photo sign-offs.',
+      wfFields: ['Suite / Room Punch-List Scope', 'Materials & Fasteners Used From Van', 'Before & After Completion Photo Proof'],
+      stops: [
+        { cust: 'Oakridge Medical Suite', st: '1402 Main St', desc: 'Storefront door dragging frame + replace 4 ceiling tiles & mount ADA restroom grab bar', custom: 'Suite 104 Commercial Punch-List', tech: 'Unassigned', status: 'Priority', amount: 345, day: null, seq: 0 },
+        { cust: 'Anderson Residence', st: '318 Maple Ave', desc: 'Half-day punch list: rot-proof PVC exterior brickmold swap, disposal & drywall patch', custom: 'Azek PVC Trim + Level-4 Texture', tech: 'Mike R.', status: 'Assigned', amount: 420, day: 0, seq: 1 },
+        { cust: 'Harbor Retail Boutique', st: '415 Market St', desc: 'Mount commercial slatwall shelving into metal studs & caulk breakroom sink', custom: '3/16" SnapToggles | 16" OC Studs', tech: 'Dave T.', status: 'Assigned', amount: 285, day: 1, seq: 1 },
+        { cust: 'Parkside Rental Turnover', st: '90 Cedar Ln', desc: 'Tenant turnover refresh: 3 interior passage levers, patio weatherstrip & GFCI plate', custom: 'Unit 2B Move-In Ready', tech: 'Sarah K.', status: 'Completed', amount: 360, day: 2, seq: 1 }
+      ]
+    }
+  };
+
   var initialJobs = [
     { id: 1041, cust: 'Oakridge Medical Plaza', addr: '1402 Congress St', phone: '(207) 555-0148', desc: 'Rooftop RTU #2 high-pressure trip; inspect fan & capacitor', custom: 'Carrier 7.5-Ton | SN-88412A', tech: 'Unassigned', status: 'Priority', amount: 340, day: null, seq: 0 },
     { id: 1042, cust: 'Harbor View Cold Storage', addr: '88 Commercial Wharf', phone: '(207) 555-0192', desc: 'Walk-in compressor contactor replacement (parts in van)', custom: 'Copeland Scroll | R-448A', tech: 'Mike R.', status: 'Assigned', amount: 485, day: 0, seq: 1 },
@@ -2580,17 +2769,45 @@
     { id: 1047, cust: 'Maple Ridge Dental', addr: '301 Brighton Ave', phone: '(207) 555-0125', desc: 'Rooftop unit filter swap and belt check', custom: 'Trane 5-Ton', tech: 'Mike R.', status: 'Assigned', amount: 180, day: 3, seq: 1 }
   ];
 
-  if (magic && magic.company) {
+  var activeLandingTradeKey = 'hvac';
+  if (magic && (magic.company || magic.trade)) {
+    activeLandingTradeKey = resolveLandingTradeKey(magic.trade, magic.company);
+    magic.trade = activeLandingTradeKey;
     try { localStorage.setItem('fzp_magic_profile', JSON.stringify(magic)); } catch (_) {}
-    var ribbon = document.getElementById('magicRibbon');
-    var magicText = document.getElementById('magicText');
-    var locText = [magic.city, magic.state].filter(Boolean).join(', ');
-    magicText.textContent = 'Custom 1-Screen Workspace prepared for ' + magic.company + (locText ? ' (' + locText + ')' : '') + ' — preloaded and ready to test.';
-    ribbon.classList.add('visible');
 
-    document.getElementById('sbCompanyBadge').textContent = 'Workspace: ' + magic.company + (locText ? ' · ' + locText : '');
-    document.getElementById('heroEyebrow').textContent = 'Prepared for ' + magic.company + ' · Custom Single-Screen Edition';
-    document.getElementById('primaryHeroCta').textContent = 'Open ' + magic.company + ' Live Workspace →';
+    var locText = [magic.city, magic.state].filter(Boolean).join(', ');
+    var pDigits = String(magic.phone || '').replace(/\D/g, '');
+    if (pDigits.length === 11 && pDigits.charAt(0) === '1') pDigits = pDigits.slice(1);
+    var pArea = (pDigits.length === 10 && pDigits.charAt(0) >= '2') ? pDigits.slice(0, 3) : '512';
+    var suffixes = ['0148', '0192', '0114', '0177', '0133', '0166'];
+
+    var nicheObj = LANDING_NICHE_PRESETS[activeLandingTradeKey] || LANDING_NICHE_PRESETS.hvac;
+    initialJobs = nicheObj.stops.map(function (s, idx) {
+      return {
+        id: 1041 + idx,
+        cust: s.cust,
+        addr: locText ? (s.st + ', ' + locText) : s.st,
+        phone: '(' + pArea + ') 555-' + (suffixes[idx % suffixes.length]),
+        desc: s.desc,
+        custom: s.custom,
+        tech: s.tech,
+        status: s.status,
+        amount: s.amount,
+        day: s.day,
+        seq: s.seq
+      };
+    });
+
+    if (magic.company) {
+      var ribbon = document.getElementById('magicRibbon');
+      var magicText = document.getElementById('magicText');
+      magicText.textContent = 'Custom 1-Screen Workspace prepared for ' + magic.company + (locText ? ' (' + locText + ')' : '') + ' — preloaded for your trade and ready to test.';
+      ribbon.classList.add('visible');
+
+      document.getElementById('sbCompanyBadge').textContent = 'Workspace: ' + magic.company + (locText ? ' · ' + locText : '');
+      document.getElementById('heroEyebrow').textContent = 'Prepared for ' + magic.company + ' · Custom Single-Screen Edition';
+      document.getElementById('primaryHeroCta').textContent = 'Open ' + magic.company + ' Live Workspace →';
+    }
 
     var rawQuery = window.location.search;
     document.querySelectorAll('.js-try-link, #magicCtaLink').forEach(function (a) {
@@ -2598,19 +2815,29 @@
       a.setAttribute('href', base + rawQuery);
     });
 
-    if (magic.trade && /engine|equipment|mower|generator/i.test(magic.trade)) {
-      initialJobs[0] = {
-        id: 1041,
-        cust: 'Casco Bay Property Care',
-        addr: magic.address || '410 Industrial Pkwy, Portland, ME',
-        phone: magic.phone || '(207) 555-0140',
-        desc: 'On-site mobile workshop tune-up: zero-turn mower & standby generator',
-        custom: 'Kohler Command PRO 25HP | Hydraulic Liftgate Truck #1',
-        tech: 'Unassigned',
-        status: 'Priority',
-        amount: 295
-      };
+    var trkTitleEl = document.getElementById('truckJobTitle');
+    var trkAddrEl = document.getElementById('truckJobAddr');
+    if (trkTitleEl && initialJobs[0]) trkTitleEl.textContent = initialJobs[0].cust + ' — ' + initialJobs[0].custom.split('|')[0].trim();
+    if (trkAddrEl && initialJobs[0]) trkAddrEl.textContent = initialJobs[0].addr + ' · Tap below from the truck cab (no scrolling required):';
+
+    var wfTitleEl = document.getElementById('wfTitle');
+    var wfDescEl = document.getElementById('wfDesc');
+    var wfFieldsEl = document.getElementById('wfFields');
+    if (wfTitleEl) wfTitleEl.textContent = nicheObj.wfTitle;
+    if (wfDescEl) wfDescEl.textContent = nicheObj.wfDesc;
+    if (wfFieldsEl) {
+      wfFieldsEl.innerHTML = '';
+      nicheObj.wfFields.forEach(function (f) {
+        var li = document.createElement('li');
+        li.textContent = f;
+        wfFieldsEl.appendChild(li);
+      });
     }
+
+    try {
+      localStorage.setItem('fzp_landing_sandbox_jobs', JSON.stringify(initialJobs));
+      localStorage.setItem('fzp_landing_sandbox_meta', JSON.stringify({ tradeKey: activeLandingTradeKey, company: magic.company || '' }));
+    } catch (_) {}
   }
 
   // 2. SANDBOX TABS
@@ -2636,6 +2863,10 @@
   function persistSandboxHandoff() {
     try {
       localStorage.setItem('fzp_landing_sandbox_jobs', JSON.stringify(jobs));
+      localStorage.setItem('fzp_landing_sandbox_meta', JSON.stringify({
+        tradeKey: activeLandingTradeKey || 'hvac',
+        company: (magic && magic.company) ? magic.company : ''
+      }));
     } catch (_) {}
   }
 
@@ -3210,9 +3441,9 @@
 
   // 3c. INVOICES TAB
   var invoices = [
-    { n: 'INV-1040', c: 'Westbrook Logistics Yard', a: 485, s: 'Paid' },
-    { n: 'INV-1041', c: 'Oakridge Medical Plaza', a: 340, s: 'Issued' },
-    { n: 'INV-1038', c: 'Harbor View Cold Storage', a: 640, s: 'Overdue' }
+    { n: 'INV-1040', c: (jobs[3] ? jobs[3].cust : 'Westbrook Logistics Yard'), a: (jobs[3] ? jobs[3].amount : 485), s: 'Paid' },
+    { n: 'INV-1041', c: (jobs[0] ? jobs[0].cust : 'Oakridge Medical Plaza'), a: (jobs[0] ? jobs[0].amount : 340), s: 'Issued' },
+    { n: 'INV-1038', c: (jobs[1] ? jobs[1].cust : 'Harbor View Cold Storage'), a: (jobs[1] ? jobs[1].amount : 640), s: 'Overdue' }
   ];
   function renderInvoices() {
     var body = document.getElementById('ivBody');

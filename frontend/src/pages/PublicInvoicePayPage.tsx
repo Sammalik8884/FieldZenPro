@@ -224,7 +224,7 @@ export const PublicInvoicePayPage = () => {
                         </button>
                     </div>
                 ) : (
-                    <form onSubmit={(e) => handlePay(e, false)} className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
+                    <form onSubmit={(e) => handlePay(e, Boolean(company.stripeHostedAvailable))} className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
                         {/* Payment Method Tabs */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             {company.achEnabled && (

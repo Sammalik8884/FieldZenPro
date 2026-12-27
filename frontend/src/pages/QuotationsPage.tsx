@@ -72,6 +72,20 @@ export const QuotationsPage = () => {
         });
     };
 
+    const handleSelectTier = async (q: QuotationDto, tierKey: string) => {
+        if ((q.selectedTier || "Better") === tierKey) return;
+        setBusyId(q.id);
+        try {
+            await quotationService.selectTier(q.id, tierKey);
+            toast.success(`Selected ${tierKey} option on ${q.quoteNumber}`);
+            loadQuotes();
+        } catch (err: any) {
+            toast.error(err?.response?.data?.Error || "Could not switch selected tier.");
+        } finally {
+            setBusyId(null);
+        }
+    };
+
     const handleApprove = async (q: QuotationDto) => {
         setBusyId(q.id);
         try {
@@ -262,18 +276,26 @@ export const QuotationsPage = () => {
                                     </div>
                                     {q.isTiered && q.tiers && q.tiers.length > 0 ? (
                                         <div className="flex flex-wrap gap-2 pt-0.5">
-                                            {q.tiers.map((t) => (
-                                                <span
-                                                    key={t.key}
-                                                    className={`text-xs px-2.5 py-1 rounded-lg border font-bold ${
-                                                        q.selectedTier === t.key
-                                                            ? "bg-emerald-50 border-emerald-300 text-emerald-800"
-                                                            : "bg-slate-50 border-slate-200 text-slate-700"
-                                                    }`}
-                                                >
-                                                    {t.key}: ${Number(t.total || 0).toFixed(2)}
-                                                </span>
-                                            ))}
+                                            {q.tiers.map((t) => {
+                                                const isActiveTier = (q.selectedTier || "Better") === t.key;
+                                                return (
+                                                    <button
+                                                        key={t.key}
+                                                        type="button"
+                                                        disabled={busyId === q.id}
+                                                        onClick={() => handleSelectTier(q, t.key)}
+                                                        title={`Select ${t.key} plan`}
+                                                        className={`text-xs px-2.5 py-1 rounded-lg border font-bold transition-all ${
+                                                            isActiveTier
+                                                                ? "bg-emerald-50 border-emerald-400 text-emerald-900 ring-1 ring-emerald-300"
+                                                                : "bg-slate-50 border-slate-200 text-slate-700 hover:border-primary hover:text-primary"
+                                                        }`}
+                                                    >
+                                                        {isActiveTier ? "✓ " : ""}
+                                                        {t.key}: ${Number(t.total || 0).toFixed(2)}
+                                                    </button>
+                                                );
+                                            })}
                                         </div>
                                     ) : (
                                         <p className="text-xs text-slate-500">

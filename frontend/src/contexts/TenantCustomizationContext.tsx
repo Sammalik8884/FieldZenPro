@@ -150,7 +150,15 @@ export const TenantCustomizationProvider: React.FC<{ children: React.ReactNode }
         if (isAuthenticated) {
             refreshCustomization();
         }
-    }, [isAuthenticated, user?.email, impersonatingCompany, refreshCustomization]);
+    }, [isAuthenticated, isGuestSandbox, user?.email, user?.fullName, impersonatingCompany, refreshCustomization]);
+
+    useEffect(() => {
+        const onGuestInit = () => {
+            void refreshCustomization();
+        };
+        window.addEventListener("fzp-guest-init", onGuestInit);
+        return () => window.removeEventListener("fzp-guest-init", onGuestInit);
+    }, [refreshCustomization]);
 
     const setUiMode = async (mode: "simple" | "full", persist = true) => {
         setUiModeState(mode);

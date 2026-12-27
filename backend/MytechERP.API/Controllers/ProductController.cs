@@ -38,7 +38,7 @@ namespace MytechERP.API.Controllers
         }
 
         [HttpGet]
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician + "," + Roles.SuperAdmin)]
         public async Task<IActionResult> GetAll([FromQuery] PaginationFilter filter)
         {
             var searchFilter = ProductSearchHelper.GetSearchExpression(filter.SearchText);
@@ -54,7 +54,7 @@ namespace MytechERP.API.Controllers
         }
 
         [HttpGet("{id}")]
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician + "," + Roles.SuperAdmin)]
         public async Task<IActionResult> GetById(int id)
         {
             var product = await _genericRepository.GetByIdAsync(id, includeProperties: "Category");
@@ -64,7 +64,7 @@ namespace MytechERP.API.Controllers
 
 
         [HttpPost("create-manual")]
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.SuperAdmin)]
         public async Task<IActionResult> Create([FromForm] CreateProductDto request)
         {
             var category = await _context.Categories
@@ -102,7 +102,7 @@ namespace MytechERP.API.Controllers
 
 
         [HttpPost("import-excel")]
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.SuperAdmin)]
         public async Task<IActionResult> ImportExcel(IFormFile file)
         {
             if (file == null || file.Length == 0) return BadRequest("File is empty");
@@ -123,7 +123,7 @@ namespace MytechERP.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.SuperAdmin)]
         public async Task<IActionResult> Delete(int id)
         {
             try
@@ -152,7 +152,7 @@ namespace MytechERP.API.Controllers
         
         [HttpPut("{id}")]
 
-        [Authorize(Roles = Roles.Admin +","+Roles.Manager)]
+        [Authorize(Roles = Roles.Admin +","+Roles.Manager + "," + Roles.SuperAdmin)]
         public async Task<IActionResult> Update(int id, [FromForm] CreateProductDto request)
         {
             var existingProduct = await _genericRepository.GetByIdAsync(id);

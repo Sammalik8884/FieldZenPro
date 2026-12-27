@@ -1,5 +1,6 @@
 import type { InternalAxiosRequestConfig, AxiosResponse } from "axios";
 import { isTabGuestMode, setTabGuestMode, setTabSession } from "../auth/tabAuthStorage";
+import { resolveTradePresetKey, TRADE_PRESETS, type TradePresetKey } from "../data/tradePresets";
 
 export interface MagicLinkProfile {
     company?: string;
@@ -173,14 +174,114 @@ export function isGuestSandboxActive(): boolean {
     return isTabGuestMode();
 }
 
-function seedProducts(): any[] {
-    const labor = { id: 1, name: "Labor & Service" };
-    const parts = { id: 2, name: "Replacement Parts" };
-    return [
-        { id: 1, name: "Standard Diagnostic & Service Call", itemCode: "SVC-100", sku: "SVC-100", price: 125, categoryId: 1, category: labor, description: "Standard diagnostic dispatch & first 30 mins labor", isTaxable: false },
-        { id: 2, name: "Dual Run Capacitor 45/5 MFD", itemCode: "PRT-204", sku: "PRT-204", price: 68, categoryId: 2, category: parts, description: "Heavy-duty 370/440V oval run capacitor", isTaxable: true },
-        { id: 3, name: "Mobile Workshop Preventive Tune-Up Kit", itemCode: "PRT-310", sku: "PRT-310", price: 95, categoryId: 2, category: parts, description: "Filter, belt, and terminal maintenance kit", isTaxable: true },
-    ];
+function encodeBase64UrlUtf8(obj: any): string {
+    try {
+        const bytes = new TextEncoder().encode(JSON.stringify(obj));
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+    } catch {
+        return "";
+    }
+}
+
+export function buildGuestPublicEstimateToken(q: any, companySettings?: any): string {
+    const base = `guest-est-${q.id || 101}`;
+    const snap = encodeBase64UrlUtf8({
+        id: q.id || 101,
+        qn: q.quoteNumber || `EST-2026-${q.id || 101}`,
+        vu: q.validUntil,
+        cn: q.customerName || "Customer",
+        co: companySettings?.companyName || "FieldZenPro Service Team",
+        ph: companySettings?.phone || "(512) 555-0100",
+        em: companySettings?.companyEmail || "",
+        tx: q.gstPercentage ?? 5.5,
+        nt: q.notes || "",
+        tr: Boolean(q.isTiered),
+        st: q.selectedTier || "Better",
+        ts: q.tiers || [],
+        it: q.items || [],
+        gt: q.grandTotal || 0,
+        sb: q.subTotal || 0,
+        ga: q.gstAmount || 0,
+    });
+    return snap ? `${base}.${snap}` : base;
+}
+
+function decodeGuestPublicEstimateSnapshot(token: string): { company: any; estimate: any } | null {
+    const dotIdx = token.indexOf(".");
+    if (dotIdx === -1) return null;
+    const snapRaw = decodeMagicToken(token.slice(dotIdx + 1)) as any;
+    if (!snapRaw || !snapRaw.qn) return null;
+    return {
+        company: {
+            name: snapRaw.co || "FieldZenPro Service Team",
+            phone: snapRaw.ph || "",
+            email: snapRaw.em || "",
+            brandColor: "#1E3A8A",
+        },
+        estimate: {
+            id: snapRaw.id || 101,
+            quoteNumber: snapRaw.qn,
+            validUntil: snapRaw.vu || new Date(Date.now() + 21 * 86400000).toISOString(),
+            status: "SentToCustomer",
+            createdAt: new Date().toISOString(),
+            customerId: 1,
+            customerName: snapRaw.cn || "Customer",
+            currency: "USD",
+            subTotal: Number(snapRaw.sb) || 0,
+            gstPercentage: Number(snapRaw.tx) || 0,
+            gstAmount: Number(snapRaw.ga) || 0,
+            incomeTaxPercentage: 0,
+            incomeTaxAmount: 0,
+            adjustment: 0,
+            grandTotal: Number(snapRaw.gt) || 0,
+            notes: snapRaw.nt || "",
+            isTiered: Boolean(snapRaw.tr),
+            selectedTier: snapRaw.st || "Better",
+            publicToken: token,
+            tiers: Array.isArray(snapRaw.ts) ? snapRaw.ts : [],
+            items: Array.isArray(snapRaw.it) ? snapRaw.it : [],
+        },
+    };
+}
+
+function matchGuestQuoteByPublicToken(quotes: any[], tok: string): any | null {
+    const exact = quotes.find((x) => x.publicToken === tok);
+    if (exact) return exact;
+    const idMatch = tok.match(/^guest-est-(\d+)/i);
+    if (idMatch) {
+        const byId = quotes.find((x) => Number(x.id) === Number(idMatch[1]));
+        if (byId) return byId;
+    }
+    return null;
+}
+
+function extractAreaCode(phone?: string): string {
+    const digits = String(phone || "").replace(/\D/g, "");
+    const ten = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+    if (ten.length === 10 && ten[0] >= "2" && ten[0] <= "9") {
+        return ten.slice(0, 3);
+    }
+    return "512";
+}
+
+function seedProducts(presetKey: TradePresetKey = "hvac"): any[] {
+    const preset = TRADE_PRESETS[presetKey] || TRADE_PRESETS.hvac;
+    const labor = { id: 1, name: "Labor & Service", categoryType: "Service" };
+    const parts = { id: 2, name: "Parts & Products", categoryType: "Material" };
+    return preset.catalog.map((item, idx) => ({
+        id: idx + 1,
+        name: item.name,
+        itemCode: item.itemCode,
+        sku: item.itemCode,
+        price: item.price,
+        categoryId: item.kind === "Service" ? 1 : 2,
+        category: item.kind === "Service" ? labor : parts,
+        itemType: item.kind,
+        description: item.description,
+        isTaxable: item.isTaxable,
+    }));
 }
 
 function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
@@ -189,16 +290,25 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
     tomorrowDate.setDate(tomorrowDate.getDate() + 1);
     const tomorrowStr = tomorrowDate.toISOString().slice(0, 10) + "T10:00:00";
 
-    const trade = (magic?.trade || "general").toLowerCase();
-    const isSmallEngine = /engine|equipment|mower|generator/.test(trade);
-
+    const presetKey = resolveTradePresetKey(magic?.trade, magic?.company);
+    const preset = TRADE_PRESETS[presetKey];
     const companyName = magic?.company || "Your Field Service Workspace";
+    const cityState = [magic?.city, magic?.state].filter(Boolean).join(", ") || "Austin, TX";
+    const areaCode = extractAreaCode(magic?.phone);
 
-    // Check if visitor interacted with the landing page sandbox before entering /try
+    // Only reuse landing-page sandbox handoff if it came from the SAME trade & company!
     let handoffJobs: any[] | null = null;
     try {
         const rawHandoff = localStorage.getItem("fzp_landing_sandbox_jobs");
-        if (rawHandoff) handoffJobs = JSON.parse(rawHandoff);
+        const rawMeta = localStorage.getItem("fzp_landing_sandbox_meta");
+        if (rawHandoff) {
+            const meta = rawMeta ? JSON.parse(rawMeta) : null;
+            const sameTrade = !magic || (meta && meta.tradeKey === presetKey);
+            const sameCompany = !magic?.company || (meta && meta.company === magic.company);
+            if (sameTrade && sameCompany) {
+                handoffJobs = JSON.parse(rawHandoff);
+            }
+        }
     } catch { /* ignore */ }
 
     const users = [
@@ -207,12 +317,20 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
         { id: "tech-sarah", fullName: "Sarah Kimball", email: "sarah@fieldcrew.local", roles: ["Technician"], isActive: true },
     ];
 
-    const customers = [
-        { id: 1, name: "Oakridge Medical Plaza", companyName: "Oakridge Medical Plaza", email: "facilities@oakridge.example", phone: "(207) 555-0148", address: "1402 Congress St, Portland, ME", siteName: "Main Building" },
-        { id: 2, name: "Harbor View Cold Storage", companyName: "Harbor View Cold Storage", email: "ops@harborcold.example", phone: "(207) 555-0192", address: "88 Commercial Wharf, Portland, ME", siteName: "Dock B" },
-        { id: 3, name: "Pine Street Bakery", companyName: "Pine Street Bakery", email: "owner@pinestbakery.example", phone: "(207) 555-0114", address: "415 Forest Ave, Portland, ME", siteName: "Kitchen" },
-        { id: 4, name: "Westbrook Equipment Yard", companyName: "Westbrook Equipment Yard", email: "fleet@westbrookyard.example", phone: "(207) 555-0177", address: "90 Larrabee Rd, Westbrook, ME", siteName: "Fleet Shop" },
-    ];
+    const phoneSuffixes = ["0148", "0192", "0114", "0177"];
+    const customers = preset.jobs.map((j, idx) => {
+        const cleanName = j.customerBaseName.trim().replace(/^[a-z]/, (c) => c.toUpperCase());
+        const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 14) || `client${idx + 1}`;
+        return {
+            id: idx + 1,
+            name: cleanName,
+            companyName: cleanName,
+            email: `service@${slug}.example`,
+            phone: `(${areaCode}) 555-${phoneSuffixes[idx] || "0150"}`,
+            address: `${j.street}, ${cityState}`,
+            siteName: j.siteName,
+        };
+    });
 
     const weekMonday = new Date();
     weekMonday.setHours(0, 0, 0, 0);
@@ -223,6 +341,13 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
         return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}T09:00:00`;
     };
 
+    const assignedTechs: Array<{ id: string | null; name: string | undefined; sched: string | null }> = [
+        { id: null, name: undefined, sched: null },
+        { id: "tech-mike", name: "Mike Reynolds", sched: todayStr },
+        { id: "tech-dave", name: "Dave Turner", sched: todayStr },
+        { id: "tech-sarah", name: "Sarah Kimball", sched: tomorrowStr },
+    ];
+
     const workOrders = handoffJobs && Array.isArray(handoffJobs) && handoffJobs.length > 0
         ? handoffJobs.map((hj: any, i: number) => {
             const hasDay = typeof hj.day === "number";
@@ -230,7 +355,7 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
             const done = hj.status === "Completed";
             return {
                 id: hj.id || (1041 + i),
-                description: hj.desc || hj.description || "Field service inspection & repair",
+                description: hj.desc || hj.description || preset.jobs[i % preset.jobs.length].description,
                 status: done ? "Completed" : (hasDay ? (techAssigned ? "Assigned" : "Created") : (hj.status === "Priority" ? "Created" : (hj.status || "Assigned"))),
                 scheduledDate: hasDay ? dayIso(hj.day) : (hj.status === "Priority" ? null : todayStr),
                 sequenceOrder: hj.seq || i + 1,
@@ -239,90 +364,46 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
                 customerName: hj.cust || customers[i % customers.length].name,
                 customerPhone: hj.phone || customers[i % customers.length].phone,
                 customerAddress: hj.addr || customers[i % customers.length].address,
-                siteName: "",
+                siteName: customers[i % customers.length].siteName,
                 technicianId: techAssigned ? (/dave/i.test(hj.tech) ? "tech-dave" : /sarah/i.test(hj.tech) ? "tech-sarah" : "tech-mike") : null,
                 technicianName: techAssigned ? (/dave/i.test(hj.tech) ? "Dave Turner" : /sarah/i.test(hj.tech) ? "Sarah Kimball" : "Mike Reynolds") : undefined,
-                technicianNotes: hj.custom || "",
+                technicianNotes: hj.custom || preset.jobs[i % preset.jobs.length].equipmentNote,
                 result: "Pending",
                 isPriority: hj.status === "Priority" && !hasDay,
             };
         })
-        : [
-            {
-                id: 1041,
-                description: isSmallEngine
-                    ? "On-site mobile truck tune-up: commercial zero-turn mower & standby generator"
-                    : "Rooftop RTU #2 high-pressure trip — inspect condenser fan & run capacitor",
-                status: "Created",
-                scheduledDate: null,
-                sequenceOrder: 1,
-                contractId: 0,
-                customerId: 1,
-                customerName: customers[0].name,
-                customerPhone: customers[0].phone,
-                customerAddress: customers[0].address,
-                siteName: "Main Building",
-                technicianId: null,
-                technicianName: undefined,
-                technicianNotes: isSmallEngine ? "Kohler 25HP | Bring hydraulic liftgate truck" : "Carrier 7.5-Ton | Roof hatch key at front desk",
-                result: "Pending",
-                isPriority: true,
-            },
-            {
-                id: 1042,
-                description: "Walk-in compressor contactor replacement (parts loaded on truck)",
-                status: "Assigned",
-                scheduledDate: todayStr,
-                sequenceOrder: 1,
-                contractId: 0,
-                customerId: 2,
-                customerName: customers[1].name,
-                customerPhone: customers[1].phone,
-                customerAddress: customers[1].address,
-                siteName: "Dock B",
-                technicianId: "tech-mike",
-                technicianName: "Mike Reynolds",
-                technicianNotes: "Call manager 15 mins prior to arrival.",
-                result: "Pending",
-                isPriority: false,
-            },
-            {
-                id: 1043,
-                description: "Quarterly preventive maintenance & kitchen refrigeration inspection",
-                status: "InProgress",
-                scheduledDate: todayStr,
-                sequenceOrder: 2,
-                contractId: 0,
-                customerId: 3,
-                customerName: customers[2].name,
-                customerPhone: customers[2].phone,
-                customerAddress: customers[2].address,
-                siteName: "Kitchen",
-                technicianId: "tech-dave",
-                technicianName: "Dave Turner",
-                technicianNotes: "Checked in on site at 9:12 AM.",
-                result: "Pending",
-                isPriority: false,
-            },
-            {
-                id: 1044,
-                description: "Standby generator transfer switch & hydraulic lift service",
-                status: "WaitingForParts",
-                scheduledDate: tomorrowStr,
-                sequenceOrder: 1,
-                contractId: 0,
-                customerId: 4,
-                customerName: customers[3].name,
-                customerPhone: customers[3].phone,
-                customerAddress: customers[3].address,
-                siteName: "Fleet Shop",
-                technicianId: "tech-sarah",
-                technicianName: "Sarah Kimball",
-                technicianNotes: "Parts arrived this morning — ready to dispatch!",
-                result: "Pending",
-                isPriority: false,
-            },
-        ];
+        : preset.jobs.map((j, idx) => ({
+            id: 1041 + idx,
+            description: j.description,
+            status: j.status,
+            scheduledDate: assignedTechs[idx].sched,
+            sequenceOrder: idx === 2 ? 2 : 1,
+            contractId: 0,
+            customerId: customers[idx].id,
+            customerName: customers[idx].name,
+            customerPhone: customers[idx].phone,
+            customerAddress: customers[idx].address,
+            siteName: j.siteName,
+            technicianId: assignedTechs[idx].id,
+            technicianName: assignedTechs[idx].name,
+            technicianNotes: j.equipmentNote,
+            result: "Pending",
+            isPriority: Boolean(j.isPriority),
+        }));
+
+    const svcCatalog = preset.catalog.filter((c) => c.kind === "Service");
+    const prtCatalog = preset.catalog.filter((c) => c.kind === "Product");
+    const svc1 = svcCatalog[0] || { name: "Standard Diagnostic & Service Call", price: 125 };
+    const svc2 = svcCatalog[1] || svc1;
+    const prt1 = prtCatalog[0] || { name: "OEM Replacement Component", price: 85 };
+    const prt2 = prtCatalog[1] || prt1;
+
+    const inv1Sub = Math.round((svc1.price + prt1.price * 2) * 100) / 100;
+    const inv1Tax = Math.round(inv1Sub * 0.055 * 100) / 100;
+    const inv2Sub = Math.round((svc2.price + prt2.price) * 100) / 100;
+    const inv2Tax = Math.round(inv2Sub * 0.055 * 100) / 100;
+    const inv3Sub = Math.round((svc2.price * 1.5 + prt1.price) * 100) / 100;
+    const inv3Tax = Math.round(inv3Sub * 0.055 * 100) / 100;
 
     // Invoice status enum: 0=Draft, 1=Issued, 2=Paid, 3=Overdue
     const invoices = [
@@ -335,15 +416,14 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
             issueDate: new Date().toISOString(),
             dueDate: tomorrowStr,
             status: 2,
-            subTotal: 459.72,
-            taxAmount: 25.28,
-            totalAmount: 485,
-            amountPaid: 485,
-            paymentReference: "CHK-4521",
+            subTotal: inv1Sub,
+            taxAmount: inv1Tax,
+            totalAmount: Math.round((inv1Sub + inv1Tax) * 100) / 100,
+            amountPaid: Math.round((inv1Sub + inv1Tax) * 100) / 100,
+            paymentReference: "ACH-4521",
             items: [
-                { id: 1, description: "Standard Diagnostic & Service Call", quantity: 1, unitPrice: 125, totalPrice: 125, itemCategory: 1 },
-                { id: 2, description: "Dual Run Capacitor 45/5 MFD", quantity: 2, unitPrice: 68, totalPrice: 136, itemCategory: 0 },
-                { id: 3, description: "Hydraulic lift service labor (2.5 hrs)", quantity: 1, unitPrice: 198.72, totalPrice: 198.72, itemCategory: 1 },
+                { id: 1, description: svc1.name, quantity: 1, unitPrice: svc1.price, totalPrice: svc1.price, itemCategory: 1 },
+                { id: 2, description: prt1.name, quantity: 2, unitPrice: prt1.price, totalPrice: prt1.price * 2, itemCategory: 0 },
             ],
         },
         {
@@ -355,13 +435,13 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
             issueDate: new Date().toISOString(),
             dueDate: new Date(Date.now() + 14 * 86400000).toISOString(),
             status: 1,
-            subTotal: 322.27,
-            taxAmount: 17.73,
-            totalAmount: 340,
+            subTotal: inv2Sub,
+            taxAmount: inv2Tax,
+            totalAmount: Math.round((inv2Sub + inv2Tax) * 100) / 100,
             amountPaid: 0,
             items: [
-                { id: 4, description: "Rooftop RTU inspection labor", quantity: 1, unitPrice: 245, totalPrice: 245, itemCategory: 1 },
-                { id: 5, description: "Mobile Workshop Preventive Tune-Up Kit", quantity: 1, unitPrice: 77.27, totalPrice: 77.27, itemCategory: 0 },
+                { id: 4, description: svc2.name, quantity: 1, unitPrice: svc2.price, totalPrice: svc2.price, itemCategory: 1 },
+                { id: 5, description: prt2.name, quantity: 1, unitPrice: prt2.price, totalPrice: prt2.price, itemCategory: 0 },
             ],
         },
         {
@@ -373,13 +453,13 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
             issueDate: new Date(Date.now() - 16 * 86400000).toISOString(),
             dueDate: new Date(Date.now() - 2 * 86400000).toISOString(),
             status: 3,
-            subTotal: 606.64,
-            taxAmount: 33.36,
-            totalAmount: 640,
+            subTotal: inv3Sub,
+            taxAmount: inv3Tax,
+            totalAmount: Math.round((inv3Sub + inv3Tax) * 100) / 100,
             amountPaid: 0,
             items: [
-                { id: 6, description: "Walk-in compressor contactor replacement", quantity: 1, unitPrice: 340, totalPrice: 340, itemCategory: 1 },
-                { id: 7, description: "Contactor 40A 2-pole", quantity: 1, unitPrice: 266.64, totalPrice: 266.64, itemCategory: 0 },
+                { id: 6, description: preset.jobs[1].description, quantity: 1, unitPrice: Math.round(svc2.price * 1.5 * 100) / 100, totalPrice: Math.round(svc2.price * 1.5 * 100) / 100, itemCategory: 1 },
+                { id: 7, description: prt1.name, quantity: 1, unitPrice: prt1.price, totalPrice: prt1.price, itemCategory: 0 },
             ],
         },
     ];
@@ -396,14 +476,14 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
             city: magic?.city || "",
             state: magic?.state || "",
             zip: "",
-            phone: magic?.phone || "",
+            phone: magic?.phone || `(${areaCode}) 555-0100`,
             companyEmail: magic?.email || "",
             chaseListEmail: magic?.email || "",
             taxRate: 0.055,
             sumUpPaymentUrl: "",
             noShowLaborFee: 45,
             noShowTruckFee: 40,
-            tradePreset: isSmallEngine ? "small_engine" : (magic?.trade || "general"),
+            tradePreset: presetKey,
             uiMode: "simple",
             brandColor: "#1E3A8A",
             smsEnabled: true,
@@ -413,12 +493,8 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
             googleReviewSmsTemplate: "Hi [CustomerName], thank you for choosing [CompanyName]! Our technician just completed your service ([JobRef]). Could you take 30 seconds to share a quick Google review? [ReviewUrl]",
             customizationJson: JSON.stringify({
                 enabledModules: { quotes: true, contracts: false, inventory: false, procurement: false, assets: false, checklists: false, payroll: false, chaseList: true, museAi: true },
-                labels: isSmallEngine
-                    ? { workOrders: "Mobile Repair Stops", customers: "Equipment Owners", assets: "Engines & Machines", technicians: "Mechanics" }
-                    : { workOrders: "Jobs & Dispatch", customers: "Customers", assets: "Equipment", technicians: "Technicians" },
-                customFields: isSmallEngine
-                    ? [{ key: "engine_serial", label: "Equipment / Engine Serial #", type: "text" }]
-                    : [{ key: "equipment_note", label: "Equipment / Unit Note", type: "text" }],
+                labels: preset.labels,
+                customFields: [{ key: preset.customField.key, label: preset.customField.label, type: "text" }],
                 workflowStages: ["Created", "Assigned", "InProgress", "WaitingForParts", "Completed"],
             }),
             updatedAt: new Date().toISOString(),
@@ -427,10 +503,10 @@ function defaultState(magic?: MagicLinkProfile | null): GuestSandboxState {
         customers,
         workOrders,
         invoices,
-        products: seedProducts(),
+        products: seedProducts(presetKey),
         categories: [
-            { id: 1, name: "Labor & Service", description: "Standard field service rates" },
-            { id: 2, name: "Replacement Parts", description: "Truck & shop stock items" },
+            { id: 1, name: "Labor & Service", description: "Standard field service & labor rates", categoryType: "Service" },
+            { id: 2, name: "Parts & Products", description: "Truck & shop replacement parts", categoryType: "Material" },
         ],
     };
 }
@@ -440,8 +516,21 @@ export function getGuestSandboxState(): GuestSandboxState {
         const raw = localStorage.getItem(GUEST_STATE_KEY);
         if (raw) {
             const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed.products) && parsed.products.some((p: any) => !p.category || !p.itemCode)) {
-                parsed.products = seedProducts();
+            const resolvedKey = resolveTradePresetKey(
+                parsed?.companySettings?.tradePreset || parsed?.magicProfile?.trade,
+                parsed?.companySettings?.companyName || parsed?.magicProfile?.company
+            );
+            if (
+                !Array.isArray(parsed.products) ||
+                parsed.products.some((p: any) => !p.category || !p.category.categoryType || !p.itemCode)
+            ) {
+                parsed.products = seedProducts(resolvedKey);
+            }
+            if (!Array.isArray(parsed.categories) || parsed.categories.some((c: any) => !c.categoryType)) {
+                parsed.categories = [
+                    { id: 1, name: "Labor & Service", description: "Standard field service & labor rates", categoryType: "Service" },
+                    { id: 2, name: "Parts & Products", description: "Truck & shop replacement parts", categoryType: "Material" },
+                ];
             }
             return parsed;
         }
@@ -478,7 +567,25 @@ export function initGuestSandboxSession(magicOverride?: MagicLinkProfile | null)
     }
 
     const existingRaw = localStorage.getItem(GUEST_STATE_KEY);
-    if (!existingRaw || magicOverride) {
+    let shouldReset = !existingRaw || Boolean(magicOverride);
+    if (!shouldReset && existingRaw && magic) {
+        try {
+            const existingParsed = JSON.parse(existingRaw);
+            const wantedPreset = resolveTradePresetKey(magic.trade, magic.company);
+            const currentPreset = resolveTradePresetKey(
+                existingParsed?.companySettings?.tradePreset || existingParsed?.magicProfile?.trade,
+                existingParsed?.companySettings?.companyName || existingParsed?.magicProfile?.company
+            );
+            const wantedCo = (magic.company || "").trim();
+            const currentCo = (existingParsed?.companySettings?.companyName || "").trim();
+            if (wantedPreset !== currentPreset || (wantedCo && wantedCo !== currentCo)) {
+                shouldReset = true;
+            }
+        } catch {
+            shouldReset = true;
+        }
+    }
+    if (shouldReset) {
         const fresh = defaultState(magic);
         localStorage.setItem(GUEST_STATE_KEY, JSON.stringify(fresh));
     }
@@ -493,6 +600,9 @@ export function initGuestSandboxSession(magicOverride?: MagicLinkProfile | null)
         planFeatures: 31,
     };
     setTabSession("guest-instant-sandbox-token", guestUser, { isGuest: true, persistAsLastDefault: false });
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("fzp-guest-init"));
+    }
     return guestUser;
 }
 
@@ -1464,11 +1574,12 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
         const quotes = state.quotations!;
         const pubAccept = path.match(/\/quotation\/public\/([^/]+)\/accept/i);
         if (pubAccept && method === "post") {
-            const tok = pubAccept[1];
-            const q = quotes.find(x => x.publicToken === tok) || quotes[0];
+            const tok = decodeURIComponent(pubAccept[1]);
+            const q = matchGuestQuoteByPublicToken(quotes, tok);
             if (q) {
                 if (q.isTiered && body.tierKey) {
                     q.selectedTier = body.tierKey;
+                    q.tiers = (q.tiers || []).map((x: any) => ({ ...x, isRecommended: x.key === body.tierKey }));
                     const t = (q.tiers || []).find((x: any) => x.key === body.tierKey);
                     if (t) {
                         q.subTotal = t.subTotal;
@@ -1480,22 +1591,57 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
                 q.status = "Approved";
                 q.acceptedByName = body.customerName || q.customerName;
                 q.approvedAt = new Date().toISOString();
+                q.publicToken = buildGuestPublicEstimateToken(q, state.companySettings);
                 saveState(state, true);
+                return ok({ message: "Estimate approved!", estimate: q });
             }
-            return ok({ message: "Estimate approved!", estimate: q });
+            const decodedSnap = decodeGuestPublicEstimateSnapshot(tok);
+            if (decodedSnap) {
+                const est = decodedSnap.estimate;
+                if (est.isTiered && body.tierKey) {
+                    est.selectedTier = body.tierKey;
+                    const t = (est.tiers || []).find((x: any) => x.key === body.tierKey);
+                    if (t) {
+                        est.subTotal = t.subTotal;
+                        est.gstAmount = t.taxAmount;
+                        est.grandTotal = t.total;
+                        est.items = (t.items || []).map((it: any, idx: number) => ({ id: idx + 1, productId: 0, description: it.description, quantity: it.quantity, unitPrice: it.unitPrice, lineTotal: it.unitPrice * it.quantity }));
+                    }
+                }
+                est.status = "Approved";
+                est.acceptedByName = body.customerName || est.customerName;
+                est.approvedAt = new Date().toISOString();
+                return ok({ message: "Estimate approved!", estimate: est });
+            }
+            return ok({ message: "Estimate approved!", estimate: quotes[0] });
         }
         const pubGet = path.match(/\/quotation\/public\/([^/]+)$/i);
         if (pubGet) {
-            const tok = pubGet[1];
-            const q = quotes.find(x => x.publicToken === tok) || quotes[0];
+            const tok = decodeURIComponent(pubGet[1]);
+            const q = matchGuestQuoteByPublicToken(quotes, tok);
+            if (q) {
+                return ok({
+                    company: {
+                        name: state.companySettings.companyName || "FieldZenPro Service Team",
+                        phone: state.companySettings.phone || "(512) 555-0100",
+                        email: state.companySettings.companyEmail || "",
+                        brandColor: state.companySettings.brandColor || "#1E3A8A",
+                    },
+                    estimate: q,
+                });
+            }
+            const decodedSnap = decodeGuestPublicEstimateSnapshot(tok);
+            if (decodedSnap) {
+                return ok(decodedSnap);
+            }
             return ok({
                 company: {
                     name: state.companySettings.companyName || "FieldZenPro Service Team",
-                    phone: state.companySettings.phone || "(207) 555-0100",
+                    phone: state.companySettings.phone || "(512) 555-0100",
                     email: state.companySettings.companyEmail || "",
                     brandColor: state.companySettings.brandColor || "#1E3A8A",
                 },
-                estimate: q,
+                estimate: quotes[0],
             });
         }
         const actMatch = path.match(/\/quotation\/(\d+)\/(approve|submit|reject|send-sms|send-email|select-tier|convert-to-workorder|pdf)/i);
@@ -1531,6 +1677,24 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
             }
             if (act === "select-tier" && body.tierKey) {
                 q.selectedTier = body.tierKey;
+                if (Array.isArray(q.tiers)) {
+                    q.tiers = q.tiers.map((t: any) => ({ ...t, isRecommended: t.key === body.tierKey }));
+                    const chosen = q.tiers.find((t: any) => t.key === body.tierKey);
+                    if (chosen) {
+                        q.subTotal = chosen.subTotal;
+                        q.gstAmount = chosen.taxAmount;
+                        q.grandTotal = chosen.total;
+                        q.items = (chosen.items || []).map((it: any, idx: number) => ({
+                            id: idx + 1,
+                            productId: 0,
+                            description: it.description,
+                            quantity: it.quantity || 1,
+                            unitPrice: it.unitPrice || 0,
+                            lineTotal: (it.quantity || 1) * (it.unitPrice || 0),
+                        }));
+                    }
+                }
+                q.publicToken = buildGuestPublicEstimateToken(q, state.companySettings);
                 saveState(state, true);
                 return ok(q);
             }
@@ -1569,11 +1733,13 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
             if (method === "put" && idx >= 0) {
                 const cust = state.customers.find(c => c.id === Number(body.customerId)) || state.customers[0];
                 const items = (body.items || []).map((it: any, j: number) => ({
-                    id: j + 1, productId: 0, description: it.description, quantity: it.quantity || 1, unitPrice: it.unitPrice || 0, lineTotal: (it.quantity || 1) * (it.unitPrice || 0),
+                    id: j + 1, productId: it.productId || 0, description: it.description, quantity: it.quantity || 1, unitPrice: it.unitPrice || 0, lineTotal: (it.quantity || 1) * (it.unitPrice || 0),
                 }));
                 const sub = items.reduce((s: number, i: any) => s + i.lineTotal, 0);
                 const tax = Math.round(sub * ((body.gstPercentage || 0) / 100) * 100) / 100;
-                quotes[idx] = { ...quotes[idx], ...body, customerName: cust?.name || quotes[idx].customerName, items, subTotal: sub, gstAmount: tax, grandTotal: sub + tax };
+                const updatedQuote: any = { ...quotes[idx], ...body, customerName: cust?.name || quotes[idx].customerName, items, subTotal: sub, gstAmount: tax, grandTotal: sub + tax };
+                updatedQuote.publicToken = buildGuestPublicEstimateToken(updatedQuote, state.companySettings);
+                quotes[idx] = updatedQuote;
                 saveState(state, true);
                 return ok(quotes[idx]);
             }
@@ -1583,11 +1749,11 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
             const nextId = quotes.reduce((m, x) => Math.max(m, x.id), 100) + 1;
             const cust = state.customers.find(c => c.id === Number(body.customerId)) || state.customers[0];
             const items = (body.items || []).map((it: any, j: number) => ({
-                id: j + 1, productId: 0, description: it.description, quantity: Number(it.quantity) || 1, unitPrice: Number(it.unitPrice) || 0, lineTotal: (Number(it.quantity) || 1) * (Number(it.unitPrice) || 0),
+                id: j + 1, productId: it.productId || 0, description: it.description, quantity: Number(it.quantity) || 1, unitPrice: Number(it.unitPrice) || 0, lineTotal: (Number(it.quantity) || 1) * (Number(it.unitPrice) || 0),
             }));
             const sub = items.reduce((s: number, i: any) => s + i.lineTotal, 0);
             const tax = Math.round(sub * ((Number(body.gstPercentage) || 0) / 100) * 100) / 100;
-            const created = {
+            const created: any = {
                 id: nextId,
                 quoteNumber: `EST-2026-${nextId}`,
                 validUntil: new Date(Date.now() + 30 * 86400000).toISOString(),
@@ -1595,7 +1761,7 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
                 createdAt: new Date().toISOString(),
                 customerId: cust?.id || 1,
                 customerName: cust?.name || "Customer",
-                customerPhone: cust?.phone || "(207) 555-0148",
+                customerPhone: cust?.phone || "(512) 555-0148",
                 customerEmail: cust?.email || "",
                 currency: "USD",
                 subTotal: sub,
@@ -1612,6 +1778,7 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
                 publicToken: `guest-est-${nextId}`,
                 items,
             };
+            created.publicToken = buildGuestPublicEstimateToken(created, state.companySettings);
             quotes.unshift(created);
             saveState(state, true);
             return ok(created);
@@ -1687,6 +1854,14 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
 }
 
 function ensureGuestExtras(state: GuestSandboxState) {
+    const presetKey = resolveTradePresetKey(
+        state.companySettings?.tradePreset || state.magicProfile?.trade,
+        state.companySettings?.companyName || state.magicProfile?.company
+    );
+    const preset = TRADE_PRESETS[presetKey] || TRADE_PRESETS.hvac;
+    const cust0 = state.customers[0] || { id: 1, name: "Oakridge Medical Plaza", phone: "(512) 555-0148", email: "service@client1.example" };
+    const cust1 = state.customers[1] || cust0;
+
     state.invoices.forEach((inv: any) => {
         if (!inv.publicPayToken) inv.publicPayToken = `guest-pay-${inv.id}`;
     });
@@ -1694,13 +1869,13 @@ function ensureGuestExtras(state: GuestSandboxState) {
         state.smsMessages = [
             {
                 id: 9001,
-                customerId: 2,
-                customerName: "Harbor View Cold Storage",
+                customerId: cust1.id,
+                customerName: cust1.name,
                 workOrderId: 1042,
                 direction: "Outbound",
                 fromNumber: "+1 (800) 555-0199",
-                toNumber: "(207) 555-0192",
-                body: "Hi Harbor View! Mike Reynolds is on the way with the replacement contactor and will arrive in 15 minutes.",
+                toNumber: cust1.phone || "(512) 555-0192",
+                body: preset.smsOutboundSample,
                 provider: "Simulated",
                 providerMessageSid: "SIM-9001",
                 status: "Delivered",
@@ -1710,13 +1885,13 @@ function ensureGuestExtras(state: GuestSandboxState) {
             },
             {
                 id: 9002,
-                customerId: 2,
-                customerName: "Harbor View Cold Storage",
+                customerId: cust1.id,
+                customerName: cust1.name,
                 workOrderId: 1042,
                 direction: "Inbound",
-                fromNumber: "(207) 555-0192",
+                fromNumber: cust1.phone || "(512) 555-0192",
                 toNumber: "+1 (800) 555-0199",
-                body: "Awesome, Dock B loading door is open for Mike. Thanks!",
+                body: preset.smsInboundSample,
                 provider: "Simulated",
                 providerMessageSid: "INB-9002",
                 status: "Received",
@@ -1730,73 +1905,58 @@ function ensureGuestExtras(state: GuestSandboxState) {
         state.reviewRequests = [];
     }
     if (!state.quotations) {
-        state.quotations = [
-            {
-                id: 101,
-                quoteNumber: "EST-2026-101",
-                validUntil: new Date(Date.now() + 21 * 86400000).toISOString(),
-                status: "SentToCustomer",
-                createdAt: new Date(Date.now() - 86400000).toISOString(),
-                customerId: 1,
-                customerName: "Oakridge Medical Plaza",
-                customerPhone: "(207) 555-0148",
-                customerEmail: "facilities@oakridge.example",
-                currency: "USD",
-                subTotal: 525,
-                gstPercentage: 5.5,
-                gstAmount: 28.88,
-                incomeTaxPercentage: 0,
-                incomeTaxAmount: 0,
-                adjustment: 0,
-                grandTotal: 553.88,
-                notes: "All options include flat-rate labor and same-day dispatch.",
-                isTiered: true,
-                selectedTier: "Better",
-                publicToken: "guest-est-101",
-                tiers: [
-                    {
-                        key: "Good",
-                        label: "Good — Essential Repair",
-                        subtitle: "Standard run capacitor replacement & 90-day warranty.",
-                        isRecommended: false,
-                        items: [{ description: "Diagnostic & run capacitor replacement", quantity: 1, unitPrice: 285 }],
-                        subTotal: 285,
-                        taxAmount: 15.68,
-                        total: 300.68,
-                    },
-                    {
-                        key: "Better",
-                        label: "Better — Repair + Full Rooftop Tune-Up",
-                        subtitle: "Heavy-duty OEM capacitor, contactor & coil tune-up with 1-year warranty.",
-                        isRecommended: true,
-                        items: [
-                            { description: "OEM dual run capacitor + contactor", quantity: 1, unitPrice: 380 },
-                            { description: "Condenser coil wash & amp-draw calibration", quantity: 1, unitPrice: 145 },
-                        ],
-                        subTotal: 525,
-                        taxAmount: 28.88,
-                        total: 553.88,
-                    },
-                    {
-                        key: "Best",
-                        label: "Best — Full Upgrade & Hard-Start Protection",
-                        subtitle: "OEM electrical rebuild, compressor hard-start saver & 3-year coverage.",
-                        isRecommended: false,
-                        items: [
-                            { description: "Complete RTU electrical rebuild + hard-start kit", quantity: 1, unitPrice: 690 },
-                            { description: "Surge protector & 3-year priority warranty", quantity: 1, unitPrice: 200 },
-                        ],
-                        subTotal: 890,
-                        taxAmount: 48.95,
-                        total: 938.95,
-                    },
-                ],
-                items: [
-                    { id: 1, productId: 0, description: "OEM dual run capacitor + contactor", quantity: 1, unitPrice: 380, lineTotal: 380 },
-                    { id: 2, productId: 0, description: "Condenser coil wash & amp-draw calibration", quantity: 1, unitPrice: 145, lineTotal: 145 },
-                ],
-            },
-        ];
+        const taxRatePct = 5.5;
+        const seededTiers = preset.defaultTiers().map((t) => {
+            const sub = t.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+            const tax = Math.round(sub * (taxRatePct / 100) * 100) / 100;
+            return {
+                ...t,
+                subTotal: sub,
+                taxAmount: tax,
+                total: Math.round((sub + tax) * 100) / 100,
+            };
+        });
+        const recTier = seededTiers.find((t) => t.key === "Better") || seededTiers[0];
+        const seedQuote: any = {
+            id: 101,
+            quoteNumber: "EST-2026-101",
+            validUntil: new Date(Date.now() + 21 * 86400000).toISOString(),
+            status: "SentToCustomer",
+            createdAt: new Date(Date.now() - 86400000).toISOString(),
+            customerId: cust0.id,
+            customerName: cust0.name,
+            customerPhone: cust0.phone || "(512) 555-0148",
+            customerEmail: cust0.email || "service@client1.example",
+            currency: "USD",
+            subTotal: recTier.subTotal,
+            gstPercentage: taxRatePct,
+            gstAmount: recTier.taxAmount,
+            incomeTaxPercentage: 0,
+            incomeTaxAmount: 0,
+            adjustment: 0,
+            grandTotal: recTier.total,
+            notes: "All options include flat-rate labor and same-day dispatch.",
+            isTiered: true,
+            selectedTier: recTier.key,
+            publicToken: "guest-est-101",
+            tiers: seededTiers,
+            items: recTier.items.map((it, idx) => ({
+                id: idx + 1,
+                productId: 0,
+                description: it.description,
+                quantity: it.quantity,
+                unitPrice: it.unitPrice,
+                lineTotal: it.quantity * it.unitPrice,
+            })),
+        };
+        seedQuote.publicToken = buildGuestPublicEstimateToken(seedQuote, state.companySettings);
+        state.quotations = [seedQuote];
+    } else {
+        state.quotations.forEach((q: any) => {
+            if (!q.publicToken || !String(q.publicToken).includes(".")) {
+                q.publicToken = buildGuestPublicEstimateToken(q, state.companySettings);
+            }
+        });
     }
     if (!state.quickbooks) {
         state.quickbooks = {

@@ -34,7 +34,7 @@ interface ManagedCompany {
 }
 
 const DEFAULT_MODULES: EnabledModulesMap = {
-    quotes: false,
+    quotes: true,
     contracts: false,
     inventory: false,
     procurement: false,
@@ -254,9 +254,9 @@ export const SuperAdminPage: React.FC = () => {
                 </button>
             </div>
 
-            <div className="inline-flex bg-slate-100 border border-slate-300 rounded-xl p-1">
-                <button type="button" onClick={() => setView("companies")} className={`h-9 px-4 rounded-lg text-sm font-extrabold whitespace-nowrap ${view === "companies" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Managed client companies</button>
-                <button type="button" onClick={() => setView("engagement")} className={`h-9 px-4 rounded-lg text-sm font-extrabold whitespace-nowrap ${view === "engagement" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Daily engagement &amp; clicks</button>
+            <div className="inline-flex flex-wrap max-w-full bg-slate-100 border border-slate-300 rounded-xl p-1 gap-1">
+                <button type="button" onClick={() => setView("companies")} className={`h-9 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${view === "companies" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Managed client companies</button>
+                <button type="button" onClick={() => setView("engagement")} className={`h-9 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${view === "engagement" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Daily engagement &amp; clicks</button>
             </div>
 
             {view === "engagement" && <SuperAdminEngagement />}
@@ -306,11 +306,21 @@ export const SuperAdminPage: React.FC = () => {
                     className="bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800"
                 >
                     <option value="all">All Trade Presets</option>
-                    <option value="general">General Field Service</option>
                     <option value="hvac">HVAC &amp; Mechanical</option>
-                    <option value="small_engine">Mobile Equipment &amp; Small Engine</option>
+                    <option value="refrigeration">Commercial Refrigeration</option>
                     <option value="plumbing">Plumbing &amp; Septic</option>
-                    <option value="electrical">Electrical</option>
+                    <option value="electrical">Electrical &amp; Generator</option>
+                    <option value="small_engine">Mobile Equipment &amp; Small Engine</option>
+                    <option value="garage_door">Garage Door &amp; Overhead Door</option>
+                    <option value="appliance">Appliance Repair</option>
+                    <option value="pest_control">Pest &amp; Termite Control</option>
+                    <option value="locksmith">Locksmith &amp; Access Control</option>
+                    <option value="fire_protection">Fire Protection &amp; Life Safety</option>
+                    <option value="roofing">Roofing &amp; Exterior</option>
+                    <option value="irrigation">Irrigation &amp; Sprinklers</option>
+                    <option value="chimney">Chimney, Fireplace &amp; Vent</option>
+                    <option value="handyman">Handyman &amp; Facility Maintenance</option>
+                    <option value="general">General Field Service</option>
                 </select>
             </div>
 
@@ -492,11 +502,20 @@ export const SuperAdminPage: React.FC = () => {
                                 <div>
                                     <label className="block text-xs font-extrabold text-slate-700 mb-1">Trade Workflow Preset</label>
                                     <select value={newForm.tradePreset} onChange={(e) => setNewForm({ ...newForm, tradePreset: e.target.value })} className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold">
-                                        <option value="general">General Service</option>
                                         <option value="hvac">HVAC &amp; Mechanical</option>
-                                        <option value="small_engine">Mobile Equipment</option>
-                                        <option value="plumbing">Plumbing</option>
-                                        <option value="electrical">Electrical</option>
+                                        <option value="refrigeration">Commercial Refrigeration</option>
+                                        <option value="plumbing">Plumbing &amp; Water Heater</option>
+                                        <option value="electrical">Electrical &amp; Generator</option>
+                                        <option value="small_engine">Mobile Equipment &amp; Small Engine</option>
+                                        <option value="garage_door">Garage Door Service</option>
+                                        <option value="appliance">Appliance Repair</option>
+                                        <option value="pest_control">Pest Control</option>
+                                        <option value="locksmith">Locksmith &amp; Access Control</option>
+                                        <option value="fire_protection">Fire Protection &amp; Life Safety</option>
+                                        <option value="roofing">Roofing &amp; Gutter</option>
+                                        <option value="irrigation">Irrigation &amp; Sprinkler</option>
+                                        <option value="chimney">Chimney &amp; Dryer Vent</option>
+                                        <option value="handyman">Handyman &amp; Facility Maintenance</option>
                                     </select>
                                 </div>
                                 <div>

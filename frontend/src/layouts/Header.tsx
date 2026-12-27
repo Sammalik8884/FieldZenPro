@@ -18,7 +18,7 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
     const navigate = useNavigate();
     const location = useLocation();
     const { hasRole, isGuestSandbox, unsavedGuestChanges, setSaveModalOpen } = useAuth();
-    const { impersonatingCompany, exitImpersonation } = useTenantCustomization();
+    const { profile, impersonatingCompany, exitImpersonation } = useTenantCustomization();
     const { isOnline, isSimulatedOffline, toggleSimulatedOffline, pendingCount } = useSync();
 
     const [searchQuery, setSearchQuery] = useState("");
@@ -146,6 +146,18 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse }: HeaderPro
                         >
                             {isCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
                         </button>
+
+                        {profile?.companyName && (
+                            <button
+                                type="button"
+                                onClick={() => navigate("/company-setup")}
+                                title={`${profile.companyName} — Workspace Settings`}
+                                className="hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg bg-blue-50/70 hover:bg-blue-100 border border-blue-200 text-primary text-xs font-extrabold max-w-[180px] xl:max-w-[240px] shrink-0 transition-colors"
+                            >
+                                <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+                                <span className="truncate">{profile.companyName}</span>
+                            </button>
+                        )}
 
                         {/* Quick Global Search */}
                         <div className="relative hidden md:block flex-1 min-w-[140px] max-w-[300px]" ref={searchRef}>
