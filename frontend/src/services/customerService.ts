@@ -36,4 +36,19 @@ export const customerService = {
         const response = await apiClient.patch<{ message: string }>(`/Customers/${id}/activate`, {});
         return response.data;
     },
+
+    importFile: async (file: File): Promise<{ imported: number; updated: number; skipped: number; message: string }> => {
+        const formData = new FormData();
+        formData.append("file", file);
+        const response = await apiClient.post<{ imported: number; updated: number; skipped: number; message: string }>(
+            "/Customers/import",
+            formData,
+            {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                },
+            }
+        );
+        return response.data;
+    },
 };

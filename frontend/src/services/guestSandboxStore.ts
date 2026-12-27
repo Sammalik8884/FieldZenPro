@@ -691,7 +691,99 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
     // Catalog items
     if (lp0.startsWith("/product")) {
         const catFor = (id: any) => state.categories.find((c: any) => c.id === Number(id)) || state.categories[0];
-        if (lp0 === "/product/import-excel") return ok({ message: "Import preview complete. Verify your email via Save Workspace to import real files." });
+        if (lp0 === "/product/import-excel" && method === "post") {
+            const parseCsvLine = (line: string): string[] => {
+                const out: string[] = [];
+                let cur = "";
+                let inQ = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        if (inQ && i + 1 < line.length && line[i + 1] === '"') { cur += '"'; i++; }
+                        else { inQ = !inQ; }
+                        continue;
+                    }
+                    if (ch === "," && !inQ) { out.push(cur.trim()); cur = ""; continue; }
+                    cur += ch;
+                }
+                out.push(cur.trim());
+                return out;
+            };
+            const clean = (v?: string) => (v || "").replace(/^[\uFEFF\uFFFD]+\s*/, "").trim();
+            const f: any = fdObj.file;
+            const text = f && typeof f.text === "function" ? await f.text() : "";
+            const lines = text.split(/\r?\n/).filter((l: string) => l.trim());
+            let inserted = 0, updated = 0;
+            if (lines.length > 1 && !text.startsWith("PK")) {
+                const head = parseCsvLine(lines[0]).map((h) => clean(h).toLowerCase());
+                const ix = (re: RegExp) => head.findIndex((h) => re.test(h));
+                const iCode = ix(/item\s*code|sku|^code$/);
+                const iName = ix(/item\s*name|product\s*name|service\s*name|^name$|description/);
+                const iCat = ix(/category/);
+                const iType = ix(/type/);
+                const iPrice = ix(/price|usd|rate/);
+                const iTax = ix(/taxable|^tax$/);
+                const iDesc = ix(/description|notes/);
+
+                for (const ln of lines.slice(1, 201)) {
+                    const cols = parseCsvLine(ln).map(clean);
+                    const name = (iName >= 0 ? cols[iName] : cols[1]) || "";
+                    const code = (iCode >= 0 ? cols[iCode] : cols[0]) || "";
+                    if (!name && !code) continue;
+                    const finalName = name || code;
+                    const rawType = (iType >= 0 ? cols[iType] : "") || "";
+                    const isService = /service|labor/i.test(rawType);
+                    const catName = (iCat >= 0 ? cols[iCat] : "") || (isService ? "Labor & Service" : "Parts & Products");
+                    let cat = state.categories.find((c: any) => c.name.toLowerCase() === catName.toLowerCase());
+                    if (!cat) {
+                        const nextCatId = state.categories.reduce((m: number, x: any) => Math.max(m, x.id), 0) + 1;
+                        cat = { id: nextCatId, name: catName, description: catName, categoryType: isService ? "Service" : "Material" };
+                        state.categories.push(cat);
+                    }
+                    const priceRaw = ((iPrice >= 0 ? cols[iPrice] : "0") || "0").replace(/[^0-9.-]/g, "");
+                    const price = Number(priceRaw) || 0;
+                    const rawTax = (iTax >= 0 ? cols[iTax] : "") || "";
+                    const isTaxable = rawTax ? /^(yes|true|1|y)$/i.test(rawTax) : !isService;
+                    const desc = (iDesc >= 0 ? cols[iDesc] : "") || finalName;
+                    const uniqueCode = code || finalName;
+
+                    const existing = state.products.find((p: any) =>
+                        (p.itemCode && p.itemCode.toLowerCase() === uniqueCode.toLowerCase()) ||
+                        p.name.toLowerCase() === finalName.toLowerCase()
+                    );
+                    if (existing) {
+                        Object.assign(existing, {
+                            name: finalName,
+                            itemCode: uniqueCode,
+                            sku: uniqueCode,
+                            price,
+                            description: desc,
+                            isTaxable,
+                            categoryId: cat.id,
+                            category: { id: cat.id, name: cat.name, categoryType: cat.categoryType },
+                        });
+                        updated++;
+                    } else {
+                        const nextId = state.products.reduce((m: number, x: any) => Math.max(m, x.id), 0) + 1;
+                        state.products.unshift({
+                            id: nextId,
+                            name: finalName,
+                            itemCode: uniqueCode,
+                            sku: uniqueCode,
+                            price,
+                            description: desc,
+                            isTaxable,
+                            categoryId: cat.id,
+                            category: { id: cat.id, name: cat.name, categoryType: cat.categoryType },
+                        });
+                        inserted++;
+                    }
+                }
+                saveState(state, true);
+                return ok({ message: `Imported: ${inserted} New, ${updated} Updated.` });
+            }
+            return ok({ message: "Excel workbook detected — verify your email via Save Workspace to import .xlsx binary files, or use the Sample CSV format right now!" });
+        }
         if (lp0 === "/product/create-manual" && method === "post") {
             const nextId = state.products.reduce((m: number, x: any) => Math.max(m, x.id), 0) + 1;
             const cat = catFor(body.categoryId);
@@ -925,6 +1017,93 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
 
     // Customers
     if (path.toLowerCase().startsWith("/customers")) {
+        if (lp0 === "/customers/import" && method === "post") {
+            const parseCsvLine = (line: string): string[] => {
+                const out: string[] = [];
+                let cur = "";
+                let inQ = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        if (inQ && i + 1 < line.length && line[i + 1] === '"') { cur += '"'; i++; }
+                        else { inQ = !inQ; }
+                        continue;
+                    }
+                    if (ch === "," && !inQ) { out.push(cur.trim()); cur = ""; continue; }
+                    cur += ch;
+                }
+                out.push(cur.trim());
+                return out;
+            };
+            const clean = (v?: string) => (v || "").replace(/^[\uFEFF\uFFFD?]+\s*/, "").trim();
+            const f: any = fdObj.file;
+            const text = f && typeof f.text === "function" ? await f.text() : "";
+            const lines = text.split(/\r?\n/).filter((l: string) => l.trim());
+            let imported = 0, updated = 0, skipped = 0;
+            if (lines.length > 1 && !text.startsWith("PK")) {
+                const head = parseCsvLine(lines[0]).map((h) => clean(h).toLowerCase());
+                const ix = (re: RegExp) => head.findIndex((h) => re.test(h));
+                const iName = ix(/customer\s*name|^name$|company|client/);
+                const iEmail = ix(/email|e-mail/);
+                const iPhone = ix(/phone|mobile|tel/);
+                const iStreet = ix(/street|address/);
+                const iCity = ix(/^city$/);
+                const iState = ix(/^state$|province/);
+
+                for (const ln of lines.slice(1, 251)) {
+                    const cols = parseCsvLine(ln).map(clean);
+                    const name = (iName >= 0 ? cols[iName] : cols[0]) || "";
+                    if (!name) continue;
+                    const email = (iEmail >= 0 ? cols[iEmail] : "") || "";
+                    const phone = (iPhone >= 0 ? cols[iPhone] : "") || "";
+                    const street = (iStreet >= 0 ? cols[iStreet] : "") || "";
+                    const city = (iCity >= 0 ? cols[iCity] : "") || "";
+                    const st = (iState >= 0 ? cols[iState] : "") || "";
+                    const address = [street, city, st].filter(Boolean).join(", ");
+                    const digits = phone.replace(/\D/g, "");
+
+                    const match = state.customers.find((c: any) =>
+                        (email && c.email && c.email.toLowerCase() === email.toLowerCase()) ||
+                        (digits.length >= 7 && String(c.phone || "").replace(/\D/g, "") === digits) ||
+                        c.name.toLowerCase() === name.toLowerCase()
+                    );
+                    if (match) {
+                        let changed = false;
+                        if (email && !match.email) { match.email = email; changed = true; }
+                        if (phone && !match.phone) { match.phone = phone; changed = true; }
+                        if (address && !match.address) { match.address = address; changed = true; }
+                        if (changed) updated++;
+                        else skipped++;
+                    } else {
+                        const nextId = state.customers.reduce((m: number, c: any) => Math.max(m, c.id), 0) + 1;
+                        state.customers.unshift({
+                            id: nextId,
+                            name,
+                            companyName: name,
+                            email,
+                            phone,
+                            altPhone: "",
+                            address,
+                            siteName: "",
+                        });
+                        imported++;
+                    }
+                }
+                saveState(state, true);
+                return ok({
+                    imported,
+                    updated,
+                    skipped,
+                    message: `Imported ${imported} new customers (${updated} updated, ${skipped} duplicates skipped).`,
+                });
+            }
+            return ok({
+                imported: 0,
+                updated: 0,
+                skipped: 0,
+                message: "Excel workbook detected — verify your email via Save Workspace to import .xlsx binary files, or use the Sample CSV format right now!",
+            });
+        }
         if (method === "post") {
             const nextId = state.customers.reduce((m, c) => Math.max(m, c.id), 0) + 1;
             const created = {

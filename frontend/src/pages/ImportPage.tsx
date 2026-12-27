@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
     Upload,
     CheckCircle,
@@ -10,9 +10,16 @@ import {
     RefreshCw,
     Download,
     Zap,
+    Users,
+    Package,
 } from "lucide-react";
 import { importService, ImportPreviewRow, ConfirmedImportRow } from "../services/importService";
-import { createSampleImportFile, downloadSampleImportCsv } from "../utils/sampleImportCsv";
+import {
+    createSampleImportFile,
+    downloadSampleImportCsv,
+    downloadSampleCustomersCsv,
+    downloadSampleProductsCsv,
+} from "../utils/sampleImportCsv";
 import { toast } from "react-hot-toast";
 
 type RowAction = "use_existing" | "create_new" | "skip";
@@ -23,6 +30,7 @@ interface PreviewRowState extends ImportPreviewRow {
 
 export const ImportPage = () => {
     const location = useLocation();
+    const navigate = useNavigate();
     const [isDragging, setIsDragging] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     const [rows, setRows] = useState<PreviewRowState[]>([]);
@@ -174,8 +182,77 @@ export const ImportPage = () => {
                         className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs sm:text-sm font-bold min-h-[42px] transition-colors"
                     >
                         <Download className="h-4 w-4 text-primary" />
-                        <span>Download Sample CSV</span>
+                        <span>Download Jobs Sample CSV</span>
                     </button>
+                </div>
+            </div>
+
+            {/* Dedicated Sample CSV Templates for Customers Only & Products/Catalog */}
+            <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+                            <Users className="h-4 w-4 text-primary shrink-0" />
+                            <span>Customers Sample CSV (Excel-Ready)</span>
+                        </div>
+                        <p className="text-xs text-slate-600 mt-0.5">
+                            Columns: Customer Name, Email, Phone, Street Address, City, State, Tax Number
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                downloadSampleCustomersCsv();
+                                toast.success("Downloaded sample-fieldzenpro-customers.csv");
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold min-h-[38px]"
+                        >
+                            <Download className="h-3.5 w-3.5 text-primary" />
+                            <span>Sample CSV</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => navigate("/customers?import=1")}
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-primary text-white text-xs font-extrabold min-h-[38px]"
+                        >
+                            <span>Import Customers</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                    </div>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+                            <Package className="h-4 w-4 text-primary shrink-0" />
+                            <span>Products &amp; Services Sample CSV (Excel-Ready)</span>
+                        </div>
+                        <p className="text-xs text-slate-600 mt-0.5">
+                            Columns: Item Code, Item Name, Category, Type, Price (USD), Taxable, Description
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                downloadSampleProductsCsv();
+                                toast.success("Downloaded sample-fieldzenpro-products.csv");
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold min-h-[38px]"
+                        >
+                            <Download className="h-3.5 w-3.5 text-primary" />
+                            <span>Sample CSV</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => navigate("/products?import=1")}
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-primary text-white text-xs font-extrabold min-h-[38px]"
+                        >
+                            <span>Import Products</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                    </div>
                 </div>
             </div>
 

@@ -18,7 +18,7 @@ namespace MytechERP.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = Roles.Admin + "," + Roles.Manager)]
+    [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.SuperAdmin)]
     public class ImportController : ControllerBase
     {
         private readonly ApplicationDbContext _context;

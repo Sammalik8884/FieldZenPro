@@ -1,19 +1,24 @@
 ﻿import { ModalPortal } from "../components/common/ModalPortal";
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Plus, Edit, Trash2, Loader2, Search, Users, Phone, Mail, MapPin, UserX, UserCheck, Upload, MessageSquare } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Plus, Edit, Trash2, Loader2, Search, Users, Phone, Mail, MapPin, UserX, UserCheck, Upload, MessageSquare, Download, Zap, CheckCircle2, X } from "lucide-react";
 import { StatCard } from "../components/dashboard/StatCard";
 import { customerService } from "../services/customerService";
 import { CustomerDto, CreateCustomerDto } from "../types/customer";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 import { CustomerSmsDrawer } from "../components/CustomerSmsDrawer";
+import { createSampleCustomersFile, downloadSampleCustomersCsv } from "../utils/sampleImportCsv";
 import { toast } from "react-hot-toast";
 
 export const CustomersPage = () => {
  const navigate = useNavigate();
+ const location = useLocation();
  const [customers, setCustomers] = useState<CustomerDto[]>([]);
  const [loading, setLoading] = useState(true);
  const [searchQuery, setSearchQuery] = useState("");
+ const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+ const [importFile, setImportFile] = useState<File | null>(null);
+ const [importLoading, setImportLoading] = useState(false);
 
  // Modal State
  const [isModalOpen, setIsModalOpen] = useState(false);
@@ -56,6 +61,33 @@ export const CustomersPage = () => {
  useEffect(() => {
   fetchCustomers();
  }, []);
+
+ useEffect(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get("import") === "1") {
+   setIsImportModalOpen(true);
+  }
+ }, [location.search]);
+
+ const handleCustomerImportSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  if (!importFile) {
+   toast.error("Please choose a CSV or Excel file (or click 1-Click Load Sample).");
+   return;
+  }
+  setImportLoading(true);
+  try {
+   const res = await customerService.importFile(importFile);
+   toast.success(res.message || "Customers imported successfully");
+   setIsImportModalOpen(false);
+   setImportFile(null);
+   fetchCustomers();
+  } catch (error: any) {
+   toast.error(error.response?.data?.Error || error.response?.data?.error || error.message || "Failed to import customers");
+  } finally {
+   setImportLoading(false);
+  }
+ };
 
  const filteredCustomers = customers.filter(c =>
   c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -148,7 +180,7 @@ export const CustomersPage = () => {
     <div className="flex items-center gap-2">
      <button
       type="button"
-      onClick={() => navigate("/import")}
+      onClick={() => setIsImportModalOpen(true)}
       className="bg-white border border-slate-300 text-slate-800 px-3 py-2 md:px-4 md:py-2.5 rounded-xl font-bold hover:bg-slate-50 active:scale-95 transition-all shadow-xs flex items-center gap-2 min-h-[44px] text-xs sm:text-sm"
      >
       <Upload className="h-4 w-4 text-primary" />
@@ -435,6 +467,118 @@ export const CustomersPage = () => {
       </div>
      </div>
     </div>
+    </ModalPortal>
+   )}
+
+   {isImportModalOpen && (
+    <ModalPortal>
+     <div className="fixed inset-0 z-[200] flex flex-col md:items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 p-4">
+      <div className="bg-card border border-border w-full md:max-w-lg rounded-2xl shadow-2xl overflow-hidden relative">
+       <div className="p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2 mb-3">
+         <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+          <Upload className="h-5 w-5 text-primary shrink-0" />
+          <span>Import Customers (CSV / Excel)</span>
+         </h2>
+         <button
+          type="button"
+          onClick={() => { setIsImportModalOpen(false); setImportFile(null); }}
+          className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"
+          aria-label="Close customer import modal"
+         >
+          <X className="h-5 w-5" />
+         </button>
+        </div>
+
+        <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 space-y-2.5">
+         <div>
+          <p className="text-xs font-extrabold uppercase tracking-wider text-primary">
+           Excel-Ready Sample Customer CSV
+          </p>
+          <p className="text-xs text-slate-700 mt-0.5 leading-relaxed">
+           Download our sample Customer CSV template (opens directly in Excel or Google Sheets) or load it in 1 click to test duplicate-safe customer importing.
+          </p>
+          <p className="text-[11px] font-mono text-slate-600 bg-white/90 border border-blue-100 rounded-lg px-2.5 py-1.5 mt-2 break-words">
+           Customer Name, Email, Phone, Street Address, City, State, Tax Number
+          </p>
+         </div>
+         <div className="flex flex-wrap items-center gap-2">
+          <button
+           type="button"
+           onClick={() => {
+            downloadSampleCustomersCsv();
+            toast.success("Downloaded sample-fieldzenpro-customers.csv");
+           }}
+           className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold min-h-[38px] transition-colors"
+          >
+           <Download className="h-3.5 w-3.5 text-primary" />
+           <span>Download Sample CSV</span>
+          </button>
+          <button
+           type="button"
+           onClick={() => {
+            const sample = createSampleCustomersFile();
+            setImportFile(sample);
+            toast.success("Loaded 6-customer sample CSV — click Upload & Import below!");
+           }}
+           className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold min-h-[38px] transition-colors"
+          >
+           <Zap className="h-3.5 w-3.5" />
+           <span>1-Click Load Sample</span>
+          </button>
+         </div>
+        </div>
+
+        <form onSubmit={handleCustomerImportSubmit} className="space-y-4">
+         <div>
+          <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+           Select CSV or Excel File (.csv, .xlsx, .xls)
+          </label>
+          <input
+           type="file"
+           accept=".csv,.xlsx,.xls"
+           onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+           className="w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+          />
+          {importFile && (
+           <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+            <span>Ready to import: {importFile.name}</span>
+           </div>
+          )}
+         </div>
+         <div className="flex gap-3 pt-2">
+          <button
+           type="button"
+           onClick={() => { setIsImportModalOpen(false); setImportFile(null); }}
+           className="flex-1 border border-border px-4 py-3 rounded-xl text-sm font-medium hover:bg-muted min-h-[48px]"
+          >
+           Cancel
+          </button>
+          <button
+           type="submit"
+           disabled={importLoading || !importFile}
+           className="flex-1 bg-primary text-primary-foreground px-4 py-3 rounded-xl text-sm font-semibold min-h-[48px] flex items-center justify-center gap-2 disabled:opacity-50"
+          >
+           {importLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+           <span>Upload &amp; Import</span>
+          </button>
+         </div>
+        </form>
+
+        <div className="mt-4 pt-3 border-t border-border flex items-center justify-between gap-2 text-xs text-muted-foreground">
+         <span>Importing scheduled jobs + customers together?</span>
+         <button
+          type="button"
+          onClick={() => { setIsImportModalOpen(false); navigate("/import"); }}
+          className="font-bold text-primary hover:underline"
+         >
+          Open Jobs CSV Importer &rarr;
+         </button>
+        </div>
+       </div>
+      </div>
+     </div>
     </ModalPortal>
    )}
 
