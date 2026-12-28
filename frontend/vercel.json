@@ -213,11 +213,6 @@
       "permanent": true
     },
     {
-      "source": "/business-service-management-software",
-      "destination": "/field-service-management-software",
-      "permanent": true
-    },
-    {
       "source": "/carpet-cleaning-software",
       "destination": "/cleaning-business-management-software",
       "permanent": true
@@ -443,11 +438,6 @@
       "permanent": true
     },
     {
-      "source": "/it-service-management-software",
-      "destination": "/field-service-management-software",
-      "permanent": true
-    },
-    {
       "source": "/jobber-alternative",
       "destination": "/jobber-vs-fieldzenpro",
       "permanent": true
@@ -569,7 +559,7 @@
     },
     {
       "source": "/technician-tracking-software",
-      "destination": "/field-service-dispatch-software",
+      "destination": "/field-service-tracking-software",
       "permanent": true
     },
     {
