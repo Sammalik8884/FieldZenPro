@@ -93,13 +93,54 @@ namespace MytechERP.API.Services
                             [Source] NVARCHAR(40) NOT NULL,
                             [PagePath] NVARCHAR(200) NOT NULL CONSTRAINT [DF_DES_Path] DEFAULT N'',
                             [CompanyHint] NVARCHAR(160) NOT NULL CONSTRAINT [DF_DES_Co] DEFAULT N'',
+                            [CompanyEmail] NVARCHAR(200) NOT NULL CONSTRAINT [DF_DES_Email] DEFAULT N'',
+                            [ContactPerson] NVARCHAR(160) NOT NULL CONSTRAINT [DF_DES_Contact] DEFAULT N'',
+                            [Phone] NVARCHAR(60) NOT NULL CONSTRAINT [DF_DES_Phone] DEFAULT N'',
+                            [LocationHint] NVARCHAR(120) NOT NULL CONSTRAINT [DF_DES_Loc] DEFAULT N'',
+                            [TradePreset] NVARCHAR(60) NOT NULL CONSTRAINT [DF_DES_Trade] DEFAULT N'',
+                            [TrafficChannel] NVARCHAR(40) NOT NULL CONSTRAINT [DF_DES_Chan] DEFAULT N'',
+                            [TrafficDetail] NVARCHAR(240) NOT NULL CONSTRAINT [DF_DES_TDet] DEFAULT N'',
+                            [ExitScreen] NVARCHAR(200) NOT NULL CONSTRAINT [DF_DES_Exit] DEFAULT N'',
+                            [WorkspaceStatus] NVARCHAR(40) NOT NULL CONSTRAINT [DF_DES_Stat] DEFAULT N'active',
+                            [UnsavedEdits] INT NOT NULL CONSTRAINT [DF_DES_Edits] DEFAULT 0,
+                            [JourneyJson] NVARCHAR(2000) NOT NULL CONSTRAINT [DF_DES_Jrn] DEFAULT N'[]',
                             [TotalClicks] INT NOT NULL CONSTRAINT [DF_DES_Clicks] DEFAULT 0,
                             [TotalSeconds] INT NOT NULL CONSTRAINT [DF_DES_Secs] DEFAULT 0,
                             [LastFeature] NVARCHAR(160) NOT NULL CONSTRAINT [DF_DES_Last] DEFAULT N'',
+                            [StartedAt] DATETIME2 NOT NULL CONSTRAINT [DF_DES_Start] DEFAULT GETUTCDATE(),
+                            [ClosedAt] DATETIME2 NULL,
                             [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_DES_Upd] DEFAULT GETUTCDATE()
                         );
                         CREATE UNIQUE INDEX [IX_DailyEngagementSessions_DaySessionSource] ON [dbo].[DailyEngagementSessions] ([EventDate],[SessionId],[Source]);
                     END"),
+
+                    ("DailyEngagementSessions trial dropoff columns", @"
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'CompanyEmail') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [CompanyEmail] NVARCHAR(200) NOT NULL CONSTRAINT [DF_DES_Email2] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'ContactPerson') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [ContactPerson] NVARCHAR(160) NOT NULL CONSTRAINT [DF_DES_Contact2] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'Phone') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [Phone] NVARCHAR(60) NOT NULL CONSTRAINT [DF_DES_Phone2] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'LocationHint') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [LocationHint] NVARCHAR(120) NOT NULL CONSTRAINT [DF_DES_Loc2] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'TradePreset') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [TradePreset] NVARCHAR(60) NOT NULL CONSTRAINT [DF_DES_Trade2] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'TrafficChannel') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [TrafficChannel] NVARCHAR(40) NOT NULL CONSTRAINT [DF_DES_Chan2] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'TrafficDetail') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [TrafficDetail] NVARCHAR(240) NOT NULL CONSTRAINT [DF_DES_TDet2] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'ExitScreen') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [ExitScreen] NVARCHAR(200) NOT NULL CONSTRAINT [DF_DES_Exit2] DEFAULT N''''');
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'WorkspaceStatus') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [WorkspaceStatus] NVARCHAR(40) NOT NULL CONSTRAINT [DF_DES_Stat2] DEFAULT N''active''');
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'UnsavedEdits') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [UnsavedEdits] INT NOT NULL CONSTRAINT [DF_DES_Edits2] DEFAULT 0');
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'JourneyJson') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [JourneyJson] NVARCHAR(2000) NOT NULL CONSTRAINT [DF_DES_Jrn2] DEFAULT N''[]''');
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'StartedAt') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [StartedAt] DATETIME2 NOT NULL CONSTRAINT [DF_DES_Start2] DEFAULT GETUTCDATE()');
+                    IF OBJECT_ID(N'dbo.DailyEngagementSessions', N'U') IS NOT NULL AND COL_LENGTH('dbo.DailyEngagementSessions', 'ClosedAt') IS NULL
+                        EXEC(N'ALTER TABLE [dbo].[DailyEngagementSessions] ADD [ClosedAt] DATETIME2 NULL');"),
 
                     ("Create CompanySettings", @"
                     IF OBJECT_ID(N'dbo.CompanySettings', N'U') IS NULL

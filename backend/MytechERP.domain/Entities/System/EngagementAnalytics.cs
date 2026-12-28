@@ -29,7 +29,7 @@ namespace MytechERP.domain.Entities.System
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     }
 
-    /// <summary>Per visitor session per day summary.</summary>
+    /// <summary>Per visitor session per day summary, including /try instant trial drop-off & attribution telemetry.</summary>
     public class DailyEngagementSession
     {
         [Key]
@@ -51,12 +51,46 @@ namespace MytechERP.domain.Entities.System
         [MaxLength(160)]
         public string CompanyHint { get; set; } = string.Empty;
 
+        [MaxLength(200)]
+        public string CompanyEmail { get; set; } = string.Empty;
+
+        [MaxLength(160)]
+        public string ContactPerson { get; set; } = string.Empty;
+
+        [MaxLength(60)]
+        public string Phone { get; set; } = string.Empty;
+
+        [MaxLength(120)]
+        public string LocationHint { get; set; } = string.Empty;
+
+        [MaxLength(60)]
+        public string TradePreset { get; set; } = string.Empty;
+
+        [MaxLength(40)]
+        public string TrafficChannel { get; set; } = string.Empty;
+
+        [MaxLength(240)]
+        public string TrafficDetail { get; set; } = string.Empty;
+
+        [MaxLength(200)]
+        public string ExitScreen { get; set; } = string.Empty;
+
+        [MaxLength(40)]
+        public string WorkspaceStatus { get; set; } = "active";
+
+        public int UnsavedEdits { get; set; }
+
+        [MaxLength(2000)]
+        public string JourneyJson { get; set; } = "[]";
+
         public int TotalClicks { get; set; }
         public int TotalSeconds { get; set; }
 
         [MaxLength(160)]
         public string LastFeature { get; set; } = string.Empty;
 
+        public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? ClosedAt { get; set; }
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     }
 }

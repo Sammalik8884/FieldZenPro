@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useSync } from "../contexts/SyncContext";
 import { parseMagicFromUrl } from "../services/guestSandboxStore";
+import { recordTrialEntry } from "../services/engagementTracker";
 import { Loader2 } from "lucide-react";
 
 export const TryInstantPage = () => {
@@ -15,6 +16,7 @@ export const TryInstantPage = () => {
         const params = new URLSearchParams(location.search);
         const magic = parseMagicFromUrl(location.search);
         startInstantTrial(magic);
+        recordTrialEntry(location.search, magic);
 
         if (params.get("offline") === "1") {
             void setSimulatedOffline(true);

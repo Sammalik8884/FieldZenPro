@@ -3,7 +3,12 @@ import { ShieldCheck, Mail, X, Loader2, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { apiClient } from "../services/apiClient";
 import { getGuestSandboxState } from "../services/guestSandboxStore";
-import { trackFeature, flushEngagementNow } from "../services/engagementTracker";
+import {
+    trackFeature,
+    recordSaveModalEmailDraft,
+    setSaveModalTrackingState,
+    markTrialWorkspaceSaved,
+} from "../services/engagementTracker";
 import { toast } from "react-hot-toast";
 
 export const SaveWorkspaceOtpModal: React.FC = () => {
@@ -15,7 +20,9 @@ export const SaveWorkspaceOtpModal: React.FC = () => {
     const [otpCode, setOtpCode] = useState("");
 
     useEffect(() => {
-        if (saveModalOpen && isGuestSandbox) {
+        if (!isGuestSandbox) return;
+        setSaveModalTrackingState(saveModalOpen);
+        if (saveModalOpen) {
             const st = getGuestSandboxState();
             const cs = st.companySettings || {};
             const mp = st.magicProfile || {};
@@ -34,7 +41,9 @@ export const SaveWorkspaceOtpModal: React.FC = () => {
         setError("");
         setLoading(true);
         try {
+            recordSaveModalEmailDraft(email.trim(), false);
             await apiClient.post("/Auth/instant-send-otp", { email: email.trim() });
+            recordSaveModalEmailDraft(email.trim(), true);
             setStep(2);
             toast.success(`6-digit verification code sent to ${email.trim()}`);
         } catch (err: any) {
@@ -82,8 +91,7 @@ export const SaveWorkspaceOtpModal: React.FC = () => {
             });
 
             if (res.data?.token) {
-                trackFeature("trial_save_email_verified", "Verified email & saved workspace");
-                void flushEngagementNow();
+                markTrialWorkspaceSaved(email.trim());
                 completeGuestClaim(res.data, email.trim());
                 toast.success("Workspace verified & permanently saved!");
             } else {
@@ -145,6 +153,7 @@ export const SaveWorkspaceOtpModal: React.FC = () => {
                                         autoFocus
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
+                                        onBlur={() => recordSaveModalEmailDraft(email, false)}
                                         placeholder="you@yourcompany.com"
                                         className="w-full pl-9 pr-3 py-3 rounded-xl border border-slate-300 text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary"
                                     />

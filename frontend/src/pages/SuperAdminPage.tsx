@@ -8,6 +8,7 @@ import {
 import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { SuperAdminEngagement } from "./SuperAdminEngagement";
+import { SuperAdminTrialTracker } from "./SuperAdminTrialTracker";
 
 interface ManagedCompany {
     tenantId: number;
@@ -58,7 +59,7 @@ export const SuperAdminPage: React.FC = () => {
 
     const [companies, setCompanies] = useState<ManagedCompany[]>([]);
     const [loading, setLoading] = useState(true);
-    const [view, setView] = useState<"companies" | "engagement">("companies");
+    const [view, setView] = useState<"companies" | "engagement" | "tracker">("companies");
     const [search, setSearch] = useState("");
     const [tradeFilter, setTradeFilter] = useState("all");
 
@@ -257,9 +258,11 @@ export const SuperAdminPage: React.FC = () => {
             <div className="inline-flex flex-wrap max-w-full bg-slate-100 border border-slate-300 rounded-xl p-1 gap-1">
                 <button type="button" onClick={() => setView("companies")} className={`h-9 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${view === "companies" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Managed client companies</button>
                 <button type="button" onClick={() => setView("engagement")} className={`h-9 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${view === "engagement" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Daily engagement &amp; clicks</button>
+                <button type="button" onClick={() => setView("tracker")} className={`h-9 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${view === "tracker" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Trial drop-offs &amp; live tracker</button>
             </div>
 
             {view === "engagement" && <SuperAdminEngagement />}
+            {view === "tracker" && <SuperAdminTrialTracker />}
 
             {view === "companies" && (<>
             {/* KPI Summary Row */}

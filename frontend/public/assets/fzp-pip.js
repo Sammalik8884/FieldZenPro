@@ -9,6 +9,29 @@
   if (typeof window === 'undefined' || window.__fzpPipLoaded) return;
   window.__fzpPipLoaded = true;
 
+  // Capture first-touch & last-marketing-page attribution for /try trial drop-off tracker
+  try {
+    var qs = window.location.search || '';
+    var p = new URLSearchParams(qs);
+    var ref = document.referrer || '';
+    var sameHost = ref && ref.indexOf(window.location.hostname) !== -1;
+    var hasAdParams = !!(p.get('utm_source') || p.get('utm_medium') || p.get('utm_campaign') || p.get('gclid') || p.get('fbclid') || p.get('msclkid'));
+    if (!localStorage.getItem('fzp_first_touch') || hasAdParams) {
+      localStorage.setItem('fzp_first_touch', JSON.stringify({
+        entryPath: window.location.pathname || '/',
+        referrer: sameHost ? '' : ref,
+        utmSource: p.get('utm_source') || '',
+        utmMedium: p.get('utm_medium') || '',
+        utmCampaign: p.get('utm_campaign') || '',
+        gclid: p.get('gclid') || '',
+        fbclid: p.get('fbclid') || '',
+        msclkid: p.get('msclkid') || '',
+        ts: Date.now()
+      }));
+    }
+    sessionStorage.setItem('fzp_last_mkt_page', window.location.pathname || '/');
+  } catch (_e) { /* ignore storage restrictions */ }
+
   if (sessionStorage.getItem('fzp_pip_dismissed') === '1') return;
 
   var CHAPTERS = [
