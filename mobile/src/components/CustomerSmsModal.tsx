@@ -59,7 +59,7 @@ export const CustomerSmsModal: React.FC = () => {
 
   return (
     <Modal visible={!!smsModalTarget} animationType="slide" onRequestClose={closeSmsModal}>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <View style={styles.topBar}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.kicker}>2-WAY CUSTOMER SMS</Text>

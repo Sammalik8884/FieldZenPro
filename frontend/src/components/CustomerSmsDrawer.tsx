@@ -113,7 +113,7 @@ export const CustomerSmsDrawer = ({
     return (
         <ModalPortal>
             <div className="fixed inset-0 z-[240] flex justify-end bg-slate-900/40 backdrop-blur-[1px] animate-in fade-in">
-                <div className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col">
+                <div className="w-full max-w-md bg-white h-[100dvh] shadow-2xl border-l border-slate-200 flex flex-col">
                     {/* Header */}
                     <div className="px-4 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3 shrink-0">
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -156,7 +156,7 @@ export const CustomerSmsDrawer = ({
                     </div>
 
                     {/* Quick Templates */}
-                    <div className="px-3 py-2 border-b border-slate-200 bg-white flex gap-1.5 overflow-x-auto shrink-0">
+                    <div className="px-3 py-1.5 sm:py-2 border-b border-slate-200 bg-white flex gap-1.5 overflow-x-auto shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                         {QUICK_TEMPLATES.map((tpl) => (
                             <button
                                 key={tpl.label}
@@ -226,9 +226,9 @@ export const CustomerSmsDrawer = ({
                     </div>
 
                     {/* Composer */}
-                    <form onSubmit={handleSend} className="p-3 border-t border-slate-200 bg-white flex items-end gap-2 shrink-0">
+                    <form onSubmit={handleSend} className="p-2.5 sm:p-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] border-t border-slate-200 bg-white flex items-end gap-2 shrink-0">
                         <textarea
-                            rows={2}
+                            rows={1}
                             value={draft}
                             onChange={(e) => setDraft(e.target.value)}
                             onKeyDown={(e) => {
@@ -238,12 +238,12 @@ export const CustomerSmsDrawer = ({
                                 }
                             }}
                             placeholder="Type SMS to customer..."
-                            className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-primary resize-none"
+                            className="flex-1 min-h-[40px] sm:min-h-[46px] max-h-24 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm leading-snug text-slate-900 focus:outline-none focus:border-primary resize-none"
                         />
                         <button
                             type="submit"
                             disabled={sending || !draft.trim()}
-                            className="h-11 px-4 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-40 text-white font-extrabold text-sm flex items-center gap-1.5 shrink-0 transition-colors"
+                            className="h-10 sm:h-11 px-3.5 sm:px-4 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-40 text-white font-extrabold text-sm flex items-center gap-1.5 shrink-0 transition-colors"
                         >
                             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                             <span>Send</span>

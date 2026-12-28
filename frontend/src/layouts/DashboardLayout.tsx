@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { BottomNav } from "../components/common/BottomNav";
@@ -20,6 +20,8 @@ export const DashboardLayout = () => {
         return autoCollapsed();
     });
     const { isGuestSandbox, hasRole } = useAuth();
+    const { pathname } = useLocation();
+    const isFullViewportRoute = pathname === "/messages";
     const isSuperAdmin = hasRole(["SuperAdmin"]);
     const isTrialExpired = useTrialEnforcement();
 
@@ -40,7 +42,7 @@ export const DashboardLayout = () => {
     };
 
     return (
-        <div className="flex h-screen bg-slate-50 text-slate-900 overflow-hidden">
+        <div className="flex h-[100dvh] bg-slate-50 text-slate-900 overflow-hidden">
             {!isGuestSandbox && !isSuperAdmin && isTrialExpired && <TrialExpiredWall />}
 
             {/* Mobile drawer backdrop */}
@@ -68,8 +70,20 @@ export const DashboardLayout = () => {
                 />
                 {!isGuestSandbox && !isSuperAdmin && <TrialBanner />}
 
-                <main className="flex-1 overflow-y-auto relative z-10 custom-scrollbar scroll-smooth-ios pb-20 md:pb-3">
-                    <div className="w-full max-w-[1680px] mx-auto px-2.5 py-2 sm:px-3.5 sm:py-2.5 xl:px-5 xl:py-3">
+                <main
+                    className={
+                        isFullViewportRoute
+                            ? "flex-1 min-h-0 flex flex-col overflow-hidden relative z-10 pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-2"
+                            : "flex-1 overflow-y-auto relative z-10 custom-scrollbar scroll-smooth-ios pb-20 md:pb-3"
+                    }
+                >
+                    <div
+                        className={
+                            isFullViewportRoute
+                                ? "w-full max-w-[1680px] mx-auto px-2 py-1.5 sm:px-3.5 sm:py-2.5 xl:px-5 xl:py-3 flex-1 min-h-0 flex flex-col"
+                                : "w-full max-w-[1680px] mx-auto px-2.5 py-2 sm:px-3.5 sm:py-2.5 xl:px-5 xl:py-3"
+                        }
+                    >
                         <Outlet />
                     </div>
                 </main>
