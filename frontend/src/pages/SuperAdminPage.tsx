@@ -9,6 +9,7 @@ import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { SuperAdminEngagement } from "./SuperAdminEngagement";
 import { SuperAdminTrialTracker } from "./SuperAdminTrialTracker";
+import { SuperAdminMuseLimits } from "./SuperAdminMuseLimits";
 
 interface ManagedCompany {
     tenantId: number;
@@ -32,6 +33,8 @@ interface ManagedCompany {
     workOrderCount: number;
     customerCount: number;
     magicLinkUrl: string;
+    museCustomMonthlyLimit?: number | null;
+    museUsedThisMonth?: number;
 }
 
 const DEFAULT_MODULES: EnabledModulesMap = {
@@ -59,7 +62,7 @@ export const SuperAdminPage: React.FC = () => {
 
     const [companies, setCompanies] = useState<ManagedCompany[]>([]);
     const [loading, setLoading] = useState(true);
-    const [view, setView] = useState<"companies" | "engagement" | "tracker">("companies");
+    const [view, setView] = useState<"companies" | "engagement" | "tracker" | "muse">("companies");
     const [search, setSearch] = useState("");
     const [tradeFilter, setTradeFilter] = useState("all");
 
@@ -86,6 +89,7 @@ export const SuperAdminPage: React.FC = () => {
     const [editModules, setEditModules] = useState<EnabledModulesMap>(DEFAULT_MODULES);
     const [editLabels, setEditLabels] = useState<TenantLabelsMap>(DEFAULT_LABELS);
     const [editFields, setEditFields] = useState<CustomFieldDef[]>([]);
+    const [editMuseCustomLimit, setEditMuseCustomLimit] = useState<string>("");
     const [newFieldLabel, setNewFieldLabel] = useState("");
     const [savingCustom, setSavingCustom] = useState(false);
 
@@ -107,11 +111,19 @@ export const SuperAdminPage: React.FC = () => {
 
     const openCustomizer = (comp: ManagedCompany) => {
         setEditingCompany({ ...comp });
+        setEditMuseCustomLimit(
+            comp.museCustomMonthlyLimit != null && comp.museCustomMonthlyLimit >= 0
+                ? String(comp.museCustomMonthlyLimit)
+                : ""
+        );
         try {
             const parsed = JSON.parse(comp.customizationJson || "{}");
             setEditModules({ ...DEFAULT_MODULES, ...(parsed.enabledModules || {}) });
             setEditLabels({ ...DEFAULT_LABELS, ...(parsed.labels || {}) });
             setEditFields(Array.isArray(parsed.customFields) ? parsed.customFields : []);
+            if (typeof parsed.museCustomMonthlyLimit === "number" && parsed.museCustomMonthlyLimit >= 0) {
+                setEditMuseCustomLimit(String(parsed.museCustomMonthlyLimit));
+            }
         } catch {
             setEditModules(DEFAULT_MODULES);
             setEditLabels(DEFAULT_LABELS);
@@ -162,6 +174,10 @@ export const SuperAdminPage: React.FC = () => {
                 workflowStages: ["Created", "Assigned", "InProgress", "WaitingForParts", "Completed"],
             });
 
+            const trimmedLimit = editMuseCustomLimit.trim();
+            const parsedCustomLimit =
+                trimmedLimit === "" ? -1 : Math.max(0, parseInt(trimmedLimit, 10) || 0);
+
             await apiClient.put(`/super-admin/companies/${editingCompany.tenantId}`, {
                 companyName: editingCompany.companyName,
                 contactPerson: editingCompany.contactPerson,
@@ -175,6 +191,7 @@ export const SuperAdminPage: React.FC = () => {
                 subscriptionPlan: editingCompany.subscriptionPlan,
                 adminNotes: editingCompany.adminNotes,
                 customizationJson,
+                museCustomMonthlyLimit: parsedCustomLimit,
             });
 
             toast.success(`Saved isolated workflow for ${editingCompany.companyName}!`);
@@ -259,10 +276,12 @@ export const SuperAdminPage: React.FC = () => {
                 <button type="button" onClick={() => setView("companies")} className={`h-9 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${view === "companies" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Managed client companies</button>
                 <button type="button" onClick={() => setView("engagement")} className={`h-9 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${view === "engagement" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Daily engagement &amp; clicks</button>
                 <button type="button" onClick={() => setView("tracker")} className={`h-9 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${view === "tracker" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Trial drop-offs &amp; live tracker</button>
+                <button type="button" onClick={() => setView("muse")} className={`h-9 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${view === "muse" ? "bg-white text-primary shadow-2xs" : "text-slate-600"}`}>Muse AI plan limits</button>
             </div>
 
             {view === "engagement" && <SuperAdminEngagement />}
             {view === "tracker" && <SuperAdminTrialTracker />}
+            {view === "muse" && <SuperAdminMuseLimits />}
 
             {view === "companies" && (<>
             {/* KPI Summary Row */}
@@ -376,6 +395,12 @@ export const SuperAdminPage: React.FC = () => {
                                             <div className="font-bold text-slate-900">{comp.subscriptionPlan}</div>
                                             <div className="text-xs text-slate-600">
                                                 {comp.userCount} users &middot; {comp.customerCount} clients &middot; {comp.workOrderCount} jobs
+                                            </div>
+                                            <div className="text-[11px] font-extrabold text-primary mt-0.5">
+                                                Muse AI: {comp.museUsedThisMonth ?? 0}
+                                                {comp.museCustomMonthlyLimit != null
+                                                    ? ` / ${comp.museCustomMonthlyLimit} custom cap`
+                                                    : " cmds this mo"}
                                             </div>
                                         </td>
                                         <td className="py-3.5 px-4">
@@ -600,6 +625,19 @@ export const SuperAdminPage: React.FC = () => {
                                             <option value="Pro">Pro ($149.99)</option>
                                             <option value="Enterprise">Enterprise ($249.99)</option>
                                         </select>
+                                    </div>
+                                    <div className="sm:col-span-2">
+                                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                                            Custom Muse AI Monthly Command Limit (Optional Override &mdash; leave blank to use global plan limit)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={editMuseCustomLimit}
+                                            onChange={(e) => setEditMuseCustomLimit(e.target.value)}
+                                            placeholder="Leave blank for plan default (Trial 12 · Basic 150 · Pro 500 · Enterprise 2000)"
+                                            className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold"
+                                        />
                                     </div>
                                 </div>
                             </div>

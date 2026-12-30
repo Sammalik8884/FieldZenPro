@@ -1402,7 +1402,7 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
     if (path.toLowerCase().startsWith("/product")) return ok(state.products);
     if (path.toLowerCase().startsWith("/categories")) return ok(state.categories);
 
-    // Muse AI Copilot in Guest Sandbox Mode!
+    // Muse AI Copilot in Guest Sandbox Mode (/try is strictly locked from AI usage; non-AI routing-candidates stays open for Build Week)
     if (path.toLowerCase().startsWith("/muse")) {
         if (path.toLowerCase().endsWith("/routing-candidates")) {
             return ok(
@@ -1422,89 +1422,37 @@ export async function handleGuestApiRequest(config: InternalAxiosRequestConfig):
                     }))
             );
         }
-        if (path.toLowerCase().endsWith("/identify-outliers")) {
-            const jobsIn: any[] = Array.isArray(body) ? body : (Array.isArray(body?.jobs) ? body.jobs : []);
-            const out = jobsIn.find(j => /westbrook|larrabee/i.test(`${j.customerName} ${j.address}`));
+        if (path.toLowerCase().endsWith("/status")) {
             return ok({
-                outlierIds: out ? [out.id] : [],
-                reasoning: out
-                    ? `${out.customerName} is about 6 miles west of your downtown Portland cluster. Slotting it on its own day saves roughly 28 minutes of windshield time.`
-                    : "All of your stops are clustered tightly around downtown Portland. No route outliers found.",
+                configured: true,
+                llmConnected: true,
+                engine: "FieldZenPro Full-Shop Agentic Copilot (Gemini 3.5)",
+                allowed: false,
+                blockCode: "muse_locked_on_try",
+                blockMessage:
+                    "Muse AI Copilot is locked in the /try guest preview. Save your free trial workspace to get moderate test commands, or upgrade to a Paid Plan.",
+                planTier: "Guest",
+                isPaid: false,
+                isOwner: true,
+                monthlyLimit: 0,
+                usedThisMonth: 0,
+                remainingThisMonth: 0,
             });
         }
-        if (path.toLowerCase().endsWith("/status")) {
-            return ok({ configured: true, llmConnected: false, engine: "FieldZenPro Instant Action Copilot" });
-        }
         if (path.toLowerCase().endsWith("/context")) {
-            return ok({ context: `${state.workOrders.length} open work orders in instant sandbox.` });
+            return ok({ context: "" });
         }
-        if (path.toLowerCase().endsWith("/execute-action")) {
-            const act = body;
-            if (act.actionType === "batch_dispatch") {
-                state.workOrders.forEach(w => {
-                    if ((act.workOrderIds || []).includes(w.id) || !w.technicianId) {
-                        w.technicianId = "tech-mike";
-                        w.technicianName = "Mike Reynolds";
-                        w.status = "Assigned";
-                        w.scheduledDate = (act.targetDate || new Date().toISOString().slice(0, 10)) + "T09:00:00";
-                    }
-                });
-                saveState(state, true);
-                return ok({ success: true, message: "Dispatched jobs to Mike Reynolds!" });
-            }
-            if (act.actionType === "create_wo") {
-                const nextId = state.workOrders.reduce((m, w) => Math.max(m, w.id), 1040) + 1;
-                state.workOrders.unshift({
-                    id: nextId,
-                    description: act.description || "Service Call",
-                    status: "Assigned",
-                    scheduledDate: new Date().toISOString().slice(0, 10) + "T10:00:00",
-                    sequenceOrder: 1,
-                    contractId: 0,
-                    customerId: 1,
-                    customerName: act.customerName || "New Service Client",
-                    customerPhone: "(207) 555-0155",
-                    customerAddress: "Portland, ME",
-                    siteName: "",
-                    technicianId: "tech-mike",
-                    technicianName: "Mike Reynolds",
-                    result: "Pending",
-                });
-                saveState(state, true);
-                return ok({ success: true, message: `Created & dispatched WO-${nextId}!` });
-            }
-            return ok({ success: true, message: "Action executed in live sandbox!" });
-        }
-        // /muse/chat or /muse/command
-        const msg = String(body.message || "").trim();
-        const lower = msg.toLowerCase();
-        if (lower.includes("assign") || lower.includes("dispatch") || lower.includes("priority") || lower.includes("parts")) {
-            const targetIds = state.workOrders.filter(w => !w.technicianId || w.status === "WaitingForParts" || w.isPriority).map(w => w.id);
-            const proposed = [{
-                actionId: "guest-act-1",
-                actionType: "batch_dispatch",
-                summary: `Dispatch ${Math.max(1, targetIds.length)} priority/parts-ready job(s) to Mike Reynolds for today`,
-                workOrderIds: targetIds.length ? targetIds : [state.workOrders[0]?.id],
-                technicianId: "tech-mike",
-                technicianName: "Mike Reynolds",
-                targetDate: new Date().toISOString().slice(0, 10),
-            }];
-            const reply = `I prepared your dispatch plan for **${Math.max(1, targetIds.length)} work order(s)**. Click **Confirm & Run** below to update your schedule instantly.`;
-            return ok({ response: reply, reply, proposedActions: proposed, success: true });
-        }
-        if (lower.includes("create") || lower.includes("add") || lower.includes("new")) {
-            const proposed = [{
-                actionId: "guest-act-create",
-                actionType: "create_wo",
-                summary: `Create & dispatch job: "${msg}"`,
-                customerName: state.customers[0]?.name || "Service Client",
-                description: msg,
-            }];
-            return ok({ response: "Ready to create this job in 1 click:", reply: "Ready to create this job in 1 click:", proposedActions: proposed, success: true });
-        }
-        const unpaid = state.invoices.filter(i => !isPaidStatus(i.status));
-        const snap = `**Live Sandbox Summary (${state.companySettings.companyName}):**\n• **${state.workOrders.length}** active jobs on your board\n• **${unpaid.length}** overdue invoice ($${unpaid.reduce((s, i) => s + i.totalAmount, 0)})\n\nTry a command like *"Assign priority jobs to Mike"* or *"Create job for Harbor View walk-in cooler"*.`;
-        return ok({ response: snap, reply: snap, proposedActions: [], success: true });
+        const lockedErr: any = new Error(
+            "Muse AI is locked in the /try guest preview. Save your free trial workspace to test Muse AI, or upgrade to a Paid Plan."
+        );
+        lockedErr.response = {
+            status: 403,
+            data: {
+                code: "muse_locked_on_try",
+                error: "Muse AI is locked in the /try guest preview. Save your free trial workspace to unlock moderate test access, or upgrade to a Paid Plan ($49.99 / $149.99 / $249.99).",
+            },
+        };
+        return Promise.reject(lockedErr);
     }
 
     // ── Two-Way QuickBooks, 2-Way SMS, Google Reviews, Good/Better/Best Quotes & Native ACH Sandbox ──

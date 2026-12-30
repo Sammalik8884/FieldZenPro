@@ -23,9 +23,26 @@ namespace MytechERP.Application.Interfaces
         public string Reasoning { get; set; } = string.Empty;
     }
 
+    public class MuseToolCallItem
+    {
+        public string Name { get; set; } = string.Empty;
+        public string ArgumentsJson { get; set; } = "{}";
+    }
+
+    public class MuseAgentTurnResult
+    {
+        public bool UsedLlm { get; set; }
+        public string TextReply { get; set; } = string.Empty;
+        public List<MuseToolCallItem> ToolCalls { get; set; } = new();
+    }
+
     public interface IMuseService
     {
         Task<string> ChatAsync(string message, string? context = null);
+        Task<MuseAgentTurnResult> CompleteAgentTurnAsync(
+            string systemInstruction,
+            string userMessage,
+            IReadOnlyList<object> geminiToolDeclarations);
         Task<MuseOutlierResult> IdentifyOutliersAsync(List<RoutingJobDto> jobs);
         bool IsConfigured { get; }
     }

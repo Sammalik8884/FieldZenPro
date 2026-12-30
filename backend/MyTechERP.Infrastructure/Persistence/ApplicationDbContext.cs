@@ -102,6 +102,8 @@ namespace MytechERP.Infrastructure.Persistance
         public DbSet<QuickBooksSyncLog> QuickBooksSyncLogs { get; set; }
         public DbSet<SmsMessage> SmsMessages { get; set; }
         public DbSet<GoogleReviewRequest> GoogleReviewRequests { get; set; }
+        public DbSet<MuseGlobalConfig> MuseGlobalConfigs { get; set; }
+        public DbSet<MuseTenantUsage> MuseTenantUsages { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 

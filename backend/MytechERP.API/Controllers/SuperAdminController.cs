@@ -61,6 +61,18 @@ namespace MytechERP.API.Controllers
         public string? BrandColor { get; set; }
         public string? CustomizationJson { get; set; }
         public string? AdminNotes { get; set; }
+        public int? MuseCustomMonthlyLimit { get; set; }
+    }
+
+    public class UpdateMuseGlobalLimitsDto
+    {
+        public bool MuseGlobalEnabled { get; set; } = true;
+        public bool AllowGuestTrySandbox { get; set; } = false;
+        public int TrialMonthlyLimit { get; set; } = 12;
+        public int BasicMonthlyLimit { get; set; } = 150;
+        public int ProMonthlyLimit { get; set; } = 500;
+        public int EnterpriseMonthlyLimit { get; set; } = 2000;
+        public int TechnicianMonthlyLimit { get; set; } = 40;
     }
 
     [Route("api/super-admin")]
@@ -289,6 +301,12 @@ namespace MytechERP.API.Controllers
                 .Select(g => new { TenantId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.TenantId, x => x.Count);
 
+            var ym = DateTime.UtcNow.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+            var museUsages = await _context.MuseTenantUsages
+                .AsNoTracking()
+                .Where(u => u.YearMonth == ym)
+                .ToDictionaryAsync(u => u.TenantId, u => u.RequestCount);
+
             var list = tenants.Select(t =>
             {
                 profiles.TryGetValue(t.Id, out var p);
@@ -304,6 +322,22 @@ namespace MytechERP.API.Controllers
                     CustomizationJson = BuildDefaultCustomizationJson("general")
                 };
 
+                var resolvedCustomJson = string.IsNullOrWhiteSpace(effectiveProfile.CustomizationJson) || effectiveProfile.CustomizationJson == "{}"
+                    ? BuildDefaultCustomizationJson(effectiveProfile.TradePreset)
+                    : effectiveProfile.CustomizationJson;
+
+                int? customMuseLimit = null;
+                try
+                {
+                    using var cDoc = JsonDocument.Parse(resolvedCustomJson);
+                    if (cDoc.RootElement.TryGetProperty("museCustomMonthlyLimit", out var ml) &&
+                        ml.ValueKind == JsonValueKind.Number && ml.TryGetInt32(out int parsedLim) && parsedLim >= 0)
+                    {
+                        customMuseLimit = parsedLim;
+                    }
+                }
+                catch { }
+
                 return new
                 {
                     tenantId = t.Id,
@@ -318,9 +352,7 @@ namespace MytechERP.API.Controllers
                     tradePreset = effectiveProfile.TradePreset,
                     uiMode = effectiveProfile.UiMode,
                     brandColor = effectiveProfile.BrandColor,
-                    customizationJson = string.IsNullOrWhiteSpace(effectiveProfile.CustomizationJson) || effectiveProfile.CustomizationJson == "{}"
-                        ? BuildDefaultCustomizationJson(effectiveProfile.TradePreset)
-                        : effectiveProfile.CustomizationJson,
+                    customizationJson = resolvedCustomJson,
                     adminNotes = effectiveProfile.AdminNotes,
                     subscriptionPlan = t.SubscriptionPlan,
                     subscriptionExpiresAt = t.SubscriptionExpiresAt,
@@ -329,6 +361,8 @@ namespace MytechERP.API.Controllers
                     userCount = uc?.Count ?? 0,
                     workOrderCount = jobCounts.TryGetValue(t.Id, out var jc) ? jc : 0,
                     customerCount = custCounts.TryGetValue(t.Id, out var cc) ? cc : 0,
+                    museUsedThisMonth = museUsages.TryGetValue(t.Id, out var mu) ? mu : 0,
+                    museCustomMonthlyLimit = customMuseLimit,
                     magicLinkUrl = BuildMagicLinkUrl(effectiveProfile)
                 };
             });
@@ -495,11 +529,35 @@ namespace MytechERP.API.Controllers
                     if (node != null)
                     {
                         node["customExplicit"] = true;
+                        if (dto.MuseCustomMonthlyLimit.HasValue)
+                        {
+                            if (dto.MuseCustomMonthlyLimit.Value >= 0)
+                                node["museCustomMonthlyLimit"] = dto.MuseCustomMonthlyLimit.Value;
+                            else
+                                node.Remove("museCustomMonthlyLimit");
+                        }
                         profile.CustomizationJson = node.ToJsonString();
                     }
                     else profile.CustomizationJson = dto.CustomizationJson;
                 }
                 catch { profile.CustomizationJson = dto.CustomizationJson; }
+            }
+            else if (dto.MuseCustomMonthlyLimit.HasValue)
+            {
+                try
+                {
+                    var baseJson = string.IsNullOrWhiteSpace(profile.CustomizationJson) || profile.CustomizationJson == "{}"
+                        ? BuildDefaultCustomizationJson(profile.TradePreset)
+                        : profile.CustomizationJson;
+                    var node = System.Text.Json.Nodes.JsonNode.Parse(baseJson) as System.Text.Json.Nodes.JsonObject
+                               ?? new System.Text.Json.Nodes.JsonObject();
+                    if (dto.MuseCustomMonthlyLimit.Value >= 0)
+                        node["museCustomMonthlyLimit"] = dto.MuseCustomMonthlyLimit.Value;
+                    else
+                        node.Remove("museCustomMonthlyLimit");
+                    profile.CustomizationJson = node.ToJsonString();
+                }
+                catch { }
             }
             if (dto.AdminNotes != null) profile.AdminNotes = dto.AdminNotes;
 
@@ -616,6 +674,88 @@ namespace MytechERP.API.Controllers
             _context.Tenants.Remove(tenant);
             await _context.SaveChangesAsync();
             return Ok(new { message = $"Company #{tenantId} permanently deleted." });
+        }
+
+        [HttpGet("muse-limits")]
+        public async Task<IActionResult> GetMuseGlobalLimits()
+        {
+            if (!IsSuperAdminUser()) return Forbid();
+            await MytechERP.API.Services.DatabaseSchemaBootstrapper.EnsureSchemaAsync(_context);
+
+            var cfg = await _context.MuseGlobalConfigs.FirstOrDefaultAsync(c => c.Id == 1);
+            if (cfg == null)
+            {
+                cfg = new MuseGlobalConfig { Id = 1 };
+                _context.MuseGlobalConfigs.Add(cfg);
+                await _context.SaveChangesAsync();
+            }
+
+            var ym = DateTime.UtcNow.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+            var usages = await _context.MuseTenantUsages
+                .AsNoTracking()
+                .Where(u => u.YearMonth == ym)
+                .OrderByDescending(u => u.RequestCount)
+                .ToListAsync();
+
+            var tenantIds = usages.Select(u => u.TenantId).Distinct().ToList();
+            var tenantMap = await _context.Tenants
+                .AsNoTracking()
+                .Where(t => tenantIds.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id, t => new { t.CompanyName, t.SubscriptionPlan });
+
+            return Ok(new
+            {
+                museGlobalEnabled = cfg.MuseGlobalEnabled,
+                allowGuestTrySandbox = cfg.AllowGuestTrySandbox,
+                trialMonthlyLimit = cfg.TrialMonthlyLimit,
+                basicMonthlyLimit = cfg.BasicMonthlyLimit,
+                proMonthlyLimit = cfg.ProMonthlyLimit,
+                enterpriseMonthlyLimit = cfg.EnterpriseMonthlyLimit,
+                technicianMonthlyLimit = cfg.TechnicianMonthlyLimit,
+                updatedAt = cfg.UpdatedAt,
+                yearMonth = ym,
+                totalRequestsThisMonth = usages.Sum(u => u.RequestCount),
+                totalActionsExecutedThisMonth = usages.Sum(u => u.ActionsExecuted),
+                topTenants = usages.Take(25).Select(u =>
+                {
+                    tenantMap.TryGetValue(u.TenantId, out var tInfo);
+                    return new
+                    {
+                        tenantId = u.TenantId,
+                        companyName = tInfo?.CompanyName ?? $"Company #{u.TenantId}",
+                        subscriptionPlan = tInfo?.SubscriptionPlan ?? "Trial",
+                        requestCount = u.RequestCount,
+                        actionsExecuted = u.ActionsExecuted,
+                        updatedAt = u.UpdatedAt
+                    };
+                })
+            });
+        }
+
+        [HttpPut("muse-limits")]
+        public async Task<IActionResult> UpdateMuseGlobalLimits([FromBody] UpdateMuseGlobalLimitsDto dto)
+        {
+            if (!IsSuperAdminUser()) return Forbid();
+            await MytechERP.API.Services.DatabaseSchemaBootstrapper.EnsureSchemaAsync(_context);
+
+            var cfg = await _context.MuseGlobalConfigs.FirstOrDefaultAsync(c => c.Id == 1);
+            if (cfg == null)
+            {
+                cfg = new MuseGlobalConfig { Id = 1 };
+                _context.MuseGlobalConfigs.Add(cfg);
+            }
+
+            cfg.MuseGlobalEnabled = dto.MuseGlobalEnabled;
+            cfg.AllowGuestTrySandbox = dto.AllowGuestTrySandbox;
+            cfg.TrialMonthlyLimit = Math.Clamp(dto.TrialMonthlyLimit, 0, 5000);
+            cfg.BasicMonthlyLimit = Math.Clamp(dto.BasicMonthlyLimit, 0, 50000);
+            cfg.ProMonthlyLimit = Math.Clamp(dto.ProMonthlyLimit, 0, 100000);
+            cfg.EnterpriseMonthlyLimit = Math.Clamp(dto.EnterpriseMonthlyLimit, 0, 200000);
+            cfg.TechnicianMonthlyLimit = Math.Clamp(dto.TechnicianMonthlyLimit, 0, 10000);
+            cfg.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+            return await GetMuseGlobalLimits();
         }
     }
 }

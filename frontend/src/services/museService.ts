@@ -22,11 +22,21 @@ export interface MuseStatusResponse {
     configured: boolean;
     llmConnected?: boolean;
     engine?: string;
+    allowed?: boolean;
+    blockCode?: string | null;
+    blockMessage?: string | null;
+    planTier?: string;
+    isPaid?: boolean;
+    isOwner?: boolean;
+    monthlyLimit?: number;
+    usedThisMonth?: number;
+    remainingThisMonth?: number;
 }
 
 export interface MuseProposedAction {
     actionId: string;
     actionType: string;
+    moduleBadge?: string;
     summary: string;
     workOrderId?: number;
     workOrderIds?: number[];
@@ -34,18 +44,34 @@ export interface MuseProposedAction {
     technicianName?: string;
     targetDate?: string;
     newStatus?: string;
+    isPriority?: boolean;
     customerId?: number;
     customerName?: string;
     customerPhone?: string;
     customerAddress?: string;
     customerEmail?: string;
     description?: string;
+    amount?: number;
+    isTiered?: boolean;
+    isTaxable?: boolean;
+    invoiceId?: number;
+    invoiceNumber?: string;
+    paymentMethod?: string;
+    smsBody?: string;
+    itemName?: string;
+    itemType?: string;
+    frequencyMonths?: number;
 }
 
 export interface MuseChatFullResponse {
     response: string;
     proposedActions?: MuseProposedAction[];
     success: boolean;
+    planTier?: string;
+    isPaid?: boolean;
+    monthlyLimit?: number;
+    usedThisMonth?: number;
+    remainingThisMonth?: number;
 }
 
 export const museService = {
@@ -70,8 +96,15 @@ export const museService = {
         return res.data;
     },
 
-    executeAction: async (action: MuseProposedAction): Promise<{ success: boolean; message: string; entityId?: number }> => {
-        const res = await apiClient.post<{ success: boolean; message: string; entityId?: number }>("/muse/execute-action", action);
+    executeAction: async (
+        action: MuseProposedAction
+    ): Promise<{ success: boolean; message: string; entityId?: number; navigationPath?: string }> => {
+        const res = await apiClient.post<{
+            success: boolean;
+            message: string;
+            entityId?: number;
+            navigationPath?: string;
+        }>("/muse/execute-action", action);
         return res.data;
     },
 

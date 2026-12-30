@@ -112,8 +112,8 @@ export const StopSelectorModal = ({ isOpen, onClose }: Props) => {
             setOutlierIds(new Set(Array.isArray(result?.outlierIds) ? result.outlierIds : []));
             setOutlierReason(result.reasoning);
             setExpandedOutlier(true);
-        } catch {
-            setError("Muse could not identify outliers. Please try again.");
+        } catch (err: any) {
+            setError(err?.response?.data?.error || "Muse could not identify outliers. Save your trial workspace or upgrade to a paid plan to use Muse AI.");
         } finally {
             setOutlierLoading(false);
         }
@@ -130,8 +130,8 @@ export const StopSelectorModal = ({ isOpen, onClose }: Props) => {
             const prompt = `I have saved the following jobs for later because they were outliers:\n${heldAddrs}\n\nThis week's selected stops are:\n${selectedAddrs}\n\nAre any of the saved jobs geographically close to this week's stops, making it worth including them this week? Answer concisely — list which saved jobs (if any) are worth considering and why.`;
             const result = await museService.chat(prompt);
             setNearbyResult(result);
-        } catch {
-            setNearbyResult("Could not reach Muse. Please try again.");
+        } catch (err: any) {
+            setNearbyResult(err?.response?.data?.error || "Could not reach Muse. Save your trial workspace or upgrade to a paid plan to use Muse AI.");
         } finally {
             setNearbyLoading(false);
         }

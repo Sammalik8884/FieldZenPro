@@ -130,18 +130,48 @@ namespace MyTechERP.Infrastructure.Services
 
         private async Task<string> ChatGeminiAsync(string systemPrompt, string message)
         {
-            var models = new[] { _model, "gemini-3.5-flash-lite", "gemini-flash-lite-latest" }
+            var turn = await CompleteGeminiTurnInternalAsync(systemPrompt, message, null);
+            return !string.IsNullOrWhiteSpace(turn.TextReply) ? turn.TextReply : "No response from Muse.";
+        }
+
+        public async Task<MuseAgentTurnResult> CompleteAgentTurnAsync(
+            string systemInstruction,
+            string userMessage,
+            IReadOnlyList<object> geminiToolDeclarations)
+        {
+            if (!IsConfigured)
+                return new MuseAgentTurnResult { UsedLlm = false };
+
+            if (string.Equals(_provider, "Gemini", StringComparison.OrdinalIgnoreCase))
+            {
+                return await CompleteGeminiTurnInternalAsync(systemInstruction, userMessage, geminiToolDeclarations);
+            }
+
+            var fallbackText = await ChatAsync(userMessage, systemInstruction);
+            return new MuseAgentTurnResult
+            {
+                UsedLlm = true,
+                TextReply = fallbackText
+            };
+        }
+
+        private async Task<MuseAgentTurnResult> CompleteGeminiTurnInternalAsync(
+            string systemPrompt,
+            string message,
+            IReadOnlyList<object>? toolDecls)
+        {
+            var models = new[] { _model, "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite" }
                 .Where(m => !string.IsNullOrWhiteSpace(m))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
-            var payload = new
+            var payloadDict = new Dictionary<string, object>
             {
-                system_instruction = new
+                ["system_instruction"] = new
                 {
                     parts = new[] { new { text = systemPrompt } }
                 },
-                contents = new[]
+                ["contents"] = new[]
                 {
                     new
                     {
@@ -149,59 +179,88 @@ namespace MyTechERP.Infrastructure.Services
                         parts = new[] { new { text = message } }
                     }
                 },
-                generationConfig = new
+                ["generationConfig"] = new
                 {
-                    temperature = 0.3,
+                    temperature = 0.2,
                     maxOutputTokens = 2048
                 }
             };
 
-            var json = JsonSerializer.Serialize(payload);
+            if (toolDecls != null && toolDecls.Count > 0)
+            {
+                payloadDict["tools"] = new[]
+                {
+                    new { functionDeclarations = toolDecls }
+                };
+            }
+
+            var json = JsonSerializer.Serialize(payloadDict);
             string lastError = string.Empty;
 
             for (int i = 0; i < models.Length; i++)
             {
                 var candidate = models[i];
                 var url = $"{_baseUrl.TrimEnd('/')}/models/{Uri.EscapeDataString(candidate)}:generateContent?key={Uri.EscapeDataString(_apiKey)}";
-                using var req = new HttpRequestMessage(HttpMethod.Post, url)
+                try
                 {
-                    Content = new StringContent(json, Encoding.UTF8, "application/json")
-                };
-
-                using var resp = await _http.SendAsync(req);
-                var body = await resp.Content.ReadAsStringAsync();
-                if (!resp.IsSuccessStatusCode)
-                {
-                    lastError = $"Muse API error ({(int)resp.StatusCode})";
-                    int code = (int)resp.StatusCode;
-                    if (i < models.Length - 1 && (code == 404 || code == 429 || code >= 500))
-                        continue;
-                    return lastError;
-                }
-
-                using var doc = JsonDocument.Parse(body);
-                if (doc.RootElement.TryGetProperty("candidates", out var candidates) &&
-                    candidates.ValueKind == JsonValueKind.Array &&
-                    candidates.GetArrayLength() > 0 &&
-                    candidates[0].TryGetProperty("content", out var content) &&
-                    content.TryGetProperty("parts", out var parts) &&
-                    parts.ValueKind == JsonValueKind.Array)
-                {
-                    var sb = new StringBuilder();
-                    foreach (var p in parts.EnumerateArray())
+                    using var req = new HttpRequestMessage(HttpMethod.Post, url)
                     {
-                        if (p.TryGetProperty("text", out var t) && !string.IsNullOrEmpty(t.GetString()))
-                        {
-                            if (sb.Length > 0) sb.AppendLine();
-                            sb.Append(t.GetString());
-                        }
+                        Content = new StringContent(json, Encoding.UTF8, "application/json")
+                    };
+
+                    using var resp = await _http.SendAsync(req);
+                    var body = await resp.Content.ReadAsStringAsync();
+                    if (!resp.IsSuccessStatusCode)
+                    {
+                        int code = (int)resp.StatusCode;
+                        lastError = $"Muse API error ({code})";
+                        if (i < models.Length - 1 && (code == 404 || code == 429 || code >= 500))
+                            continue;
+                        return new MuseAgentTurnResult { UsedLlm = false, TextReply = lastError };
                     }
-                    if (sb.Length > 0) return sb.ToString().Trim();
+
+                    using var doc = JsonDocument.Parse(body);
+                    var result = new MuseAgentTurnResult { UsedLlm = true };
+                    if (doc.RootElement.TryGetProperty("candidates", out var candidates) &&
+                        candidates.ValueKind == JsonValueKind.Array &&
+                        candidates.GetArrayLength() > 0 &&
+                        candidates[0].TryGetProperty("content", out var content) &&
+                        content.TryGetProperty("parts", out var parts) &&
+                        parts.ValueKind == JsonValueKind.Array)
+                    {
+                        var sb = new StringBuilder();
+                        foreach (var p in parts.EnumerateArray())
+                        {
+                            if (p.TryGetProperty("functionCall", out var fc))
+                            {
+                                var fnName = fc.TryGetProperty("name", out var nEl) ? nEl.GetString() ?? "" : "";
+                                var argsJson = fc.TryGetProperty("args", out var aEl) ? aEl.GetRawText() : "{}";
+                                if (!string.IsNullOrWhiteSpace(fnName))
+                                {
+                                    result.ToolCalls.Add(new MuseToolCallItem
+                                    {
+                                        Name = fnName,
+                                        ArgumentsJson = argsJson
+                                    });
+                                }
+                            }
+                            else if (p.TryGetProperty("text", out var t) && !string.IsNullOrEmpty(t.GetString()))
+                            {
+                                if (sb.Length > 0) sb.AppendLine();
+                                sb.Append(t.GetString());
+                            }
+                        }
+                        result.TextReply = sb.ToString().Trim();
+                    }
+                    return result;
                 }
-                return "No response from Muse.";
+                catch
+                {
+                    if (i < models.Length - 1) continue;
+                }
             }
 
-            return string.IsNullOrEmpty(lastError) ? "No response from Muse." : lastError;
+            return new MuseAgentTurnResult { UsedLlm = false, TextReply = lastError };
         }
 
         public async Task<MuseOutlierResult> IdentifyOutliersAsync(List<RoutingJobDto> jobs)

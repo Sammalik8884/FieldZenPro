@@ -388,6 +388,47 @@ namespace MytechERP.API.Services
                             [SentAt] DATETIME2 NOT NULL CONSTRAINT [DF_GRR_Sent] DEFAULT GETUTCDATE()
                         );
                         CREATE INDEX [IX_GoogleReviewRequests_TenantWo] ON [dbo].[GoogleReviewRequests] ([TenantId],[WorkOrderId]);
+                    END"),
+
+                    ("Create MuseGlobalConfigs", @"
+                    IF OBJECT_ID(N'dbo.MuseGlobalConfigs', N'U') IS NULL
+                    BEGIN
+                        CREATE TABLE [dbo].[MuseGlobalConfigs] (
+                            [Id] INT NOT NULL CONSTRAINT [PK_MuseGlobalConfigs] PRIMARY KEY,
+                            [MuseGlobalEnabled] BIT NOT NULL CONSTRAINT [DF_MGC_En] DEFAULT 1,
+                            [AllowGuestTrySandbox] BIT NOT NULL CONSTRAINT [DF_MGC_Try] DEFAULT 0,
+                            [TrialMonthlyLimit] INT NOT NULL CONSTRAINT [DF_MGC_Trial] DEFAULT 12,
+                            [BasicMonthlyLimit] INT NOT NULL CONSTRAINT [DF_MGC_Basic] DEFAULT 150,
+                            [ProMonthlyLimit] INT NOT NULL CONSTRAINT [DF_MGC_Pro] DEFAULT 500,
+                            [EnterpriseMonthlyLimit] INT NOT NULL CONSTRAINT [DF_MGC_Ent] DEFAULT 2000,
+                            [TechnicianMonthlyLimit] INT NOT NULL CONSTRAINT [DF_MGC_Tech] DEFAULT 40,
+                            [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_MGC_Upd] DEFAULT GETUTCDATE()
+                        );
+                    END"),
+
+                    ("Seed MuseGlobalConfigs Default Row", @"
+                    IF OBJECT_ID(N'dbo.MuseGlobalConfigs', N'U') IS NOT NULL
+                    BEGIN
+                        IF NOT EXISTS (SELECT 1 FROM [dbo].[MuseGlobalConfigs] WHERE [Id] = 1)
+                        BEGIN
+                            INSERT INTO [dbo].[MuseGlobalConfigs]
+                                ([Id],[MuseGlobalEnabled],[AllowGuestTrySandbox],[TrialMonthlyLimit],[BasicMonthlyLimit],[ProMonthlyLimit],[EnterpriseMonthlyLimit],[TechnicianMonthlyLimit],[UpdatedAt])
+                            VALUES (1, 1, 0, 12, 150, 500, 2000, 40, GETUTCDATE());
+                        END
+                    END"),
+
+                    ("Create MuseTenantUsages", @"
+                    IF OBJECT_ID(N'dbo.MuseTenantUsages', N'U') IS NULL
+                    BEGIN
+                        CREATE TABLE [dbo].[MuseTenantUsages] (
+                            [Id] INT IDENTITY(1,1) NOT NULL CONSTRAINT [PK_MuseTenantUsages] PRIMARY KEY,
+                            [TenantId] INT NOT NULL,
+                            [YearMonth] NVARCHAR(7) NOT NULL,
+                            [RequestCount] INT NOT NULL CONSTRAINT [DF_MTU_Req] DEFAULT 0,
+                            [ActionsExecuted] INT NOT NULL CONSTRAINT [DF_MTU_Act] DEFAULT 0,
+                            [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_MTU_Upd] DEFAULT GETUTCDATE()
+                        );
+                        CREATE UNIQUE INDEX [IX_MuseTenantUsages_TenantMonth] ON [dbo].[MuseTenantUsages] ([TenantId],[YearMonth]);
                     END")
                 };
 
@@ -420,6 +461,8 @@ namespace MytechERP.API.Services
                 _ = await context.Customers.IgnoreQueryFilters().AsNoTracking().Select(c => new { c.Id, c.AltPhone, c.IsActive, c.CompanyName, c.SiteName }).Take(1).ToListAsync();
                 _ = await context.Invoices.IgnoreQueryFilters().AsNoTracking().Select(i => new { i.Id, i.PaymentReference, i.PaymentMethod, i.TechnicianNotes, i.PublicPayToken }).Take(1).ToListAsync();
                 _ = await context.Quotations.IgnoreQueryFilters().AsNoTracking().Select(q => new { q.Id, q.IsTiered, q.TiersJson, q.SelectedTier, q.PublicToken, q.AcceptedByName }).Take(1).ToListAsync();
+                _ = await context.MuseGlobalConfigs.AsNoTracking().AnyAsync();
+                _ = await context.MuseTenantUsages.AsNoTracking().AnyAsync();
 
                 _verified = true;
                 LastError = null;
