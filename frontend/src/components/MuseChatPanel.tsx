@@ -12,6 +12,12 @@ import {
     ArrowRight,
     Crown,
     ExternalLink,
+    Minus,
+    Maximize2,
+    Minimize2,
+    Plus,
+    Copy,
+    Check,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { museService, MuseProposedAction, MuseStatusResponse } from "../services/museService";
@@ -29,19 +35,21 @@ interface Message {
     showUpgradeCta?: boolean;
 }
 
+type MuseWindowMode = "minimized" | "compact" | "expanded";
+
 const OWNER_QUICK_COMMANDS = [
-    "Summarize today's open jobs, unpaid invoices & shop status",
-    "Dispatch unassigned jobs to our first available technician today",
-    "Create a 3-tier Good/Better/Best estimate for $480 HVAC repair",
-    "Issue a $295 service invoice for our latest customer",
-    "Send a 2-way SMS ETA update to our next scheduled customer",
-    "Run 2-way QuickBooks Online sync now",
+    { tag: "Shop Overview", text: "Summarize today's open jobs, unpaid invoices & shop status" },
+    { tag: "Dispatch", text: "Dispatch unassigned jobs to our first available technician today" },
+    { tag: "3-Tier Quote", text: "Create a 3-tier Good/Better/Best estimate for $480 HVAC repair" },
+    { tag: "Invoicing", text: "Issue a $295 service invoice for our latest customer" },
+    { tag: "2-Way SMS", text: "Send a 2-way SMS ETA update to our next scheduled customer" },
+    { tag: "QuickBooks", text: "Run 2-way QuickBooks Online sync now" },
 ];
 
 const TECH_QUICK_COMMANDS = [
-    "Show my assigned stops for today",
-    "Update my active work order status to InProgress",
-    "Look up capacitor and diagnostic rates in our pricebook",
+    { tag: "My Route", text: "Show my assigned stops for today" },
+    { tag: "Job Status", text: "Update my active work order status to InProgress" },
+    { tag: "Pricebook", text: "Look up capacitor and diagnostic rates in our pricebook" },
 ];
 
 export const MuseChatPanel = () => {
@@ -50,6 +58,10 @@ export const MuseChatPanel = () => {
     const isOwnerOrManager = hasRole(["Admin", "Manager", "SuperAdmin"]);
 
     const [isOpen, setIsOpen] = useState(false);
+    const [windowMode, setWindowMode] = useState<MuseWindowMode>("compact");
+    const [panelWidth, setPanelWidth] = useState<number>(430);
+    const [isResizing, setIsResizing] = useState(false);
+    const [unreadMinimized, setUnreadMinimized] = useState(false);
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
@@ -57,14 +69,62 @@ export const MuseChatPanel = () => {
     const [listening, setListening] = useState(false);
     const [quota, setQuota] = useState<MuseStatusResponse | null>(null);
     const [msgId, setMsgId] = useState(0);
+    const [copiedId, setCopiedId] = useState<number | null>(null);
+
     const bottomRef = useRef<HTMLDivElement>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const inputRef = useRef<HTMLTextAreaElement>(null);
+    const modeRef = useRef<MuseWindowMode>(windowMode);
 
     useEffect(() => {
-        const onToggle = () => setIsOpen((o) => !o);
+        modeRef.current = windowMode;
+        if (windowMode !== "minimized") {
+            setUnreadMinimized(false);
+        }
+    }, [windowMode]);
+
+    useEffect(() => {
+        const onToggle = () => {
+            setIsOpen((prev) => {
+                if (!prev) {
+                    if (modeRef.current === "minimized") setWindowMode("compact");
+                    return true;
+                }
+                if (modeRef.current === "minimized") {
+                    setWindowMode("compact");
+                    return true;
+                }
+                return false;
+            });
+        };
         window.addEventListener("fzp-toggle-muse", onToggle);
         return () => window.removeEventListener("fzp-toggle-muse", onToggle);
     }, []);
+
+    // Smooth drag-to-resize on desktop
+    useEffect(() => {
+        if (!isResizing) return;
+        const onMove = (e: MouseEvent) => {
+            const w = Math.min(860, Math.max(360, window.innerWidth - e.clientX - 16));
+            setPanelWidth(w);
+        };
+        const onUp = () => setIsResizing(false);
+        document.body.style.userSelect = "none";
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+        return () => {
+            document.body.style.userSelect = "";
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("mouseup", onUp);
+        };
+    }, [isResizing]);
+
+    // Auto-grow textarea
+    useEffect(() => {
+        const el = inputRef.current;
+        if (!el) return;
+        el.style.height = "auto";
+        el.style.height = `${Math.min(Math.max(el.scrollHeight, 36), 116)}px`;
+    }, [input, isOpen, windowMode]);
 
     const refreshQuotaStatus = async () => {
         if (isGuestSandbox) return;
@@ -72,20 +132,22 @@ export const MuseChatPanel = () => {
             const st = await museService.getStatus();
             setQuota(st);
         } catch {
-            // ignore transient network check
+            // ignore transient check
         }
     };
 
     useEffect(() => {
-        if (isOpen && !isGuestSandbox) {
+        if (isOpen && windowMode !== "minimized" && !isGuestSandbox) {
             refreshQuotaStatus();
             setTimeout(() => inputRef.current?.focus(), 120);
         }
-    }, [isOpen, isGuestSandbox]);
+    }, [isOpen, windowMode, isGuestSandbox]);
 
     useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages, loading]);
+        if (windowMode !== "minimized") {
+            bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+        }
+    }, [messages, loading, windowMode]);
 
     const sendCommandText = async (rawText?: string) => {
         if (isGuestSandbox) return;
@@ -127,6 +189,7 @@ export const MuseChatPanel = () => {
                     navigationMap: {},
                 },
             ]);
+            if (modeRef.current === "minimized") setUnreadMinimized(true);
         } catch (err: any) {
             const status = err?.response?.status;
             const errMsg =
@@ -146,6 +209,7 @@ export const MuseChatPanel = () => {
                     showUpgradeCta: isQuotaOrLock,
                 },
             ]);
+            if (modeRef.current === "minimized") setUnreadMinimized(true);
         } finally {
             setLoading(false);
         }
@@ -196,73 +260,184 @@ export const MuseChatPanel = () => {
         rec.onresult = (e: any) => {
             const transcript = e.results?.[0]?.[0]?.transcript || "";
             if (transcript) {
-                setInput(transcript);
+                setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
                 inputRef.current?.focus();
             }
         };
         rec.start();
     };
 
+    if (!isOpen) return null;
+
+    // ── MODE 1: MINIMIZED FLOATING PILL ──
+    if (windowMode === "minimized") {
+        return (
+            <div className="fixed bottom-20 md:bottom-4 right-4 z-[85] flex items-center gap-1.5 rounded-full bg-primary text-white pl-3.5 pr-2 py-2 shadow-2xl border border-blue-400/30">
+                <button
+                    type="button"
+                    onClick={() => setWindowMode("compact")}
+                    className="flex items-center gap-2 text-left pr-1"
+                    title="Restore Muse AI"
+                >
+                    {loading ? (
+                        <RefreshCw className="h-4 w-4 text-orange-300 animate-spin shrink-0" />
+                    ) : (
+                        <Sparkles className="h-4 w-4 text-orange-300 shrink-0" />
+                    )}
+                    <span className="text-xs font-extrabold">Muse AI</span>
+                    <span className="text-[11px] text-blue-100 hidden sm:inline">
+                        {loading
+                            ? "· Working..."
+                            : unreadMinimized
+                            ? "· Action ready!"
+                            : messages.length > 0
+                            ? `· ${messages.length} msgs`
+                            : "· Click to open"}
+                    </span>
+                    {unreadMinimized && <span className="h-2 w-2 rounded-full bg-orange-400 animate-pulse" />}
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setWindowMode("expanded")}
+                    className="p-1.5 rounded-full hover:bg-white/15 text-blue-100 hover:text-white transition-colors"
+                    title="Expand Muse AI"
+                >
+                    <Maximize2 className="h-3.5 w-3.5" />
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    className="p-1.5 rounded-full hover:bg-white/15 text-blue-100 hover:text-white transition-colors"
+                    title="Close Muse AI"
+                >
+                    <X className="h-3.5 w-3.5" />
+                </button>
+            </div>
+        );
+    }
+
+    const isExpanded = windowMode === "expanded";
     const quotaReached =
         !isGuestSandbox &&
         quota &&
         (quota.allowed === false || (typeof quota.remainingThisMonth === "number" && quota.remainingThisMonth <= 0));
 
     return (
-        <>
-            {isOpen && (
-                <div className="fixed bottom-20 right-3 top-14 md:bottom-4 md:right-4 md:top-14 z-[80] w-[94vw] max-w-md md:h-auto bg-white border-2 border-slate-300 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
-                    {/* Header */}
-                    <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 bg-slate-50">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-white shrink-0">
-                                <Sparkles className="h-4 w-4 text-orange-300" />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-sm font-extrabold text-slate-900 truncate">
-                                    Muse AI Full-Shop Copilot
-                                </p>
-                                {isGuestSandbox ? (
-                                    <p className="text-xs text-amber-700 font-bold truncate">
-                                        Locked on /try Preview &middot; Trial &amp; Paid Accounts Only
-                                    </p>
-                                ) : quota && typeof quota.monthlyLimit === "number" ? (
-                                    <p
-                                        className={`text-xs font-bold truncate ${
-                                            (quota.remainingThisMonth ?? 1) <= 0
-                                                ? "text-red-600"
-                                                : quota.isPaid
-                                                ? "text-emerald-700"
-                                                : "text-blue-700"
-                                        }`}
-                                    >
-                                        {quota.isPaid
-                                            ? `${quota.planTier} Plan`
-                                            : isOwnerOrManager
-                                            ? "Trial Test Cap"
-                                            : "Technician Cap"}{" "}
-                                        &middot; {quota.remainingThisMonth ?? 0} / {quota.monthlyLimit} commands left
-                                    </p>
-                                ) : (
-                                    <p className="text-xs text-emerald-700 font-bold truncate">
-                                        Dispatch, Quotes, Invoices, SMS &amp; QuickBooks by Command
-                                    </p>
-                                )}
-                            </div>
+        <div
+            className={
+                isExpanded
+                    ? "fixed inset-0 z-[85] bg-slate-900/35 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-5"
+                    : "fixed inset-0 z-[85] pointer-events-none flex justify-end items-end"
+            }
+            onMouseDown={(e) => {
+                if (isExpanded && e.target === e.currentTarget) {
+                    setWindowMode("compact");
+                }
+            }}
+        >
+            <div
+                style={
+                    !isExpanded && typeof window !== "undefined" && window.innerWidth >= 768
+                        ? { width: `${panelWidth}px`, maxWidth: "calc(100vw - 1.5rem)" }
+                        : undefined
+                }
+                className={
+                    isExpanded
+                        ? "pointer-events-auto relative w-full max-w-4xl h-[88vh] max-h-[860px] bg-white border border-slate-300 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+                        : "pointer-events-auto relative w-[94vw] max-w-md md:max-w-none h-[min(630px,calc(100dvh-5.5rem))] mb-20 mr-3 md:mb-4 md:mr-4 bg-white border border-slate-300 rounded-2xl shadow-[0_20px_50px_rgba(15,23,42,0.22)] flex flex-col overflow-hidden"
+                }
+            >
+                {/* Desktop Drag-to-Resize Left Edge */}
+                {!isExpanded && (
+                    <div
+                        onMouseDown={(e) => {
+                            e.preventDefault();
+                            setIsResizing(true);
+                        }}
+                        title="Drag edge to resize Muse AI"
+                        className="hidden md:flex absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize z-30 hover:bg-blue-500/10 transition-colors"
+                    />
+                )}
+
+                {/* Friendly Header with Minimize, Expand & Close */}
+                <div
+                    onDoubleClick={() => setWindowMode(isExpanded ? "compact" : "expanded")}
+                    className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-[#1E3A8A] to-[#1D4ED8] text-white select-none shrink-0"
+                >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-white shrink-0">
+                            <Sparkles className="h-4 w-4 text-orange-300" />
                         </div>
+                        <div className="min-w-0">
+                            <p className="text-sm font-extrabold truncate">Muse AI Shop Copilot</p>
+                            {isGuestSandbox ? (
+                                <p className="text-[11px] text-amber-200 font-semibold truncate">
+                                    Preview Locked &middot; Trial &amp; Paid Accounts
+                                </p>
+                            ) : quota && typeof quota.monthlyLimit === "number" ? (
+                                <p className="text-[11px] text-blue-100 font-medium truncate">
+                                    {quota.isPaid
+                                        ? `${quota.planTier} Plan`
+                                        : isOwnerOrManager
+                                        ? "Free Trial"
+                                        : "Technician"}{" "}
+                                    &middot; {quota.remainingThisMonth ?? 0} of {quota.monthlyLimit} left
+                                </p>
+                            ) : (
+                                <p className="text-[11px] text-blue-100 font-medium truncate">
+                                    Dispatch, Quotes, Invoices, SMS &amp; QuickBooks
+                                </p>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                        {!isGuestSandbox && messages.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setMessages([])}
+                                className="h-7 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                                title="Start a fresh chat"
+                            >
+                                <Plus className="h-3.5 w-3.5" />
+                                <span className="hidden sm:inline">New</span>
+                            </button>
+                        )}
                         <button
+                            type="button"
+                            onClick={() => setWindowMode("minimized")}
+                            className="h-7 w-7 rounded-lg hover:bg-white/20 text-white/90 hover:text-white inline-flex items-center justify-center transition-colors"
+                            title="Minimize to corner pill"
+                            aria-label="Minimize Muse AI"
+                        >
+                            <Minus className="h-4 w-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setWindowMode(isExpanded ? "compact" : "expanded")}
+                            className="h-7 w-7 rounded-lg hover:bg-white/20 text-white/90 hover:text-white inline-flex items-center justify-center transition-colors"
+                            title={isExpanded ? "Restore compact window" : "Expand to wide view"}
+                            aria-label={isExpanded ? "Restore Muse AI" : "Expand Muse AI"}
+                        >
+                            {isExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                        </button>
+                        <button
+                            type="button"
                             onClick={() => setIsOpen(false)}
-                            className="p-2 rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-900 shrink-0"
+                            className="h-7 w-7 rounded-lg hover:bg-white/20 text-white/90 hover:text-white inline-flex items-center justify-center transition-colors"
+                            title="Close Muse AI"
                             aria-label="Close Muse Copilot"
                         >
                             <X className="h-4 w-4" />
                         </button>
                     </div>
+                </div>
 
-                    {/* TIER 1: /try Guest Sandbox Lock Screen (0 AI calls allowed on /try) */}
-                    {isGuestSandbox ? (
-                        <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-white">
-                            <div className="rounded-2xl border-2 border-amber-200 bg-amber-50/70 p-4 space-y-2">
+                {/* TIER 1: /try Guest Sandbox Lock Screen */}
+                {isGuestSandbox ? (
+                    <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-white">
+                        <div className={isExpanded ? "max-w-2xl mx-auto space-y-4 pt-3" : "space-y-4"}>
+                            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2">
                                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">
                                     <Lock className="h-3.5 w-3.5" />
                                     <span>Reserved for Registered Trial &amp; Paid Shops</span>
@@ -271,10 +446,9 @@ export const MuseChatPanel = () => {
                                     Run Your Entire Shop by Voice or Plain English
                                 </h3>
                                 <p className="text-xs text-slate-700 leading-relaxed">
-                                    Live Muse AI is turned off on the anonymous <strong>/try</strong> preview so guest
-                                    traffic cannot burn live AI capacity. Save your free trial workspace in 15 seconds
-                                    to unlock moderate test commands, or activate a paid plan for full monthly shop
-                                    automation.
+                                    Live Muse AI is turned off on the anonymous <strong>/try</strong> preview. Save your
+                                    free trial workspace in 15 seconds to unlock moderate test commands, or upgrade to a
+                                    paid plan for full monthly shop automation.
                                 </p>
                             </div>
 
@@ -314,69 +488,84 @@ export const MuseChatPanel = () => {
                                         setIsOpen(false);
                                         navigate("/subscription/plans");
                                     }}
-                                    className="w-full py-2.5 px-4 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-extrabold flex items-center justify-center gap-1.5"
+                                    className="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-extrabold flex items-center justify-center gap-1.5"
                                 >
                                     <Crown className="h-3.5 w-3.5 text-primary" />
                                     <span>View Paid Plans ($49.99 &ndash; $249.99/mo)</span>
                                 </button>
                             </div>
                         </div>
-                    ) : (
-                        <>
-                            {/* Trial / Quota Banner */}
-                            {quota && !quota.isPaid && (
-                                <div className="px-4 py-2 bg-blue-50 border-b border-blue-200 flex items-center justify-between gap-2">
-                                    <span className="text-[11px] font-bold text-slate-800">
-                                        Trial test mode: <strong>{quota.remainingThisMonth ?? 0}</strong> of{" "}
-                                        <strong>{quota.monthlyLimit ?? 12}</strong> test commands left.
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setIsOpen(false);
-                                            navigate("/subscription/plans");
-                                        }}
-                                        className="text-[11px] font-extrabold text-primary hover:underline whitespace-nowrap"
+                    </div>
+                ) : (
+                    <>
+                        {/* Subtle Trial Banner */}
+                        {quota && !quota.isPaid && (
+                            <div className="px-4 py-2 bg-blue-50 border-b border-blue-200 flex items-center justify-between gap-2 shrink-0">
+                                <span className="text-[11px] font-semibold text-slate-800">
+                                    Free Trial: <strong>{quota.remainingThisMonth ?? 0}</strong> of{" "}
+                                    <strong>{quota.monthlyLimit ?? 12}</strong> test commands remaining
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setWindowMode("minimized");
+                                        navigate("/subscription/plans");
+                                    }}
+                                    className="text-[11px] font-extrabold text-primary hover:underline whitespace-nowrap"
+                                >
+                                    Upgrade &rarr;
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Messages */}
+                        <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar bg-slate-50/40">
+                            {messages.length === 0 && (
+                                <div className={isExpanded ? "max-w-3xl mx-auto space-y-3.5 pt-2" : "space-y-3"}>
+                                    <div>
+                                        <h3 className="text-base font-extrabold text-slate-900">
+                                            {isOwnerOrManager
+                                                ? "What would you like to get done?"
+                                                : "Technician Route Copilot"}
+                                        </h3>
+                                        <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                                            {isOwnerOrManager
+                                                ? "Tap a shortcut or type/speak in plain English — you can minimize or expand this window anytime while working on your dispatch board."
+                                                : "Check your assigned stops, update job statuses, or look up pricebook parts."}
+                                        </p>
+                                    </div>
+
+                                    <div
+                                        className={`grid gap-2 ${
+                                            isExpanded || panelWidth >= 540
+                                                ? "grid-cols-1 sm:grid-cols-2"
+                                                : "grid-cols-1"
+                                        }`}
                                     >
-                                        Upgrade Plan &rarr;
-                                    </button>
+                                        {(isOwnerOrManager ? OWNER_QUICK_COMMANDS : TECH_QUICK_COMMANDS).map((cmd) => (
+                                            <button
+                                                key={cmd.text}
+                                                type="button"
+                                                disabled={!!quotaReached}
+                                                onClick={() => sendCommandText(cmd.text)}
+                                                className="group w-full text-left p-3 rounded-xl border border-slate-200 bg-white hover:bg-blue-50/60 hover:border-blue-300 disabled:opacity-50 flex items-center justify-between gap-2 transition-all shadow-2xs"
+                                            >
+                                                <div className="min-w-0">
+                                                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-primary/80">
+                                                        {cmd.tag}
+                                                    </span>
+                                                    <span className="text-xs sm:text-[13px] font-semibold text-slate-900 leading-snug">
+                                                        {cmd.text}
+                                                    </span>
+                                                </div>
+                                                <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-primary shrink-0" />
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
                             )}
 
-                            {/* Messages */}
-                            <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar bg-white">
-                                {messages.length === 0 && (
-                                    <div className="space-y-3">
-                                        <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-sm text-slate-800">
-                                            <p className="font-extrabold text-primary mb-1">
-                                                {isOwnerOrManager
-                                                    ? "Control every module in plain English:"
-                                                    : "Technician Field Copilot:"}
-                                            </p>
-                                            <p className="text-xs text-slate-600">
-                                                {isOwnerOrManager
-                                                    ? "Dispatch techs, create jobs & customers, build Good/Better/Best quotes, issue invoices, send 2-way SMS, request Google reviews, or sync QuickBooks."
-                                                    : "Check your assigned stops, update job statuses, or look up pricebook parts."}
-                                            </p>
-                                        </div>
-                                        <div className="space-y-1.5">
-                                            {(isOwnerOrManager ? OWNER_QUICK_COMMANDS : TECH_QUICK_COMMANDS).map(
-                                                (cmd) => (
-                                                    <button
-                                                        key={cmd}
-                                                        type="button"
-                                                        disabled={!!quotaReached}
-                                                        onClick={() => sendCommandText(cmd)}
-                                                        className="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 disabled:opacity-50 text-xs sm:text-sm font-semibold text-slate-800 transition-colors"
-                                                    >
-                                                        &rarr; {cmd}
-                                                    </button>
-                                                )
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-
+                            <div className={isExpanded ? "max-w-3xl mx-auto space-y-3" : "space-y-3"}>
                                 {messages.map((msg) => (
                                     <div
                                         key={msg.id}
@@ -385,18 +574,51 @@ export const MuseChatPanel = () => {
                                         }`}
                                     >
                                         <div
-                                            className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                                            className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-2xs ${
                                                 msg.role === "user"
                                                     ? "bg-primary text-white rounded-br-xs font-medium"
-                                                    : "bg-slate-100 text-slate-900 border border-slate-200 rounded-bl-xs"
+                                                    : "bg-white text-slate-900 border border-slate-200 rounded-bl-xs"
                                             }`}
                                         >
-                                            <p className="whitespace-pre-wrap">{msg.content}</p>
+                                            {msg.role === "muse" && (
+                                                <div className="flex items-center justify-between gap-3 mb-1">
+                                                    <span className="text-[11px] font-extrabold text-primary flex items-center gap-1">
+                                                        <Sparkles className="h-3 w-3 text-orange-500" />
+                                                        Muse AI
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            navigator.clipboard
+                                                                .writeText(msg.content)
+                                                                .then(() => {
+                                                                    setCopiedId(msg.id);
+                                                                    setTimeout(() => setCopiedId(null), 1500);
+                                                                })
+                                                                .catch(() => undefined);
+                                                        }}
+                                                        className="text-[10px] font-semibold text-slate-400 hover:text-slate-700 inline-flex items-center gap-1"
+                                                    >
+                                                        {copiedId === msg.id ? (
+                                                            <>
+                                                                <Check className="h-3 w-3 text-emerald-600" />
+                                                                <span className="text-emerald-600">Copied</span>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <Copy className="h-3 w-3" />
+                                                                <span>Copy</span>
+                                                            </>
+                                                        )}
+                                                    </button>
+                                                </div>
+                                            )}
+                                            <p className="whitespace-pre-wrap text-xs sm:text-sm">{msg.content}</p>
                                             {msg.showUpgradeCta && (
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        setIsOpen(false);
+                                                        setWindowMode("minimized");
                                                         navigate("/subscription/plans");
                                                     }}
                                                     className="mt-2.5 w-full py-2 px-3 rounded-lg bg-primary text-white text-xs font-extrabold flex items-center justify-center gap-1.5"
@@ -417,12 +639,12 @@ export const MuseChatPanel = () => {
                                                     return (
                                                         <div
                                                             key={act.actionId}
-                                                            className="rounded-xl border-2 border-blue-200 bg-blue-50/80 p-3 flex flex-col gap-2"
+                                                            className="rounded-xl border border-blue-200 bg-blue-50/80 p-3 flex flex-col gap-2"
                                                         >
                                                             <p className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
                                                                 {act.moduleBadge || "Muse Shop Action"}
                                                             </p>
-                                                            <p className="text-sm font-bold text-slate-900">
+                                                            <p className="text-xs sm:text-sm font-bold text-slate-900">
                                                                 {act.summary}
                                                             </p>
                                                             {done ? (
@@ -435,7 +657,7 @@ export const MuseChatPanel = () => {
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => {
-                                                                                setIsOpen(false);
+                                                                                setWindowMode("minimized");
                                                                                 navigate(navPath);
                                                                             }}
                                                                             className="inline-flex items-center gap-1 text-xs font-extrabold text-primary hover:underline"
@@ -469,86 +691,94 @@ export const MuseChatPanel = () => {
                                 ))}
 
                                 {loading && (
-                                    <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">
+                                    <div className="inline-flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold shadow-2xs">
                                         <RefreshCw className="h-3.5 w-3.5 animate-spin text-primary" />
                                         <span>Muse is preparing your shop action...</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setWindowMode("minimized")}
+                                            className="text-[11px] font-semibold text-primary hover:underline"
+                                        >
+                                            Minimize
+                                        </button>
                                     </div>
                                 )}
-                                <div ref={bottomRef} />
                             </div>
+                            <div ref={bottomRef} />
+                        </div>
 
-                            {/* Input + Voice Mic (or Upgrade prompt when trial/monthly cap is exhausted) */}
-                            <div className="p-3 border-t border-slate-200 bg-slate-50">
-                                {quotaReached ? (
-                                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2">
-                                        <p className="text-xs font-bold text-amber-950">
-                                            {quota?.blockMessage ||
-                                                "You have reached your Muse AI command limit for this billing period."}
-                                        </p>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setIsOpen(false);
-                                                navigate("/subscription/plans");
-                                            }}
-                                            className="w-full py-2 px-3 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5"
-                                        >
-                                            <Crown className="h-3.5 w-3.5" />
-                                            <span>Upgrade to Paid Plan for Higher Muse AI Limits</span>
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <div className="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3 py-2 focus-within:border-primary">
-                                        <button
-                                            type="button"
-                                            onClick={toggleVoiceInput}
-                                            className={`p-1.5 rounded-lg transition-colors ${
-                                                listening
-                                                    ? "bg-red-100 text-red-600 animate-pulse"
-                                                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                                            }`}
-                                            title="Speak command aloud"
-                                        >
-                                            {listening ? (
-                                                <MicOff className="h-4 w-4" />
-                                            ) : (
-                                                <Mic className="h-4 w-4" />
-                                            )}
-                                        </button>
-                                        <input
-                                            ref={inputRef}
-                                            type="text"
-                                            value={input}
-                                            onChange={(e) => setInput(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === "Enter" && !e.shiftKey) {
-                                                    e.preventDefault();
-                                                    sendCommandText();
-                                                }
-                                            }}
-                                            placeholder={
-                                                isOwnerOrManager
-                                                    ? "Dispatch, quote, invoice, text, or sync QuickBooks..."
-                                                    : "Ask about your route stops or pricebook..."
+                        {/* Unified Auto-Expanding Input + Voice Mic */}
+                        <div className="p-3 border-t border-slate-200 bg-white shrink-0">
+                            {quotaReached ? (
+                                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2">
+                                    <p className="text-xs font-bold text-amber-950">
+                                        {quota?.blockMessage ||
+                                            "You have reached your Muse AI command limit for this billing period."}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setWindowMode("minimized");
+                                            navigate("/subscription/plans");
+                                        }}
+                                        className="w-full py-2 px-3 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5"
+                                    >
+                                        <Crown className="h-3.5 w-3.5" />
+                                        <span>Upgrade to Paid Plan for Higher Muse AI Limits</span>
+                                    </button>
+                                </div>
+                            ) : (
+                                <div
+                                    className={`flex items-end gap-1.5 bg-slate-50 border border-slate-300 rounded-2xl px-2.5 py-1.5 focus-within:border-primary focus-within:bg-white transition-all ${
+                                        isExpanded ? "max-w-3xl mx-auto" : ""
+                                    }`}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={toggleVoiceInput}
+                                        className={`h-8 w-8 rounded-xl inline-flex items-center justify-center shrink-0 transition-colors ${
+                                            listening
+                                                ? "bg-red-100 text-red-600 animate-pulse"
+                                                : "text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
+                                        }`}
+                                        title="Speak command aloud"
+                                    >
+                                        {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                                    </button>
+                                    <textarea
+                                        ref={inputRef}
+                                        rows={1}
+                                        value={input}
+                                        onChange={(e) => setInput(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter" && !e.shiftKey) {
+                                                e.preventDefault();
+                                                sendCommandText();
                                             }
-                                            disabled={loading}
-                                            className="flex-1 bg-transparent text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none"
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => sendCommandText()}
-                                            disabled={!input.trim() || loading}
-                                            className="p-2 rounded-lg bg-primary text-white disabled:opacity-40 hover:bg-primary/90"
-                                        >
-                                            <Send className="h-4 w-4" />
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        </>
-                    )}
-                </div>
-            )}
-        </>
+                                        }}
+                                        placeholder={
+                                            isOwnerOrManager
+                                                ? "Ask anything or tell Muse to dispatch, quote, invoice, text..."
+                                                : "Ask about your route stops or pricebook..."
+                                        }
+                                        disabled={loading}
+                                        className="flex-1 resize-none bg-transparent py-1.5 px-1 text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none max-h-28"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => sendCommandText()}
+                                        disabled={!input.trim() || loading}
+                                        className="h-8 px-3 rounded-xl bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-40 hover:bg-primary/90 shrink-0"
+                                    >
+                                        <Send className="h-3.5 w-3.5" />
+                                        <span className="hidden sm:inline">Send</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </>
+                )}
+            </div>
+        </div>
     );
 };
