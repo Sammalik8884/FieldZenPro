@@ -11,6 +11,7 @@ import {
   dayIso9,
   sameDay,
   SAMPLE_MOBILE_CSV_TEXT,
+  SAMPLE_MOBILE_PRODUCTS_CSV_TEXT,
   sanitizeCustomerName,
 } from "../api/mobileApi";
 import { trackMobileFeature } from "../services/mobileEngagementTracker";
@@ -329,11 +330,20 @@ export const DispatchCockpitScreen: React.FC = () => {
         <TouchableOpacity
           style={styles.csvShareBtn}
           onPress={() => {
-            trackMobileFeature("mobile_download_sample_csv", "Shared sample CSV template");
-            Share.share({ title: "sample-fieldzenpro-import.csv", message: SAMPLE_MOBILE_CSV_TEXT }).catch(() => {});
+            trackMobileFeature("mobile_download_sample_csv", "Shared Customer Sample CSV template");
+            Share.share({ title: "fieldzenpro-customers-sample.csv", message: SAMPLE_MOBILE_CSV_TEXT }).catch(() => {});
           }}
         >
-          <Text style={styles.csvShareTxt} numberOfLines={1}>.CSV</Text>
+          <Text style={styles.csvShareTxt} numberOfLines={1}>Cust .CSV</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.csvShareBtn}
+          onPress={() => {
+            trackMobileFeature("mobile_download_products_sample_csv", "Shared Products & Services Sample CSV template");
+            Share.share({ title: "fieldzenpro-products-services-sample.csv", message: SAMPLE_MOBILE_PRODUCTS_CSV_TEXT }).catch(() => {});
+          }}
+        >
+          <Text style={styles.csvShareTxt} numberOfLines={1}>Items .CSV</Text>
         </TouchableOpacity>
       </View>
 

@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView } from "react-native";
+import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import { COLORS } from "../theme/colors";
 import { useMobileApp } from "../context/MobileAppContext";
 import { mobileApi, deriveWorkspaceNameFromEmail } from "../api/mobileApi";
-import { trackMobileFeature } from "../services/mobileEngagementTracker";
+import {
+  trackMobileFeature,
+  setMobileSaveModalOpenState,
+  recordMobileSaveModalDraft,
+} from "../services/mobileEngagementTracker";
 
 export const SaveMobileOtpModal: React.FC = () => {
   const { isGuest, saveOtpVisible, setSaveOtpVisible, magicProfile, customers, jobs, completeOtpClaim } = useMobileApp();
@@ -15,6 +19,7 @@ export const SaveMobileOtpModal: React.FC = () => {
   const [otp, setOtp] = useState("");
 
   useEffect(() => {
+    setMobileSaveModalOpenState(saveOtpVisible);
     if (saveOtpVisible) {
       setEmail(magicProfile?.email || "");
       setOtp("");
@@ -34,7 +39,9 @@ export const SaveMobileOtpModal: React.FC = () => {
     }
     setLoading(true);
     try {
+      recordMobileSaveModalDraft(email.trim(), false);
       await mobileApi.sendInstantOtp({ email: email.trim() });
+      recordMobileSaveModalDraft(email.trim(), true);
       setStep(2);
     } catch (e: any) {
       setError(e.message || "Could not send verification code.");
@@ -79,7 +86,7 @@ export const SaveMobileOtpModal: React.FC = () => {
 
   return (
     <Modal visible={saveOtpVisible} animationType="slide" transparent>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <View style={styles.sheet}>
           <ScrollView keyboardShouldPersistTaps="handled">
             <Text style={styles.kicker}>2-STEP EMAIL VERIFICATION</Text>
@@ -95,7 +102,16 @@ export const SaveMobileOtpModal: React.FC = () => {
             {step === 1 ? (
               <>
                 <Text style={styles.label}>Work Email</Text>
-                <TextInput style={styles.input} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="you@company.com" placeholderTextColor={COLORS.inkMuted} />
+                <TextInput
+                  style={styles.input}
+                  value={email}
+                  onChangeText={setEmail}
+                  onBlur={() => recordMobileSaveModalDraft(email, false)}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  placeholder="you@company.com"
+                  placeholderTextColor={COLORS.inkMuted}
+                />
 
                 <TouchableOpacity style={styles.primaryBtn} onPress={handleSendCode} disabled={loading}>
                   {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.primaryBtnTxt}>Send 6-Digit Email Code</Text>}
@@ -126,7 +142,7 @@ export const SaveMobileOtpModal: React.FC = () => {
             </TouchableOpacity>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

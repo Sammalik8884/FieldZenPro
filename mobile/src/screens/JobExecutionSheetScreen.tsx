@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert } from "react-native";
+import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, KeyboardAvoidingView, Platform } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { COLORS } from "../theme/colors";
 import { useMobileApp } from "../context/MobileAppContext";
@@ -89,8 +89,8 @@ export const JobExecutionSheetScreen: React.FC = () => {
   const reviewSent = reviewSentJobIds.includes(selectedJob.id);
 
   return (
-    <Modal visible={!!selectedJob} animationType="slide">
-      <View style={styles.screen}>
+    <Modal visible={!!selectedJob} animationType="slide" onRequestClose={() => setSelectedJob(null)}>
+      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <View style={styles.topBar}>
           <TouchableOpacity style={styles.backBtn} onPress={() => setSelectedJob(null)}>
             <Text style={styles.backTxt}>&larr; Back to Stops</Text>
@@ -216,7 +216,7 @@ export const JobExecutionSheetScreen: React.FC = () => {
             <Text style={styles.completeTxt}>Complete Stop &amp; Generate Invoice &rarr;</Text>
           </TouchableOpacity>
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

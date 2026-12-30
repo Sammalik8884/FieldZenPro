@@ -9,12 +9,15 @@ import {
   MobileInvoice,
   MobileQuotation,
   MobileQuoteTier,
+  MobileQuoteTierItem,
+  MobileCatalogItem,
   MobileSmsMessage,
   TierKey,
   MobileMagicProfile,
   EnabledModulesConfig,
   DEFAULT_MOBILE_MODULES,
   buildSeedMobileJobs,
+  buildMobilePublicEstimateToken,
   normalizeServerQuotation,
   decodeMagicLinkInput,
   buildWeekAssignments,
@@ -24,12 +27,14 @@ import {
   sanitizeCustomerName,
   sanitizeBrandCompanyName,
   SAMPLE_MOBILE_CSV_ROWS,
+  SAMPLE_MOBILE_PRODUCTS_CSV_ROWS,
 } from "../api/mobileApi";
 import { offlineQueue } from "../offline/offlineQueue";
 import {
   setMobileTrackerContext,
   trackMobileFeature,
   flushMobileEngagement,
+  markMobileWorkspaceSaved,
   startMobileEngagementHeartbeat,
 } from "../services/mobileEngagementTracker";
 
@@ -72,6 +77,14 @@ export interface CreateTieredEstimateInput {
   bestPrice: number;
 }
 
+export interface CreateCustomEstimateInput {
+  customerId: number;
+  customerName: string;
+  customerPhone: string;
+  title: string;
+  items: MobileQuoteTierItem[];
+}
+
 interface MobileContextValue {
   isAuthenticated: boolean;
   isGuest: boolean;
@@ -85,6 +98,7 @@ interface MobileContextValue {
   customers: MobileCustomer[];
   invoices: MobileInvoice[];
   quotations: MobileQuotation[];
+  catalogItems: MobileCatalogItem[];
   smsMessages: MobileSmsMessage[];
   unreadSmsCount: number;
   smsModalTarget: SmsModalTarget | null;
@@ -98,6 +112,8 @@ interface MobileContextValue {
   saveGoogleReviewSettings: (url: string, autoOnComplete: boolean) => Promise<void>;
   sendGoogleReviewForJob: (jobId: number) => Promise<string>;
   createTieredEstimate: (input: CreateTieredEstimateInput) => Promise<MobileQuotation>;
+  createCustomEstimate: (input: CreateCustomEstimateInput) => Promise<MobileQuotation>;
+  importSampleProductsCsv: () => Promise<number>;
   selectEstimateTier: (quoteId: number, tierKey: TierKey) => Promise<void>;
   textEstimateLink: (quoteId: number) => Promise<string>;
   approveAndConvertEstimate: (quoteId: number) => Promise<string>;
@@ -172,6 +188,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [customers, setCustomers] = useState<MobileCustomer[]>([]);
   const [invoices, setInvoices] = useState<MobileInvoice[]>([]);
   const [quotations, setQuotations] = useState<MobileQuotation[]>([]);
+  const [catalogItems, setCatalogItems] = useState<MobileCatalogItem[]>([]);
   const [smsMessages, setSmsMessages] = useState<MobileSmsMessage[]>([]);
   const [smsModalTarget, setSmsModalTarget] = useState<SmsModalTarget | null>(null);
 
@@ -206,8 +223,14 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       active: isAuthenticated && isGuest,
       pagePath: "/mobile/" + activeTab,
       companyHint: magicProfile?.company,
+      companyEmail: magicProfile?.email,
+      contactPerson: magicProfile?.contact,
+      phone: magicProfile?.phone,
+      locationHint: [magicProfile?.city, magicProfile?.state].filter(Boolean).join(", "),
+      tradePreset: magicProfile?.trade,
+      unsavedEdits: unsavedGuestChanges,
     });
-  }, [isAuthenticated, isGuest, activeTab, magicProfile]);
+  }, [isAuthenticated, isGuest, activeTab, magicProfile, unsavedGuestChanges]);
 
   useEffect(() => startMobileEngagementHeartbeat(() => tabRef.current), []);
 
@@ -261,7 +284,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
       };
 
-      const [settings, wos, custs, users, invs, quotesRaw, smsRaw, reviewsRaw, qbStat] = await Promise.all([
+      const [settings, wos, custs, users, invs, quotesRaw, smsRaw, reviewsRaw, qbStat, productsRaw] = await Promise.all([
         mobileApi.request<any>("/CompanySettings").catch(() => null),
         loadJobs(),
         mobileApi.request<any[]>("/Customers").catch(() => []),
@@ -271,6 +294,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         mobileApi.getSmsMessages().catch(() => []),
         mobileApi.getReviews().catch(() => []),
         mobileApi.getQuickBooksStatus().catch(() => null),
+        mobileApi.getProducts().catch(() => []),
       ]);
 
       if (settings) {
@@ -363,6 +387,21 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           .map((r: any) => Number(r.workOrderId));
         setReviewSentJobIds(sentIds);
       }
+      if (Array.isArray(productsRaw) && productsRaw.length > 0) {
+        setCatalogItems(
+          productsRaw.map((p: any, idx: number) => {
+            const rawType = String(p.itemType || p.categoryName || p.name || "").toLowerCase();
+            const isService = p.itemType === "Service" || /service|labor|diagnostic|tune-up|inspection/.test(rawType);
+            return {
+              id: Number(p.id) || idx + 1,
+              name: String(p.name || p.productName || "Catalog Item"),
+              sku: String(p.sku || p.code || `ITM-${idx + 1}`),
+              itemType: isService ? "Service" : "Product",
+              unitPrice: Number(p.sellingPrice ?? p.unitPrice ?? p.price ?? 0),
+            };
+          })
+        );
+      }
       if (qbStat) {
         setQbConnected(!!qbStat.isConnected);
         setQbCompanyName(qbStat.companyName || "QuickBooks Online");
@@ -397,6 +436,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setJobs(seeded.jobs);
     setInvoices(seeded.invoices);
     setQuotations(seeded.quotations);
+    setCatalogItems(seeded.catalogItems);
     setSmsMessages(seeded.smsMessages);
     setGoogleReviewUrl(DEFAULT_REVIEW_URL);
     setAutoGoogleReviewOnComplete(true);
@@ -451,7 +491,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const completeOtpClaim = async (authResp: any, company: string, email: string) => {
-    trackMobileFeature("mobile_save_email_verified", "Verified email & saved workspace");
+    await markMobileWorkspaceSaved(email);
     await flushMobileEngagement();
     setSaveOtpVisible(false);
     setUnsavedGuestChanges(0);
@@ -705,19 +745,35 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     recordGuestMutation();
     if (isGuest || isSimulatedOffline) {
       const nextId = quotations.reduce((m, q) => Math.max(m, q.id), 802) + 1;
+      const quoteNumber = `EST-2026-0${nextId}`;
+      const cleanCust = sanitizeCustomerName(input.customerName);
+      const cleanTitle = input.title.trim() || "Field Service Options";
+      const publicToken = buildMobilePublicEstimateToken(
+        {
+          id: nextId,
+          quoteNumber,
+          customerName: cleanCust,
+          title: cleanTitle,
+          isTiered: true,
+          selectedTier: "Better",
+          tiers,
+          grandTotal: b,
+        },
+        companyName
+      );
       const created: MobileQuotation = {
         id: nextId,
-        quoteNumber: `EST-2026-0${nextId}`,
+        quoteNumber,
         customerId: input.customerId,
-        customerName: sanitizeCustomerName(input.customerName),
+        customerName: cleanCust,
         customerPhone: input.customerPhone,
-        title: input.title.trim() || "Field Service Options",
+        title: cleanTitle,
         status: "Draft",
         isTiered: true,
         selectedTier: "Better",
         tiers,
         grandTotal: b,
-        publicToken: `demo-est-${nextId}`,
+        publicToken,
         createdAt: new Date().toISOString(),
       };
       setQuotations((prev) => [created, ...prev]);
@@ -741,13 +797,128 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return enriched;
   };
 
+  const createCustomEstimate = async (input: CreateCustomEstimateInput): Promise<MobileQuotation> => {
+    trackMobileFeature("mobile_create_custom_quote", "Created Custom Quote");
+    const cleanItems: MobileQuoteTierItem[] = (input.items || [])
+      .filter((it) => it.description.trim().length > 0)
+      .map((it) => ({
+        description: it.description.trim(),
+        quantity: Math.max(1, Number(it.quantity) || 1),
+        unitPrice: Math.max(0, Number(it.unitPrice) || 0),
+      }));
+    const finalItems =
+      cleanItems.length > 0 ? cleanItems : [{ description: input.title.trim() || "Field Service Repair & Labor", quantity: 1, unitPrice: 285 }];
+    const grandTotal = Math.round(finalItems.reduce((sum, it) => sum + it.quantity * it.unitPrice, 0) * 100) / 100;
+    const singleTier: MobileQuoteTier = {
+      key: "Better",
+      label: "Custom Scope",
+      subtitle: input.title.trim() || "Itemized service & parts estimate",
+      isRecommended: true,
+      items: finalItems,
+      subTotal: grandTotal,
+      taxAmount: 0,
+      total: grandTotal,
+    };
+
+    recordGuestMutation();
+    if (isGuest || isSimulatedOffline) {
+      const nextId = quotations.reduce((m, q) => Math.max(m, q.id), 802) + 1;
+      const quoteNumber = `EST-2026-0${nextId}`;
+      const cleanCust = sanitizeCustomerName(input.customerName);
+      const cleanTitle = input.title.trim() || finalItems[0].description;
+      const publicToken = buildMobilePublicEstimateToken(
+        {
+          id: nextId,
+          quoteNumber,
+          customerName: cleanCust,
+          title: cleanTitle,
+          isTiered: false,
+          selectedTier: "Better",
+          tiers: [],
+          items: finalItems,
+          grandTotal,
+        },
+        companyName
+      );
+      const created: MobileQuotation = {
+        id: nextId,
+        quoteNumber,
+        customerId: input.customerId,
+        customerName: cleanCust,
+        customerPhone: input.customerPhone,
+        title: cleanTitle,
+        status: "Draft",
+        isTiered: false,
+        selectedTier: "Better",
+        tiers: [singleTier],
+        items: finalItems,
+        grandTotal,
+        publicToken,
+        createdAt: new Date().toISOString(),
+      };
+      setQuotations((prev) => [created, ...prev]);
+      return created;
+    }
+
+    const dto = {
+      customerId: input.customerId,
+      currency: "USD",
+      exchangeRate: 1,
+      notes: input.title.trim() || finalItems[0].description,
+      isTiered: false,
+      items: finalItems,
+    };
+    const saved = await mobileApi.createQuotation(dto);
+    const norm = normalizeServerQuotation(saved);
+    const enriched: MobileQuotation = { ...norm, isTiered: false, items: finalItems, customerPhone: input.customerPhone };
+    setQuotations((prev) => [enriched, ...prev]);
+    return enriched;
+  };
+
+  const importSampleProductsCsv = async (): Promise<number> => {
+    trackMobileFeature("mobile_import_sample_products_csv", "Imported sample Products & Services CSV");
+    let nextId = catalogItems.reduce((m, p) => Math.max(m, p.id), 310) + 1;
+    const added: MobileCatalogItem[] = [];
+    for (const row of SAMPLE_MOBILE_PRODUCTS_CSV_ROWS) {
+      const exists = catalogItems.some(
+        (c) => c.sku.toLowerCase() === row.sku.toLowerCase() || c.name.toLowerCase() === row.name.toLowerCase()
+      );
+      if (!exists) {
+        added.push({ id: nextId++, ...row });
+      }
+    }
+    if (added.length > 0) {
+      setCatalogItems((prev) => [...added, ...prev]);
+      recordGuestMutation();
+    }
+    return added.length;
+  };
+
   const selectEstimateTier = async (quoteId: number, tierKey: TierKey) => {
     trackMobileFeature("mobile_select_quote_tier", `Selected ${tierKey} tier`);
     setQuotations((prev) =>
       prev.map((q) => {
         if (q.id !== quoteId) return q;
         const found = q.tiers.find((t) => t.key === tierKey);
-        return { ...q, selectedTier: tierKey, grandTotal: found ? found.total : q.grandTotal };
+        const nextTotal = found ? found.total : q.grandTotal;
+        const nextToken =
+          isGuest || String(q.publicToken || "").startsWith("guest-est-")
+            ? buildMobilePublicEstimateToken(
+                {
+                  id: q.id,
+                  quoteNumber: q.quoteNumber,
+                  customerName: q.customerName,
+                  title: q.title,
+                  isTiered: q.isTiered,
+                  selectedTier: tierKey,
+                  tiers: q.tiers,
+                  items: q.items,
+                  grandTotal: nextTotal,
+                },
+                companyName
+              )
+            : q.publicToken;
+        return { ...q, selectedTier: tierKey, grandTotal: nextTotal, publicToken: nextToken };
       })
     );
     if (!isGuest && !isSimulatedOffline) {
@@ -760,22 +931,40 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const textEstimateLink = async (quoteId: number): Promise<string> => {
-    trackMobileFeature("mobile_text_quote_link", "Texted Good/Better/Best Estimate Link");
+    trackMobileFeature("mobile_text_quote_link", "Texted Estimate Approval Link");
     const q = quotations.find((x) => x.id === quoteId);
     if (!q) throw new Error("Estimate not found.");
     const phone = q.customerPhone || customers.find((c) => c.id === q.customerId)?.phone || "(207) 555-0148";
-    const url = `https://fieldzenpro.com/estimate/${q.publicToken || `demo-est-${q.id}`}`;
+    const token =
+      q.publicToken ||
+      buildMobilePublicEstimateToken(
+        {
+          id: q.id,
+          quoteNumber: q.quoteNumber,
+          customerName: q.customerName,
+          title: q.title,
+          isTiered: q.isTiered,
+          selectedTier: q.selectedTier,
+          tiers: q.tiers,
+          items: q.items,
+          grandTotal: q.grandTotal,
+        },
+        companyName
+      );
+    const url = `https://fieldzenpro.com/estimate/${token}`;
 
     if (isGuest || isSimulatedOffline) {
       await sendCustomerSms({
         customerId: q.customerId,
         customerName: q.customerName,
         phone,
-        body: `Hi ${q.customerName}, ${companyName} prepared your Good / Better / Best estimate (${q.quoteNumber}). Compare all 3 options & approve in 1 tap: ${url}`,
+        body: q.isTiered
+          ? `Hi ${q.customerName}, ${companyName} prepared your Good / Better / Best estimate (${q.quoteNumber}). Compare all 3 options & approve in 1 tap: ${url}`
+          : `Hi ${q.customerName}, ${companyName} prepared your service estimate (${q.quoteNumber} · $${q.grandTotal.toFixed(2)}). Review & approve in 1 tap: ${url}`,
         category: "Quote",
       });
       setQuotations((prev) => prev.map((x) => (x.id === quoteId && x.status === "Draft" ? { ...x, status: "SentToCustomer" } : x)));
-      return `Texted 3-tier estimate link to ${q.customerName} (${phone}).`;
+      return `Texted estimate approval link to ${q.customerName} (${phone}).`;
     }
 
     const res = await mobileApi.sendQuotationSms(quoteId, phone);
@@ -800,16 +989,22 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         customerName: q.customerName,
         customerPhone: q.customerPhone || cust?.phone || "(207) 555-0148",
         customerAddress: cust?.address || "Customer Site",
-        description: `${q.title} — ${q.selectedTier} Option (${activeTier?.label || "Approved Scope"})`,
+        description: q.isTiered
+          ? `${q.title} — ${q.selectedTier} Option (${activeTier?.label || "Approved Scope"})`
+          : `${q.title} — Approved Custom Quote (${q.quoteNumber})`,
         status: "Assigned",
         scheduledDate: dayIso9(new Date()),
         sequenceOrder: jobs.length + 1,
         technicianId: technicians[0]?.id,
         technicianName: technicians[0]?.fullName,
-        technicianNotes: `Converted from ${q.quoteNumber} (${q.selectedTier} tier · $${q.grandTotal.toFixed(2)})`,
+        technicianNotes: q.isTiered
+          ? `Converted from ${q.quoteNumber} (${q.selectedTier} tier · $${q.grandTotal.toFixed(2)})`
+          : `Converted from custom quote ${q.quoteNumber} ($${q.grandTotal.toFixed(2)})`,
       };
       setJobs((prev) => [newJob, ...prev]);
-      return `Approved ${q.selectedTier} tier ($${q.grandTotal.toFixed(2)}) and dispatched WO-${String(nextJobId).padStart(4, "0")}!`;
+      return q.isTiered
+        ? `Approved ${q.selectedTier} tier ($${q.grandTotal.toFixed(2)}) and dispatched WO-${String(nextJobId).padStart(4, "0")}!`
+        : `Approved custom quote ($${q.grandTotal.toFixed(2)}) and dispatched WO-${String(nextJobId).padStart(4, "0")}!`;
     }
 
     if (q.status !== "Approved" && q.status !== "Converted") {
@@ -1359,6 +1554,7 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         customers,
         invoices,
         quotations,
+        catalogItems,
         smsMessages,
         unreadSmsCount,
         smsModalTarget,
@@ -1372,6 +1568,8 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         saveGoogleReviewSettings,
         sendGoogleReviewForJob,
         createTieredEstimate,
+        createCustomEstimate,
+        importSampleProductsCsv,
         selectEstimateTier,
         textEstimateLink,
         approveAndConvertEstimate,

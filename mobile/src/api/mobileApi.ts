@@ -80,6 +80,14 @@ export interface MobileQuoteTier {
   total: number;
 }
 
+export interface MobileCatalogItem {
+  id: number;
+  name: string;
+  sku: string;
+  itemType: "Product" | "Service";
+  unitPrice: number;
+}
+
 export interface MobileQuotation {
   id: number;
   quoteNumber: string;
@@ -91,6 +99,7 @@ export interface MobileQuotation {
   isTiered: boolean;
   selectedTier: TierKey;
   tiers: MobileQuoteTier[];
+  items?: MobileQuoteTierItem[];
   grandTotal: number;
   publicToken: string;
   createdAt: string;
@@ -160,37 +169,40 @@ export interface MobileSubscriptionPlan {
 export const FZP_MOBILE_PLANS: MobileSubscriptionPlan[] = [
   {
     id: 1,
-    name: "Starter Crew",
-    monthlyPrice: 29.99,
-    usersLabel: "Up to 3 technicians · Month-to-month",
+    name: "Starter",
+    monthlyPrice: 49.99,
+    usersLabel: "Up to 5 active users · Month-to-month · $0 setup",
     highlights: [
-      "1-Screen Dispatch & 50+ friendly Truck Simple View",
-      "0-signal offline working mode & 1-click CSV import",
-      "Invoices, Card & ACH payment links + weekly CSV export",
+      "1-Screen Operations Cockpit & Drag-and-Drop GPS Dispatch",
+      "50+ Veteran-Friendly Truck Simple Mode (iOS, Android & Web)",
+      "Digital Work Orders, Custom Estimates & Field PDF Invoicing",
+      "Card & US Bank (ACH) Pay Links + 1-Click QuickBooks CSV/.IIF Export",
     ],
   },
   {
     id: 2,
-    name: "Growth Dispatch",
-    monthlyPrice: 79.99,
-    usersLabel: "Up to 10 technicians · Most Popular",
+    name: "Pro Operations",
+    monthlyPrice: 149.99,
+    usersLabel: "Up to 25 active users · Most Popular · $0 setup",
     popular: true,
     highlights: [
-      "Everything in Starter Crew",
-      "Good / Better / Best 3-option quotes & 2-way customer SMS",
-      "Automated Google Review SMS & 2-way QuickBooks Online sync",
-      "Muse AI dispatch commands & Build Week auto-routing",
+      "Everything in Starter for up to 25 team users",
+      "Live Automatic 2-Way QuickBooks Online Sync (Customers, Invoices & Payments)",
+      "Good / Better / Best 3-Option Quotes + Custom Quotes & E-Sign Links",
+      "2-Way Customer SMS Inbox & Auto Post-Job Google Review SMS",
+      "0-Signal Offline Basement Mode, Muse AI Dispatch, Checklists, Inventory & Payroll",
     ],
   },
   {
     id: 3,
-    name: "Scale Unlimited",
-    monthlyPrice: 199.99,
-    usersLabel: "Unlimited technicians · Custom shop workflow",
+    name: "Enterprise Custom",
+    monthlyPrice: 249.99,
+    usersLabel: "Unlimited users & technicians · Custom shop workflow",
     highlights: [
-      "Everything in Growth Dispatch",
-      "Custom shop equipment fields, labels & module toggles",
-      "Dedicated onboarding, CSV migration & priority support",
+      "Everything in Pro Operations for unlimited users & crews",
+      "Isolated per-company custom equipment fields & branded PDF layouts",
+      "Preventive Maintenance Contracts (AMCs), SLA Timers & Full Audit Trail",
+      "White-glove CSV migration from ServiceTitan, Jobber, Housecall Pro, or FieldEdge",
     ],
   },
 ];
@@ -250,6 +262,76 @@ export function sanitizeBrandCompanyName(raw?: string | null, fallback = "FieldZ
 }
 
 // ───────────────────────── Magic Link & JWT ─────────────────────────
+
+function encodeBase64UrlUtf8(obj: unknown): string {
+  try {
+    const utf8 = unescape(encodeURIComponent(JSON.stringify(obj)));
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let out = "";
+    for (let i = 0; i < utf8.length; i += 3) {
+      const b1 = utf8.charCodeAt(i);
+      const has2 = i + 1 < utf8.length;
+      const has3 = i + 2 < utf8.length;
+      const b2 = has2 ? utf8.charCodeAt(i + 1) : 0;
+      const b3 = has3 ? utf8.charCodeAt(i + 2) : 0;
+      const triplet = (b1 << 16) | (b2 << 8) | b3;
+      out += chars[(triplet >> 18) & 0x3f];
+      out += chars[(triplet >> 12) & 0x3f];
+      if (has2) out += chars[(triplet >> 6) & 0x3f];
+      if (has3) out += chars[triplet & 0x3f];
+    }
+    return out.replace(/\+/g, "-").replace(/\//g, "_");
+  } catch {
+    return "";
+  }
+}
+
+/** Builds a self-contained guest/offline estimate token 100% compatible with https://fieldzenpro.com/estimate/:token */
+export function buildMobilePublicEstimateToken(
+  q: {
+    id: number;
+    quoteNumber: string;
+    customerName: string;
+    title: string;
+    isTiered: boolean;
+    selectedTier?: TierKey;
+    tiers?: MobileQuoteTier[];
+    items?: MobileQuoteTierItem[];
+    grandTotal: number;
+  },
+  companyName = "FieldZenPro Service Team",
+  companyPhone = "(512) 555-0100"
+): string {
+  const base = `guest-est-${q.id || 801}`;
+  const lineItems =
+    q.items && q.items.length > 0
+      ? q.items.map((it) => ({
+          description: it.description,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          total: Math.round(it.quantity * it.unitPrice * 100) / 100,
+        }))
+      : [];
+  const snap = encodeBase64UrlUtf8({
+    id: q.id || 801,
+    qn: q.quoteNumber || `EST-2026-0${q.id || 801}`,
+    vu: new Date(Date.now() + 21 * 86400000).toISOString(),
+    cn: sanitizeCustomerName(q.customerName),
+    co: sanitizeBrandCompanyName(companyName, "FieldZenPro Service Team"),
+    ph: companyPhone,
+    em: "",
+    tx: 0,
+    nt: q.title || "",
+    tr: Boolean(q.isTiered),
+    st: q.selectedTier || "Better",
+    ts: q.tiers || [],
+    it: lineItems,
+    gt: q.grandTotal || 0,
+    sb: q.grandTotal || 0,
+    ga: 0,
+  });
+  return snap ? `${base}.${snap}` : base;
+}
 
 function decodeBase64Utf8(input: string): string {
   let b64 = input.replace(/-/g, "+").replace(/_/g, "/");
@@ -553,6 +635,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
   invoices: MobileInvoice[];
   quotations: MobileQuotation[];
   smsMessages: MobileSmsMessage[];
+  catalogItems: MobileCatalogItem[];
 } {
   const companyName = magic?.company || "Your Field Service Workspace";
   const tradeKey = resolveMobileTradeKey(magic?.trade, magic?.company);
@@ -695,6 +778,54 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
     },
   ];
 
+  const seedTiers: MobileQuoteTier[] = [
+    {
+      key: "Good",
+      label: seed.tiers[0].l,
+      subtitle: "Essential repair with standard workmanship warranty",
+      isRecommended: false,
+      items: [{ description: seed.tiers[0].l, quantity: 1, unitPrice: seed.tiers[0].p }],
+      subTotal: seed.tiers[0].p,
+      taxAmount: 0,
+      total: seed.tiers[0].p,
+    },
+    {
+      key: "Better",
+      label: seed.tiers[1].l,
+      subtitle: "Recommended complete repair + preventive tune-up",
+      isRecommended: true,
+      items: [{ description: seed.tiers[1].l, quantity: 1, unitPrice: seed.tiers[1].p }],
+      subTotal: seed.tiers[1].p,
+      taxAmount: 0,
+      total: seed.tiers[1].p,
+    },
+    {
+      key: "Best",
+      label: seed.tiers[2].l,
+      subtitle: "Full reliability upgrade & extended warranty coverage",
+      isRecommended: false,
+      items: [{ description: seed.tiers[2].l, quantity: 1, unitPrice: seed.tiers[2].p }],
+      subTotal: seed.tiers[2].p,
+      taxAmount: 0,
+      total: seed.tiers[2].p,
+    },
+  ];
+
+  const seedPublicToken = buildMobilePublicEstimateToken(
+    {
+      id: 801,
+      quoteNumber: "EST-2026-0801",
+      customerName: customers[0].name,
+      title: seed.quoteTitle,
+      isTiered: true,
+      selectedTier: "Better",
+      tiers: seedTiers,
+      grandTotal: seed.tiers[1].p,
+    },
+    companyName,
+    `(${area}) 555-0100`
+  );
+
   const quotations: MobileQuotation[] = [
     {
       id: 801,
@@ -707,41 +838,19 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       isTiered: true,
       selectedTier: "Better",
       grandTotal: seed.tiers[1].p,
-      publicToken: "demo-est-801",
+      publicToken: seedPublicToken,
       createdAt: issue,
-      tiers: [
-        {
-          key: "Good",
-          label: seed.tiers[0].l,
-          subtitle: "Essential repair with standard workmanship warranty",
-          isRecommended: false,
-          items: [{ description: seed.tiers[0].l, quantity: 1, unitPrice: seed.tiers[0].p }],
-          subTotal: seed.tiers[0].p,
-          taxAmount: 0,
-          total: seed.tiers[0].p,
-        },
-        {
-          key: "Better",
-          label: seed.tiers[1].l,
-          subtitle: "Recommended complete repair + preventive tune-up",
-          isRecommended: true,
-          items: [{ description: seed.tiers[1].l, quantity: 1, unitPrice: seed.tiers[1].p }],
-          subTotal: seed.tiers[1].p,
-          taxAmount: 0,
-          total: seed.tiers[1].p,
-        },
-        {
-          key: "Best",
-          label: seed.tiers[2].l,
-          subtitle: "Full reliability upgrade & extended warranty coverage",
-          isRecommended: false,
-          items: [{ description: seed.tiers[2].l, quantity: 1, unitPrice: seed.tiers[2].p }],
-          subTotal: seed.tiers[2].p,
-          taxAmount: 0,
-          total: seed.tiers[2].p,
-        },
-      ],
+      tiers: seedTiers,
     },
+  ];
+
+  const catalogItems: MobileCatalogItem[] = [
+    { id: 301, name: "Diagnostic & Safety Inspection", sku: "SVC-DIAG-01", itemType: "Service", unitPrice: 95 },
+    { id: 302, name: seed.tiers[0].l, sku: "SVC-STD-02", itemType: "Service", unitPrice: seed.tiers[0].p },
+    { id: 303, name: seed.tiers[1].l, sku: "SVC-PRO-03", itemType: "Service", unitPrice: seed.tiers[1].p },
+    { id: 304, name: `${seed.notes[0]} OEM Replacement Part`, sku: "PRT-OEM-10", itemType: "Product", unitPrice: 145 },
+    { id: 305, name: `${seed.notes[1]} Service & Hardware Kit`, sku: "PRT-KIT-11", itemType: "Product", unitPrice: 185 },
+    { id: 306, name: "Whole-Unit Surge & Wear Protection Kit", sku: "PRT-SRG-12", itemType: "Product", unitPrice: 245 },
   ];
 
   const smsMessages: MobileSmsMessage[] = [
@@ -781,7 +890,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
       direction: "Outbound",
       fromNumber: "+1 (800) 555-0199",
       toNumber: customers[0].phone,
-      body: `Hi ${customers[0].name}, ${companyName} prepared your Good / Better / Best options for ${seed.quoteTitle} (EST-2026-0801). Approve in 1 tap: https://fieldzenpro.com/estimate/demo-est-801`,
+      body: `Hi ${customers[0].name}, ${companyName} prepared your Good / Better / Best options for ${seed.quoteTitle} (EST-2026-0801). Approve in 1 tap: https://fieldzenpro.com/estimate/${seedPublicToken}`,
       status: "Delivered",
       isRead: true,
       category: "Quote",
@@ -789,7 +898,7 @@ export function buildSeedMobileJobs(magic?: MobileMagicProfile | null): {
     },
   ];
 
-  return { companyName, customers, jobs, invoices, quotations, smsMessages };
+  return { companyName, customers, jobs, invoices, quotations, smsMessages, catalogItems };
 }
 
 /** Maps raw backend QuotationDto into MobileQuotation cleanly. */
@@ -853,6 +962,13 @@ export function normalizeServerQuotation(raw: any): MobileQuotation {
     isTiered: raw.isTiered !== undefined ? !!raw.isTiered : tiers.length > 1,
     selectedTier: (raw.selectedTier === "Good" || raw.selectedTier === "Best" ? raw.selectedTier : "Better") as TierKey,
     tiers,
+    items: Array.isArray(raw.items)
+      ? raw.items.map((it: any) => ({
+          description: it.description || "Service",
+          quantity: Number(it.quantity) || 1,
+          unitPrice: Number(it.unitPrice) || 0,
+        }))
+      : tiers[0]?.items || [],
     grandTotal,
     publicToken: raw.publicToken || "",
     createdAt: raw.quotationDate || raw.createdAt || new Date().toISOString(),
@@ -1159,6 +1275,33 @@ export const SAMPLE_MOBILE_CSV_TEXT = [
   ),
 ].join("\r\n");
 
+export const SAMPLE_MOBILE_PRODUCTS_CSV_ROWS: Omit<MobileCatalogItem, "id">[] = [
+  { itemType: "Service", name: "Diagnostic & Full Safety Inspection", sku: "SVC-DIAG-100", unitPrice: 95 },
+  { itemType: "Service", name: "Annual Preventive Tune-Up & Coil Wash", sku: "SVC-PM-200", unitPrice: 189 },
+  { itemType: "Service", name: "After-Hours Emergency Dispatch Labor (1 Hr)", sku: "SVC-EMERG-300", unitPrice: 225 },
+  { itemType: "Product", name: "45/5 MFD Dual Run Oval Capacitor (440V)", sku: "PRT-CAP-455", unitPrice: 135 },
+  { itemType: "Product", name: "2-Pole 40A Heavy-Duty Definite Purpose Contactor", sku: "PRT-CNT-240", unitPrice: 165 },
+  { itemType: "Product", name: "Whole-Unit Surge Arrestor & Disconnect Kit", sku: "PRT-SRG-800", unitPrice: 265 },
+];
+
+export const SAMPLE_MOBILE_PRODUCTS_CSV_TEXT = [
+  "Type (Product or Service),Name,SKU / Code,Category,Sell Price ($),Unit Cost ($),Stock Qty,Taxable (Yes/No)",
+  ...SAMPLE_MOBILE_PRODUCTS_CSV_ROWS.map((p) =>
+    [
+      p.itemType,
+      p.name,
+      p.sku,
+      p.itemType === "Service" ? "Field Labor & Flat-Rate Services" : "Truck Parts & Materials",
+      p.unitPrice.toFixed(2),
+      (Math.round(p.unitPrice * 0.42 * 100) / 100).toFixed(2),
+      p.itemType === "Service" ? "0" : "12",
+      p.itemType === "Product" ? "Yes" : "No",
+    ]
+      .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+      .join(",")
+  ),
+].join("\r\n");
+
 // ───────────────────────── Build Week (local auto-router) ─────────────────────────
 
 const OPEN_STATUSES_EXCLUDED = ["Completed", "Approved", "Cancelled"];
@@ -1447,5 +1590,9 @@ export const mobileApi = {
 
   async getSubscriptionPlans() {
     return this.request<any[]>("/subscription/plans");
+  },
+
+  async getProducts() {
+    return this.request<any[]>("/Product");
   },
 };

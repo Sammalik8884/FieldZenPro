@@ -639,8 +639,8 @@ export const InvoicesReportScreen: React.FC = () => {
               <TouchableOpacity
                 style={[styles.primary, p.popular && { backgroundColor: COLORS.orange }]}
                 onPress={() =>
-                  Linking.openURL(`mailto:fieldzenpro@gmail.com?subject=${encodeURIComponent(`FieldZenPro ${p.name} Plan`)}`).catch(() => {
-                    Alert.alert("Activate Plan", `Contact fieldzenpro@gmail.com to activate ${p.name} ($${p.monthlyPrice.toFixed(2)}/mo).`);
+                  Linking.openURL(`mailto:support@fieldzenpro.com?subject=${encodeURIComponent(`FieldZenPro ${p.name} Plan`)}`).catch(() => {
+                    Alert.alert("Activate Plan", `Contact support@fieldzenpro.com to activate ${p.name} ($${p.monthlyPrice.toFixed(2)}/mo).`);
                   })
                 }
               >

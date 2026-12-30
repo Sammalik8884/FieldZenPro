@@ -2,19 +2,31 @@ import React, { useState, useMemo } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, Share, ActivityIndicator } from "react-native";
 import { COLORS } from "../theme/colors";
 import { useMobileApp } from "../context/MobileAppContext";
-import { fmtMoney, sanitizeCustomerName, TierKey } from "../api/mobileApi";
+import {
+  fmtMoney,
+  sanitizeCustomerName,
+  buildMobilePublicEstimateToken,
+  SAMPLE_MOBILE_PRODUCTS_CSV_TEXT,
+  MobileQuoteTierItem,
+} from "../api/mobileApi";
+import { trackMobileFeature } from "../services/mobileEngagementTracker";
 
 type SubView = "quotes" | "sms" | "reviews";
+type QuoteBuilderMode = "tiered" | "custom";
 
 export const QuotesSmsScreen: React.FC = () => {
   const {
+    companyName,
     quotations,
+    catalogItems,
     customers,
     jobs,
     smsMessages,
     unreadSmsCount,
     openSmsForCustomer,
     createTieredEstimate,
+    createCustomEstimate,
+    importSampleProductsCsv,
     selectEstimateTier,
     textEstimateLink,
     approveAndConvertEstimate,
@@ -27,20 +39,50 @@ export const QuotesSmsScreen: React.FC = () => {
 
   const [sub, setSub] = useState<SubView>("quotes");
   const [showBuilder, setShowBuilder] = useState(false);
+  const [builderMode, setBuilderMode] = useState<QuoteBuilderMode>("tiered");
   const [custId, setCustId] = useState<number>(customers[0]?.id || 1);
   const [title, setTitle] = useState("");
+
+  // 3-Tier Good / Better / Best fields
   const [goodLabel, setGoodLabel] = useState("Essential Repair");
   const [goodPrice, setGoodPrice] = useState("385");
   const [betterLabel, setBetterLabel] = useState("Recommended Repair + Full Tune-Up");
   const [betterPrice, setBetterPrice] = useState("690");
   const [bestLabel, setBestLabel] = useState("Complete Overhaul & 12-Mo Coverage");
   const [bestPrice, setBestPrice] = useState("1180");
+
+  // Custom Quote fields (+ Add Service, + Add Product, + Add Line Item)
+  const [customLines, setCustomLines] = useState<Array<{ description: string; quantity: string; unitPrice: string }>>([
+    { description: "Field service diagnostic & repair labor", quantity: "1", unitPrice: "285" },
+  ]);
+  const [catalogPickerType, setCatalogPickerType] = useState<"Service" | "Product" | null>(null);
+  const [catalogQuery, setCatalogQuery] = useState("");
+
   const [busyId, setBusyId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
 
   const [reviewUrlDraft, setReviewUrlDraft] = useState(googleReviewUrl);
   const [autoReviewDraft, setAutoReviewDraft] = useState(autoGoogleReviewOnComplete);
   const [savingReview, setSavingReview] = useState(false);
+
+  const filteredCatalog = useMemo(() => {
+    if (!catalogPickerType) return [];
+    const q = catalogQuery.trim().toLowerCase();
+    return catalogItems.filter((item) => {
+      if (item.itemType !== catalogPickerType) return false;
+      if (!q) return true;
+      return item.name.toLowerCase().includes(q) || item.sku.toLowerCase().includes(q);
+    });
+  }, [catalogItems, catalogPickerType, catalogQuery]);
+
+  const customTotal = useMemo(
+    () =>
+      customLines.reduce(
+        (sum, row) => sum + (Math.max(1, parseFloat(row.quantity) || 1) * Math.max(0, parseFloat(row.unitPrice) || 0)),
+        0
+      ),
+    [customLines]
+  );
 
   const smsThreads = useMemo(() => {
     const map = new Map<
@@ -94,18 +136,40 @@ export const QuotesSmsScreen: React.FC = () => {
     }
     setCreating(true);
     try {
-      await createTieredEstimate({
-        customerId: cust.id,
-        customerName: cust.name,
-        customerPhone: cust.phone || "(207) 555-0148",
-        title: title.trim() || "Commercial Service Options",
-        goodLabel,
-        goodPrice: parseFloat(goodPrice) || 385,
-        betterLabel,
-        betterPrice: parseFloat(betterPrice) || 690,
-        bestLabel,
-        bestPrice: parseFloat(bestPrice) || 1180,
-      });
+      if (builderMode === "tiered") {
+        await createTieredEstimate({
+          customerId: cust.id,
+          customerName: cust.name,
+          customerPhone: cust.phone || "(207) 555-0148",
+          title: title.trim() || "Commercial Service Options",
+          goodLabel,
+          goodPrice: parseFloat(goodPrice) || 385,
+          betterLabel,
+          betterPrice: parseFloat(betterPrice) || 690,
+          bestLabel,
+          bestPrice: parseFloat(bestPrice) || 1180,
+        });
+      } else {
+        const parsedItems: MobileQuoteTierItem[] = customLines
+          .filter((r) => r.description.trim().length > 0)
+          .map((r) => ({
+            description: r.description.trim(),
+            quantity: Math.max(1, parseFloat(r.quantity) || 1),
+            unitPrice: Math.max(0, parseFloat(r.unitPrice) || 0),
+          }));
+        if (parsedItems.length === 0) {
+          Alert.alert("Add a line item", "Add at least one service, product, or custom line item.");
+          setCreating(false);
+          return;
+        }
+        await createCustomEstimate({
+          customerId: cust.id,
+          customerName: cust.name,
+          customerPhone: cust.phone || "(207) 555-0148",
+          title: title.trim() || parsedItems[0].description,
+          items: parsedItems,
+        });
+      }
       setTitle("");
       setShowBuilder(false);
     } catch (e: any) {
@@ -120,7 +184,7 @@ export const QuotesSmsScreen: React.FC = () => {
       <View style={styles.subRow}>
         <TouchableOpacity style={[styles.subBtn, sub === "quotes" && styles.subBtnActive]} onPress={() => setSub("quotes")}>
           <Text style={[styles.subTxt, sub === "quotes" && { color: "#FFFFFF" }]} numberOfLines={1}>
-            3-Tier Quotes ({quotations.length})
+            Estimates ({quotations.length})
           </Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.subBtn, sub === "sms" && styles.subBtnActive]} onPress={() => setSub("sms")}>
@@ -139,17 +203,39 @@ export const QuotesSmsScreen: React.FC = () => {
         <>
           <View style={styles.headCard}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.kicker}>GOOD / BETTER / BEST ESTIMATES</Text>
-              <Text style={styles.title} numberOfLines={1}>3-Option Field Quotes</Text>
+              <Text style={styles.kicker}>3-TIER GOOD / BETTER / BEST &amp; CUSTOM QUOTES</Text>
+              <Text style={styles.title} numberOfLines={1}>Estimates &amp; Field Quotes</Text>
             </View>
             <TouchableOpacity style={styles.orangeBtn} onPress={() => setShowBuilder((v) => !v)}>
-              <Text style={styles.orangeBtnTxt}>{showBuilder ? "Close" : "+ New 3-Tier"}</Text>
+              <Text style={styles.orangeBtnTxt}>{showBuilder ? "Close" : "+ New Quote"}</Text>
             </TouchableOpacity>
           </View>
 
           {showBuilder && (
             <View style={[styles.card, { borderColor: COLORS.navyBorder, borderWidth: 2 }]}>
-              <Text style={styles.formTitle}>Create Good / Better / Best Estimate</Text>
+              {/* Mode Switcher: 3-Option Good/Better/Best vs Custom Quote */}
+              <View style={[styles.subRow, { marginBottom: 10 }]}>
+                <TouchableOpacity
+                  style={[styles.subBtn, builderMode === "tiered" && styles.subBtnActive]}
+                  onPress={() => setBuilderMode("tiered")}
+                >
+                  <Text style={[styles.subTxt, builderMode === "tiered" && { color: "#FFFFFF" }]} numberOfLines={1}>
+                    Good / Better / Best
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.subBtn, builderMode === "custom" && styles.subBtnActive]}
+                  onPress={() => setBuilderMode("custom")}
+                >
+                  <Text style={[styles.subTxt, builderMode === "custom" && { color: "#FFFFFF" }]} numberOfLines={1}>
+                    Custom Quote
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <Text style={styles.formTitle}>
+                {builderMode === "tiered" ? "Create Good / Better / Best Estimate" : "Create Custom Service & Parts Quote"}
+              </Text>
               <Text style={styles.lbl}>Select Customer</Text>
               <View style={styles.chipRow}>
                 {customers.slice(0, 6).map((c) => {
@@ -173,38 +259,220 @@ export const QuotesSmsScreen: React.FC = () => {
                 placeholderTextColor={COLORS.inkMuted}
               />
 
-              <Text style={styles.lbl}>Good Option (Label &amp; USD Price)</Text>
-              <View style={styles.tierInputRow}>
-                <TextInput style={[styles.input, { flex: 1, marginBottom: 0 }]} value={goodLabel} onChangeText={setGoodLabel} placeholder="Essential Repair" placeholderTextColor={COLORS.inkMuted} />
-                <TextInput style={[styles.input, styles.priceInput]} value={goodPrice} onChangeText={setGoodPrice} keyboardType="decimal-pad" placeholder="385" placeholderTextColor={COLORS.inkMuted} />
-              </View>
+              {builderMode === "tiered" ? (
+                <>
+                  <Text style={styles.lbl}>Good Option (Label &amp; USD Price)</Text>
+                  <View style={styles.tierInputRow}>
+                    <TextInput style={[styles.input, { flex: 1, marginBottom: 0 }]} value={goodLabel} onChangeText={setGoodLabel} placeholder="Essential Repair" placeholderTextColor={COLORS.inkMuted} />
+                    <TextInput style={[styles.input, styles.priceInput]} value={goodPrice} onChangeText={setGoodPrice} keyboardType="decimal-pad" placeholder="385" placeholderTextColor={COLORS.inkMuted} />
+                  </View>
 
-              <Text style={styles.lbl}>Better Option — Recommended (Label &amp; USD Price)</Text>
-              <View style={styles.tierInputRow}>
-                <TextInput style={[styles.input, { flex: 1, marginBottom: 0 }]} value={betterLabel} onChangeText={setBetterLabel} placeholder="Recommended Service" placeholderTextColor={COLORS.inkMuted} />
-                <TextInput style={[styles.input, styles.priceInput]} value={betterPrice} onChangeText={setBetterPrice} keyboardType="decimal-pad" placeholder="690" placeholderTextColor={COLORS.inkMuted} />
-              </View>
+                  <Text style={styles.lbl}>Better Option — Recommended (Label &amp; USD Price)</Text>
+                  <View style={styles.tierInputRow}>
+                    <TextInput style={[styles.input, { flex: 1, marginBottom: 0 }]} value={betterLabel} onChangeText={setBetterLabel} placeholder="Recommended Service" placeholderTextColor={COLORS.inkMuted} />
+                    <TextInput style={[styles.input, styles.priceInput]} value={betterPrice} onChangeText={setBetterPrice} keyboardType="decimal-pad" placeholder="690" placeholderTextColor={COLORS.inkMuted} />
+                  </View>
 
-              <Text style={styles.lbl}>Best Option (Label &amp; USD Price)</Text>
-              <View style={styles.tierInputRow}>
-                <TextInput style={[styles.input, { flex: 1, marginBottom: 0 }]} value={bestLabel} onChangeText={setBestLabel} placeholder="Complete Overhaul" placeholderTextColor={COLORS.inkMuted} />
-                <TextInput style={[styles.input, styles.priceInput]} value={bestPrice} onChangeText={setBestPrice} keyboardType="decimal-pad" placeholder="1180" placeholderTextColor={COLORS.inkMuted} />
-              </View>
+                  <Text style={styles.lbl}>Best Option (Label &amp; USD Price)</Text>
+                  <View style={styles.tierInputRow}>
+                    <TextInput style={[styles.input, { flex: 1, marginBottom: 0 }]} value={bestLabel} onChangeText={setBestLabel} placeholder="Complete Overhaul" placeholderTextColor={COLORS.inkMuted} />
+                    <TextInput style={[styles.input, styles.priceInput]} value={bestPrice} onChangeText={setBestPrice} keyboardType="decimal-pad" placeholder="1180" placeholderTextColor={COLORS.inkMuted} />
+                  </View>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.lbl}>Estimate Line Items</Text>
+                  {customLines.map((row, idx) => (
+                    <View key={idx} style={styles.customLineBox}>
+                      <TextInput
+                        style={[styles.input, { marginBottom: 6 }]}
+                        value={row.description}
+                        onChangeText={(txt) =>
+                          setCustomLines((prev) => prev.map((r, i) => (i === idx ? { ...r, description: txt } : r)))
+                        }
+                        placeholder="Service or part description..."
+                        placeholderTextColor={COLORS.inkMuted}
+                      />
+                      <View style={styles.tierInputRow}>
+                        <Text style={styles.qtyLbl}>Qty</Text>
+                        <TextInput
+                          style={[styles.input, styles.qtyInput]}
+                          value={row.quantity}
+                          onChangeText={(txt) =>
+                            setCustomLines((prev) => prev.map((r, i) => (i === idx ? { ...r, quantity: txt } : r)))
+                          }
+                          keyboardType="decimal-pad"
+                          placeholder="1"
+                          placeholderTextColor={COLORS.inkMuted}
+                        />
+                        <Text style={styles.qtyLbl}>USD ($)</Text>
+                        <TextInput
+                          style={[styles.input, styles.priceInput, { flex: 1 }]}
+                          value={row.unitPrice}
+                          onChangeText={(txt) =>
+                            setCustomLines((prev) => prev.map((r, i) => (i === idx ? { ...r, unitPrice: txt } : r)))
+                          }
+                          keyboardType="decimal-pad"
+                          placeholder="0"
+                          placeholderTextColor={COLORS.inkMuted}
+                        />
+                        {customLines.length > 1 && (
+                          <TouchableOpacity
+                            style={styles.removeLineBtn}
+                            onPress={() => setCustomLines((prev) => prev.filter((_, i) => i !== idx))}
+                          >
+                            <Text style={styles.removeLineTxt}>✕</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    </View>
+                  ))}
+
+                  {/* 3 Buttons matching Web Custom Quote Builder: + Add Service, + Add Product, + Add Line Item */}
+                  <View style={styles.btnRow}>
+                    <TouchableOpacity
+                      style={[styles.actionBtn, { backgroundColor: COLORS.navySoft, borderColor: COLORS.navyBorder }]}
+                      onPress={() => {
+                        setCatalogPickerType(catalogPickerType === "Service" ? null : "Service");
+                        setCatalogQuery("");
+                      }}
+                    >
+                      <Text style={[styles.actionTxt, { color: COLORS.navy }]} numberOfLines={1}>+ Add Service</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.actionBtn, { backgroundColor: COLORS.greenSoft, borderColor: COLORS.greenBorder }]}
+                      onPress={() => {
+                        setCatalogPickerType(catalogPickerType === "Product" ? null : "Product");
+                        setCatalogQuery("");
+                      }}
+                    >
+                      <Text style={[styles.actionTxt, { color: COLORS.green }]} numberOfLines={1}>+ Add Product</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.actionBtn}
+                      onPress={() =>
+                        setCustomLines((prev) => [...prev, { description: "", quantity: "1", unitPrice: "0" }])
+                      }
+                    >
+                      <Text style={styles.actionTxt} numberOfLines={1}>+ Add Line Item</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {catalogPickerType && (
+                    <View style={styles.catalogBox}>
+                      <View style={styles.cardTop}>
+                        <Text style={styles.quoteNo}>Search {catalogPickerType}s Catalog</Text>
+                        <TouchableOpacity onPress={() => setCatalogPickerType(null)}>
+                          <Text style={[styles.actionTxt, { color: COLORS.navy }]}>Done</Text>
+                        </TouchableOpacity>
+                      </View>
+                      <TextInput
+                        style={[styles.input, { backgroundColor: COLORS.white, marginTop: 6 }]}
+                        value={catalogQuery}
+                        onChangeText={setCatalogQuery}
+                        placeholder={`Search ${catalogPickerType.toLowerCase()} by name or SKU...`}
+                        placeholderTextColor={COLORS.inkMuted}
+                      />
+                      <View style={[styles.btnRow, { marginBottom: 8 }]}>
+                        <TouchableOpacity
+                          style={[styles.chip, { backgroundColor: COLORS.white }]}
+                          onPress={async () => {
+                            const added = await importSampleProductsCsv();
+                            Alert.alert(
+                              added > 0 ? "Sample Catalog Loaded" : "Already Loaded",
+                              added > 0
+                                ? `Added ${added} sample Products & Services into your pricebook.`
+                                : "Sample Products & Services are already in your pricebook."
+                            );
+                          }}
+                        >
+                          <Text style={[styles.chipTxt, { fontSize: 12 }]}>1-Click Sample Catalog</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.chip, { backgroundColor: COLORS.white }]}
+                          onPress={() => {
+                            trackMobileFeature("mobile_share_products_sample_csv", "Shared Products & Services Sample CSV");
+                            Share.share({
+                              title: "fieldzenpro-products-services-sample.csv",
+                              message: SAMPLE_MOBILE_PRODUCTS_CSV_TEXT,
+                            }).catch(() => {});
+                          }}
+                        >
+                          <Text style={[styles.chipTxt, { fontSize: 12, color: COLORS.navy }]}>Sample Products .CSV</Text>
+                        </TouchableOpacity>
+                      </View>
+
+                      {filteredCatalog.length === 0 ? (
+                        <Text style={styles.metaTxt}>
+                          No matching {catalogPickerType.toLowerCase()}s. Tap 1-Click Sample Catalog above or type manually with + Add Line Item.
+                        </Text>
+                      ) : (
+                        filteredCatalog.map((item) => (
+                          <TouchableOpacity
+                            key={item.id}
+                            style={styles.catalogItemRow}
+                            onPress={() => {
+                              setCustomLines((prev) => [
+                                ...prev.filter((r) => r.description.trim().length > 0),
+                                { description: item.name, quantity: "1", unitPrice: String(item.unitPrice) },
+                              ]);
+                              setCatalogPickerType(null);
+                            }}
+                          >
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text style={styles.catalogItemName} numberOfLines={1}>{item.name}</Text>
+                              <Text style={styles.metaTxt}>{item.sku} · {item.itemType}</Text>
+                            </View>
+                            <Text style={styles.catalogItemPrice}>{fmtMoney(item.unitPrice)}</Text>
+                          </TouchableOpacity>
+                        ))
+                      )}
+                    </View>
+                  )}
+
+                  <View style={styles.totalRow}>
+                    <Text style={styles.quoteNo}>Custom Quote Total</Text>
+                    <Text style={[styles.tierPrice, { color: COLORS.navy }]}>{fmtMoney(customTotal)}</Text>
+                  </View>
+                </>
+              )}
 
               <TouchableOpacity style={[styles.primaryBtn, creating && { opacity: 0.6 }]} onPress={handleCreateEstimate} disabled={creating}>
-                {creating ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryTxt}>Save 3-Tier Estimate</Text>}
+                {creating ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.primaryTxt}>
+                    {builderMode === "tiered" ? "Save 3-Tier Estimate" : "Save Custom Quote"}
+                  </Text>
+                )}
               </TouchableOpacity>
             </View>
           )}
 
           {quotations.length === 0 ? (
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyTxt}>No estimates yet. Tap + New 3-Tier above to build one in seconds.</Text>
+              <Text style={styles.emptyTxt}>No estimates yet. Tap + New Quote above to build a 3-Tier or Custom Quote in seconds.</Text>
             </View>
           ) : (
             quotations.map((q) => {
               const isConverted = q.status === "Converted";
-              const shareUrl = `https://fieldzenpro.com/estimate/${q.publicToken || `demo-est-${q.id}`}`;
+              const fallbackToken = buildMobilePublicEstimateToken(
+                {
+                  id: q.id,
+                  quoteNumber: q.quoteNumber,
+                  customerName: q.customerName,
+                  title: q.title,
+                  isTiered: q.isTiered,
+                  selectedTier: q.selectedTier,
+                  tiers: q.tiers,
+                  items: q.items,
+                  grandTotal: q.grandTotal,
+                },
+                companyName
+              );
+              const shareUrl = `https://fieldzenpro.com/estimate/${q.publicToken || fallbackToken}`;
+              const customItems = q.items && q.items.length > 0 ? q.items : q.tiers[0]?.items || [];
+
               return (
                 <View key={q.id} style={styles.card}>
                   <View style={styles.cardTop}>
@@ -215,24 +483,41 @@ export const QuotesSmsScreen: React.FC = () => {
                   </View>
                   <Text style={styles.quoteTitle}>{q.title}</Text>
 
-                  <View style={styles.tiersGrid}>
-                    {q.tiers.map((t) => {
-                      const active = q.selectedTier === t.key;
-                      return (
-                        <TouchableOpacity
-                          key={t.key}
-                          style={[styles.tierPill, active && styles.tierPillActive]}
-                          onPress={() => selectEstimateTier(q.id, t.key)}
-                        >
-                          <Text style={[styles.tierKey, active && { color: "#DBEAFE" }]}>
-                            {t.key.toUpperCase()}{t.isRecommended ? " · TOP PICK" : ""}
+                  {q.isTiered ? (
+                    <View style={styles.tiersGrid}>
+                      {q.tiers.map((t) => {
+                        const active = q.selectedTier === t.key;
+                        return (
+                          <TouchableOpacity
+                            key={t.key}
+                            style={[styles.tierPill, active && styles.tierPillActive]}
+                            onPress={() => selectEstimateTier(q.id, t.key)}
+                          >
+                            <Text style={[styles.tierKey, active && { color: "#DBEAFE" }]}>
+                              {t.key.toUpperCase()}{t.isRecommended ? " · TOP PICK" : ""}
+                            </Text>
+                            <Text style={[styles.tierPrice, active && { color: "#FFFFFF" }]}>{fmtMoney(t.total)}</Text>
+                            <Text style={[styles.tierLbl, active && { color: "#EFF6FF" }]} numberOfLines={1}>{t.label}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  ) : (
+                    <View style={styles.customQuoteSummary}>
+                      {customItems.slice(0, 4).map((it, idx) => (
+                        <View key={idx} style={styles.cardTop}>
+                          <Text style={styles.metaTxt} numberOfLines={1}>
+                            {it.quantity}x {it.description}
                           </Text>
-                          <Text style={[styles.tierPrice, active && { color: "#FFFFFF" }]}>{fmtMoney(t.total)}</Text>
-                          <Text style={[styles.tierLbl, active && { color: "#EFF6FF" }]} numberOfLines={1}>{t.label}</Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
+                          <Text style={styles.quoteNo}>{fmtMoney(it.quantity * it.unitPrice)}</Text>
+                        </View>
+                      ))}
+                      <View style={[styles.cardTop, { marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderColor: COLORS.border }]}>
+                        <Text style={styles.quoteNo}>Total Estimate</Text>
+                        <Text style={[styles.tierPrice, { color: COLORS.navy }]}>{fmtMoney(q.grandTotal)}</Text>
+                      </View>
+                    </View>
+                  )}
 
                   <View style={styles.btnRow}>
                     <TouchableOpacity
@@ -250,15 +535,19 @@ export const QuotesSmsScreen: React.FC = () => {
                         }
                       }}
                     >
-                      <Text style={[styles.actionTxt, { color: COLORS.navy }]} numberOfLines={1}>Text 3-Tier Link</Text>
+                      <Text style={[styles.actionTxt, { color: COLORS.navy }]} numberOfLines={1}>
+                        {q.isTiered ? "Text 3-Tier Link" : "Text Quote Link"}
+                      </Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
                       style={styles.actionBtn}
                       onPress={() => {
                         Share.share({
-                          title: `${q.quoteNumber} — Good / Better / Best Options`,
-                          message: `${q.customerName}: Compare Good / Better / Best options (${q.quoteNumber}) and approve online: ${shareUrl}`,
+                          title: `${q.quoteNumber} — ${q.isTiered ? "Good / Better / Best Options" : "Service Estimate"}`,
+                          message: q.isTiered
+                            ? `${q.customerName}: Compare Good / Better / Best options (${q.quoteNumber}) and approve online: ${shareUrl}`
+                            : `${q.customerName}: Review and approve your estimate (${q.quoteNumber} · ${fmtMoney(q.grandTotal)}) online: ${shareUrl}`,
                         }).catch(() => {});
                       }}
                     >
@@ -469,6 +758,17 @@ const styles = StyleSheet.create({
   tierKey: { fontSize: 10, fontWeight: "900", color: COLORS.navy },
   tierPrice: { fontSize: 17, fontWeight: "900", color: COLORS.ink, marginVertical: 2 },
   tierLbl: { fontSize: 11, fontWeight: "700", color: COLORS.inkSecondary },
+  customQuoteSummary: { backgroundColor: COLORS.slate50, borderRadius: 12, padding: 11, borderWidth: 1, borderColor: COLORS.border, marginBottom: 10, gap: 4 },
+  customLineBox: { backgroundColor: COLORS.slate50, borderRadius: 12, padding: 10, borderWidth: 1, borderColor: COLORS.border, marginBottom: 8 },
+  qtyLbl: { fontSize: 12, fontWeight: "800", color: COLORS.inkMuted },
+  qtyInput: { width: 58, marginBottom: 0, textAlign: "center", fontWeight: "800", backgroundColor: COLORS.white },
+  removeLineBtn: { width: 38, height: 42, borderRadius: 10, backgroundColor: COLORS.dangerSoft, alignItems: "center", justifyContent: "center" },
+  removeLineTxt: { fontSize: 14, fontWeight: "900", color: COLORS.danger },
+  catalogBox: { marginTop: 10, backgroundColor: COLORS.slate50, borderRadius: 12, padding: 11, borderWidth: 1.5, borderColor: COLORS.navyBorder },
+  catalogItemRow: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: COLORS.white, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: COLORS.border, marginBottom: 6 },
+  catalogItemName: { fontSize: 14, fontWeight: "800", color: COLORS.ink },
+  catalogItemPrice: { fontSize: 15, fontWeight: "900", color: COLORS.navy },
+  totalRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderColor: COLORS.border },
   btnRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   actionBtn: { flexGrow: 1, minHeight: 46, paddingHorizontal: 12, borderRadius: 11, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.white, alignItems: "center", justifyContent: "center" },
   actionTxt: { fontSize: 13, fontWeight: "800", color: COLORS.ink },
@@ -480,7 +780,7 @@ const styles = StyleSheet.create({
   chipTxt: { fontSize: 13, fontWeight: "800", color: COLORS.ink },
   input: { borderWidth: 1.5, borderColor: COLORS.border, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11, fontSize: 15, color: COLORS.ink, backgroundColor: COLORS.slate50, marginBottom: 6 },
   tierInputRow: { flexDirection: "row", gap: 8, alignItems: "center" },
-  priceInput: { width: 96, marginBottom: 0, textAlign: "right", fontWeight: "800" },
+  priceInput: { width: 96, marginBottom: 0, textAlign: "right", fontWeight: "800", backgroundColor: COLORS.white },
   primaryBtn: { backgroundColor: COLORS.navy, minHeight: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 14 },
   primaryTxt: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
   metaTxt: { fontSize: 13, fontWeight: "600", color: COLORS.inkMuted, marginTop: 3, lineHeight: 19 },

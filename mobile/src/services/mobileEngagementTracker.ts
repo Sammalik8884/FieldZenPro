@@ -12,9 +12,48 @@ interface PendingEvent {
   seconds: number;
 }
 
+export interface MobileTrackerContextInput {
+  active: boolean;
+  pagePath: string;
+  companyHint?: string;
+  companyEmail?: string;
+  contactPerson?: string;
+  phone?: string;
+  locationHint?: string;
+  tradePreset?: string;
+  unsavedEdits?: number;
+}
+
+const MOBILE_SCREEN_LABELS: Record<string, string> = {
+  "/mobile/truck": "Mobile 50+ Truck Simple View (/mobile/truck)",
+  "/mobile/dispatch": "Mobile Dispatch Board (/mobile/dispatch)",
+  "/mobile/quotes": "Mobile Quotes & 2-Way SMS (/mobile/quotes)",
+  "/mobile/billing": "Mobile Billing & QuickBooks (/mobile/billing)",
+  "/mobile/muse": "Mobile Muse AI Copilot (/mobile/muse)",
+};
+
 let sessionId: string | null = null;
-let ctx = { active: false, pagePath: "/mobile/truck", companyHint: "" };
+let ctx: MobileTrackerContextInput = { active: false, pagePath: "/mobile/truck" };
 let pending: Record<string, PendingEvent> = {};
+let journeySteps: string[] = [];
+let draftEmail = "";
+let wsStatus: "active" | "otp_requested_unsaved" | "saved" = "active";
+let saveModalOpen = false;
+let lastObservedPath = "";
+
+function humanMobileScreen(path: string): string {
+  return MOBILE_SCREEN_LABELS[path] || `Mobile Workspace (${path})`;
+}
+
+function pushStep(step: string) {
+  if (!step) return;
+  if (journeySteps.length === 0 || journeySteps[journeySteps.length - 1] !== step) {
+    journeySteps.push(step);
+    if (journeySteps.length > 18) {
+      journeySteps = [journeySteps[0], ...journeySteps.slice(journeySteps.length - 17)];
+    }
+  }
+}
 
 async function getSessionId(): Promise<string> {
   if (sessionId) return sessionId;
@@ -37,8 +76,29 @@ async function getSessionId(): Promise<string> {
   return fresh;
 }
 
-export function setMobileTrackerContext(opts: { active: boolean; pagePath: string; companyHint?: string }) {
-  ctx = { active: opts.active, pagePath: opts.pagePath, companyHint: opts.companyHint || ctx.companyHint };
+export function setMobileTrackerContext(opts: MobileTrackerContextInput) {
+  const wasInactive = !ctx.active && opts.active;
+  ctx = {
+    ...ctx,
+    ...opts,
+    companyHint: opts.companyHint ?? ctx.companyHint,
+    companyEmail: opts.companyEmail || draftEmail || ctx.companyEmail,
+  };
+  if (wasInactive) {
+    wsStatus = "active";
+    const hasMagic = Boolean(ctx.companyHint || opts.companyEmail);
+    journeySteps = [
+      hasMagic
+        ? `Opened Mobile App Magic Link (${ctx.companyHint || opts.companyEmail})`
+        : "Opened FieldZenPro Mobile Instant Trial",
+    ];
+    lastObservedPath = "";
+  }
+  if (opts.active && opts.pagePath && opts.pagePath !== lastObservedPath) {
+    lastObservedPath = opts.pagePath;
+    pushStep(humanMobileScreen(opts.pagePath));
+    void flushMobileEngagement(false, true);
+  }
 }
 
 function bump(featureKey: string, featureLabel: string, clicks: number, seconds: number) {
@@ -52,16 +112,80 @@ function bump(featureKey: string, featureLabel: string, clicks: number, seconds:
   }
 }
 
-/** Record one tap (and optional extra seconds) on a named feature. Only counts while in the instant trial. */
+/** Record one tap (and optional extra seconds) on a named feature while in the mobile instant trial. */
 export function trackMobileFeature(featureKey: string, featureLabel: string, extraSeconds = 0) {
   if (!ctx.active) return;
   bump(featureKey, featureLabel, 1, extraSeconds);
+  pushStep(`Tapped: ${featureLabel}`);
 }
 
-export async function flushMobileEngagement(): Promise<void> {
+export function setMobileSaveModalOpenState(open: boolean) {
+  saveModalOpen = open;
+  if (open && ctx.active) {
+    pushStep("Mobile Save Workspace Modal");
+    void flushMobileEngagement(false, true);
+  }
+}
+
+export function recordMobileSaveModalDraft(email: string, otpRequested: boolean) {
+  const clean = (email || "").trim();
+  if (clean && clean.includes("@")) {
+    draftEmail = clean;
+    ctx.companyEmail = clean;
+  }
+  if (otpRequested) {
+    if (wsStatus !== "saved") wsStatus = "otp_requested_unsaved";
+    pushStep(`Requested 6-Digit OTP (${clean || "email"})`);
+    bump("trial_otp_sent", "Mobile requested 6-digit verification code", 1, 0);
+  } else if (clean) {
+    pushStep(`Typed Email in Mobile Save Modal (${clean})`);
+  }
+  void flushMobileEngagement(false, true);
+}
+
+export async function markMobileWorkspaceSaved(email: string): Promise<void> {
+  const clean = (email || "").trim();
+  if (clean) {
+    draftEmail = clean;
+    ctx.companyEmail = clean;
+  }
+  saveModalOpen = false;
+  wsStatus = "saved";
+  pushStep("Verified OTP & Saved Mobile Workspace");
+  bump("mobile_save_email_verified", "Verified email & saved workspace", 1, 0);
+  await flushMobileEngagement(false, true);
+}
+
+export async function flushMobileEngagement(isClosing = false, forceHeartbeat = false): Promise<void> {
+  if (!ctx.active && wsStatus !== "saved") return;
   const events = Object.values(pending);
-  if (events.length === 0) return;
   pending = {};
+  if (events.length === 0 && !isClosing && !forceHeartbeat) return;
+
+  const baseScreen = humanMobileScreen(ctx.pagePath);
+  const exitScreen = saveModalOpen ? `${baseScreen} · Save Modal Open` : baseScreen;
+  if (isClosing && wsStatus !== "saved") {
+    pushStep(`Backgrounded/Closed App on ${baseScreen}`);
+  }
+
+  const hasMagic = Boolean(
+    (ctx.companyHint && ctx.companyHint !== "Your Field Service Workspace") ||
+      (ctx.companyEmail && !draftEmail)
+  );
+  const trafficChannel = hasMagic ? "cold_email" : "direct";
+  const trafficDetail = hasMagic
+    ? `Mobile App · Magic Link${ctx.tradePreset ? ` (${ctx.tradePreset})` : ""}`
+    : "FieldZenPro Mobile App · Instant Trial";
+
+  const effectiveStatus =
+    wsStatus === "saved"
+      ? "saved"
+      : wsStatus === "otp_requested_unsaved"
+      ? "otp_requested_unsaved"
+      : isClosing
+      ? "tab_closed_unsaved"
+      : "active";
+
   try {
     const sid = await getSessionId();
     await fetch(TRACK_URL, {
@@ -70,7 +194,22 @@ export async function flushMobileEngagement(): Promise<void> {
       body: JSON.stringify({
         sessionId: sid,
         pagePath: ctx.pagePath,
-        companyHint: ctx.companyHint || undefined,
+        companyHint:
+          ctx.companyHint && ctx.companyHint !== "Your Field Service Workspace"
+            ? ctx.companyHint
+            : undefined,
+        companyEmail: draftEmail || ctx.companyEmail || undefined,
+        contactPerson: ctx.contactPerson || undefined,
+        phone: ctx.phone || undefined,
+        locationHint: ctx.locationHint || undefined,
+        tradePreset: ctx.tradePreset || undefined,
+        trafficChannel,
+        trafficDetail,
+        exitScreen,
+        workspaceStatus: effectiveStatus,
+        unsavedEdits: ctx.unsavedEdits || 0,
+        isTabClosing: isClosing && wsStatus !== "saved",
+        journeySteps,
         events: events.slice(0, 40),
       }),
     });
@@ -79,7 +218,7 @@ export async function flushMobileEngagement(): Promise<void> {
   }
 }
 
-/** Starts a 1-second active-time heartbeat. Returns a cleanup function. */
+/** Starts a 1-second active-time heartbeat + background drop-off flush. */
 export function startMobileEngagementHeartbeat(getTabKey: () => string): () => void {
   let ticks = 0;
   const timer = setInterval(() => {
@@ -87,16 +226,21 @@ export function startMobileEngagementHeartbeat(getTabKey: () => string): () => v
     const tab = getTabKey();
     bump(`mobile_screen_${tab}`, `Mobile screen: ${tab} (time on screen)`, 0, 1);
     ticks += 1;
-    if (ticks % 15 === 0) void flushMobileEngagement();
+    if (ticks % 15 === 0) void flushMobileEngagement(false, false);
   }, 1000);
 
   const sub = AppState.addEventListener("change", (state) => {
-    if (state !== "active") void flushMobileEngagement();
+    if (!ctx.active) return;
+    if (state !== "active") {
+      void flushMobileEngagement(true, true);
+    } else {
+      void flushMobileEngagement(false, true);
+    }
   });
 
   return () => {
     clearInterval(timer);
     sub.remove();
-    void flushMobileEngagement();
+    void flushMobileEngagement(true, true);
   };
 }

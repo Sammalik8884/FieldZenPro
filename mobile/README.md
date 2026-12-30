@@ -6,11 +6,11 @@ Built with the FieldZenPro High-Contrast Light Theme and 50+ Friendly Single-Scr
 1. Zero-friction instant trial + 2-step email OTP save: test immediately with preloaded stops, 3-tier quotes, 2-way SMS threads, and invoices.
 2. Truck Simple View (Stops): List / By Day toggle, 0-signal Offline Mode queue, and oversized buttons (Call, 2-Way SMS, Directions, Start, Complete, Photos & Details).
 3. Automated Google Review Requests: completing a stop automatically texts your Google Business Review link to the customer, with status pills and 1-tap resend.
-4. Good / Better / Best Estimates (Quotes & SMS): create 3-option field quotes on 1 screen, text `https://fieldzenpro.com/estimate/{token}` for 1-tap customer approval, and convert approved tiers directly into active dispatch stops.
+4. Good / Better / Best & Custom Estimates (Quotes & SMS): build 3-option field quotes or itemized Custom Quotes (`+ Add Service`, `+ Add Product`, `+ Add Line Item`) with self-contained customer snapshot links (`https://fieldzenpro.com/estimate/{token}`) and 1-tap dispatch conversion.
 5. Two-Way Customer SMS: slide-up 2-way SMS chat from any stop card or the SMS Inbox, with 1-tap technician ETA templates and inbound customer replies.
 6. Two-Way QuickBooks Online Sync & Native ACH / Card Billing: connect and sync Customers, Invoices, and Payments both ways (`FieldZenPro <-> QuickBooks Online`), pull QBO payments to reconcile open invoices, text ACH Bank & Card payment links (`https://fieldzenpro.com/pay/{token}`), and record ACH, Card, Check, or Cash payments.
-7. Crew & Plans Parity: Add field crew members directly from Dispatch (defaulting role to `Technician`) and view aligned `$29.99 / $79.99 / $199.99` plans inside Billing, wrapped in FieldZenPro's signature floating rounded pill navigation header.
-8. Google Play Store Ready: 1024x1024 app icon, adaptive icon, splash screen, Android App Bundle (`app-bundle` `.aab`), `versionCode: 3` (`v2.2.0`), and Play-Policy-compliant Android Photo Picker permissions (`READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` explicitly blocked so Google Play Console accepts the bundle without Sensitive Media flags).
+7. Crew, Sample CSVs & Plans Parity: Add field crew members directly from Dispatch (defaulting role to `Technician`), share/load both Customers & Products/Services Sample `.CSV` templates, report live trial drop-offs to Super Admin HQ, and view canonical `Starter ($49.99/mo)`, `Pro Operations ($149.99/mo)`, and `Enterprise Custom ($249.99/mo)` plans inside Billing.
+8. Google Play Store Ready: 1024x1024 app icon, adaptive icon, splash screen, Android App Bundle (`app-bundle` `.aab`), `versionCode: 4` (`v2.3.0`), and Play-Policy-compliant Android Photo Picker permissions (`READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` explicitly blocked so Google Play Console accepts the bundle without Sensitive Media flags).
 
 ## Local Development & Verification
 ```bash
