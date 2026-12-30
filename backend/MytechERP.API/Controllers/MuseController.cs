@@ -1061,6 +1061,103 @@ namespace MytechERP.API.Controllers
             return BadRequest(new { error = $"Unsupported action type '{action.ActionType}'." });
         }
 
+        private static string CleanPlainBusinessReply(string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+
+            var normalized = raw.Replace("\r\n", "\n").Replace('\r', '\n');
+            // Collapse soft-wrapped multi-line bold labels (e.g. "**Assigned / In\n Progress:**") without merging separate bullets/paragraphs
+            normalized = Regex.Replace(
+                normalized,
+                @"\*{2,3}([^*\n]+(?:\n(?!\s*(?:[\*\-#•]|\d+[\.\)]|$))[^*\n]+)?)\*{2,3}",
+                m => Regex.Replace(m.Groups[1].Value, @"\s*\n\s*", " ").Trim());
+
+            var rawLines = normalized.Split('\n');
+            var cleanedLines = new List<string>(rawLines.Length);
+
+            foreach (var originalLine in rawLines)
+            {
+                var line = originalLine.TrimEnd();
+
+                // Drop markdown horizontal rule dividers (---, ***, ___)
+                if (Regex.IsMatch(line, @"^\s*([-*_]\s*){3,}$"))
+                    continue;
+
+                // Convert markdown heading lines (### 📊 Shop Overview) -> clean section title ("Shop Overview")
+                var headingMatch = Regex.Match(line, @"^\s*#{1,6}\s*(.+)$");
+                if (headingMatch.Success)
+                {
+                    var title = StripInlineMarkdownNoise(headingMatch.Groups[1].Value).Trim();
+                    // Strip leading decorative emojis / symbols from headings
+                    title = Regex.Replace(title, @"^[\p{So}\p{Sk}\uFE0F\u200D\s]+", "").Trim();
+                    if (!string.IsNullOrWhiteSpace(title))
+                    {
+                        if (cleanedLines.Count > 0 && !string.IsNullOrWhiteSpace(cleanedLines[^1]))
+                            cleanedLines.Add(string.Empty);
+                        cleanedLines.Add(title.EndsWith(':') ? title : title);
+                    }
+                    continue;
+                }
+
+                // Convert leading * or - markdown list bullets into clean "• " bullets
+                line = Regex.Replace(line, @"^(\s*)[\*\-]\s+", "$1• ");
+
+                // Strip bold/italic asterisks, underscores, and inline code backticks
+                line = StripInlineMarkdownNoise(line);
+
+                // Clean raw developer flag echoes if any slipped through
+                line = Regex.Replace(line, @"\(\s*Connected\s*=\s*False\s*,\s*TwoWay\s*=\s*True\s*\)", "(2-way sync enabled)", RegexOptions.IgnoreCase);
+                line = Regex.Replace(line, @"\(\s*Connected\s*=\s*True\s*,\s*TwoWay\s*=\s*True\s*\)", "(2-way sync active)", RegexOptions.IgnoreCase);
+                line = Regex.Replace(line, @"\bConnected\s*=\s*False\b", "Not connected", RegexOptions.IgnoreCase);
+                line = Regex.Replace(line, @"\bConnected\s*=\s*True\b", "Connected", RegexOptions.IgnoreCase);
+                line = Regex.Replace(line, @"\bTwoWay\s*=\s*True\b", "2-way sync enabled", RegexOptions.IgnoreCase);
+                line = Regex.Replace(line, @"\bTwoWay\s*=\s*False\b", "manual sync", RegexOptions.IgnoreCase);
+
+                cleanedLines.Add(line);
+            }
+
+            // Collapse 3+ consecutive blank lines into at most one blank line
+            var sb = new StringBuilder();
+            bool prevBlank = true;
+            foreach (var l in cleanedLines)
+            {
+                bool isBlank = string.IsNullOrWhiteSpace(l);
+                if (isBlank)
+                {
+                    if (!prevBlank)
+                    {
+                        sb.AppendLine();
+                        prevBlank = true;
+                    }
+                }
+                else
+                {
+                    sb.AppendLine(l);
+                    prevBlank = false;
+                }
+            }
+
+            return sb.ToString().Trim();
+        }
+
+        private static string StripInlineMarkdownNoise(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+
+            // `code` -> code
+            var s = Regex.Replace(text, @"`([^`]+)`", "$1");
+            // ***bold italic*** or **bold** -> text
+            s = Regex.Replace(s, @"\*{2,3}([^*\n]+?)\*{2,3}", "$1");
+            // __bold__ -> text
+            s = Regex.Replace(s, @"_{2}([^_\n]+?)_{2}", "$1");
+            // *italic* -> text (only when hugging non-space characters so multiplication like 2 * 3 is untouched)
+            s = Regex.Replace(s, @"(?<!\w)\*([^\s*](?:[^*\n]*?[^\s*])?)\*(?!\w)", "$1");
+            // Remove any leftover non-math asterisks or inline markdown heading hashes
+            s = Regex.Replace(s, @"(?<!\d\s*)\*(?!\s*\d)", "");
+            s = Regex.Replace(s, @"(^|\s)#{1,6}(?=\s|$)", " ");
+            return Regex.Replace(s, @" {2,}", " ").Trim();
+        }
+
         private DateTime ParseNaturalDate(string text)
         {
             var lower = text.ToLowerInvariant();
@@ -1421,7 +1518,7 @@ namespace MytechERP.API.Controllers
             try
             {
                 var qb = await _quickBooksService.GetStatusAsync();
-                sb.AppendLine($"QUICKBOOKS 2-WAY SYNC: Connected={qb.IsConnected}, TwoWay={qb.TwoWayEnabled}, MappedCustomers={qb.MappedCustomersCount}, MappedInvoices={qb.MappedInvoicesCount}, LastStatus={qb.LastSyncStatus}");
+                sb.AppendLine($"QUICKBOOKS 2-WAY SYNC: {(qb.IsConnected ? "Connected" : "Disconnected")}, Mode={(qb.TwoWayEnabled ? "2-Way Sync Enabled" : "Manual Sync")}, SyncedCustomers={qb.MappedCustomersCount}, SyncedInvoices={qb.MappedInvoicesCount}, LastSync={qb.LastSyncStatus ?? "None"}");
             }
             catch { }
 
@@ -1760,7 +1857,9 @@ namespace MytechERP.API.Controllers
                         ? "The current user is the Shop Owner / Admin with FULL authority to query or command EVERY module: Jobs & Dispatch, Technician Assignment, Batch Routing, CRM Customers, 3-Tier Good/Better/Best Estimates & Custom Quotes, Invoicing & Card/ACH Payments, 2-Way Customer SMS, Automated Google Review Requests, Pricebook Parts & Services, Preventive Maintenance Contracts/AMCs, and 2-Way QuickBooks Online Sync. "
                         : "The current user is a Field Technician. They may ONLY view their own assigned jobs, look up pricebook parts, and update the status of their own assigned work orders. Politely decline requests to view company invoices/revenue, dispatch other technicians, or access billing/QuickBooks. ") +
                     "Whenever the user asks to perform ANY action (dispatch, assign, schedule, update status, create job/customer/estimate/invoice/pricebook item/contract, mark invoice paid, send SMS, send Google review, or sync QuickBooks), call the matching propose_* tool function so FieldZenPro can render a 1-click confirmation card (or execute it immediately) AND include a concise confirmation summary in text. " +
-                    "For factual questions, answer accurately using ONLY the real records in the live SQL snapshot below — never invent numbers or fake jobs.\n\n" +
+                    "For factual questions, answer accurately using ONLY the real records in the live SQL snapshot below — never invent numbers or fake jobs. " +
+                    "STRICT PLAIN-TEXT FORMATTING RULES: NEVER use markdown heading hashes (#, ##, ###), NEVER use asterisks (* or **), NEVER use horizontal dividers (---), NEVER wrap words or IDs in backticks (`), NEVER use emojis, and NEVER echo raw key=value flags like Connected=False or TwoWay=True. " +
+                    "Instead, write clean plain English: put short section titles on their own line ending with a colon (for example, Shop Overview:), start list items with a clean bullet dot (• Label: Value), and translate statuses into natural business English.\n\n" +
                     liveSqlContext +
                     (!string.IsNullOrWhiteSpace(contextText) ? $"\nAdditional UI Context:\n{contextText}" : "");
 
@@ -1798,14 +1897,16 @@ namespace MytechERP.API.Controllers
                 {
                     reply = autoExecute
                         ? $"Done! Executed {executed.Count} action(s):\n• " + string.Join("\n• ", executed)
-                        : $"I prepared the following action(s) across FieldZenPro. Click **Confirm & Run Now** below to execute immediately:\n• " + string.Join("\n• ", actions.Select(a => a.Summary));
+                        : $"I prepared the following action(s) across FieldZenPro. Click Confirm & Run Now below to execute immediately:\n• " + string.Join("\n• ", actions.Select(a => a.Summary));
                 }
                 else
                 {
                     var openCount = await _context.WorkOrders.CountAsync(w => !w.IsDeleted && w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Cancelled);
-                    reply = $"**Live Shop Snapshot:** You currently have **{openCount} active work order(s)** on your board. Ask me to dispatch technicians, create jobs, build Good/Better/Best estimates, issue invoices, send 2-way customer SMS, or sync QuickBooks.";
+                    reply = $"Live Shop Snapshot: You currently have {openCount} active work order(s) on your board. Ask me to dispatch technicians, create jobs, build Good/Better/Best estimates, issue invoices, send 2-way customer SMS, or sync QuickBooks.";
                 }
             }
+
+            reply = CleanPlainBusinessReply(reply);
 
             return new MuseCommandResponse
             {

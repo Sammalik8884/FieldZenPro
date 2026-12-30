@@ -31,6 +31,35 @@ const TECH_MOBILE_COMMANDS = [
   "Look up capacitor and diagnostic rates in our pricebook",
 ];
 
+function cleanMobileMuseReply(raw?: string): string {
+  if (!raw) return "";
+  let s = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  s = s.replace(
+    /\*{2,3}([^*\n]+(?:\n(?!\s*(?:[*#•\-]|\d+[.)]|$))[^*\n]+)?)\*{2,3}/g,
+    (_, inner: string) => inner.replace(/\s*\n\s*/g, " ").trim()
+  );
+  const out: string[] = [];
+  for (const rawLine of s.split("\n")) {
+    const t = rawLine.trim();
+    if (!t) {
+      if (out.length > 0 && out[out.length - 1] !== "") out.push("");
+      continue;
+    }
+    if (/^([-*_]\s*){3,}$/.test(t)) continue;
+    const line = t
+      .replace(/^#{1,6}\s*/, "")
+      .replace(/^[\*\-]\s+/, "\u2022 ")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/\*{1,3}/g, "")
+      .replace(/(^|\s)#{1,6}(?=\s|$)/g, " ")
+      .replace(/\(\s*Connected\s*=\s*False\s*,\s*TwoWay\s*=\s*True\s*\)/gi, "(2-way sync enabled)")
+      .replace(/ {2,}/g, " ")
+      .trim();
+    out.push(line);
+  }
+  return out.join("\n").trim();
+}
+
 export const MuseCopilotModal: React.FC = () => {
   const { isGuest, isTechOnly, jobs, technicians, refreshCloudData, setSaveOtpVisible } = useMobileApp();
   const [command, setCommand] = useState("");
@@ -83,7 +112,13 @@ export const MuseCopilotModal: React.FC = () => {
       } else {
         loadQuota();
       }
-      setLogs((p) => [...p, { role: "muse", text: res.reply || res.response || "Executed shop command on live cloud board." }]);
+      setLogs((p) => [
+        ...p,
+        {
+          role: "muse",
+          text: cleanMobileMuseReply(res.reply || res.response || "Executed shop command on live cloud board."),
+        },
+      ]);
       await refreshCloudData();
     } catch (err: any) {
       const msg =

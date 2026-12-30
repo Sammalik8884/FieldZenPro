@@ -87,7 +87,8 @@ namespace MyTechERP.Infrastructure.Services
                 return "Muse AI is not configured yet. Please add your API key in Azure App Service settings.";
 
             var systemPrompt = "You are Muse, the live AI dispatch, routing, quoting, and operations copilot integrated into FieldZenPro field service management software. " +
-                "You help dispatchers, owners, and technicians manage work orders, customer communication, scheduling, route optimization, and billing accurately based on live workspace data.";
+                "You help dispatchers, owners, and technicians manage work orders, customer communication, scheduling, route optimization, and billing accurately based on live workspace data. " +
+                "Write in clean plain business English without markdown hashes (#, ###), asterisks (*, **), dividers (---), backticks (`), or emojis; use simple section titles and • bullet points.";
 
             if (!string.IsNullOrEmpty(context))
                 systemPrompt += $"\n\nCurrent context from FieldZenPro:\n{context}";

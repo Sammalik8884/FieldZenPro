@@ -37,6 +37,116 @@ interface Message {
 
 type MuseWindowMode = "minimized" | "compact" | "expanded";
 
+interface ParsedMuseBlock {
+    kind: "heading" | "bullet" | "paragraph";
+    marker?: string;
+    label?: string;
+    text: string;
+}
+
+function stripInlineMarkdownSymbols(input: string): string {
+    return input
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/\*{2,3}([^*]+?)\*{2,3}/g, "$1")
+        .replace(/_{2}([^_]+?)_{2}/g, "$1")
+        .replace(/(\d\s*)\*(\s*\d)/g, "$1\u0000$2")
+        .replace(/\*/g, "")
+        .replace(/\u0000/g, "*")
+        .replace(/(^|\s)#{1,6}(?=\s|$)/g, " ")
+        .replace(/\(\s*Connected\s*=\s*False\s*,\s*TwoWay\s*=\s*True\s*\)/gi, "(2-way sync enabled)")
+        .replace(/\(\s*Connected\s*=\s*True\s*,\s*TwoWay\s*=\s*True\s*\)/gi, "(2-way sync active)")
+        .replace(/\bConnected\s*=\s*False\b/gi, "Not connected")
+        .replace(/\bConnected\s*=\s*True\b/gi, "Connected")
+        .replace(/\bTwoWay\s*=\s*True\b/gi, "2-way sync enabled")
+        .replace(/\bTwoWay\s*=\s*False\b/gi, "manual sync")
+        .replace(/ {2,}/g, " ")
+        .trim();
+}
+
+function parseCleanMuseBlocks(raw?: string): ParsedMuseBlock[] {
+    if (!raw) return [];
+    let normalized = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    // Unwrap soft-wrapped multi-line **bold** spans without merging separate bullets
+    normalized = normalized.replace(
+        /\*{2,3}([^*\n]+(?:\n(?!\s*(?:[*#•\-]|\d+[.)]|$))[^*\n]+)?)\*{2,3}/g,
+        (_, inner: string) => inner.replace(/\s*\n\s*/g, " ").trim()
+    );
+
+    const blocks: ParsedMuseBlock[] = [];
+    for (const rawLine of normalized.split("\n")) {
+        const trimmed = rawLine.trim();
+        if (!trimmed) continue;
+        // Skip markdown horizontal dividers (---, ***, ___)
+        if (/^([-*_]\s*){3,}$/.test(trimmed)) continue;
+
+        // 1. Markdown headings (#, ##, ###)
+        const headingMatch = trimmed.match(/^#{1,6}\s*(.+)$/);
+        if (headingMatch) {
+            const cleanHeading = stripInlineMarkdownSymbols(headingMatch[1])
+                .replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "")
+                .replace(/:$/, "")
+                .trim();
+            if (cleanHeading) {
+                blocks.push({ kind: "heading", text: cleanHeading });
+            }
+            continue;
+        }
+
+        // 2. Bullet or numbered lines (*, -, •, 1.)
+        const bulletMatch = trimmed.match(/^(?:([•*\-])|(\d+[.)]))\s+(.+)$/);
+        if (bulletMatch) {
+            const marker = bulletMatch[2] ? bulletMatch[2] : "•";
+            const body = stripInlineMarkdownSymbols(bulletMatch[3]).trim();
+            const colonIdx = body.indexOf(":");
+            if (colonIdx > 1 && colonIdx <= 54 && !body.slice(0, colonIdx).includes("http")) {
+                blocks.push({
+                    kind: "bullet",
+                    marker,
+                    label: body.slice(0, colonIdx).trim(),
+                    text: body.slice(colonIdx + 1).trim(),
+                });
+            } else {
+                blocks.push({ kind: "bullet", marker, text: body });
+            }
+            continue;
+        }
+
+        // 3. Short standalone section title line ending with ":" (e.g. "Shop Overview:")
+        const cleanLine = stripInlineMarkdownSymbols(trimmed)
+            .replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "")
+            .trim();
+        if (!cleanLine) continue;
+
+        const wordCount = cleanLine.split(/\s+/).length;
+        if (cleanLine.endsWith(":") && cleanLine.length <= 52 && wordCount <= 6) {
+            blocks.push({ kind: "heading", text: cleanLine.slice(0, -1).trim() });
+            continue;
+        }
+
+        blocks.push({ kind: "paragraph", text: cleanLine });
+    }
+    return blocks;
+}
+
+function cleanMusePlainText(raw?: string): string {
+    const blocks = parseCleanMuseBlocks(raw);
+    if (blocks.length === 0) return (raw || "").trim();
+    const lines: string[] = [];
+    blocks.forEach((b, idx) => {
+        if (b.kind === "heading") {
+            if (idx > 0) lines.push("");
+            lines.push(`${b.text}:`);
+        } else if (b.kind === "bullet") {
+            lines.push(
+                b.label ? `${b.marker || "•"} ${b.label}: ${b.text}` : `${b.marker || "•"} ${b.text}`
+            );
+        } else {
+            lines.push(b.text);
+        }
+    });
+    return lines.join("\n").trim();
+}
+
 const OWNER_QUICK_COMMANDS = [
     { tag: "Shop Overview", text: "Summarize today's open jobs, unpaid invoices & shop status" },
     { tag: "Dispatch", text: "Dispatch unassigned jobs to our first available technician today" },
@@ -590,7 +700,7 @@ export const MuseChatPanel = () => {
                                                         type="button"
                                                         onClick={() => {
                                                             navigator.clipboard
-                                                                .writeText(msg.content)
+                                                                .writeText(cleanMusePlainText(msg.content))
                                                                 .then(() => {
                                                                     setCopiedId(msg.id);
                                                                     setTimeout(() => setCopiedId(null), 1500);
@@ -613,7 +723,52 @@ export const MuseChatPanel = () => {
                                                     </button>
                                                 </div>
                                             )}
-                                            <p className="whitespace-pre-wrap text-xs sm:text-sm">{msg.content}</p>
+                                            {msg.role === "user" ? (
+                                                <p className="whitespace-pre-wrap text-xs sm:text-sm">{msg.content}</p>
+                                            ) : (
+                                                <div className="space-y-1.5 text-xs sm:text-sm">
+                                                    {parseCleanMuseBlocks(msg.content).map((blk, bIdx) => {
+                                                        if (blk.kind === "heading") {
+                                                            return (
+                                                                <p
+                                                                    key={bIdx}
+                                                                    className={`text-xs sm:text-[13px] font-extrabold text-primary tracking-tight ${
+                                                                        bIdx > 0 ? "pt-2 border-t border-slate-100" : ""
+                                                                    }`}
+                                                                >
+                                                                    {blk.text}
+                                                                </p>
+                                                            );
+                                                        }
+                                                        if (blk.kind === "bullet") {
+                                                            return (
+                                                                <div key={bIdx} className="flex items-start gap-2 leading-relaxed">
+                                                                    <span className="text-primary font-extrabold select-none shrink-0">
+                                                                        {blk.marker || "•"}
+                                                                    </span>
+                                                                    <span className="text-slate-700">
+                                                                        {blk.label ? (
+                                                                            <>
+                                                                                <strong className="font-bold text-slate-900">
+                                                                                    {blk.label}:
+                                                                                </strong>{" "}
+                                                                                {blk.text}
+                                                                            </>
+                                                                        ) : (
+                                                                            blk.text
+                                                                        )}
+                                                                    </span>
+                                                                </div>
+                                                            );
+                                                        }
+                                                        return (
+                                                            <p key={bIdx} className="text-slate-800 leading-relaxed">
+                                                                {blk.text}
+                                                            </p>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
                                             {msg.showUpgradeCta && (
                                                 <button
                                                     type="button"
