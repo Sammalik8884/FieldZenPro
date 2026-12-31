@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -42,7 +43,8 @@ namespace MytechERP.Application.Interfaces
         Task<MuseAgentTurnResult> CompleteAgentTurnAsync(
             string systemInstruction,
             string userMessage,
-            IReadOnlyList<object> geminiToolDeclarations);
+            IReadOnlyList<object> geminiToolDeclarations,
+            Func<string, string, Task<string?>>? readToolExecutor = null);
         Task<MuseOutlierResult> IdentifyOutliersAsync(List<RoutingJobDto> jobs);
         bool IsConfigured { get; }
     }

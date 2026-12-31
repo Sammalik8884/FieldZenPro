@@ -7,8 +7,11 @@ using MytechERP.Application.Interfaces;
 using MytechERP.domain.Entities;
 using MytechERP.domain.Entities.CRM;
 using MytechERP.domain.Entities.Finance;
+using MytechERP.domain.Entities.HR;
+using MytechERP.domain.Entities.Integrations;
 using MytechERP.domain.Entities.System;
 using MytechERP.domain.Enums;
+using MytechERP.domain.Inventory;
 using MytechERP.domain.Quotations;
 using MytechERP.domain.Roles;
 using MytechERP.Infrastructure.Persistance;
@@ -26,7 +29,7 @@ namespace MytechERP.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.SuperAdmin + "," + Roles.Technician)]
+    [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.SuperAdmin + "," + Roles.Technician + "," + Roles.Customers + ",Customer")]
     public class MuseController : ControllerBase
     {
         private readonly IMuseService _muse;
@@ -58,12 +61,45 @@ namespace MytechERP.API.Controllers
         private bool IsSuperAdminCaller() =>
             User.IsInRole(Roles.SuperAdmin) ||
             User.HasClaim(c => c.Type == "ImpersonatedBySuperAdmin" && c.Value == "true") ||
-            (_currentUser.TenantId ?? 0) == 0 && User.IsInRole(Roles.Admin);
+            ((_currentUser.TenantId ?? 0) == 0 && User.IsInRole(Roles.Admin));
 
         private bool IsOwnerOrManagerCaller() =>
             IsSuperAdminCaller() ||
             User.IsInRole(Roles.Admin) ||
             User.IsInRole(Roles.Manager);
+
+        private bool IsCustomerCaller() =>
+            !IsOwnerOrManagerCaller() &&
+            !User.IsInRole(Roles.Technician) &&
+            (User.IsInRole(Roles.Customers) || User.IsInRole("Customer"));
+
+        private string GetCallerEmailLower() =>
+            (User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? string.Empty).Trim().ToLowerInvariant();
+
+        private static async Task<T> SafeValAsync<T>(Func<Task<T>> query, T fallback = default!)
+        {
+            try
+            {
+                return await query();
+            }
+            catch
+            {
+                return fallback;
+            }
+        }
+
+        private async Task<List<int>> ResolveCustomerPortalCustomerIdsAsync(int tenantId, string callerEmailLower)
+        {
+            if (string.IsNullOrWhiteSpace(callerEmailLower))
+                return new List<int>();
+
+            return await SafeValAsync(async () =>
+            {
+                var q = _context.Customers.AsNoTracking().Where(c => !c.IsDeleted && c.Email != null && c.Email.ToLower() == callerEmailLower);
+                if (tenantId > 0) q = q.Where(c => c.TenantId == tenantId);
+                return await q.Select(c => c.Id).Take(25).ToListAsync();
+            }, new List<int>());
+        }
 
         private sealed class MuseQuotaCheck
         {
@@ -236,7 +272,7 @@ namespace MytechERP.API.Controllers
                 string msg = !isPaid
                     ? $"You have used all {effectiveLimit} Trial Muse AI test commands. Upgrade to Starter ($49.99/mo), Pro ($149.99/mo), or Enterprise ($249.99/mo) to unlock full monthly Muse AI automation."
                     : (!isOwner
-                        ? $"Your Technician monthly Muse AI limit ({effectiveLimit} commands/mo) has been reached. Contact your shop owner."
+                        ? $"Your monthly Muse AI limit ({effectiveLimit} commands/mo) has been reached. Contact your shop owner."
                         : $"Your {planTier} plan's monthly Muse AI limit ({effectiveLimit} commands/mo) has been reached. Upgrade your plan or contact support@fieldzenpro.com to increase your AI limit.");
 
                 return new MuseQuotaCheck
@@ -299,7 +335,7 @@ namespace MytechERP.API.Controllers
             {
                 configured = true,
                 llmConnected = _muse.IsConfigured,
-                engine = _muse.IsConfigured ? "Muse Gemini 3.5 Flash-Lite + Full-Shop Action Copilot" : "FieldZenPro Action Copilot",
+                engine = _muse.IsConfigured ? "Muse Live-SQL Copilot (Gemini + Full Database Tools)" : "FieldZenPro Live-SQL Copilot",
                 allowed = q.Allowed,
                 blockCode = q.BlockCode,
                 blockMessage = q.BlockMessage,
@@ -390,14 +426,24 @@ namespace MytechERP.API.Controllers
             var tenantId = _currentUser.TenantId ?? 0;
             var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? _currentUser.UserId ?? "";
             bool isOwner = IsOwnerOrManagerCaller();
+            bool isCustomer = IsCustomerCaller();
             var type = action.ActionType.Trim().ToLowerInvariant();
 
-            // Strict RBAC: Technicians can ONLY update status on their own assigned work orders!
-            if (!isOwner && type != "update_status")
+            if (isCustomer)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new
                 {
-                    error = "Permission denied: Only the shop owner or manager can execute cross-module dispatch, quoting, billing, SMS, or QuickBooks actions.",
+                    error = "Permission denied: Customer portal accounts have read-only access to their own service calls, estimates, and invoices.",
+                    code = "forbidden"
+                });
+            }
+
+            // Strict RBAC: Technicians can ONLY update status or add field notes on their own assigned work orders!
+            if (!isOwner && type != "update_status" && type != "update_wo_details")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new
+                {
+                    error = "Permission denied: Only the shop owner or manager can execute cross-module dispatch, customer, quoting, billing, inventory, SMS, or QuickBooks actions.",
                     code = "forbidden"
                 });
             }
@@ -406,15 +452,15 @@ namespace MytechERP.API.Controllers
             {
                 if (cid.HasValue && cid.Value > 0)
                 {
-                    var byId = await _context.Customers.FirstOrDefaultAsync(c => c.Id == cid.Value && !c.IsDeleted);
+                    var byId = await _context.Customers.FirstOrDefaultAsync(c => c.Id == cid.Value && !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId));
                     if (byId != null) return byId;
                 }
 
                 var cleanName = string.IsNullOrWhiteSpace(cname) ? "Walk-In Service Client" : cname.Trim();
                 var lowerName = cleanName.ToLowerInvariant();
                 var existing = await _context.Customers
-                    .FirstOrDefaultAsync(c => !c.IsDeleted && c.Name != null &&
-                        (c.Name.ToLower() == lowerName || c.Name.ToLower().Contains(lowerName)));
+                    .Where(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId) && c.Name != null)
+                    .FirstOrDefaultAsync(c => c.Name.ToLower() == lowerName || c.Name.ToLower().Contains(lowerName));
 
                 if (existing != null) return existing;
 
@@ -472,7 +518,7 @@ namespace MytechERP.API.Controllers
             // 1. Assign Technician
             if (type == "assign_tech")
             {
-                var wo = await _context.WorkOrders.FirstOrDefaultAsync(w => w.Id == action.WorkOrderId);
+                var wo = await _context.WorkOrders.FirstOrDefaultAsync(w => w.Id == action.WorkOrderId && !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId));
                 if (wo == null) return NotFound(new { error = $"Work order WO-{action.WorkOrderId:D4} not found." });
 
                 var (resolvedTechId, resolvedTechName) = await ResolveTechnicianAsync(action.TechnicianId, action.TechnicianName);
@@ -494,12 +540,15 @@ namespace MytechERP.API.Controllers
                 List<WorkOrder> wos;
                 if (ids.Count > 0)
                 {
-                    wos = await _context.WorkOrders.Where(w => ids.Contains(w.Id)).ToListAsync();
+                    wos = await _context.WorkOrders
+                        .Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && ids.Contains(w.Id))
+                        .ToListAsync();
                 }
                 else
                 {
                     wos = await _context.WorkOrders
-                        .Where(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Cancelled &&
+                        .Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) &&
+                                    w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Cancelled &&
                                     (string.IsNullOrEmpty(w.TechnicianId) || !w.ScheduledDate.HasValue || w.IsPriority || w.Status == WorkOrderStatus.WaitingForParts))
                         .Take(12)
                         .ToListAsync();
@@ -524,7 +573,7 @@ namespace MytechERP.API.Controllers
             // 3. Schedule / Reschedule Work Order
             if (type == "schedule_wo")
             {
-                var wo = await _context.WorkOrders.FirstOrDefaultAsync(w => w.Id == action.WorkOrderId);
+                var wo = await _context.WorkOrders.FirstOrDefaultAsync(w => w.Id == action.WorkOrderId && !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId));
                 if (wo == null) return NotFound(new { error = $"Work order WO-{action.WorkOrderId:D4} not found." });
 
                 if (!DateTime.TryParse(action.TargetDate, out var dt))
@@ -551,7 +600,7 @@ namespace MytechERP.API.Controllers
             // 4. Update Work Order Status (Owner OR Assigned Technician)
             if (type == "update_status")
             {
-                var wo = await _context.WorkOrders.FirstOrDefaultAsync(w => w.Id == action.WorkOrderId);
+                var wo = await _context.WorkOrders.FirstOrDefaultAsync(w => w.Id == action.WorkOrderId && !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId));
                 if (wo == null) return NotFound(new { error = $"Work order WO-{action.WorkOrderId:D4} not found." });
 
                 if (!isOwner && !string.Equals(wo.TechnicianId, currentUserId, StringComparison.OrdinalIgnoreCase))
@@ -576,6 +625,43 @@ namespace MytechERP.API.Controllers
                 return Ok(new { success = true, entityId = wo.Id, navigationPath = "/work-orders", message = $"Updated WO-{wo.Id:D4} status to {st}." });
             }
 
+            // 4B. Update Work Order Notes / Description / Priority (Owner OR Assigned Technician for Notes)
+            if (type == "update_wo_details")
+            {
+                var wo = await _context.WorkOrders.FirstOrDefaultAsync(w => w.Id == action.WorkOrderId && !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId));
+                if (wo == null) return NotFound(new { error = $"Work order WO-{action.WorkOrderId:D4} not found." });
+
+                if (!isOwner && !string.Equals(wo.TechnicianId, currentUserId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { error = "Technicians can only update field notes on their own assigned jobs." });
+                }
+
+                if (!string.IsNullOrWhiteSpace(action.TechnicianNotes))
+                {
+                    wo.TechnicianNotes = string.IsNullOrWhiteSpace(wo.TechnicianNotes)
+                        ? action.TechnicianNotes.Trim()
+                        : $"{wo.TechnicianNotes.Trim()} | {action.TechnicianNotes.Trim()}";
+                }
+
+                if (isOwner)
+                {
+                    if (!string.IsNullOrWhiteSpace(action.Description))
+                    {
+                        var d = action.Description.Trim();
+                        wo.Description = d.Length > 195 ? d.Substring(0, 195) : d;
+                    }
+                    if (action.IsPriority.HasValue)
+                        wo.IsPriority = action.IsPriority.Value;
+                    if (!string.IsNullOrWhiteSpace(action.TargetDate) && DateTime.TryParse(action.TargetDate, out var dt))
+                        wo.ScheduledDate = dt;
+                }
+
+                wo.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, entityId = wo.Id, navigationPath = "/work-orders", message = $"Updated details on WO-{wo.Id:D4}." });
+            }
+
             // 5. Create CRM Customer
             if (type == "create_customer")
             {
@@ -595,6 +681,37 @@ namespace MytechERP.API.Controllers
                 await _context.SaveChangesAsync();
                 await RecordExecutedActionCountAsync();
                 return Ok(new { success = true, entityId = cust.Id, navigationPath = "/customers", message = $"Created customer '{cust.Name}'." });
+            }
+
+            // 5B. Update Existing CRM Customer
+            if (type == "update_customer")
+            {
+                Customer? cust = null;
+                if (action.CustomerId.HasValue && action.CustomerId.Value > 0)
+                {
+                    cust = await _context.Customers.FirstOrDefaultAsync(c => c.Id == action.CustomerId.Value && !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId));
+                }
+                if (cust == null && !string.IsNullOrWhiteSpace(action.CustomerName))
+                {
+                    var needle = action.CustomerName.Trim().ToLowerInvariant();
+                    cust = await _context.Customers
+                        .Where(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId) && c.Name != null)
+                        .FirstOrDefaultAsync(c => c.Name.ToLower() == needle || c.Name.ToLower().Contains(needle));
+                }
+                if (cust == null) return NotFound(new { error = "Matching customer not found in database." });
+
+                if (!string.IsNullOrWhiteSpace(action.CustomerPhone)) cust.Phone = action.CustomerPhone.Trim();
+                if (!string.IsNullOrWhiteSpace(action.CustomerEmail)) cust.Email = action.CustomerEmail.Trim();
+                if (!string.IsNullOrWhiteSpace(action.CustomerAddress)) cust.Address = action.CustomerAddress.Trim();
+                if (!string.IsNullOrWhiteSpace(action.ItemName))
+                {
+                    cust.Name = action.ItemName.Trim();
+                    cust.CompanyName = action.ItemName.Trim();
+                }
+                cust.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, entityId = cust.Id, navigationPath = "/customers", message = $"Updated customer record for '{cust.Name}'." });
             }
 
             // 6. Create Work Order / Service Call
@@ -621,6 +738,7 @@ namespace MytechERP.API.Controllers
                     CustomerId = cust.Id,
                     Description = desc,
                     TechnicianId = techId,
+                    TechnicianNotes = action.TechnicianNotes,
                     Status = !string.IsNullOrWhiteSpace(techId) ? WorkOrderStatus.Assigned : WorkOrderStatus.Created,
                     ScheduledDate = sched,
                     IsPriority = action.IsPriority ?? false,
@@ -647,7 +765,7 @@ namespace MytechERP.API.Controllers
                 bool isTiered = action.IsTiered ?? true;
                 var scopeDesc = string.IsNullOrWhiteSpace(action.Description) ? "System Diagnostic, Repair & Preventive Service" : action.Description.Trim();
                 var pubTok = Guid.NewGuid().ToString("N").Substring(0, 16);
-                int existingCount = await _context.Quotations.CountAsync();
+                int existingCount = await _context.Quotations.CountAsync(q => !q.IsDeleted && (tenantId <= 0 || q.TenantId == tenantId));
                 var quoteNum = $"EST-{DateTime.UtcNow:yyyy}-{(existingCount + 1):D4}";
 
                 decimal goodAmt = Math.Round(baseAmt * 0.75m, 2);
@@ -745,7 +863,8 @@ namespace MytechERP.API.Controllers
                 string lineDesc = string.IsNullOrWhiteSpace(action.Description) ? "Field Service & Repair" : action.Description.Trim();
                 if (action.WorkOrderId.HasValue && action.WorkOrderId.Value > 0)
                 {
-                    var wo = await _context.WorkOrders.Include(w => w.Customer).FirstOrDefaultAsync(w => w.Id == action.WorkOrderId.Value);
+                    var wo = await _context.WorkOrders.Include(w => w.Customer)
+                        .FirstOrDefaultAsync(w => w.Id == action.WorkOrderId.Value && !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId));
                     if (wo != null && wo.Customer != null)
                     {
                         cust = wo.Customer;
@@ -767,7 +886,7 @@ namespace MytechERP.API.Controllers
                 decimal subTotal = action.Amount.HasValue && action.Amount.Value > 0 ? Math.Round(action.Amount.Value, 2) : 285m;
                 decimal taxAmt = (action.IsTaxable ?? false) ? Math.Round(subTotal * taxRate, 2) : 0m;
                 decimal totalAmt = subTotal + taxAmt;
-                int invCount = await _context.Invoices.CountAsync();
+                int invCount = await _context.Invoices.CountAsync(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId));
                 string invNumber = $"INV-{DateTime.UtcNow:yyyy}-{(invCount + 1):D4}";
 
                 var inv = new Invoice
@@ -817,26 +936,27 @@ namespace MytechERP.API.Controllers
                 Invoice? inv = null;
                 if (action.InvoiceId.HasValue && action.InvoiceId.Value > 0)
                 {
-                    inv = await _context.Invoices.Include(i => i.Customer).FirstOrDefaultAsync(i => i.Id == action.InvoiceId.Value && !i.IsDeleted);
+                    inv = await _context.Invoices.Include(i => i.Customer)
+                        .FirstOrDefaultAsync(i => i.Id == action.InvoiceId.Value && !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId));
                 }
                 if (inv == null && !string.IsNullOrWhiteSpace(action.InvoiceNumber))
                 {
                     var norm = action.InvoiceNumber.Trim().ToLowerInvariant();
                     inv = await _context.Invoices.Include(i => i.Customer)
-                        .FirstOrDefaultAsync(i => !i.IsDeleted && i.InvoiceNumber.ToLower().Contains(norm));
+                        .FirstOrDefaultAsync(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.InvoiceNumber.ToLower().Contains(norm));
                 }
                 if (inv == null && !string.IsNullOrWhiteSpace(action.CustomerName))
                 {
                     var cname = action.CustomerName.Trim().ToLowerInvariant();
                     inv = await _context.Invoices.Include(i => i.Customer)
-                        .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Paid && i.Customer != null && i.Customer.Name.ToLower().Contains(cname))
+                        .Where(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.Status != InvoiceStatus.Paid && i.Customer != null && i.Customer.Name.ToLower().Contains(cname))
                         .OrderByDescending(i => i.Id)
                         .FirstOrDefaultAsync();
                 }
                 if (inv == null)
                 {
                     inv = await _context.Invoices.Include(i => i.Customer)
-                        .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Paid)
+                        .Where(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.Status != InvoiceStatus.Paid)
                         .OrderByDescending(i => i.Id)
                         .FirstOrDefaultAsync();
                 }
@@ -865,11 +985,12 @@ namespace MytechERP.API.Controllers
             {
                 Customer? cust = null;
                 if (action.CustomerId.HasValue && action.CustomerId.Value > 0)
-                    cust = await _context.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == action.CustomerId.Value && !c.IsDeleted);
+                    cust = await _context.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == action.CustomerId.Value && !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId));
                 if (cust == null && !string.IsNullOrWhiteSpace(action.CustomerName))
                 {
                     var cname = action.CustomerName.Trim().ToLowerInvariant();
-                    cust = await _context.Customers.AsNoTracking().FirstOrDefaultAsync(c => !c.IsDeleted && c.Name.ToLower().Contains(cname));
+                    cust = await _context.Customers.AsNoTracking()
+                        .FirstOrDefaultAsync(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId) && c.Name.ToLower().Contains(cname));
                 }
 
                 var toPhone = !string.IsNullOrWhiteSpace(action.CustomerPhone)
@@ -909,14 +1030,17 @@ namespace MytechERP.API.Controllers
                 {
                     var cname = action.CustomerName.Trim().ToLowerInvariant();
                     var wo = await _context.WorkOrders.Include(w => w.Customer)
-                        .Where(w => w.Customer != null && w.Customer.Name.ToLower().Contains(cname))
+                        .Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && w.Customer != null && w.Customer.Name.ToLower().Contains(cname))
                         .OrderByDescending(w => w.Id)
                         .FirstOrDefaultAsync();
                     if (wo != null) woId = wo.Id;
                 }
                 if (woId <= 0)
                 {
-                    var latestWo = await _context.WorkOrders.OrderByDescending(w => w.Id).FirstOrDefaultAsync();
+                    var latestWo = await _context.WorkOrders
+                        .Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId))
+                        .OrderByDescending(w => w.Id)
+                        .FirstOrDefaultAsync();
                     if (latestWo != null) woId = latestWo.Id;
                 }
                 if (woId <= 0) return NotFound(new { error = "No work order found to send a Google Review request." });
@@ -957,8 +1081,8 @@ namespace MytechERP.API.Controllers
                 decimal price = action.Amount.HasValue && action.Amount.Value > 0 ? Math.Round(action.Amount.Value, 2) : 125m;
 
                 var catName = itemType == "Service" ? "Labor & Services" : "Parts & Materials";
-                var cat = await _context.Categories.FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Name == catName)
-                          ?? await _context.Categories.FirstOrDefaultAsync(c => c.TenantId == tenantId);
+                var cat = await _context.Categories.FirstOrDefaultAsync(c => c.TenantId == tenantId && !c.IsDeleted && c.Name == catName)
+                          ?? await _context.Categories.FirstOrDefaultAsync(c => c.TenantId == tenantId && !c.IsDeleted);
                 if (cat == null)
                 {
                     cat = new Category
@@ -996,6 +1120,98 @@ namespace MytechERP.API.Controllers
                 });
             }
 
+            // 12B. Create Pricebook Category
+            if (type == "create_category")
+            {
+                var catName = string.IsNullOrWhiteSpace(action.ItemName) ? "General Service Category" : action.ItemName.Trim();
+                var catType = string.Equals(action.CategoryType, "Service", StringComparison.OrdinalIgnoreCase) ? "Service" : "Material";
+                var existingCat = await _context.Categories.FirstOrDefaultAsync(c => c.TenantId == tenantId && !c.IsDeleted && c.Name.ToLower() == catName.ToLower());
+                if (existingCat != null)
+                {
+                    return Ok(new { success = true, entityId = existingCat.Id, navigationPath = "/categories", message = $"Category '{existingCat.Name}' already exists." });
+                }
+
+                var cat = new Category
+                {
+                    TenantId = tenantId,
+                    Name = catName,
+                    Description = string.IsNullOrWhiteSpace(action.Description) ? catName : action.Description.Trim(),
+                    CategoryType = catType,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                _context.Categories.Add(cat);
+                await _context.SaveChangesAsync();
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, entityId = cat.Id, navigationPath = "/categories", message = $"Created {catType} category '{cat.Name}'." });
+            }
+
+            // 12C. Adjust Warehouse Inventory Stock
+            if (type == "adjust_inventory")
+            {
+                var itemNeedle = (action.ItemName ?? action.Description ?? "").Trim();
+                Product? prod = null;
+                if (!string.IsNullOrWhiteSpace(itemNeedle))
+                {
+                    var lowerNeedle = itemNeedle.ToLowerInvariant();
+                    prod = await _context.Products.FirstOrDefaultAsync(p => !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId) &&
+                        (p.Name.ToLower().Contains(lowerNeedle) || (p.ItemCode != null && p.ItemCode.ToLower() == lowerNeedle)));
+                }
+                if (prod == null)
+                {
+                    return NotFound(new { error = $"Part '{itemNeedle}' was not found in Pricebook. Add it to Pricebook first." });
+                }
+
+                var wh = await _context.Warehouses.FirstOrDefaultAsync(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId));
+                if (wh == null)
+                {
+                    wh = new Warehouse
+                    {
+                        TenantId = tenantId,
+                        Name = "Main Shop Warehouse",
+                        Location = "Primary Shop",
+                        IsMobile = false,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    _context.Warehouses.Add(wh);
+                    await _context.SaveChangesAsync();
+                }
+
+                var stock = await _context.InventoryStocks.FirstOrDefaultAsync(s =>
+                    !s.IsDeleted && (tenantId <= 0 || s.TenantId == tenantId) && s.ProductId == prod.Id && s.WarehouseId == wh.Id);
+
+                int newQty = Math.Max(0, action.Quantity ?? 10);
+                if (stock == null)
+                {
+                    stock = new InventoryStock
+                    {
+                        TenantId = tenantId,
+                        ProductId = prod.Id,
+                        WarehouseId = wh.Id,
+                        QuantityOnHand = newQty,
+                        BinLocation = action.BinLocation ?? "MAIN-A1",
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    _context.InventoryStocks.Add(stock);
+                }
+                else
+                {
+                    stock.QuantityOnHand = newQty;
+                    if (!string.IsNullOrWhiteSpace(action.BinLocation))
+                        stock.BinLocation = action.BinLocation.Trim();
+                    stock.UpdatedAt = DateTime.UtcNow;
+                }
+
+                await _context.SaveChangesAsync();
+                await RecordExecutedActionCountAsync();
+                return Ok(new
+                {
+                    success = true,
+                    entityId = stock.Id,
+                    navigationPath = "/inventory",
+                    message = $"Updated stock for '{prod.Name}' in {wh.Name} to {stock.QuantityOnHand} on hand."
+                });
+            }
+
             // 13. Create Preventive Maintenance Contract / AMC
             if (type == "create_contract")
             {
@@ -1027,6 +1243,68 @@ namespace MytechERP.API.Controllers
                     entityId = contract.Id,
                     navigationPath = "/contracts",
                     message = $"Created Maintenance Contract '{contract.Title}' (${val:N2}/yr, every {freq} mo)."
+                });
+            }
+
+            // 13B. Create Customer Equipment / Asset
+            if (type == "create_asset")
+            {
+                var cust = await ResolveOrCreateCustomerAsync(action.CustomerId, action.CustomerName, action.CustomerPhone, action.CustomerAddress, action.CustomerEmail);
+                var site = await _context.Sites.FirstOrDefaultAsync(s => !s.IsDeleted && s.CustomerId == cust.Id && (tenantId <= 0 || s.TenantId == tenantId));
+                if (site == null)
+                {
+                    var defaultCat = await _context.Categories.FirstOrDefaultAsync(c => !c.IsDeleted && c.TenantId == tenantId);
+                    if (defaultCat == null)
+                    {
+                        defaultCat = new Category { TenantId = tenantId, Name = "Equipment & Systems", CategoryType = "Material" };
+                        _context.Categories.Add(defaultCat);
+                        await _context.SaveChangesAsync();
+                    }
+                    site = new Site
+                    {
+                        TenantId = tenantId,
+                        CustomerId = cust.Id,
+                        Name = string.IsNullOrWhiteSpace(cust.SiteName) ? $"{cust.Name} Primary Site" : cust.SiteName,
+                        Address = cust.Address ?? "",
+                        City = "",
+                        CategoryId = defaultCat.Id,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    _context.Sites.Add(site);
+                    await _context.SaveChangesAsync();
+                }
+
+                var catId = site.CategoryId > 0
+                    ? site.CategoryId
+                    : (await _context.Categories.Where(c => !c.IsDeleted && c.TenantId == tenantId).Select(c => c.Id).FirstOrDefaultAsync());
+
+                var assetName = string.IsNullOrWhiteSpace(action.ItemName) ? "Customer Field Equipment" : action.ItemName.Trim();
+                var serial = string.IsNullOrWhiteSpace(action.SerialNumber) ? $"SN-{DateTime.UtcNow:yyyyMMddHHmm}" : action.SerialNumber.Trim();
+                var asset = new Asset
+                {
+                    TenantId = tenantId,
+                    SiteId = site.Id,
+                    CategoryId = catId,
+                    Name = assetName,
+                    SerialNumber = serial,
+                    Brand = action.Brand ?? "",
+                    Model = action.Model ?? "",
+                    AssetType = AssetType.SmokeDetector,
+                    Status = AssetStatus.Active,
+                    ManufacturingDate = DateTime.UtcNow.Date.AddYears(-1),
+                    ExpiryDate = DateTime.UtcNow.Date.AddYears(5),
+                    LocationDescription = action.Description ?? site.Name,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                _context.Assets.Add(asset);
+                await _context.SaveChangesAsync();
+                await RecordExecutedActionCountAsync();
+                return Ok(new
+                {
+                    success = true,
+                    entityId = asset.Id,
+                    navigationPath = "/customers",
+                    message = $"Registered equipment '{asset.Name}' (Serial {asset.SerialNumber}) for {cust.Name}."
                 });
             }
 
@@ -1066,7 +1344,6 @@ namespace MytechERP.API.Controllers
             if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
 
             var normalized = raw.Replace("\r\n", "\n").Replace('\r', '\n');
-            // Collapse soft-wrapped multi-line bold labels (e.g. "**Assigned / In\n Progress:**") without merging separate bullets/paragraphs
             normalized = Regex.Replace(
                 normalized,
                 @"\*{2,3}([^*\n]+(?:\n(?!\s*(?:[\*\-#•]|\d+[\.\)]|$))[^*\n]+)?)\*{2,3}",
@@ -1079,33 +1356,26 @@ namespace MytechERP.API.Controllers
             {
                 var line = originalLine.TrimEnd();
 
-                // Drop markdown horizontal rule dividers (---, ***, ___)
                 if (Regex.IsMatch(line, @"^\s*([-*_]\s*){3,}$"))
                     continue;
 
-                // Convert markdown heading lines (### 📊 Shop Overview) -> clean section title ("Shop Overview")
                 var headingMatch = Regex.Match(line, @"^\s*#{1,6}\s*(.+)$");
                 if (headingMatch.Success)
                 {
                     var title = StripInlineMarkdownNoise(headingMatch.Groups[1].Value).Trim();
-                    // Strip leading decorative emojis / symbols from headings
                     title = Regex.Replace(title, @"^[\p{So}\p{Sk}\uFE0F\u200D\s]+", "").Trim();
                     if (!string.IsNullOrWhiteSpace(title))
                     {
                         if (cleanedLines.Count > 0 && !string.IsNullOrWhiteSpace(cleanedLines[^1]))
                             cleanedLines.Add(string.Empty);
-                        cleanedLines.Add(title.EndsWith(':') ? title : title);
+                        cleanedLines.Add(title.EndsWith(':') ? title : $"{title}:");
                     }
                     continue;
                 }
 
-                // Convert leading * or - markdown list bullets into clean "• " bullets
                 line = Regex.Replace(line, @"^(\s*)[\*\-]\s+", "$1• ");
-
-                // Strip bold/italic asterisks, underscores, and inline code backticks
                 line = StripInlineMarkdownNoise(line);
 
-                // Clean raw developer flag echoes if any slipped through
                 line = Regex.Replace(line, @"\(\s*Connected\s*=\s*False\s*,\s*TwoWay\s*=\s*True\s*\)", "(2-way sync enabled)", RegexOptions.IgnoreCase);
                 line = Regex.Replace(line, @"\(\s*Connected\s*=\s*True\s*,\s*TwoWay\s*=\s*True\s*\)", "(2-way sync active)", RegexOptions.IgnoreCase);
                 line = Regex.Replace(line, @"\bConnected\s*=\s*False\b", "Not connected", RegexOptions.IgnoreCase);
@@ -1116,7 +1386,6 @@ namespace MytechERP.API.Controllers
                 cleanedLines.Add(line);
             }
 
-            // Collapse 3+ consecutive blank lines into at most one blank line
             var sb = new StringBuilder();
             bool prevBlank = true;
             foreach (var l in cleanedLines)
@@ -1144,15 +1413,10 @@ namespace MytechERP.API.Controllers
         {
             if (string.IsNullOrEmpty(text)) return string.Empty;
 
-            // `code` -> code
             var s = Regex.Replace(text, @"`([^`]+)`", "$1");
-            // ***bold italic*** or **bold** -> text
             s = Regex.Replace(s, @"\*{2,3}([^*\n]+?)\*{2,3}", "$1");
-            // __bold__ -> text
             s = Regex.Replace(s, @"_{2}([^_\n]+?)_{2}", "$1");
-            // *italic* -> text (only when hugging non-space characters so multiplication like 2 * 3 is untouched)
             s = Regex.Replace(s, @"(?<!\w)\*([^\s*](?:[^*\n]*?[^\s*])?)\*(?!\w)", "$1");
-            // Remove any leftover non-math asterisks or inline markdown heading hashes
             s = Regex.Replace(s, @"(?<!\d\s*)\*(?!\s*\d)", "");
             s = Regex.Replace(s, @"(^|\s)#{1,6}(?=\s|$)", " ");
             return Regex.Replace(s, @" {2,}", " ").Trim();
@@ -1182,10 +1446,124 @@ namespace MytechERP.API.Controllers
             return today;
         }
 
-        private static IReadOnlyList<object> BuildGeminiToolDeclarations(bool isOwner)
+        // ── LIVE SQL READ + ACTION TOOL DECLARATIONS (ROLE-SCOPED) ─────────
+        private static IReadOnlyList<object> BuildGeminiToolDeclarations(bool isOwner, bool isCustomer)
         {
-            var tools = new List<object>
+            var tools = new List<object>();
+
+            // 1. Live Work Orders SQL Query Tool (All 3 roles, strictly filtered in SQL by role!)
+            tools.Add(new
             {
+                name = "query_work_orders_db",
+                description = isOwner
+                    ? "Queries the live WorkOrders SQL table across ALL shop jobs (no 25-row cap). Returns exact counts by status plus matching work orders filtered by keyword, customer, WO number, status, technician, priority, or dateFilter (today, tomorrow, this_week, unscheduled, overdue, all)."
+                    : (isCustomer
+                        ? "Queries your own service calls and work orders in the database."
+                        : "Queries your own assigned technician work orders in the database."),
+                parameters = new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        search = new { type = "string", description = "Optional search text (customer name, phone, address, description, or WO number)" },
+                        workOrderId = new { type = "integer", description = "Optional exact work order numeric ID" },
+                        status = new { type = "string", description = "Optional status filter: Open, Unassigned, Created, Assigned, InProgress, WaitingForParts, NotDone, Completed, Cancelled" },
+                        technicianName = new { type = "string", description = "Optional technician name filter (Owner only)" },
+                        dateFilter = new { type = "string", description = "Optional date filter: today, tomorrow, this_week, unscheduled, overdue, all" },
+                        priorityOnly = new { type = "boolean", description = "True to filter high-priority jobs only" },
+                        limit = new { type = "integer", description = "Max rows to return (1-50, default 25)" }
+                    }
+                }
+            });
+
+            if (isCustomer)
+            {
+                // Customer Portal: read-only access strictly to own quotes, own invoices, and own contracts/equipment
+                tools.AddRange(new object[]
+                {
+                    new
+                    {
+                        name = "query_estimates_and_quotes_db",
+                        description = "Queries your own estimates and Good/Better/Best quotes in the database.",
+                        parameters = new
+                        {
+                            type = "object",
+                            properties = new
+                            {
+                                search = new { type = "string" },
+                                status = new { type = "string" },
+                                limit = new { type = "integer" }
+                            }
+                        }
+                    },
+                    new
+                    {
+                        name = "query_invoices_and_revenue_db",
+                        description = "Queries your own invoices and unpaid balance due in the database.",
+                        parameters = new
+                        {
+                            type = "object",
+                            properties = new
+                            {
+                                search = new { type = "string" },
+                                status = new { type = "string", description = "Paid, Unpaid, Overdue, All" },
+                                limit = new { type = "integer" }
+                            }
+                        }
+                    },
+                    new
+                    {
+                        name = "query_contracts_assets_and_checklists_db",
+                        description = "Queries your own maintenance contracts and registered site equipment.",
+                        parameters = new
+                        {
+                            type = "object",
+                            properties = new
+                            {
+                                search = new { type = "string" }
+                            }
+                        }
+                    }
+                });
+
+                return tools;
+            }
+
+            // Technician & Owner: Pricebook / Inventory lookup + Equipment/Checklist lookup + Own Job Status/Notes update
+            tools.AddRange(new object[]
+            {
+                new
+                {
+                    name = "query_pricebook_categories_and_inventory_db",
+                    description = "Queries the live Products, Categories, Warehouses, and InventoryStocks SQL tables for parts, labor service rates, categories, and warehouse stock levels.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            search = new { type = "string", description = "Keyword, part name, or SKU code" },
+                            itemType = new { type = "string", description = "Product, Service, or All" },
+                            categoryName = new { type = "string", description = "Optional category filter" },
+                            lowStockOnly = new { type = "boolean", description = "True to list low-stock items at or below reorder level" },
+                            limit = new { type = "integer", description = "Max rows (1-50, default 25)" }
+                        }
+                    }
+                },
+                new
+                {
+                    name = "query_contracts_assets_and_checklists_db",
+                    description = "Queries customer equipment Assets (serial numbers, brand, model), Sites, Preventive Maintenance Contracts/AMCs, and trade ChecklistQuestions.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            search = new { type = "string", description = "Optional serial number, brand, asset name, contract title, or customer name" },
+                            customerName = new { type = "string" },
+                            includeChecklists = new { type = "boolean", description = "True to include trade checklist questions" }
+                        }
+                    }
+                },
                 new
                 {
                     name = "propose_update_job_status",
@@ -1200,13 +1578,111 @@ namespace MytechERP.API.Controllers
                         },
                         required = new[] { "workOrderId", "newStatus" }
                     }
+                },
+                new
+                {
+                    name = "propose_update_work_order_details",
+                    description = isOwner
+                        ? "Proposes updating a work order's field notes, job description, priority flag, or scheduled date."
+                        : "Proposes appending technician field notes onto your own assigned work order.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            workOrderId = new { type = "integer", description = "Numeric work order ID" },
+                            technicianNotes = new { type = "string", description = "Field notes or diagnostic reading to save on the job" },
+                            description = new { type = "string", description = "Updated job scope description (Owner only)" },
+                            isPriority = new { type = "boolean", description = "Mark urgent/priority (Owner only)" },
+                            targetDate = new { type = "string", description = "Optional ISO date YYYY-MM-DD (Owner only)" }
+                        },
+                        required = new[] { "workOrderId" }
+                    }
                 }
-            };
+            });
 
             if (!isOwner) return tools;
 
+            // Owner / Admin / Manager ONLY: Full Live-SQL Read Tools + Full Cross-Module Action Authority
             tools.AddRange(new object[]
             {
+                new
+                {
+                    name = "query_customers_db",
+                    description = "Queries ALL customers in the live Customers SQL table (supports 2,000+ customers with exact SQL CountAsync, search by name/company/phone/email/address, top customers by billed revenue or job count, and detailed single-customer history). ALWAYS call this for customer counts, customer lookups, or top customer rankings.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            search = new { type = "string", description = "Optional name, company, phone, email, or street address search" },
+                            customerId = new { type = "integer", description = "Optional exact customer ID for full account summary" },
+                            topBy = new { type = "string", description = "Optional ranking mode: newest, revenue, jobs, unpaid" },
+                            limit = new { type = "integer", description = "Max customer rows to return (1-50, default 20)" }
+                        }
+                    }
+                },
+                new
+                {
+                    name = "query_invoices_and_revenue_db",
+                    description = "Queries ALL invoices in the live Invoices SQL table. Returns exact full-database totals (total billed revenue, total collected, exact unpaid balance due, overdue balance, this-month revenue) plus matching invoices.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            search = new { type = "string", description = "Optional invoice number or customer name" },
+                            status = new { type = "string", description = "Optional filter: Unpaid, Paid, Overdue, Draft, Issued, All" },
+                            dateRange = new { type = "string", description = "Optional period: today, this_week, this_month, last_6_months, all" },
+                            limit = new { type = "integer", description = "Max rows (1-50, default 20)" }
+                        }
+                    }
+                },
+                new
+                {
+                    name = "query_estimates_and_quotes_db",
+                    description = "Queries ALL estimates and 3-tier Good/Better/Best quotes in the live Quotations SQL table with exact totals and search.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            search = new { type = "string", description = "Quote number, customer name, or scope keyword" },
+                            status = new { type = "string", description = "Draft, SentToCustomer, Approved, Accepted, Rejected, All" },
+                            tieredOnly = new { type = "boolean", description = "True to filter 3-tier Good/Better/Best quotes only" },
+                            limit = new { type = "integer", description = "Max rows (1-50, default 20)" }
+                        }
+                    }
+                },
+                new
+                {
+                    name = "query_team_technicians_and_payroll_db",
+                    description = "Queries the shop team roster, per-technician completed vs open job performance, logged TimeLogs hours, employee payroll profiles, and payslips.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            technicianName = new { type = "string", description = "Optional technician name filter" },
+                            daysBack = new { type = "integer", description = "Lookback window in days for performance metrics (default 180)" }
+                        }
+                    }
+                },
+                new
+                {
+                    name = "query_sms_reviews_quickbooks_and_audit_db",
+                    description = "Queries 2-Way Customer SMS threads/messages, Automated Google Review requests, QuickBooks 2-Way Sync status & sync logs, and recent shop AuditLogs.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            section = new { type = "string", description = "all, sms, reviews, quickbooks, or audit" },
+                            search = new { type = "string", description = "Optional customer, phone, or entity search" },
+                            limit = new { type = "integer", description = "Max rows per section (default 15)" }
+                        }
+                    }
+                },
                 new
                 {
                     name = "propose_assign_or_schedule_job",
@@ -1271,6 +1747,25 @@ namespace MytechERP.API.Controllers
                         properties = new
                         {
                             customerName = new { type = "string" },
+                            customerPhone = new { type = "string" },
+                            customerEmail = new { type = "string" },
+                            customerAddress = new { type = "string" }
+                        },
+                        required = new[] { "customerName" }
+                    }
+                },
+                new
+                {
+                    name = "propose_update_customer",
+                    description = "Proposes updating an existing customer's phone number, email address, street address, or display name.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            customerId = new { type = "integer" },
+                            customerName = new { type = "string", description = "Existing customer name to match" },
+                            newCustomerName = new { type = "string", description = "Optional new name if renaming" },
                             customerPhone = new { type = "string" },
                             customerEmail = new { type = "string" },
                             customerAddress = new { type = "string" }
@@ -1383,6 +1878,38 @@ namespace MytechERP.API.Controllers
                 },
                 new
                 {
+                    name = "propose_create_category",
+                    description = "Proposes creating a new Material or Service category in the Pricebook.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            categoryName = new { type = "string" },
+                            categoryType = new { type = "string", description = "Material or Service" },
+                            description = new { type = "string" }
+                        },
+                        required = new[] { "categoryName" }
+                    }
+                },
+                new
+                {
+                    name = "propose_adjust_inventory_stock",
+                    description = "Proposes setting or updating warehouse on-hand stock quantity and bin location for a Pricebook part.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            itemName = new { type = "string", description = "Existing part name or SKU code" },
+                            quantityOnHand = new { type = "integer", description = "New quantity on hand" },
+                            binLocation = new { type = "string", description = "Optional warehouse bin/shelf label" }
+                        },
+                        required = new[] { "itemName", "quantityOnHand" }
+                    }
+                },
+                new
+                {
                     name = "propose_create_contract",
                     description = "Proposes creating a recurring Preventive Maintenance Contract / AMC for a customer.",
                     parameters = new
@@ -1401,6 +1928,26 @@ namespace MytechERP.API.Controllers
                 },
                 new
                 {
+                    name = "propose_create_customer_asset",
+                    description = "Proposes registering a piece of customer equipment / asset (with serial number, brand, and model) at a customer site.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            customerId = new { type = "integer" },
+                            customerName = new { type = "string" },
+                            assetName = new { type = "string", description = "Equipment name (e.g. Carrier 7.5-Ton RTU #2)" },
+                            serialNumber = new { type = "string" },
+                            brand = new { type = "string" },
+                            model = new { type = "string" },
+                            locationDescription = new { type = "string" }
+                        },
+                        required = new[] { "customerName", "assetName" }
+                    }
+                },
+                new
+                {
                     name = "propose_run_quickbooks_sync",
                     description = "Proposes running a live 2-Way QuickBooks Online sync for customers, invoices, and payments.",
                     parameters = new
@@ -1414,113 +1961,1014 @@ namespace MytechERP.API.Controllers
             return tools;
         }
 
-        private async Task<string> BuildLiveShopContextAsync(int tenantId, string currentUserId, bool isOwner)
+        // ── LIVE SQL READ TOOL EXECUTOR (100% DATABASE GROUNDED, ROLE-LOCKED) ─
+        private async Task<string?> ExecuteMuseReadToolAsync(
+            string toolName,
+            string argsJson,
+            int tenantId,
+            string currentUserId,
+            bool isOwner,
+            bool isCustomer,
+            string callerEmailLower)
+        {
+            if (string.IsNullOrWhiteSpace(toolName) || !toolName.StartsWith("query_", StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            JsonElement args = default;
+            if (!string.IsNullOrWhiteSpace(argsJson))
+            {
+                try { args = JsonSerializer.Deserialize<JsonElement>(argsJson); } catch { }
+            }
+
+            int limit = Math.Clamp(GetJsonInt(args, "limit") ?? 20, 1, 50);
+            string search = GetJsonStr(args, "search").Trim();
+            string searchLower = search.ToLowerInvariant();
+            var today = DateTime.UtcNow.Date;
+
+            var customerPortalIds = isCustomer
+                ? await ResolveCustomerPortalCustomerIdsAsync(tenantId, callerEmailLower)
+                : new List<int>();
+
+            try
+            {
+                switch (toolName.Trim().ToLowerInvariant())
+                {
+                    case "query_customers_db":
+                    {
+                        if (!isOwner)
+                            return JsonSerializer.Serialize(new { error = "Permission denied: Only shop owners/managers can query the full CRM customer database." });
+
+                        var baseCustomers = _context.Customers.AsNoTracking().Where(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId));
+                        int exactTotalCustomers = await baseCustomers.CountAsync();
+                        int activeCustomers = await baseCustomers.CountAsync(c => c.IsActive);
+                        int totalSites = await SafeValAsync(() => _context.Sites.AsNoTracking().CountAsync(s => !s.IsDeleted && (tenantId <= 0 || s.TenantId == tenantId)), 0);
+
+                        int? exactCustId = GetJsonInt(args, "customerId");
+                        if (exactCustId.HasValue && exactCustId.Value > 0)
+                        {
+                            baseCustomers = baseCustomers.Where(c => c.Id == exactCustId.Value);
+                        }
+                        else if (!string.IsNullOrWhiteSpace(searchLower))
+                        {
+                            baseCustomers = baseCustomers.Where(c =>
+                                (c.Name != null && c.Name.ToLower().Contains(searchLower)) ||
+                                (c.CompanyName != null && c.CompanyName.ToLower().Contains(searchLower)) ||
+                                (c.Phone != null && c.Phone.ToLower().Contains(searchLower)) ||
+                                (c.AltPhone != null && c.AltPhone.ToLower().Contains(searchLower)) ||
+                                (c.Email != null && c.Email.ToLower().Contains(searchLower)) ||
+                                (c.Address != null && c.Address.ToLower().Contains(searchLower)) ||
+                                (c.SiteName != null && c.SiteName.ToLower().Contains(searchLower)));
+                        }
+
+                        int matchedCustomersCount = await baseCustomers.CountAsync();
+                        string topBy = GetJsonStr(args, "topBy").Trim().ToLowerInvariant();
+
+                        if (topBy == "revenue" || topBy == "unpaid")
+                        {
+                            var invAgg = await _context.Invoices.AsNoTracking()
+                                .Where(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.Status != InvoiceStatus.Cancelled)
+                                .GroupBy(i => i.CustomerId)
+                                .Select(g => new
+                                {
+                                    CustomerId = g.Key,
+                                    InvoiceCount = g.Count(),
+                                    TotalBilled = g.Sum(x => x.TotalAmount),
+                                    TotalPaid = g.Sum(x => x.AmountPaid),
+                                    UnpaidDue = g.Where(x => x.Status != InvoiceStatus.Paid).Sum(x => x.TotalAmount - x.AmountPaid)
+                                })
+                                .OrderByDescending(x => topBy == "unpaid" ? x.UnpaidDue : x.TotalBilled)
+                                .Take(limit)
+                                .ToListAsync();
+
+                            var topIds = invAgg.Select(x => x.CustomerId).ToList();
+                            var custMap = await _context.Customers.AsNoTracking()
+                                .Where(c => topIds.Contains(c.Id))
+                                .ToDictionaryAsync(c => c.Id, c => new { c.Id, c.Name, c.Phone, c.Email, c.Address });
+
+                            var ranked = invAgg.Select(a =>
+                            {
+                                custMap.TryGetValue(a.CustomerId, out var cm);
+                                return new
+                                {
+                                    customerId = a.CustomerId,
+                                    name = cm?.Name ?? $"Customer #{a.CustomerId}",
+                                    phone = cm?.Phone ?? "",
+                                    email = cm?.Email ?? "",
+                                    address = cm?.Address ?? "",
+                                    invoiceCount = a.InvoiceCount,
+                                    totalBilled = a.TotalBilled,
+                                    totalPaid = a.TotalPaid,
+                                    unpaidBalanceDue = Math.Max(0m, a.UnpaidDue)
+                                };
+                            }).ToList();
+
+                            return JsonSerializer.Serialize(new
+                            {
+                                exactTotalCustomersInDatabase = exactTotalCustomers,
+                                activeCustomersCount = activeCustomers,
+                                totalCustomerSitesCount = totalSites,
+                                rankingMode = topBy,
+                                customers = ranked
+                            });
+                        }
+
+                        if (topBy == "jobs")
+                        {
+                            var woAgg = await _context.WorkOrders.AsNoTracking()
+                                .Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && w.Status != WorkOrderStatus.Cancelled)
+                                .GroupBy(w => w.CustomerId)
+                                .Select(g => new
+                                {
+                                    CustomerId = g.Key,
+                                    TotalJobs = g.Count(),
+                                    CompletedJobs = g.Count(x => x.Status == WorkOrderStatus.Completed),
+                                    OpenJobs = g.Count(x => x.Status != WorkOrderStatus.Completed)
+                                })
+                                .OrderByDescending(x => x.TotalJobs)
+                                .Take(limit)
+                                .ToListAsync();
+
+                            var topIds = woAgg.Select(x => x.CustomerId).ToList();
+                            var custMap = await _context.Customers.AsNoTracking()
+                                .Where(c => topIds.Contains(c.Id))
+                                .ToDictionaryAsync(c => c.Id, c => new { c.Id, c.Name, c.Phone, c.Address });
+
+                            return JsonSerializer.Serialize(new
+                            {
+                                exactTotalCustomersInDatabase = exactTotalCustomers,
+                                activeCustomersCount = activeCustomers,
+                                totalCustomerSitesCount = totalSites,
+                                rankingMode = "jobs",
+                                customers = woAgg.Select(a =>
+                                {
+                                    custMap.TryGetValue(a.CustomerId, out var cm);
+                                    return new
+                                    {
+                                        customerId = a.CustomerId,
+                                        name = cm?.Name ?? $"Customer #{a.CustomerId}",
+                                        phone = cm?.Phone ?? "",
+                                        address = cm?.Address ?? "",
+                                        totalJobs = a.TotalJobs,
+                                        completedJobs = a.CompletedJobs,
+                                        openJobs = a.OpenJobs
+                                    };
+                                }).ToList()
+                            });
+                        }
+
+                        var rows = await baseCustomers
+                            .OrderByDescending(c => c.Id)
+                            .Take(limit)
+                            .Select(c => new
+                            {
+                                id = c.Id,
+                                name = c.Name,
+                                companyName = c.CompanyName,
+                                phone = c.Phone,
+                                email = c.Email,
+                                address = c.Address,
+                                siteName = c.SiteName,
+                                isActive = c.IsActive
+                            })
+                            .ToListAsync();
+
+                        object? singleCustomerDetail = null;
+                        if (rows.Count == 1)
+                        {
+                            int cid = rows[0].id;
+                            int cJobs = await _context.WorkOrders.AsNoTracking().CountAsync(w => !w.IsDeleted && w.CustomerId == cid);
+                            int cQuotes = await _context.Quotations.AsNoTracking().CountAsync(q => !q.IsDeleted && q.CustomerId == cid);
+                            var cInvs = await _context.Invoices.AsNoTracking()
+                                .Where(i => !i.IsDeleted && i.CustomerId == cid && i.Status != InvoiceStatus.Cancelled)
+                                .Select(i => new { i.TotalAmount, i.AmountPaid, i.Status })
+                                .ToListAsync();
+                            singleCustomerDetail = new
+                            {
+                                customerId = cid,
+                                workOrdersCount = cJobs,
+                                estimatesCount = cQuotes,
+                                invoicesCount = cInvs.Count,
+                                totalBilled = cInvs.Sum(i => i.TotalAmount),
+                                unpaidBalanceDue = cInvs.Where(i => i.Status != InvoiceStatus.Paid).Sum(i => Math.Max(0m, i.TotalAmount - i.AmountPaid))
+                            };
+                        }
+
+                        return JsonSerializer.Serialize(new
+                        {
+                            exactTotalCustomersInDatabase = exactTotalCustomers,
+                            activeCustomersCount = activeCustomers,
+                            inactiveCustomersCount = Math.Max(0, exactTotalCustomers - activeCustomers),
+                            totalCustomerSitesCount = totalSites,
+                            matchedSearchCount = matchedCustomersCount,
+                            returnedRowsCount = rows.Count,
+                            singleCustomerAccountSummary = singleCustomerDetail,
+                            customers = rows
+                        });
+                    }
+
+                    case "query_work_orders_db":
+                    {
+                        var q = _context.WorkOrders.AsNoTracking()
+                            .Include(w => w.Customer)
+                            .Include(w => w.Technician)
+                            .Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId));
+
+                        if (isCustomer)
+                        {
+                            if (customerPortalIds.Count == 0)
+                                return JsonSerializer.Serialize(new { totalPermittedWorkOrders = 0, workOrders = Array.Empty<object>() });
+                            q = q.Where(w => customerPortalIds.Contains(w.CustomerId));
+                        }
+                        else if (!isOwner)
+                        {
+                            q = q.Where(w => w.TechnicianId == currentUserId);
+                        }
+
+                        int totalInScope = await q.CountAsync(w => w.Status != WorkOrderStatus.Cancelled);
+                        int openCount = await q.CountAsync(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Approved && w.Status != WorkOrderStatus.Cancelled);
+                        int unassignedCount = await q.CountAsync(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Cancelled && (w.TechnicianId == null || w.TechnicianId == ""));
+                        int inProgressCount = await q.CountAsync(w => w.Status == WorkOrderStatus.InProgress);
+                        int waitingPartsCount = await q.CountAsync(w => w.Status == WorkOrderStatus.WaitingForParts);
+                        int completedCount = await q.CountAsync(w => w.Status == WorkOrderStatus.Completed || w.Status == WorkOrderStatus.Approved);
+                        int scheduledTodayCount = await q.CountAsync(w => w.Status != WorkOrderStatus.Cancelled && w.ScheduledDate.HasValue && w.ScheduledDate.Value.Date == today);
+
+                        int? exactWoId = GetJsonInt(args, "workOrderId");
+                        if (exactWoId.HasValue && exactWoId.Value > 0)
+                        {
+                            q = q.Where(w => w.Id == exactWoId.Value);
+                        }
+                        else
+                        {
+                            string statusFilter = GetJsonStr(args, "status").Trim().ToLowerInvariant();
+                            if (!string.IsNullOrWhiteSpace(statusFilter) && statusFilter != "all")
+                            {
+                                if (statusFilter == "open" || statusFilter == "active")
+                                    q = q.Where(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Approved && w.Status != WorkOrderStatus.Cancelled);
+                                else if (statusFilter == "unassigned")
+                                    q = q.Where(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Cancelled && (w.TechnicianId == null || w.TechnicianId == ""));
+                                else if (Enum.TryParse<WorkOrderStatus>(statusFilter, true, out var parsedSt))
+                                    q = q.Where(w => w.Status == parsedSt);
+                            }
+
+                            string techFilter = GetJsonStr(args, "technicianName").Trim().ToLowerInvariant();
+                            if (isOwner && !string.IsNullOrWhiteSpace(techFilter))
+                            {
+                                q = q.Where(w => w.Technician != null &&
+                                    ((w.Technician.FullName != null && w.Technician.FullName.ToLower().Contains(techFilter)) ||
+                                     (w.Technician.Email != null && w.Technician.Email.ToLower().Contains(techFilter))));
+                            }
+
+                            string dateFilter = GetJsonStr(args, "dateFilter").Trim().ToLowerInvariant();
+                            if (dateFilter == "today")
+                                q = q.Where(w => w.ScheduledDate.HasValue && w.ScheduledDate.Value.Date == today);
+                            else if (dateFilter == "tomorrow")
+                                q = q.Where(w => w.ScheduledDate.HasValue && w.ScheduledDate.Value.Date == today.AddDays(1));
+                            else if (dateFilter == "this_week")
+                                q = q.Where(w => w.ScheduledDate.HasValue && w.ScheduledDate.Value.Date >= today && w.ScheduledDate.Value.Date <= today.AddDays(7));
+                            else if (dateFilter == "unscheduled")
+                                q = q.Where(w => !w.ScheduledDate.HasValue && w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Cancelled);
+                            else if (dateFilter == "overdue")
+                                q = q.Where(w => w.ScheduledDate.HasValue && w.ScheduledDate.Value.Date < today && w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Cancelled);
+
+                            if (GetJsonBool(args, "priorityOnly") == true)
+                                q = q.Where(w => w.IsPriority);
+
+                            if (!string.IsNullOrWhiteSpace(searchLower))
+                            {
+                                var numNeedle = Regex.Replace(searchLower, @"^wo[-#\s]*", "");
+                                int.TryParse(numNeedle, out int parsedIdNeedle);
+                                q = q.Where(w =>
+                                    (parsedIdNeedle > 0 && w.Id == parsedIdNeedle) ||
+                                    w.Description.ToLower().Contains(searchLower) ||
+                                    (w.TechnicianNotes != null && w.TechnicianNotes.ToLower().Contains(searchLower)) ||
+                                    (w.Customer != null && (
+                                        w.Customer.Name.ToLower().Contains(searchLower) ||
+                                        (w.Customer.Phone != null && w.Customer.Phone.ToLower().Contains(searchLower)) ||
+                                        (w.Customer.Address != null && w.Customer.Address.ToLower().Contains(searchLower)))));
+                            }
+                        }
+
+                        int matchedCount = await q.CountAsync();
+                        var rows = await q
+                            .OrderByDescending(w => w.IsPriority)
+                            .ThenByDescending(w => w.Id)
+                            .Take(limit)
+                            .Select(w => new
+                            {
+                                id = w.Id,
+                                woNumber = $"WO-{w.Id:D4}",
+                                customerId = w.CustomerId,
+                                customerName = w.Customer != null ? w.Customer.Name : "Client",
+                                customerPhone = w.Customer != null ? w.Customer.Phone : "",
+                                address = w.Customer != null ? w.Customer.Address : "",
+                                description = w.Description,
+                                status = w.Status.ToString(),
+                                isPriority = w.IsPriority,
+                                technicianName = w.Technician != null ? (w.Technician.FullName ?? w.Technician.Email) : "Unassigned",
+                                technicianNotes = w.TechnicianNotes ?? "",
+                                scheduledDate = w.ScheduledDate.HasValue ? w.ScheduledDate.Value.ToString("yyyy-MM-dd") : "Unscheduled",
+                                completedDate = w.CompletedDate.HasValue ? w.CompletedDate.Value.ToString("yyyy-MM-dd") : null
+                            })
+                            .ToListAsync();
+
+                        return JsonSerializer.Serialize(new
+                        {
+                            exactTotalsInScope = new
+                            {
+                                totalWorkOrders = totalInScope,
+                                openActive = openCount,
+                                unassigned = unassignedCount,
+                                scheduledToday = scheduledTodayCount,
+                                inProgress = inProgressCount,
+                                waitingForParts = waitingPartsCount,
+                                completed = completedCount
+                            },
+                            matchedFilterCount = matchedCount,
+                            workOrders = rows
+                        });
+                    }
+
+                    case "query_invoices_and_revenue_db":
+                    {
+                        if (!isOwner && !isCustomer)
+                            return JsonSerializer.Serialize(new { error = "Permission denied: Technicians cannot access company invoices or revenue." });
+
+                        var baseInvs = _context.Invoices.AsNoTracking()
+                            .Include(i => i.Customer)
+                            .Where(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.Status != InvoiceStatus.Cancelled);
+
+                        if (isCustomer)
+                        {
+                            if (customerPortalIds.Count == 0)
+                                return JsonSerializer.Serialize(new { totalInvoices = 0, unpaidBalanceDue = 0m, invoices = Array.Empty<object>() });
+                            baseInvs = baseInvs.Where(i => customerPortalIds.Contains(i.CustomerId));
+                        }
+
+                        int totalInvoices = await baseInvs.CountAsync();
+                        int paidCount = await baseInvs.CountAsync(i => i.Status == InvoiceStatus.Paid);
+                        int unpaidCount = await baseInvs.CountAsync(i => i.Status != InvoiceStatus.Paid);
+                        int overdueCount = await baseInvs.CountAsync(i => i.Status != InvoiceStatus.Paid && i.DueDate < DateTime.UtcNow);
+                        decimal totalBilled = await SafeValAsync(() => baseInvs.SumAsync(i => (decimal?)i.TotalAmount), 0m) ?? 0m;
+                        decimal totalCollected = await SafeValAsync(() => baseInvs.SumAsync(i => (decimal?)i.AmountPaid), 0m) ?? 0m;
+                        decimal exactUnpaidDue = await SafeValAsync(() => baseInvs
+                            .Where(i => i.Status != InvoiceStatus.Paid)
+                            .SumAsync(i => (decimal?)(i.TotalAmount - i.AmountPaid)), 0m) ?? 0m;
+
+                        var monthStart = new DateTime(today.Year, today.Month, 1);
+                        decimal thisMonthBilled = await SafeValAsync(() => baseInvs
+                            .Where(i => i.IssueDate >= monthStart)
+                            .SumAsync(i => (decimal?)i.TotalAmount), 0m) ?? 0m;
+
+                        var filtered = baseInvs;
+                        string statusFilter = GetJsonStr(args, "status").Trim().ToLowerInvariant();
+                        if (statusFilter == "unpaid" || statusFilter == "open")
+                            filtered = filtered.Where(i => i.Status != InvoiceStatus.Paid);
+                        else if (statusFilter == "paid")
+                            filtered = filtered.Where(i => i.Status == InvoiceStatus.Paid);
+                        else if (statusFilter == "overdue")
+                            filtered = filtered.Where(i => i.Status != InvoiceStatus.Paid && i.DueDate < DateTime.UtcNow);
+                        else if (Enum.TryParse<InvoiceStatus>(statusFilter, true, out var parsedInvSt))
+                            filtered = filtered.Where(i => i.Status == parsedInvSt);
+
+                        string dateRange = GetJsonStr(args, "dateRange").Trim().ToLowerInvariant();
+                        if (dateRange == "today")
+                            filtered = filtered.Where(i => i.IssueDate.Date == today);
+                        else if (dateRange == "this_week")
+                            filtered = filtered.Where(i => i.IssueDate >= today.AddDays(-7));
+                        else if (dateRange == "this_month")
+                            filtered = filtered.Where(i => i.IssueDate >= monthStart);
+                        else if (dateRange == "last_6_months")
+                            filtered = filtered.Where(i => i.IssueDate >= today.AddMonths(-6));
+
+                        if (!string.IsNullOrWhiteSpace(searchLower))
+                        {
+                            filtered = filtered.Where(i =>
+                                i.InvoiceNumber.ToLower().Contains(searchLower) ||
+                                (i.Customer != null && i.Customer.Name.ToLower().Contains(searchLower)));
+                        }
+
+                        int matchedCount = await filtered.CountAsync();
+                        var rows = await filtered
+                            .OrderByDescending(i => i.Id)
+                            .Take(limit)
+                            .Select(i => new
+                            {
+                                id = i.Id,
+                                invoiceNumber = i.InvoiceNumber,
+                                customerId = i.CustomerId,
+                                customerName = i.Customer != null ? i.Customer.Name : "Client",
+                                workOrderId = i.WorkOrderId,
+                                totalAmount = i.TotalAmount,
+                                amountPaid = i.AmountPaid,
+                                balanceDue = Math.Max(0m, i.TotalAmount - i.AmountPaid),
+                                status = i.Status.ToString(),
+                                paymentMethod = i.PaymentMethod ?? "",
+                                issueDate = i.IssueDate.ToString("yyyy-MM-dd"),
+                                dueDate = i.DueDate.ToString("yyyy-MM-dd")
+                            })
+                            .ToListAsync();
+
+                        return JsonSerializer.Serialize(new
+                        {
+                            exactDatabaseFinancialTotals = new
+                            {
+                                totalInvoicesCount = totalInvoices,
+                                paidInvoicesCount = paidCount,
+                                unpaidInvoicesCount = unpaidCount,
+                                overdueInvoicesCount = overdueCount,
+                                totalBilledAmount = totalBilled,
+                                totalCollectedAmount = totalCollected,
+                                exactUnpaidBalanceDue = Math.Max(0m, exactUnpaidDue),
+                                thisMonthBilledAmount = thisMonthBilled
+                            },
+                            matchedFilterCount = matchedCount,
+                            invoices = rows
+                        });
+                    }
+
+                    case "query_estimates_and_quotes_db":
+                    {
+                        if (!isOwner && !isCustomer)
+                            return JsonSerializer.Serialize(new { error = "Permission denied: Technicians cannot access company estimates." });
+
+                        var baseQuotes = _context.Quotations.AsNoTracking()
+                            .Include(q => q.Customer)
+                            .Where(q => !q.IsDeleted && (tenantId <= 0 || q.TenantId == tenantId));
+
+                        if (isCustomer)
+                        {
+                            if (customerPortalIds.Count == 0)
+                                return JsonSerializer.Serialize(new { totalEstimates = 0, estimates = Array.Empty<object>() });
+                            baseQuotes = baseQuotes.Where(q => customerPortalIds.Contains(q.CustomerId));
+                        }
+
+                        int totalQuotes = await baseQuotes.CountAsync();
+                        int tieredCount = await baseQuotes.CountAsync(q => q.IsTiered);
+                        int acceptedCount = await baseQuotes.CountAsync(q => q.Status == QuotationStatus.Accepted || q.Status == QuotationStatus.Approved || q.Status == QuotationStatus.Converted);
+                        decimal totalValue = await SafeValAsync(() => baseQuotes.SumAsync(q => (decimal?)q.GrandTotal), 0m) ?? 0m;
+
+                        var filtered = baseQuotes;
+                        string stFilter = GetJsonStr(args, "status").Trim();
+                        if (!string.IsNullOrWhiteSpace(stFilter) && !stFilter.Equals("All", StringComparison.OrdinalIgnoreCase) &&
+                            Enum.TryParse<QuotationStatus>(stFilter, true, out var qSt))
+                        {
+                            filtered = filtered.Where(q => q.Status == qSt);
+                        }
+                        if (GetJsonBool(args, "tieredOnly") == true)
+                            filtered = filtered.Where(q => q.IsTiered);
+                        if (!string.IsNullOrWhiteSpace(searchLower))
+                        {
+                            filtered = filtered.Where(q =>
+                                q.QuoteNumber.ToLower().Contains(searchLower) ||
+                                (q.Notes != null && q.Notes.ToLower().Contains(searchLower)) ||
+                                (q.Customer != null && q.Customer.Name.ToLower().Contains(searchLower)));
+                        }
+
+                        int matchedCount = await filtered.CountAsync();
+                        var rows = await filtered
+                            .OrderByDescending(q => q.Id)
+                            .Take(limit)
+                            .Select(q => new
+                            {
+                                id = q.Id,
+                                quoteNumber = q.QuoteNumber,
+                                customerName = q.Customer != null ? q.Customer.Name : "Client",
+                                grandTotal = q.GrandTotal,
+                                status = q.Status.ToString(),
+                                quoteType = q.IsTiered ? "3-Tier Good/Better/Best" : "Custom Estimate",
+                                selectedTier = q.SelectedTier,
+                                notes = q.Notes,
+                                issueDate = q.IssueDate.ToString("yyyy-MM-dd"),
+                                validUntil = q.ValidUntil.ToString("yyyy-MM-dd")
+                            })
+                            .ToListAsync();
+
+                        return JsonSerializer.Serialize(new
+                        {
+                            exactTotals = new
+                            {
+                                totalEstimatesCount = totalQuotes,
+                                threeTierGoodBetterBestCount = tieredCount,
+                                customSingleOptionCount = Math.Max(0, totalQuotes - tieredCount),
+                                acceptedOrApprovedCount = acceptedCount,
+                                totalEstimatedValue = totalValue
+                            },
+                            matchedFilterCount = matchedCount,
+                            estimates = rows
+                        });
+                    }
+
+                    case "query_pricebook_categories_and_inventory_db":
+                    {
+                        if (isCustomer)
+                            return JsonSerializer.Serialize(new { error = "Permission denied." });
+
+                        var prodBase = _context.Products.AsNoTracking()
+                            .Include(p => p.Category)
+                            .Where(p => !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId));
+
+                        int totalParts = await prodBase.CountAsync(p => p.ItemType != "Service");
+                        int totalServices = await prodBase.CountAsync(p => p.ItemType == "Service");
+                        var cats = await _context.Categories.AsNoTracking()
+                            .Where(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId))
+                            .Select(c => new { c.Id, c.Name, c.CategoryType, itemCount = c.Products.Count(p => !p.IsDeleted) })
+                            .ToListAsync();
+
+                        var filtered = prodBase;
+                        string itemType = GetJsonStr(args, "itemType").Trim();
+                        if (itemType.Equals("Product", StringComparison.OrdinalIgnoreCase) || itemType.Equals("Part", StringComparison.OrdinalIgnoreCase))
+                            filtered = filtered.Where(p => p.ItemType != "Service");
+                        else if (itemType.Equals("Service", StringComparison.OrdinalIgnoreCase))
+                            filtered = filtered.Where(p => p.ItemType == "Service");
+
+                        string catFilter = GetJsonStr(args, "categoryName").Trim().ToLowerInvariant();
+                        if (!string.IsNullOrWhiteSpace(catFilter))
+                            filtered = filtered.Where(p => p.Category != null && p.Category.Name.ToLower().Contains(catFilter));
+
+                        if (!string.IsNullOrWhiteSpace(searchLower))
+                        {
+                            filtered = filtered.Where(p =>
+                                p.Name.ToLower().Contains(searchLower) ||
+                                (p.Description != null && p.Description.ToLower().Contains(searchLower)) ||
+                                (p.ItemCode != null && p.ItemCode.ToLower().Contains(searchLower)));
+                        }
+
+                        var items = await filtered
+                            .OrderBy(p => p.Name)
+                            .Take(limit)
+                            .Select(p => new
+                            {
+                                id = p.Id,
+                                name = p.Name,
+                                itemCode = p.ItemCode ?? "",
+                                itemType = p.ItemType,
+                                category = p.Category != null ? p.Category.Name : "",
+                                price = p.Price,
+                                costPrice = isOwner ? (decimal?)p.CostPrice : null,
+                                reorderLevel = p.ReorderLevel,
+                                isTaxable = p.IsTaxable
+                            })
+                            .ToListAsync();
+
+                        var stocks = await SafeValAsync(async () =>
+                        {
+                            var sq = _context.InventoryStocks.AsNoTracking()
+                                .Include(s => s.Product)
+                                .Include(s => s.Warehouse)
+                                .Where(s => !s.IsDeleted && (tenantId <= 0 || s.TenantId == tenantId));
+                            if (GetJsonBool(args, "lowStockOnly") == true)
+                                sq = sq.Where(s => s.Product != null && s.QuantityOnHand <= s.Product.ReorderLevel);
+                            if (!string.IsNullOrWhiteSpace(searchLower))
+                                sq = sq.Where(s => s.Product != null && s.Product.Name.ToLower().Contains(searchLower));
+                            return await sq.OrderBy(s => s.QuantityOnHand).Take(limit)
+                                .Select(s => new
+                                {
+                                    productId = s.ProductId,
+                                    productName = s.Product != null ? s.Product.Name : "",
+                                    warehouseName = s.Warehouse != null ? s.Warehouse.Name : "Warehouse",
+                                    quantityOnHand = s.QuantityOnHand,
+                                    reorderLevel = s.Product != null ? s.Product.ReorderLevel : 5,
+                                    binLocation = s.BinLocation
+                                })
+                                .ToListAsync();
+                        }, new());
+
+                        return JsonSerializer.Serialize(new
+                        {
+                            exactTotals = new
+                            {
+                                totalCategories = cats.Count,
+                                totalPartsCount = totalParts,
+                                totalLaborServicesCount = totalServices,
+                                totalPricebookItems = totalParts + totalServices
+                            },
+                            categories = cats,
+                            pricebookItems = items,
+                            warehouseStock = stocks
+                        });
+                    }
+
+                    case "query_team_technicians_and_payroll_db":
+                    {
+                        if (!isOwner)
+                            return JsonSerializer.Serialize(new { error = "Permission denied: Only shop owners/managers can view team workload and payroll." });
+
+                        int daysBack = Math.Clamp(GetJsonInt(args, "daysBack") ?? 180, 1, 1095);
+                        var since = DateTime.UtcNow.AddDays(-daysBack);
+                        string techNeedle = GetJsonStr(args, "technicianName").Trim().ToLowerInvariant();
+
+                        var usersQuery = _context.Users.AsNoTracking().Where(u => u.TenantId == tenantId);
+                        if (!string.IsNullOrWhiteSpace(techNeedle))
+                        {
+                            usersQuery = usersQuery.Where(u =>
+                                (u.FullName != null && u.FullName.ToLower().Contains(techNeedle)) ||
+                                (u.Email != null && u.Email.ToLower().Contains(techNeedle)));
+                        }
+
+                        var users = await usersQuery
+                            .Select(u => new { u.Id, Name = u.FullName ?? u.Email ?? "Team Member", u.Email, u.IsActive })
+                            .ToListAsync();
+
+                        var woStats = await _context.WorkOrders.AsNoTracking()
+                            .Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && w.TechnicianId != null && w.TechnicianId != "" && w.Status != WorkOrderStatus.Cancelled)
+                            .GroupBy(w => w.TechnicianId!)
+                            .Select(g => new
+                            {
+                                TechId = g.Key,
+                                TotalAssigned = g.Count(),
+                                CompletedAllTime = g.Count(x => x.Status == WorkOrderStatus.Completed || x.Status == WorkOrderStatus.Approved),
+                                CompletedInWindow = g.Count(x => (x.Status == WorkOrderStatus.Completed || x.Status == WorkOrderStatus.Approved) && (x.CompletedDate ?? x.UpdatedAt) >= since),
+                                OpenAssigned = g.Count(x => x.Status != WorkOrderStatus.Completed && x.Status != WorkOrderStatus.Approved)
+                            })
+                            .ToListAsync();
+                        var woMap = woStats.ToDictionary(x => x.TechId, x => x);
+
+                        var timeLogs = await SafeValAsync(() => _context.TimeLogs.AsNoTracking()
+                            .Where(tl => (tenantId <= 0 || tl.TenantId == tenantId) && tl.CheckInTime >= since)
+                            .Select(tl => new { tl.TechnicianId, tl.CheckInTime, tl.CheckOutTime, tl.TotalCost })
+                            .ToListAsync(), new());
+
+                        var salaryMap = await SafeValAsync(() => _context.EmployeeProfiles.AsNoTracking()
+                            .Where(ep => tenantId <= 0 || ep.TenantId == tenantId)
+                            .ToDictionaryAsync(ep => ep.UserId, ep => ep.MonthlyBaseSalary), new Dictionary<string, decimal>());
+
+                        var payslips = await SafeValAsync(() => _context.Payslips.AsNoTracking()
+                            .Where(ps => !ps.IsDeleted && (tenantId <= 0 || ps.TenantId == tenantId))
+                            .OrderByDescending(ps => ps.Id)
+                            .Take(15)
+                            .Select(ps => new { ps.Id, ps.UserId, ps.NetPay, Status = ps.Status.ToString(), Period = ps.PeriodStart.ToString("yyyy-MM-dd") + " to " + ps.PeriodEnd.ToString("yyyy-MM-dd") })
+                            .ToListAsync(), new());
+
+                        var roster = users.Select(u =>
+                        {
+                            woMap.TryGetValue(u.Id, out var ws);
+                            salaryMap.TryGetValue(u.Id, out var baseSal);
+                            var uLogs = timeLogs.Where(l => l.TechnicianId == u.Id).ToList();
+                            double hrs = uLogs.Sum(l => l.CheckOutTime.HasValue ? Math.Max(0, (l.CheckOutTime.Value - l.CheckInTime).TotalHours) : 0);
+                            return new
+                            {
+                                userId = u.Id,
+                                name = u.Name,
+                                email = u.Email,
+                                isActive = u.IsActive,
+                                completedJobsInPeriod = ws?.CompletedInWindow ?? 0,
+                                completedJobsAllTime = ws?.CompletedAllTime ?? 0,
+                                openAssignedJobs = ws?.OpenAssigned ?? 0,
+                                totalAssignedJobs = ws?.TotalAssigned ?? 0,
+                                loggedHoursInPeriod = Math.Round(hrs, 2),
+                                monthlyBaseSalary = baseSal
+                            };
+                        })
+                        .OrderByDescending(r => r.completedJobsInPeriod)
+                        .ThenByDescending(r => r.openAssignedJobs)
+                        .ToList();
+
+                        return JsonSerializer.Serialize(new
+                        {
+                            lookbackDays = daysBack,
+                            totalTeamMembers = users.Count,
+                            activeTeamMembers = users.Count(u => u.IsActive),
+                            teamPerformanceRoster = roster,
+                            recentPayslips = payslips
+                        });
+                    }
+
+                    case "query_contracts_assets_and_checklists_db":
+                    {
+                        string custNeedle = GetJsonStr(args, "customerName").Trim().ToLowerInvariant();
+                        var contractsQuery = _context.Contracts.AsNoTracking()
+                            .Include(c => c.Customer)
+                            .Where(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId));
+
+                        var assetsQuery = _context.Assets.AsNoTracking()
+                            .Include(a => a.Site)
+                                .ThenInclude(s => s!.Customer)
+                            .Where(a => !a.IsDeleted && (tenantId <= 0 || a.TenantId == tenantId));
+
+                        if (isCustomer)
+                        {
+                            contractsQuery = contractsQuery.Where(c => customerPortalIds.Contains(c.CustomerId));
+                            assetsQuery = assetsQuery.Where(a => a.Site != null && customerPortalIds.Contains(a.Site.CustomerId));
+                        }
+                        else if (!isOwner)
+                        {
+                            // Technician: see assets & checklists for field service; hide financial contract pricing
+                            contractsQuery = contractsQuery.Where(_ => false);
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(custNeedle))
+                        {
+                            contractsQuery = contractsQuery.Where(c => c.Customer != null && c.Customer.Name.ToLower().Contains(custNeedle));
+                            assetsQuery = assetsQuery.Where(a => a.Site != null && a.Site.Customer != null && a.Site.Customer.Name.ToLower().Contains(custNeedle));
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(searchLower))
+                        {
+                            contractsQuery = contractsQuery.Where(c => c.Title.ToLower().Contains(searchLower) || (c.Customer != null && c.Customer.Name.ToLower().Contains(searchLower)));
+                            assetsQuery = assetsQuery.Where(a =>
+                                a.Name.ToLower().Contains(searchLower) ||
+                                a.SerialNumber.ToLower().Contains(searchLower) ||
+                                a.Brand.ToLower().Contains(searchLower) ||
+                                a.Model.ToLower().Contains(searchLower) ||
+                                (a.Site != null && a.Site.Name.ToLower().Contains(searchLower)));
+                        }
+
+                        int activeContractsCount = isOwner || isCustomer ? await contractsQuery.CountAsync(c => c.IsActive) : 0;
+                        decimal annualValue = isOwner || isCustomer
+                            ? (await SafeValAsync(() => contractsQuery.Where(c => c.IsActive).SumAsync(c => (decimal?)c.ContractValue), 0m) ?? 0m)
+                            : 0m;
+
+                        var contracts = isOwner || isCustomer
+                            ? await contractsQuery.OrderByDescending(c => c.Id).Take(limit)
+                                .Select(c => new
+                                {
+                                    id = c.Id,
+                                    title = c.Title,
+                                    customerName = c.Customer != null ? c.Customer.Name : "Client",
+                                    contractValue = c.ContractValue,
+                                    visitFrequencyMonths = c.VisitFrequencyMonths,
+                                    isActive = c.IsActive,
+                                    startDate = c.StartDate.ToString("yyyy-MM-dd"),
+                                    endDate = c.EndDate.ToString("yyyy-MM-dd")
+                                }).ToListAsync()
+                            : new();
+
+                        int totalAssets = await SafeValAsync(() => assetsQuery.CountAsync(), 0);
+                        var assets = await SafeValAsync(() => assetsQuery.OrderByDescending(a => a.Id).Take(limit)
+                            .Select(a => new
+                            {
+                                id = a.Id,
+                                name = a.Name,
+                                serialNumber = a.SerialNumber,
+                                brand = a.Brand,
+                                model = a.Model,
+                                status = a.Status.ToString(),
+                                siteName = a.Site != null ? a.Site.Name : "",
+                                customerName = a.Site != null && a.Site.Customer != null ? a.Site.Customer.Name : "",
+                                location = a.LocationDescription
+                            }).ToListAsync(), new());
+
+                        var checklists = (!isCustomer && (GetJsonBool(args, "includeChecklists") ?? true))
+                            ? await SafeValAsync(() => _context.ChecklistQuestions.AsNoTracking()
+                                .Include(cq => cq.Category)
+                                .Where(cq => cq.IsActive && (cq.Category == null || tenantId <= 0 || cq.Category.TenantId == tenantId))
+                                .Take(25)
+                                .Select(cq => new { cq.Id, cq.Text, category = cq.Category != null ? cq.Category.Name : "" })
+                                .ToListAsync(), new())
+                            : new();
+
+                        return JsonSerializer.Serialize(new
+                        {
+                            activeContractsCount,
+                            annualRecurringContractValue = annualValue,
+                            totalEquipmentAssetsCount = totalAssets,
+                            contracts,
+                            equipmentAssets = assets,
+                            tradeChecklistQuestions = checklists
+                        });
+                    }
+
+                    case "query_sms_reviews_quickbooks_and_audit_db":
+                    {
+                        if (!isOwner)
+                            return JsonSerializer.Serialize(new { error = "Permission denied: Only shop owners/managers can view SMS logs, Google reviews, QuickBooks sync, and audit trails." });
+
+                        string section = GetJsonStr(args, "section").Trim().ToLowerInvariant();
+                        bool all = string.IsNullOrWhiteSpace(section) || section == "all";
+                        int take = Math.Clamp(limit, 1, 30);
+
+                        object? smsData = null;
+                        if (all || section == "sms")
+                        {
+                            var sq = _context.SmsMessages.AsNoTracking().Where(s => tenantId <= 0 || s.TenantId == tenantId);
+                            int totalSms = await SafeValAsync(() => sq.CountAsync(), 0);
+                            int inboundSms = await SafeValAsync(() => sq.CountAsync(s => s.Direction == "Inbound"), 0);
+                            if (!string.IsNullOrWhiteSpace(searchLower))
+                                sq = sq.Where(s => s.CustomerName.ToLower().Contains(searchLower) || s.ToNumber.ToLower().Contains(searchLower) || s.Body.ToLower().Contains(searchLower));
+                            var recentSms = await SafeValAsync(() => sq.OrderByDescending(s => s.Id).Take(take)
+                                .Select(s => new { s.Id, s.CustomerName, s.Direction, s.ToNumber, s.Body, s.Status, s.Category, createdAt = s.CreatedAt.ToString("yyyy-MM-dd HH:mm") })
+                                .ToListAsync(), new());
+                            smsData = new { totalMessages = totalSms, inboundRepliesCount = inboundSms, recentMessages = recentSms };
+                        }
+
+                        object? reviewData = null;
+                        if (all || section == "reviews")
+                        {
+                            var rq = _context.GoogleReviewRequests.AsNoTracking().Where(r => tenantId <= 0 || r.TenantId == tenantId);
+                            int totalRevs = await SafeValAsync(() => rq.CountAsync(), 0);
+                            var recentRevs = await SafeValAsync(() => rq.OrderByDescending(r => r.Id).Take(take)
+                                .Select(r => new { r.Id, r.CustomerName, r.WorkOrderId, r.Channel, r.Status, sentAt = r.SentAt.ToString("yyyy-MM-dd HH:mm") })
+                                .ToListAsync(), new());
+                            reviewData = new { totalReviewRequestsSent = totalRevs, recentRequests = recentRevs };
+                        }
+
+                        object? qbData = null;
+                        if (all || section == "quickbooks")
+                        {
+                            var qbStatus = await SafeValAsync(() => _quickBooksService.GetStatusAsync(), null);
+                            var qbLogs = await SafeValAsync(() => _context.QuickBooksSyncLogs.AsNoTracking()
+                                .Where(l => tenantId <= 0 || l.TenantId == tenantId)
+                                .OrderByDescending(l => l.Id)
+                                .Take(10)
+                                .Select(l => new { l.Id, l.Direction, l.TriggerSource, l.CustomersPushed, l.InvoicesPushed, l.PaymentsPushed, l.PaymentsPulled, l.Status, l.Summary, createdAt = l.CreatedAt.ToString("yyyy-MM-dd HH:mm") })
+                                .ToListAsync(), new());
+                            qbData = new
+                            {
+                                isConnected = qbStatus?.IsConnected ?? false,
+                                twoWayEnabled = qbStatus?.TwoWayEnabled ?? true,
+                                syncedCustomersCount = qbStatus?.MappedCustomersCount ?? 0,
+                                syncedInvoicesCount = qbStatus?.MappedInvoicesCount ?? 0,
+                                lastSyncStatus = qbStatus?.LastSyncStatus ?? "None",
+                                recentSyncLogs = qbLogs
+                            };
+                        }
+
+                        object? auditData = null;
+                        if (all || section == "audit")
+                        {
+                            var aq = _context.AuditLogs.AsNoTracking().Where(a => tenantId <= 0 || a.TenantId == tenantId);
+                            int totalAudits = await SafeValAsync(() => aq.CountAsync(), 0);
+                            var recentAudits = await SafeValAsync(() => aq.OrderByDescending(a => a.Id).Take(take)
+                                .Select(a => new { a.Id, entityName = a.EntityName ?? "", a.EntityId, action = a.Action ?? "", details = a.Details ?? "", timestamp = a.Timestamp.ToString("yyyy-MM-dd HH:mm") })
+                                .ToListAsync(), new());
+                            auditData = new { totalAuditEvents = totalAudits, recentEvents = recentAudits };
+                        }
+
+                        return JsonSerializer.Serialize(new
+                        {
+                            twoWaySms = smsData,
+                            googleReviews = reviewData,
+                            quickBooksSync = qbData,
+                            auditTrail = auditData
+                        });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return JsonSerializer.Serialize(new { error = $"Database query failed: {ex.Message}" });
+            }
+
+            return null;
+        }
+
+        // ── AUTHORITATIVE LIVE SQL SNAPSHOT (EXACT FULL-DB COUNTS & SUMS) ───
+        private async Task<string> BuildLiveShopContextAsync(int tenantId, string currentUserId, bool isOwner, bool isCustomer = false, string callerEmailLower = "")
         {
             var now = DateTime.UtcNow;
             var today = now.Date;
             var sb = new StringBuilder();
 
-            var tenant = await _context.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tenantId);
-            sb.AppendLine($"=== FieldZenPro Live Shop SQL Snapshot ({tenant?.CompanyName ?? "Shop"}) — {now:yyyy-MM-dd HH:mm} UTC ===");
-            sb.AppendLine($"Caller Role: {(isOwner ? "Shop Owner / Admin (Full Authority Across All Modules)" : "Field Technician (Assigned Jobs & Pricebook Parts Only)")}");
+            var tenant = await SafeValAsync(() => _context.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tenantId), null);
+            sb.AppendLine($"=== FieldZenPro Authoritative Live SQL Database Snapshot ({tenant?.CompanyName ?? "Shop"}) — {now:yyyy-MM-dd HH:mm} UTC ===");
 
-            var techs = await _context.Users.AsNoTracking()
-                .Where(u => u.TenantId == tenantId && u.IsActive)
-                .Select(u => new { u.Id, Name = u.FullName ?? u.Email ?? "Team Member" })
-                .Take(25)
-                .ToListAsync();
-            if (isOwner)
+            // ── ROLE 1: CUSTOMER PORTAL (STRICT OWN-ACCOUNT ISOLATION) ──────
+            if (isCustomer)
             {
-                sb.AppendLine($"TEAM ROSTER ({techs.Count}): " + string.Join(" | ", techs.Select(t => $"{t.Name} [id:{t.Id}]")));
-            }
+                var cIds = await ResolveCustomerPortalCustomerIdsAsync(tenantId, callerEmailLower);
+                sb.AppendLine("Caller Role: Customer Portal User (Read-Only Access Strictly Limited to Own Jobs, Own Estimates, and Own Invoices).");
+                if (cIds.Count == 0)
+                {
+                    sb.AppendLine("Customer Account Match: 0 linked customer records found for this login email.");
+                    return sb.ToString();
+                }
 
-            var woQuery = _context.WorkOrders.AsNoTracking()
-                .Include(w => w.Customer)
-                .Include(w => w.Technician)
-                .Where(w => !w.IsDeleted && w.Status != WorkOrderStatus.Cancelled);
-            if (!isOwner)
-            {
-                woQuery = woQuery.Where(w => w.TechnicianId == currentUserId);
-            }
+                int myJobs = await SafeValAsync(() => _context.WorkOrders.AsNoTracking().CountAsync(w => !w.IsDeleted && cIds.Contains(w.CustomerId) && w.Status != WorkOrderStatus.Cancelled), 0);
+                int myOpenJobs = await SafeValAsync(() => _context.WorkOrders.AsNoTracking().CountAsync(w => !w.IsDeleted && cIds.Contains(w.CustomerId) && w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Cancelled), 0);
+                int myQuotes = await SafeValAsync(() => _context.Quotations.AsNoTracking().CountAsync(q => !q.IsDeleted && cIds.Contains(q.CustomerId)), 0);
+                int myInvoices = await SafeValAsync(() => _context.Invoices.AsNoTracking().CountAsync(i => !i.IsDeleted && cIds.Contains(i.CustomerId) && i.Status != InvoiceStatus.Cancelled), 0);
+                decimal myUnpaid = await SafeValAsync(() => _context.Invoices.AsNoTracking()
+                    .Where(i => !i.IsDeleted && cIds.Contains(i.CustomerId) && i.Status != InvoiceStatus.Paid && i.Status != InvoiceStatus.Cancelled)
+                    .SumAsync(i => (decimal?)(i.TotalAmount - i.AmountPaid)), 0m) ?? 0m;
 
-            var recentWos = await woQuery
-                .OrderByDescending(w => w.IsPriority)
-                .ThenByDescending(w => w.Id)
-                .Take(40)
-                .ToListAsync();
-
-            var openWos = recentWos.Where(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Approved).ToList();
-            sb.AppendLine($"OPEN WORK ORDERS ({openWos.Count}):");
-            foreach (var w in openWos.Take(25))
-            {
-                sb.AppendLine($"  WO-{w.Id:D4} (id={w.Id}) | Cust: {w.Customer?.Name ?? "Client"} (custId={w.CustomerId}, phone={w.Customer?.Phone}) | {w.Description} | Status: {w.Status} | Tech: {w.Technician?.FullName ?? "UNASSIGNED"} | Sched: {(w.ScheduledDate.HasValue ? w.ScheduledDate.Value.ToString("yyyy-MM-dd") : "unscheduled")}");
-            }
-
-            var products = await _context.Products.AsNoTracking()
-                .Where(p => !p.IsDeleted)
-                .OrderByDescending(p => p.Id)
-                .Take(20)
-                .Select(p => new { p.Id, p.Name, p.ItemType, p.Price })
-                .ToListAsync();
-            sb.AppendLine($"PRICEBOOK ITEMS ({products.Count} shown): " + string.Join(" | ", products.Select(p => $"{p.Name} ({p.ItemType} ${p.Price:N2})")));
-
-            if (!isOwner)
-            {
+                sb.AppendLine($"YOUR EXACT ACCOUNT TOTALS: Total Service Calls={myJobs} (Open={myOpenJobs}), Estimates={myQuotes}, Invoices={myInvoices}, Open Balance Due=${Math.Max(0m, myUnpaid):N2}");
                 return sb.ToString();
             }
 
-            var customers = await _context.Customers.AsNoTracking()
-                .Where(c => !c.IsDeleted)
-                .OrderByDescending(c => c.Id)
-                .Take(25)
-                .Select(c => new { c.Id, c.Name, c.Phone, c.Address })
-                .ToListAsync();
-            sb.AppendLine($"CUSTOMERS ({customers.Count} recent): " + string.Join(" | ", customers.Select(c => $"#{c.Id} {c.Name} ({c.Phone})")));
-
-            var quotes = await _context.Quotations.AsNoTracking()
-                .Include(q => q.Customer)
-                .Where(q => !q.IsDeleted)
-                .OrderByDescending(q => q.Id)
-                .Take(12)
-                .Select(q => new { q.Id, q.QuoteNumber, Cust = q.Customer != null ? q.Customer.Name : "Client", q.GrandTotal, q.Status, q.IsTiered })
-                .ToListAsync();
-            sb.AppendLine($"ESTIMATES / QUOTES ({quotes.Count} recent): " + string.Join(" | ", quotes.Select(q => $"{q.QuoteNumber} ({q.Cust}, ${q.GrandTotal:N2}, {(q.IsTiered ? "3-Tier G/B/B" : "Custom")}, {q.Status})")));
-
-            var invoices = await _context.Invoices.AsNoTracking()
-                .Include(i => i.Customer)
-                .Where(i => !i.IsDeleted)
-                .OrderByDescending(i => i.Id)
-                .Take(15)
-                .Select(i => new { i.Id, i.InvoiceNumber, Cust = i.Customer != null ? i.Customer.Name : "Client", i.TotalAmount, i.AmountPaid, i.Status, i.DueDate })
-                .ToListAsync();
-            var unpaidTotal = invoices.Where(i => i.Status != InvoiceStatus.Paid).Sum(i => Math.Max(0, i.TotalAmount - i.AmountPaid));
-            sb.AppendLine($"INVOICES ({invoices.Count} recent, Unpaid Due=${unpaidTotal:N2}): " + string.Join(" | ", invoices.Select(i => $"{i.InvoiceNumber} [id={i.Id}] ({i.Cust}, ${i.TotalAmount:N2}, {i.Status})")));
-
-            var contracts = await _context.Contracts.AsNoTracking()
-                .Include(c => c.Customer)
-                .Where(c => !c.IsDeleted && c.IsActive)
-                .OrderByDescending(c => c.Id)
-                .Take(8)
-                .Select(c => new { c.Id, c.Title, Cust = c.Customer != null ? c.Customer.Name : "Client", c.ContractValue, c.VisitFrequencyMonths })
-                .ToListAsync();
-            if (contracts.Count > 0)
+            // ── ROLE 2: FIELD TECHNICIAN (STRICT OWN-ASSIGNED JOBS + PRICEBOOK) ─
+            if (!isOwner)
             {
-                sb.AppendLine($"ACTIVE CONTRACTS/AMCs ({contracts.Count}): " + string.Join(" | ", contracts.Select(c => $"{c.Title} ({c.Cust}, ${c.ContractValue:N2}/yr)")));
+                sb.AppendLine("Caller Role: Field Technician (Strictly Limited to Own Assigned Work Orders, Equipment Checklists, and Pricebook Parts/Services).");
+
+                var techWoBase = _context.WorkOrders.AsNoTracking()
+                    .Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && w.TechnicianId == currentUserId && w.Status != WorkOrderStatus.Cancelled);
+
+                int myTotalAssigned = await SafeValAsync(() => techWoBase.CountAsync(), 0);
+                int myOpenAssigned = await SafeValAsync(() => techWoBase.CountAsync(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Approved), 0);
+                int myTodayAssigned = await SafeValAsync(() => techWoBase.CountAsync(w => w.ScheduledDate.HasValue && w.ScheduledDate.Value.Date == today && w.Status != WorkOrderStatus.Completed), 0);
+                int myCompleted = await SafeValAsync(() => techWoBase.CountAsync(w => w.Status == WorkOrderStatus.Completed || w.Status == WorkOrderStatus.Approved), 0);
+                int totalPricebook = await SafeValAsync(() => _context.Products.AsNoTracking().CountAsync(p => !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId)), 0);
+
+                sb.AppendLine($"YOUR EXACT ASSIGNED TOTALS: Total Assigned Jobs={myTotalAssigned}, Active Open Stops={myOpenAssigned}, Scheduled Today={myTodayAssigned}, Completed By You={myCompleted}, Pricebook Catalog Items={totalPricebook}");
+
+                var myOpenStops = await SafeValAsync(() => techWoBase
+                    .Include(w => w.Customer)
+                    .Where(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Approved)
+                    .OrderByDescending(w => w.IsPriority)
+                    .ThenBy(w => w.ScheduledDate)
+                    .Take(20)
+                    .ToListAsync(), new List<WorkOrder>());
+
+                sb.AppendLine($"YOUR ACTIVE ASSIGNED STOPS ({myOpenStops.Count} shown of {myOpenAssigned} open):");
+                foreach (var w in myOpenStops)
+                {
+                    sb.AppendLine($"  WO-{w.Id:D4} (id={w.Id}) | {w.Customer?.Name ?? "Client"} ({w.Customer?.Address}) | {w.Description} | Status={w.Status} | Sched={(w.ScheduledDate.HasValue ? w.ScheduledDate.Value.ToString("yyyy-MM-dd") : "unscheduled")}");
+                }
+
+                return sb.ToString();
             }
 
-            try
-            {
-                var smsThreads = await _smsService.GetThreadsAsync();
-                sb.AppendLine($"RECENT 2-WAY SMS THREADS ({smsThreads.Count}): " + string.Join(" | ", smsThreads.Take(6).Select(t => $"{t.CustomerName} ({t.Phone}): \"{t.LastMessageBody}\"")));
-            }
-            catch { }
+            // ── ROLE 3: SHOP OWNER / ADMIN / MANAGER (FULL DATABASE AUTHORITY) ──
+            sb.AppendLine("Caller Role: Shop Owner / Admin (Full Read & Action Authority Across EVERY Module in FieldZenPro).");
+
+            // 1. Exact Full-Database SQL Aggregates (NEVER truncated by .Take()!)
+            int exactTotalCustomers = await SafeValAsync(() => _context.Customers.AsNoTracking().CountAsync(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId)), 0);
+            int exactActiveCustomers = await SafeValAsync(() => _context.Customers.AsNoTracking().CountAsync(c => !c.IsDeleted && c.IsActive && (tenantId <= 0 || c.TenantId == tenantId)), 0);
+            int exactTotalSites = await SafeValAsync(() => _context.Sites.AsNoTracking().CountAsync(s => !s.IsDeleted && (tenantId <= 0 || s.TenantId == tenantId)), 0);
+
+            var woBase = _context.WorkOrders.AsNoTracking().Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && w.Status != WorkOrderStatus.Cancelled);
+            int exactTotalWos = await SafeValAsync(() => woBase.CountAsync(), 0);
+            int exactOpenWos = await SafeValAsync(() => woBase.CountAsync(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Approved), 0);
+            int exactUnassignedWos = await SafeValAsync(() => woBase.CountAsync(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Approved && (w.TechnicianId == null || w.TechnicianId == "")), 0);
+            int exactTodayWos = await SafeValAsync(() => woBase.CountAsync(w => w.ScheduledDate.HasValue && w.ScheduledDate.Value.Date == today && w.Status != WorkOrderStatus.Completed), 0);
+            int exactInProgressWos = await SafeValAsync(() => woBase.CountAsync(w => w.Status == WorkOrderStatus.InProgress), 0);
+            int exactWaitingPartsWos = await SafeValAsync(() => woBase.CountAsync(w => w.Status == WorkOrderStatus.WaitingForParts), 0);
+            int exactCompletedWos = await SafeValAsync(() => woBase.CountAsync(w => w.Status == WorkOrderStatus.Completed || w.Status == WorkOrderStatus.Approved), 0);
+
+            var invBase = _context.Invoices.AsNoTracking().Where(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.Status != InvoiceStatus.Cancelled);
+            int exactTotalInvoices = await SafeValAsync(() => invBase.CountAsync(), 0);
+            int exactPaidInvoices = await SafeValAsync(() => invBase.CountAsync(i => i.Status == InvoiceStatus.Paid), 0);
+            int exactUnpaidInvoices = await SafeValAsync(() => invBase.CountAsync(i => i.Status != InvoiceStatus.Paid), 0);
+            decimal exactTotalBilled = await SafeValAsync(() => invBase.SumAsync(i => (decimal?)i.TotalAmount), 0m) ?? 0m;
+            decimal exactTotalPaid = await SafeValAsync(() => invBase.SumAsync(i => (decimal?)i.AmountPaid), 0m) ?? 0m;
+            decimal exactUnpaidBalance = await SafeValAsync(() => invBase.Where(i => i.Status != InvoiceStatus.Paid).SumAsync(i => (decimal?)(i.TotalAmount - i.AmountPaid)), 0m) ?? 0m;
+
+            var quoteBase = _context.Quotations.AsNoTracking().Where(q => !q.IsDeleted && (tenantId <= 0 || q.TenantId == tenantId));
+            int exactTotalQuotes = await SafeValAsync(() => quoteBase.CountAsync(), 0);
+            int exactTieredQuotes = await SafeValAsync(() => quoteBase.CountAsync(q => q.IsTiered), 0);
+            decimal exactQuotesTotalValue = await SafeValAsync(() => quoteBase.SumAsync(q => (decimal?)q.GrandTotal), 0m) ?? 0m;
+
+            int exactCategories = await SafeValAsync(() => _context.Categories.AsNoTracking().CountAsync(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId)), 0);
+            int exactParts = await SafeValAsync(() => _context.Products.AsNoTracking().CountAsync(p => !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId) && p.ItemType != "Service"), 0);
+            int exactServices = await SafeValAsync(() => _context.Products.AsNoTracking().CountAsync(p => !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId) && p.ItemType == "Service"), 0);
+            int exactActiveContracts = await SafeValAsync(() => _context.Contracts.AsNoTracking().CountAsync(c => !c.IsDeleted && c.IsActive && (tenantId <= 0 || c.TenantId == tenantId)), 0);
+            decimal exactContractAnnualVal = await SafeValAsync(() => _context.Contracts.AsNoTracking().Where(c => !c.IsDeleted && c.IsActive && (tenantId <= 0 || c.TenantId == tenantId)).SumAsync(c => (decimal?)c.ContractValue), 0m) ?? 0m;
+            int exactAssets = await SafeValAsync(() => _context.Assets.AsNoTracking().CountAsync(a => !a.IsDeleted && (tenantId <= 0 || a.TenantId == tenantId)), 0);
+
+            var techs = await SafeValAsync(() => _context.Users.AsNoTracking()
+                .Where(u => u.TenantId == tenantId && u.IsActive)
+                .Select(u => new { u.Id, Name = u.FullName ?? u.Email ?? "Team Member" })
+                .ToListAsync(), new());
+
+            sb.AppendLine("AUTHORITATIVE FULL-DATABASE SQL TOTALS (EXACT COUNTS & SUMS — ALWAYS REPORT THESE EXACT TOTALS, NEVER USE PREVIEW SAMPLE SIZES):");
+            sb.AppendLine($"  • Exact Total Customers in Database: {exactTotalCustomers} (Active Customers: {exactActiveCustomers}, Customer Sites: {exactTotalSites})");
+            sb.AppendLine($"  • Exact Work Orders Breakdown: {exactTotalWos} Total Non-Cancelled ({exactOpenWos} Open/Active, {exactUnassignedWos} Unassigned, {exactTodayWos} Scheduled Today, {exactInProgressWos} In Progress, {exactWaitingPartsWos} Waiting for Parts, {exactCompletedWos} Completed)");
+            sb.AppendLine($"  • Exact Invoices & Revenue Totals: {exactTotalInvoices} Total Invoices ({exactPaidInvoices} Paid, {exactUnpaidInvoices} Unpaid/Open) | Total Billed=${exactTotalBilled:N2} | Total Collected=${exactTotalPaid:N2} | Exact Total Unpaid Balance Due=${Math.Max(0m, exactUnpaidBalance):N2}");
+            sb.AppendLine($"  • Exact Estimates / Quotes Totals: {exactTotalQuotes} Total ({exactTieredQuotes} 3-Tier Good/Better/Best, {Math.Max(0, exactTotalQuotes - exactTieredQuotes)} Custom) | Total Pipeline Value=${exactQuotesTotalValue:N2}");
+            sb.AppendLine($"  • Exact Pricebook & Contracts Totals: {exactCategories} Categories, {exactParts} Parts, {exactServices} Labor Services | {exactActiveContracts} Active Maintenance Contracts (${exactContractAnnualVal:N2}/yr) | {exactAssets} Registered Equipment Assets");
+            sb.AppendLine($"  • Active Team Roster ({techs.Count} active users): " + (techs.Count > 0 ? string.Join(" | ", techs.Take(30).Select(t => $"{t.Name} [id:{t.Id}]")) : "No active technicians"));
 
             try
             {
                 var qb = await _quickBooksService.GetStatusAsync();
-                sb.AppendLine($"QUICKBOOKS 2-WAY SYNC: {(qb.IsConnected ? "Connected" : "Disconnected")}, Mode={(qb.TwoWayEnabled ? "2-Way Sync Enabled" : "Manual Sync")}, SyncedCustomers={qb.MappedCustomersCount}, SyncedInvoices={qb.MappedInvoicesCount}, LastSync={qb.LastSyncStatus ?? "None"}");
+                sb.AppendLine($"  • QuickBooks 2-Way Sync: {(qb.IsConnected ? "Connected" : "Not connected")} ({(qb.TwoWayEnabled ? "2-way sync enabled" : "manual sync")}), Mapped Customers={qb.MappedCustomersCount}, Mapped Invoices={qb.MappedInvoicesCount}, Last Sync={qb.LastSyncStatus ?? "None"}");
             }
             catch { }
+
+            // 2. Concise Recent Activity Previews (explicitly labeled as small previews so LLM calls query_*_db for full searches!)
+            var openWosPreview = await SafeValAsync(() => woBase
+                .Include(w => w.Customer)
+                .Include(w => w.Technician)
+                .Where(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Approved)
+                .OrderByDescending(w => w.IsPriority)
+                .ThenByDescending(w => w.Id)
+                .Take(15)
+                .ToListAsync(), new List<WorkOrder>());
+
+            sb.AppendLine($"\nRECENT OPEN WORK ORDERS PREVIEW (showing {openWosPreview.Count} of {exactOpenWos} open — call query_work_orders_db to search/filter all {exactTotalWos} jobs):");
+            foreach (var w in openWosPreview)
+            {
+                sb.AppendLine($"  WO-{w.Id:D4} (id={w.Id}) | Cust: {w.Customer?.Name ?? "Client"} (custId={w.CustomerId}, phone={w.Customer?.Phone}) | {w.Description} | Status: {w.Status} | Tech: {w.Technician?.FullName ?? "UNASSIGNED"} | Sched: {(w.ScheduledDate.HasValue ? w.ScheduledDate.Value.ToString("yyyy-MM-dd") : "unscheduled")}");
+            }
+
+            var recentCustomersPreview = await SafeValAsync(() => _context.Customers.AsNoTracking()
+                .Where(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId))
+                .OrderByDescending(c => c.Id)
+                .Take(10)
+                .Select(c => new { c.Id, c.Name, c.Phone })
+                .ToListAsync(), new());
+            sb.AppendLine($"RECENT CUSTOMERS PREVIEW (showing newest {recentCustomersPreview.Count} out of {exactTotalCustomers} total customers in DB — call query_customers_db to search all {exactTotalCustomers} customers): " +
+                          string.Join(" | ", recentCustomersPreview.Select(c => $"#{c.Id} {c.Name} ({c.Phone})")));
+
+            var unpaidInvoicesPreview = await SafeValAsync(() => invBase
+                .Include(i => i.Customer)
+                .Where(i => i.Status != InvoiceStatus.Paid)
+                .OrderByDescending(i => i.Id)
+                .Take(10)
+                .Select(i => new { i.Id, i.InvoiceNumber, Cust = i.Customer != null ? i.Customer.Name : "Client", i.TotalAmount, i.AmountPaid, i.Status })
+                .ToListAsync(), new());
+            sb.AppendLine($"RECENT UNPAID INVOICES PREVIEW (showing {unpaidInvoicesPreview.Count} of {exactUnpaidInvoices} unpaid invoices, total unpaid across ALL invoices=${Math.Max(0m, exactUnpaidBalance):N2} — call query_invoices_and_revenue_db for full ledger): " +
+                          string.Join(" | ", unpaidInvoicesPreview.Select(i => $"{i.InvoiceNumber} [id={i.Id}] ({i.Cust}, Due ${Math.Max(0m, i.TotalAmount - i.AmountPaid):N2}, {i.Status})")));
 
             return sb.ToString();
         }
@@ -1607,6 +3055,29 @@ namespace MytechERP.API.Controllers
                         NewStatus = st
                     };
                 }
+                case "propose_update_work_order_details":
+                {
+                    int woId = GetJsonInt(args, "workOrderId") ?? 0;
+                    if (woId <= 0) return null;
+                    var notes = GetJsonStr(args, "technicianNotes");
+                    var desc = GetJsonStr(args, "description");
+                    var date = GetJsonStr(args, "targetDate");
+                    var prio = GetJsonBool(args, "isPriority");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "update_wo_details",
+                        ModuleBadge = "WORK ORDER",
+                        Summary = !string.IsNullOrWhiteSpace(notes)
+                            ? $"Save field notes on WO-{woId:D4}: \"{(notes.Length > 60 ? notes.Substring(0, 57) + "..." : notes)}\""
+                            : $"Update details on WO-{woId:D4}",
+                        WorkOrderId = woId,
+                        TechnicianNotes = string.IsNullOrWhiteSpace(notes) ? null : notes,
+                        Description = string.IsNullOrWhiteSpace(desc) ? null : desc,
+                        TargetDate = string.IsNullOrWhiteSpace(date) ? null : date,
+                        IsPriority = prio
+                    };
+                }
                 case "propose_assign_or_schedule_job":
                 {
                     int woId = GetJsonInt(args, "workOrderId") ?? 0;
@@ -1690,6 +3161,27 @@ namespace MytechERP.API.Controllers
                         CustomerPhone = phone,
                         CustomerEmail = GetJsonStr(args, "customerEmail"),
                         CustomerAddress = GetJsonStr(args, "customerAddress")
+                    };
+                }
+                case "propose_update_customer":
+                {
+                    var cname = GetJsonStr(args, "customerName");
+                    var phone = GetJsonStr(args, "customerPhone");
+                    var email = GetJsonStr(args, "customerEmail");
+                    var addr = GetJsonStr(args, "customerAddress");
+                    var newName = GetJsonStr(args, "newCustomerName");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "update_customer",
+                        ModuleBadge = "CRM CUSTOMERS",
+                        Summary = $"Update Customer '{cname}' contact/address details",
+                        CustomerId = GetJsonInt(args, "customerId"),
+                        CustomerName = cname,
+                        ItemName = string.IsNullOrWhiteSpace(newName) ? null : newName,
+                        CustomerPhone = string.IsNullOrWhiteSpace(phone) ? null : phone,
+                        CustomerEmail = string.IsNullOrWhiteSpace(email) ? null : email,
+                        CustomerAddress = string.IsNullOrWhiteSpace(addr) ? null : addr
                     };
                 }
                 case "propose_create_estimate":
@@ -1802,6 +3294,38 @@ namespace MytechERP.API.Controllers
                         IsTaxable = GetJsonBool(args, "isTaxable")
                     };
                 }
+                case "propose_create_category":
+                {
+                    var catName = GetJsonStr(args, "categoryName");
+                    var catType = GetJsonStr(args, "categoryType");
+                    if (string.IsNullOrWhiteSpace(catType)) catType = "Material";
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "create_category",
+                        ModuleBadge = "CATEGORIES",
+                        Summary = $"Create {catType} Category '{catName}'",
+                        ItemName = catName,
+                        CategoryType = catType,
+                        Description = GetJsonStr(args, "description")
+                    };
+                }
+                case "propose_adjust_inventory_stock":
+                {
+                    var itemName = GetJsonStr(args, "itemName");
+                    int qty = GetJsonInt(args, "quantityOnHand") ?? 10;
+                    var bin = GetJsonStr(args, "binLocation");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "adjust_inventory",
+                        ModuleBadge = "INVENTORY",
+                        Summary = $"Set warehouse stock for '{itemName}' to {qty} on hand",
+                        ItemName = itemName,
+                        Quantity = qty,
+                        BinLocation = string.IsNullOrWhiteSpace(bin) ? null : bin
+                    };
+                }
                 case "propose_create_contract":
                 {
                     var cname = GetJsonStr(args, "customerName");
@@ -1819,6 +3343,26 @@ namespace MytechERP.API.Controllers
                         Description = desc,
                         Amount = amt,
                         FrequencyMonths = freq
+                    };
+                }
+                case "propose_create_customer_asset":
+                {
+                    var cname = GetJsonStr(args, "customerName");
+                    var assetName = GetJsonStr(args, "assetName");
+                    var serial = GetJsonStr(args, "serialNumber");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "create_asset",
+                        ModuleBadge = "EQUIPMENT ASSET",
+                        Summary = $"Register equipment '{assetName}'" + (!string.IsNullOrWhiteSpace(serial) ? $" (SN: {serial})" : "") + $" for {cname}",
+                        CustomerId = GetJsonInt(args, "customerId"),
+                        CustomerName = cname,
+                        ItemName = assetName,
+                        SerialNumber = string.IsNullOrWhiteSpace(serial) ? null : serial,
+                        Brand = GetJsonStr(args, "brand"),
+                        Model = GetJsonStr(args, "model"),
+                        Description = GetJsonStr(args, "locationDescription")
                     };
                 }
                 case "propose_run_quickbooks_sync":
@@ -1841,30 +3385,44 @@ namespace MytechERP.API.Controllers
             var tenantId = _currentUser.TenantId ?? 0;
             var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? _currentUser.UserId ?? "";
             bool isOwner = IsOwnerOrManagerCaller();
+            bool isCustomer = IsCustomerCaller();
+            string callerEmailLower = GetCallerEmailLower();
             var text = message.Trim();
             var lower = text.ToLowerInvariant();
             var actions = new List<MuseActionDto>();
             var executed = new List<string>();
             string reply = "";
 
-            // 1. Primary Path: Live Multi-Module Gemini 3.5 Flash-Lite Agentic Function-Calling!
+            // 1. Primary Path: Live Multi-Module Gemini Agentic SQL Function-Calling!
             if (_muse.IsConfigured)
             {
-                var liveSqlContext = await BuildLiveShopContextAsync(tenantId, currentUserId, isOwner);
+                var liveSqlContext = await BuildLiveShopContextAsync(tenantId, currentUserId, isOwner, isCustomer, callerEmailLower);
+                string rolePrompt = isOwner
+                    ? "The current user is the Shop Owner / Admin with FULL authority to query or command EVERY module in FieldZenPro: Jobs & Dispatch, Technician Assignment, Batch Routing, CRM Customers & Sites, Customer Equipment Assets, 3-Tier Good/Better/Best Estimates & Custom Quotes, Invoicing & Card/ACH Payments, 2-Way Customer SMS, Automated Google Review Requests, Pricebook Parts/Services & Categories, Warehouse Inventory, Team Workload & Payroll, Preventive Maintenance Contracts/AMCs, Audit Trails, and 2-Way QuickBooks Online Sync. "
+                    : (isCustomer
+                        ? "The current user is a Customer Portal user. They have read-only access STRICTLY to their own service calls, their own estimates/quotes, and their own invoices/balances. NEVER reveal total shop customer counts, other customers, technician internal notes, company-wide revenue, payroll, or QuickBooks status, and politely decline any administrative actions. "
+                        : "The current user is a Field Technician. They may ONLY view their own assigned work orders, look up pricebook parts/service rates and equipment checklists, update the status of their own assigned work orders, or add field notes to their own assigned work orders. Politely decline requests to view total shop customer counts, company-wide invoices/revenue, payroll, QuickBooks, or other technicians' jobs. ");
+
                 var systemPrompt =
-                    "You are Muse, the Full-Product AI Operations Copilot built into FieldZenPro field service software. " +
-                    (isOwner
-                        ? "The current user is the Shop Owner / Admin with FULL authority to query or command EVERY module: Jobs & Dispatch, Technician Assignment, Batch Routing, CRM Customers, 3-Tier Good/Better/Best Estimates & Custom Quotes, Invoicing & Card/ACH Payments, 2-Way Customer SMS, Automated Google Review Requests, Pricebook Parts & Services, Preventive Maintenance Contracts/AMCs, and 2-Way QuickBooks Online Sync. "
-                        : "The current user is a Field Technician. They may ONLY view their own assigned jobs, look up pricebook parts, and update the status of their own assigned work orders. Politely decline requests to view company invoices/revenue, dispatch other technicians, or access billing/QuickBooks. ") +
-                    "Whenever the user asks to perform ANY action (dispatch, assign, schedule, update status, create job/customer/estimate/invoice/pricebook item/contract, mark invoice paid, send SMS, send Google review, or sync QuickBooks), call the matching propose_* tool function so FieldZenPro can render a 1-click confirmation card (or execute it immediately) AND include a concise confirmation summary in text. " +
-                    "For factual questions, answer accurately using ONLY the real records in the live SQL snapshot below — never invent numbers or fake jobs. " +
-                    "STRICT PLAIN-TEXT FORMATTING RULES: NEVER use markdown heading hashes (#, ##, ###), NEVER use asterisks (* or **), NEVER use horizontal dividers (---), NEVER wrap words or IDs in backticks (`), NEVER use emojis, and NEVER echo raw key=value flags like Connected=False or TwoWay=True. " +
-                    "Instead, write clean plain English: put short section titles on their own line ending with a colon (for example, Shop Overview:), start list items with a clean bullet dot (• Label: Value), and translate statuses into natural business English.\n\n" +
+                    "You are Muse, the Live-SQL AI Operations Copilot built into FieldZenPro field service software. " +
+                    rolePrompt +
+                    "CRITICAL DATABASE ACCURACY & ANTI-HALLUCINATION RULES:\n" +
+                    "1. ONLY report counts, dollar amounts, names, and statuses fetched directly from the live SQL database (via the AUTHORITATIVE FULL-DATABASE SQL TOTALS section below or by calling your query_*_db tools). NEVER guess, never estimate, and NEVER count a 10-row or 15-row recent preview list as the total number of records in the database!\n" +
+                    "2. Whenever the user searches for a specific customer, job, invoice, estimate, part, technician performance ranking, contract, equipment serial, SMS, or audit log — or asks for any breakdown not fully listed in the snapshot — ALWAYS call the matching query_*_db tool first before answering.\n" +
+                    "3. Do NOT answer trivia, general world questions, or anything outside FieldZenPro and the caller's permitted shop role; politely keep every answer strictly grounded in their permitted FieldZenPro workspace data.\n" +
+                    "4. Whenever a permitted user asks to perform an action (dispatch, assign, schedule, update status/notes, create/update customer, create job/estimate/invoice/pricebook item/category/contract/asset, adjust inventory, mark invoice paid, send SMS, send Google review, or sync QuickBooks), call the matching propose_* tool function AND write a clear confirmation summary.\n" +
+                    "5. STRICT PLAIN-TEXT FORMATTING RULES: NEVER use markdown heading hashes (#, ##, ###), NEVER use asterisks (* or **), NEVER use horizontal dividers (---), NEVER wrap words or IDs in backticks (`), NEVER use emojis, and NEVER echo raw developer flags or tool names.\n" +
+                    "Instead, write crisp plain business English: put short section titles on their own line ending with a colon (for example, Customer Database Summary:), and start bullet lines with a clean dot (• Label: Value).\n\n" +
                     liveSqlContext +
                     (!string.IsNullOrWhiteSpace(contextText) ? $"\nAdditional UI Context:\n{contextText}" : "");
 
-                var toolDecls = BuildGeminiToolDeclarations(isOwner);
-                var turn = await _muse.CompleteAgentTurnAsync(systemPrompt, text, toolDecls);
+                var toolDecls = BuildGeminiToolDeclarations(isOwner, isCustomer);
+                var turn = await _muse.CompleteAgentTurnAsync(
+                    systemPrompt,
+                    text,
+                    toolDecls,
+                    (toolName, argsJson) => ExecuteMuseReadToolAsync(toolName, argsJson, tenantId, currentUserId, isOwner, isCustomer, callerEmailLower));
+
                 if (turn.UsedLlm)
                 {
                     foreach (var tc in turn.ToolCalls)
@@ -1877,7 +3435,7 @@ namespace MytechERP.API.Controllers
             }
 
             // 2. Deterministic Fallback Matcher (if LLM wasn't configured or returned 0 tool calls on a clear command)
-            if (actions.Count == 0)
+            if (!isCustomer && actions.Count == 0)
             {
                 await TryAppendDeterministicActionsAsync(tenantId, currentUserId, isOwner, text, lower, actions);
             }
@@ -1901,8 +3459,7 @@ namespace MytechERP.API.Controllers
                 }
                 else
                 {
-                    var openCount = await _context.WorkOrders.CountAsync(w => !w.IsDeleted && w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Cancelled);
-                    reply = $"Live Shop Snapshot: You currently have {openCount} active work order(s) on your board. Ask me to dispatch technicians, create jobs, build Good/Better/Best estimates, issue invoices, send 2-way customer SMS, or sync QuickBooks.";
+                    reply = await BuildDeterministicLiveSqlAnswerAsync(tenantId, currentUserId, isOwner, isCustomer, callerEmailLower, lower);
                 }
             }
 
@@ -1914,6 +3471,65 @@ namespace MytechERP.API.Controllers
                 ProposedActions = autoExecute ? new List<MuseActionDto>() : actions,
                 ExecutedActions = executed
             };
+        }
+
+        private async Task<string> BuildDeterministicLiveSqlAnswerAsync(
+            int tenantId,
+            string currentUserId,
+            bool isOwner,
+            bool isCustomer,
+            string callerEmailLower,
+            string lower)
+        {
+            var today = DateTime.UtcNow.Date;
+
+            if (isCustomer)
+            {
+                var cIds = await ResolveCustomerPortalCustomerIdsAsync(tenantId, callerEmailLower);
+                int myOpen = await SafeValAsync(() => _context.WorkOrders.AsNoTracking().CountAsync(w => !w.IsDeleted && cIds.Contains(w.CustomerId) && w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Cancelled), 0);
+                decimal myDue = await SafeValAsync(() => _context.Invoices.AsNoTracking().Where(i => !i.IsDeleted && cIds.Contains(i.CustomerId) && i.Status != InvoiceStatus.Paid && i.Status != InvoiceStatus.Cancelled).SumAsync(i => (decimal?)(i.TotalAmount - i.AmountPaid)), 0m) ?? 0m;
+                return $"Your Account Summary:\n• Active Service Calls: {myOpen}\n• Current Open Balance Due: ${Math.Max(0m, myDue):N2}";
+            }
+
+            if (!isOwner)
+            {
+                if (lower.Contains("customer") || lower.Contains("invoice") || lower.Contains("revenue") || lower.Contains("payroll") || lower.Contains("quickbooks"))
+                {
+                    return "Permission Notice:\n• Field Technician accounts only have access to their own assigned stops, equipment checklists, and pricebook parts. Contact your shop owner for company-wide customer, billing, or QuickBooks totals.";
+                }
+
+                var techWos = _context.WorkOrders.AsNoTracking().Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && w.TechnicianId == currentUserId && w.Status != WorkOrderStatus.Cancelled);
+                int myOpen = await SafeValAsync(() => techWos.CountAsync(w => w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Approved), 0);
+                int myToday = await SafeValAsync(() => techWos.CountAsync(w => w.ScheduledDate.HasValue && w.ScheduledDate.Value.Date == today && w.Status != WorkOrderStatus.Completed), 0);
+                int myDone = await SafeValAsync(() => techWos.CountAsync(w => w.Status == WorkOrderStatus.Completed || w.Status == WorkOrderStatus.Approved), 0);
+                return $"Your Assigned Route Summary:\n• Active Assigned Jobs: {myOpen}\n• Stops Scheduled Today: {myToday}\n• Completed Jobs: {myDone}";
+            }
+
+            if (lower.Contains("customer") || lower.Contains("client"))
+            {
+                int totalCust = await SafeValAsync(() => _context.Customers.AsNoTracking().CountAsync(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId)), 0);
+                int activeCust = await SafeValAsync(() => _context.Customers.AsNoTracking().CountAsync(c => !c.IsDeleted && c.IsActive && (tenantId <= 0 || c.TenantId == tenantId)), 0);
+                int sites = await SafeValAsync(() => _context.Sites.AsNoTracking().CountAsync(s => !s.IsDeleted && (tenantId <= 0 || s.TenantId == tenantId)), 0);
+                return $"Customer Database Summary:\n• Total Customers in Database: {totalCust:N0}\n• Active Customers: {activeCust:N0}\n• Registered Service Sites: {sites:N0}";
+            }
+
+            if (lower.Contains("invoice") || lower.Contains("revenue") || lower.Contains("unpaid") || lower.Contains("balance") || lower.Contains("paid"))
+            {
+                var invs = _context.Invoices.AsNoTracking().Where(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.Status != InvoiceStatus.Cancelled);
+                int totalInv = await SafeValAsync(() => invs.CountAsync(), 0);
+                int unpaidInv = await SafeValAsync(() => invs.CountAsync(i => i.Status != InvoiceStatus.Paid), 0);
+                decimal billed = await SafeValAsync(() => invs.SumAsync(i => (decimal?)i.TotalAmount), 0m) ?? 0m;
+                decimal paid = await SafeValAsync(() => invs.SumAsync(i => (decimal?)i.AmountPaid), 0m) ?? 0m;
+                decimal due = await SafeValAsync(() => invs.Where(i => i.Status != InvoiceStatus.Paid).SumAsync(i => (decimal?)(i.TotalAmount - i.AmountPaid)), 0m) ?? 0m;
+                return $"Invoices and Revenue Summary:\n• Total Invoices: {totalInv:N0} ({unpaidInv:N0} unpaid)\n• Total Billed: ${billed:N2}\n• Total Collected: ${paid:N2}\n• Total Unpaid Balance Due: ${Math.Max(0m, due):N2}";
+            }
+
+            int exactCust = await SafeValAsync(() => _context.Customers.AsNoTracking().CountAsync(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId)), 0);
+            int openCount = await SafeValAsync(() => _context.WorkOrders.AsNoTracking().CountAsync(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Cancelled), 0);
+            int unassignedCount = await SafeValAsync(() => _context.WorkOrders.AsNoTracking().CountAsync(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Cancelled && (w.TechnicianId == null || w.TechnicianId == "")), 0);
+            decimal unpaidTotal = await SafeValAsync(() => _context.Invoices.AsNoTracking().Where(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.Status != InvoiceStatus.Paid && i.Status != InvoiceStatus.Cancelled).SumAsync(i => (decimal?)(i.TotalAmount - i.AmountPaid)), 0m) ?? 0m;
+
+            return $"Live Shop Database Summary:\n• Total Customers: {exactCust:N0}\n• Active Open Work Orders: {openCount:N0} ({unassignedCount:N0} unassigned)\n• Total Unpaid Invoice Balance Due: ${Math.Max(0m, unpaidTotal):N2}\n\nAsk me about any customer, work order, technician workload, estimate, invoice, inventory item, maintenance contract, 2-way SMS, or QuickBooks sync.";
         }
 
         private async Task TryAppendDeterministicActionsAsync(
@@ -1942,8 +3558,9 @@ namespace MytechERP.API.Controllers
 
             if (mentionedWoId.HasValue)
             {
-                var targetWo = await _context.WorkOrders.Include(w => w.Customer).FirstOrDefaultAsync(w => w.Id == mentionedWoId.Value);
-                if (targetWo != null)
+                var targetWo = await _context.WorkOrders.Include(w => w.Customer)
+                    .FirstOrDefaultAsync(w => w.Id == mentionedWoId.Value && !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId));
+                if (targetWo != null && (isOwner || string.Equals(targetWo.TechnicianId, currentUserId, StringComparison.OrdinalIgnoreCase)))
                 {
                     if (lower.Contains("waiting") && lower.Contains("part"))
                     {
@@ -1958,7 +3575,8 @@ namespace MytechERP.API.Controllers
                         });
                         return;
                     }
-                    if (lower.Contains("complete") || lower.Contains("close") || lower.Contains("done"))
+                    if ((lower.Contains("mark") || lower.Contains("update") || lower.Contains("set") || lower.Contains("close")) &&
+                        (lower.Contains("complete") || lower.Contains("close") || lower.Contains("done")))
                     {
                         actions.Add(new MuseActionDto
                         {
@@ -2071,8 +3689,10 @@ namespace MytechERP.API.Controllers
         {
             var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? _currentUser.UserId ?? "";
             bool isOwner = IsOwnerOrManagerCaller();
+            bool isCustomer = IsCustomerCaller();
+            string callerEmailLower = GetCallerEmailLower();
             var tenantId = _currentUser.TenantId ?? 0;
-            var snapshot = await BuildLiveShopContextAsync(tenantId, currentUserId, isOwner);
+            var snapshot = await BuildLiveShopContextAsync(tenantId, currentUserId, isOwner, isCustomer, callerEmailLower);
             return Ok(new { context = snapshot });
         }
 
@@ -2080,6 +3700,10 @@ namespace MytechERP.API.Controllers
         [HttpGet("routing-candidates")]
         public async Task<IActionResult> GetRoutingCandidates()
         {
+            if (!IsOwnerOrManagerCaller())
+                return Forbid();
+
+            var tenantId = _currentUser.TenantId ?? 0;
             var excludedStatuses = new[]
             {
                 WorkOrderStatus.Completed, WorkOrderStatus.Approved,
@@ -2090,7 +3714,7 @@ namespace MytechERP.API.Controllers
             var now = DateTime.UtcNow;
 
             var candidates = await _context.WorkOrders
-                .Where(w => !excludedStatuses.Contains(w.Status))
+                .Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && !excludedStatuses.Contains(w.Status))
                 .Include(w => w.Customer)
                 .OrderBy(w => w.ScheduledDate == null ? 1 : 0)
                 .ThenBy(w => w.ScheduledDate)
@@ -2143,6 +3767,7 @@ namespace MytechERP.API.Controllers
         public List<int>? WorkOrderIds { get; set; }
         public string? TechnicianId { get; set; }
         public string? TechnicianName { get; set; }
+        public string? TechnicianNotes { get; set; }
         public string? TargetDate { get; set; }
         public string? NewStatus { get; set; }
         public bool? IsPriority { get; set; }
@@ -2161,6 +3786,12 @@ namespace MytechERP.API.Controllers
         public string? SmsBody { get; set; }
         public string? ItemName { get; set; }
         public string? ItemType { get; set; }
+        public string? CategoryType { get; set; }
+        public int? Quantity { get; set; }
+        public string? BinLocation { get; set; }
+        public string? SerialNumber { get; set; }
+        public string? Brand { get; set; }
+        public string? Model { get; set; }
         public int? FrequencyMonths { get; set; }
     }
 

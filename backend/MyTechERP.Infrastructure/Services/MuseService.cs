@@ -131,21 +131,22 @@ namespace MyTechERP.Infrastructure.Services
 
         private async Task<string> ChatGeminiAsync(string systemPrompt, string message)
         {
-            var turn = await CompleteGeminiTurnInternalAsync(systemPrompt, message, null);
+            var turn = await CompleteGeminiTurnInternalAsync(systemPrompt, message, null, null);
             return !string.IsNullOrWhiteSpace(turn.TextReply) ? turn.TextReply : "No response from Muse.";
         }
 
         public async Task<MuseAgentTurnResult> CompleteAgentTurnAsync(
             string systemInstruction,
             string userMessage,
-            IReadOnlyList<object> geminiToolDeclarations)
+            IReadOnlyList<object> geminiToolDeclarations,
+            Func<string, string, Task<string?>>? readToolExecutor = null)
         {
             if (!IsConfigured)
                 return new MuseAgentTurnResult { UsedLlm = false };
 
             if (string.Equals(_provider, "Gemini", StringComparison.OrdinalIgnoreCase))
             {
-                return await CompleteGeminiTurnInternalAsync(systemInstruction, userMessage, geminiToolDeclarations);
+                return await CompleteGeminiTurnInternalAsync(systemInstruction, userMessage, geminiToolDeclarations, readToolExecutor);
             }
 
             var fallbackText = await ChatAsync(userMessage, systemInstruction);
@@ -156,112 +157,289 @@ namespace MyTechERP.Infrastructure.Services
             };
         }
 
+        private static List<object> StripThoughtSignaturesForFallback(IReadOnlyList<object> rawContents)
+        {
+            var cleaned = new List<object>(rawContents.Count);
+            foreach (var item in rawContents)
+            {
+                if (item is not JsonElement je || je.ValueKind != JsonValueKind.Object)
+                {
+                    cleaned.Add(item);
+                    continue;
+                }
+
+                var role = je.TryGetProperty("role", out var rEl) ? (rEl.GetString() ?? "user") : "user";
+                if (!je.TryGetProperty("parts", out var partsEl) || partsEl.ValueKind != JsonValueKind.Array)
+                {
+                    cleaned.Add(item);
+                    continue;
+                }
+
+                var cleanParts = new List<object>();
+                foreach (var p in partsEl.EnumerateArray())
+                {
+                    if (p.TryGetProperty("thought", out var thEl) && thEl.ValueKind == JsonValueKind.True)
+                        continue;
+
+                    if (p.TryGetProperty("functionCall", out var fcEl))
+                    {
+                        var fnName = fcEl.TryGetProperty("name", out var nEl) ? nEl.GetString() ?? "" : "";
+                        var argsObj = fcEl.TryGetProperty("args", out var aEl)
+                            ? JsonSerializer.Deserialize<JsonElement>(aEl.GetRawText())
+                            : JsonSerializer.Deserialize<JsonElement>("{}");
+                        if (!string.IsNullOrWhiteSpace(fnName))
+                            cleanParts.Add(new { functionCall = new { name = fnName, args = argsObj } });
+                    }
+                    else if (p.TryGetProperty("text", out var tEl))
+                    {
+                        var txt = tEl.GetString();
+                        if (!string.IsNullOrEmpty(txt))
+                            cleanParts.Add(new { text = txt });
+                    }
+                }
+
+                if (cleanParts.Count > 0)
+                    cleaned.Add(new { role, parts = cleanParts });
+            }
+            return cleaned;
+        }
+
         private async Task<MuseAgentTurnResult> CompleteGeminiTurnInternalAsync(
             string systemPrompt,
             string message,
-            IReadOnlyList<object>? toolDecls)
+            IReadOnlyList<object>? toolDecls,
+            Func<string, string, Task<string?>>? readToolExecutor)
         {
-            var models = new[] { _model, "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite" }
+            const int MaxToolTurns = 4;
+            var baseModels = new[]
+                {
+                    _model,
+                    "gemini-3.5-flash-lite",
+                    "gemini-flash-lite-latest",
+                    "gemini-2.5-flash-lite",
+                    "gemini-2.5-flash",
+                    "gemini-3.1-flash-lite"
+                }
                 .Where(m => !string.IsNullOrWhiteSpace(m))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
-            var payloadDict = new Dictionary<string, object>
+            var contents = new List<object>
             {
-                ["system_instruction"] = new
+                new
                 {
-                    parts = new[] { new { text = systemPrompt } }
-                },
-                ["contents"] = new[]
-                {
-                    new
-                    {
-                        role = "user",
-                        parts = new[] { new { text = message } }
-                    }
-                },
-                ["generationConfig"] = new
-                {
-                    temperature = 0.2,
-                    maxOutputTokens = 2048
+                    role = "user",
+                    parts = new object[] { new { text = message } }
                 }
             };
 
-            if (toolDecls != null && toolDecls.Count > 0)
-            {
-                payloadDict["tools"] = new[]
-                {
-                    new { functionDeclarations = toolDecls }
-                };
-            }
-
-            var json = JsonSerializer.Serialize(payloadDict);
+            var finalResult = new MuseAgentTurnResult { UsedLlm = false };
+            string? pinnedModel = null;
             string lastError = string.Empty;
 
-            for (int i = 0; i < models.Length; i++)
+            for (int turn = 0; turn <= MaxToolTurns; turn++)
             {
-                var candidate = models[i];
-                var url = $"{_baseUrl.TrimEnd('/')}/models/{Uri.EscapeDataString(candidate)}:generateContent?key={Uri.EscapeDataString(_apiKey)}";
-                try
+                var orderedModels = new List<string>();
+                if (!string.IsNullOrWhiteSpace(pinnedModel))
+                    orderedModels.Add(pinnedModel!);
+                foreach (var m in baseModels)
                 {
-                    using var req = new HttpRequestMessage(HttpMethod.Post, url)
+                    if (!orderedModels.Any(x => string.Equals(x, m, StringComparison.OrdinalIgnoreCase)))
+                        orderedModels.Add(m);
+                }
+
+                string? turnBody = null;
+                string? turnModel = null;
+
+                for (int i = 0; i < orderedModels.Count; i++)
+                {
+                    var candidate = orderedModels[i];
+                    bool hasNext = i < orderedModels.Count - 1;
+                    bool switchedFromPinned = !string.IsNullOrWhiteSpace(pinnedModel) &&
+                                              !string.Equals(candidate, pinnedModel, StringComparison.OrdinalIgnoreCase);
+
+                    var payloadDict = new Dictionary<string, object>
                     {
-                        Content = new StringContent(json, Encoding.UTF8, "application/json")
+                        ["system_instruction"] = new
+                        {
+                            parts = new[] { new { text = systemPrompt } }
+                        },
+                        ["contents"] = switchedFromPinned ? StripThoughtSignaturesForFallback(contents) : contents,
+                        ["generationConfig"] = new
+                        {
+                            temperature = 0.15,
+                            maxOutputTokens = 2048
+                        }
                     };
 
-                    using var resp = await _http.SendAsync(req);
-                    var body = await resp.Content.ReadAsStringAsync();
-                    if (!resp.IsSuccessStatusCode)
+                    if (toolDecls != null && toolDecls.Count > 0 && turn < MaxToolTurns)
                     {
-                        int code = (int)resp.StatusCode;
-                        lastError = $"Muse API error ({code})";
-                        if (i < models.Length - 1 && (code == 404 || code == 429 || code >= 500))
-                            continue;
-                        return new MuseAgentTurnResult { UsedLlm = false, TextReply = lastError };
+                        payloadDict["tools"] = new[]
+                        {
+                            new { functionDeclarations = toolDecls }
+                        };
                     }
 
-                    using var doc = JsonDocument.Parse(body);
-                    var result = new MuseAgentTurnResult { UsedLlm = true };
-                    if (doc.RootElement.TryGetProperty("candidates", out var candidates) &&
-                        candidates.ValueKind == JsonValueKind.Array &&
-                        candidates.GetArrayLength() > 0 &&
-                        candidates[0].TryGetProperty("content", out var content) &&
-                        content.TryGetProperty("parts", out var parts) &&
-                        parts.ValueKind == JsonValueKind.Array)
+                    var json = JsonSerializer.Serialize(payloadDict);
+                    var url = $"{_baseUrl.TrimEnd('/')}/models/{Uri.EscapeDataString(candidate)}:generateContent?key={Uri.EscapeDataString(_apiKey)}";
+
+                    int maxAttempts = i == 0 ? 2 : 1;
+                    for (int attempt = 0; attempt < maxAttempts; attempt++)
                     {
-                        var sb = new StringBuilder();
-                        foreach (var p in parts.EnumerateArray())
+                        try
                         {
-                            if (p.TryGetProperty("functionCall", out var fc))
+                            using var req = new HttpRequestMessage(HttpMethod.Post, url)
                             {
-                                var fnName = fc.TryGetProperty("name", out var nEl) ? nEl.GetString() ?? "" : "";
-                                var argsJson = fc.TryGetProperty("args", out var aEl) ? aEl.GetRawText() : "{}";
-                                if (!string.IsNullOrWhiteSpace(fnName))
-                                {
-                                    result.ToolCalls.Add(new MuseToolCallItem
-                                    {
-                                        Name = fnName,
-                                        ArgumentsJson = argsJson
-                                    });
-                                }
-                            }
-                            else if (p.TryGetProperty("text", out var t) && !string.IsNullOrEmpty(t.GetString()))
+                                Content = new StringContent(json, Encoding.UTF8, "application/json")
+                            };
+
+                            using var resp = await _http.SendAsync(req);
+                            var body = await resp.Content.ReadAsStringAsync();
+                            if (resp.IsSuccessStatusCode)
                             {
-                                if (sb.Length > 0) sb.AppendLine();
-                                sb.Append(t.GetString());
+                                turnBody = body;
+                                turnModel = candidate;
+                                break;
                             }
+
+                            int code = (int)resp.StatusCode;
+                            lastError = $"Muse API error ({code})";
+                            if ((code == 429 || code == 503) && attempt + 1 < maxAttempts)
+                            {
+                                await Task.Delay(1100);
+                                continue;
+                            }
+                            if (hasNext && (code == 400 || code == 404 || code == 429 || code >= 500))
+                            {
+                                if (code == 429) await Task.Delay(600);
+                                break;
+                            }
+                            return new MuseAgentTurnResult { UsedLlm = false, TextReply = lastError };
                         }
-                        result.TextReply = sb.ToString().Trim();
+                        catch
+                        {
+                            if (hasNext) break;
+                        }
                     }
-                    return result;
+
+                    if (turnBody != null)
+                        break;
                 }
-                catch
+
+                if (turnBody == null)
+                    return finalResult.UsedLlm ? finalResult : new MuseAgentTurnResult { UsedLlm = false, TextReply = lastError };
+
+                pinnedModel ??= turnModel;
+                finalResult.UsedLlm = true;
+
+                using var doc = JsonDocument.Parse(turnBody);
+                if (!doc.RootElement.TryGetProperty("candidates", out var candidates) ||
+                    candidates.ValueKind != JsonValueKind.Array ||
+                    candidates.GetArrayLength() == 0 ||
+                    !candidates[0].TryGetProperty("content", out var modelContent) ||
+                    !modelContent.TryGetProperty("parts", out var parts) ||
+                    parts.ValueKind != JsonValueKind.Array)
                 {
-                    if (i < models.Length - 1) continue;
+                    break;
                 }
+
+                var sb = new StringBuilder();
+                var turnFunctionCalls = new List<(string Name, string ArgsJson)>();
+
+                foreach (var p in parts.EnumerateArray())
+                {
+                    if (p.TryGetProperty("functionCall", out var fc))
+                    {
+                        var fnName = fc.TryGetProperty("name", out var nEl) ? nEl.GetString() ?? "" : "";
+                        var argsJson = fc.TryGetProperty("args", out var aEl) ? aEl.GetRawText() : "{}";
+                        if (!string.IsNullOrWhiteSpace(fnName))
+                            turnFunctionCalls.Add((fnName, argsJson));
+                    }
+                    else if (p.TryGetProperty("text", out var t))
+                    {
+                        if (p.TryGetProperty("thought", out var thEl) && thEl.ValueKind == JsonValueKind.True)
+                            continue;
+                        var txt = t.GetString();
+                        if (!string.IsNullOrEmpty(txt))
+                        {
+                            if (sb.Length > 0) sb.AppendLine();
+                            sb.Append(txt);
+                        }
+                    }
+                }
+
+                if (sb.Length > 0)
+                    finalResult.TextReply = sb.ToString().Trim();
+
+                if (turnFunctionCalls.Count == 0 || turn >= MaxToolTurns)
+                    break;
+
+                bool executedAnyReadTool = false;
+                var responseParts = new List<object>();
+
+                foreach (var (fnName, argsJson) in turnFunctionCalls)
+                {
+                    string? readResultJson = null;
+                    if (readToolExecutor != null && fnName.StartsWith("query_", StringComparison.OrdinalIgnoreCase))
+                    {
+                        executedAnyReadTool = true;
+                        try
+                        {
+                            readResultJson = await readToolExecutor(fnName, argsJson);
+                        }
+                        catch (Exception ex)
+                        {
+                            readResultJson = JsonSerializer.Serialize(new { error = ex.Message });
+                        }
+                    }
+                    else
+                    {
+                        finalResult.ToolCalls.Add(new MuseToolCallItem
+                        {
+                            Name = fnName,
+                            ArgumentsJson = argsJson
+                        });
+                        readResultJson = JsonSerializer.Serialize(new
+                        {
+                            proposed = true,
+                            status = "Ready for 1-click user confirmation in UI",
+                            action = fnName
+                        });
+                    }
+
+                    JsonElement parsedToolResult;
+                    try
+                    {
+                        parsedToolResult = JsonSerializer.Deserialize<JsonElement>(readResultJson ?? "{}");
+                    }
+                    catch
+                    {
+                        parsedToolResult = JsonSerializer.Deserialize<JsonElement>(JsonSerializer.Serialize(new { output = readResultJson ?? "" }));
+                    }
+
+                    responseParts.Add(new
+                    {
+                        functionResponse = new
+                        {
+                            name = fnName,
+                            response = new { result = parsedToolResult }
+                        }
+                    });
+                }
+
+                // If only propose_* tools were called and we already have a text reply (or no read tools need follow-up), we only need another turn if TextReply is empty or a query_* tool ran!
+                if (!executedAnyReadTool && !string.IsNullOrWhiteSpace(finalResult.TextReply))
+                    break;
+
+                contents.Add(JsonSerializer.Deserialize<JsonElement>(modelContent.GetRawText()));
+                contents.Add(new
+                {
+                    role = "user",
+                    parts = responseParts
+                });
             }
 
-            return new MuseAgentTurnResult { UsedLlm = false, TextReply = lastError };
+            return finalResult;
         }
 
         public async Task<MuseOutlierResult> IdentifyOutliersAsync(List<RoutingJobDto> jobs)

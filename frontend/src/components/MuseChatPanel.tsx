@@ -148,11 +148,11 @@ function cleanMusePlainText(raw?: string): string {
 }
 
 const OWNER_QUICK_COMMANDS = [
-    { tag: "Shop Overview", text: "Summarize today's open jobs, unpaid invoices & shop status" },
+    { tag: "Shop & Customers", text: "How many total customers, open jobs, and unpaid invoices are in our database?" },
     { tag: "Dispatch", text: "Dispatch unassigned jobs to our first available technician today" },
     { tag: "3-Tier Quote", text: "Create a 3-tier Good/Better/Best estimate for $480 HVAC repair" },
-    { tag: "Invoicing", text: "Issue a $295 service invoice for our latest customer" },
-    { tag: "2-Way SMS", text: "Send a 2-way SMS ETA update to our next scheduled customer" },
+    { tag: "Invoicing", text: "Show unpaid invoices and total balance due across all customers" },
+    { tag: "Team Workload", text: "Which technician completed the most jobs in the last 6 months?" },
     { tag: "QuickBooks", text: "Run 2-way QuickBooks Online sync now" },
 ];
 
@@ -162,10 +162,17 @@ const TECH_QUICK_COMMANDS = [
     { tag: "Pricebook", text: "Look up capacitor and diagnostic rates in our pricebook" },
 ];
 
+const CUSTOMER_QUICK_COMMANDS = [
+    { tag: "My Jobs", text: "Show the status of my open service calls" },
+    { tag: "My Estimates", text: "Show my active estimates and quotes" },
+    { tag: "My Invoices", text: "Check my invoices and open balance due" },
+];
+
 export const MuseChatPanel = () => {
     const navigate = useNavigate();
     const { isGuestSandbox, setSaveModalOpen, hasRole } = useAuth();
     const isOwnerOrManager = hasRole(["Admin", "Manager", "SuperAdmin"]);
+    const isCustomerRole = !isOwnerOrManager && hasRole(["Customers", "Customer"]);
 
     const [isOpen, setIsOpen] = useState(false);
     const [windowMode, setWindowMode] = useState<MuseWindowMode>("compact");
@@ -636,12 +643,16 @@ export const MuseChatPanel = () => {
                                         <h3 className="text-base font-extrabold text-slate-900">
                                             {isOwnerOrManager
                                                 ? "What would you like to get done?"
+                                                : isCustomerRole
+                                                ? "Customer Service Assistant"
                                                 : "Technician Route Copilot"}
                                         </h3>
                                         <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
                                             {isOwnerOrManager
-                                                ? "Tap a shortcut or type/speak in plain English — you can minimize or expand this window anytime while working on your dispatch board."
-                                                : "Check your assigned stops, update job statuses, or look up pricebook parts."}
+                                                ? "Ask across your full live database (all customers, jobs, quotes, invoices, inventory & team) or run 1-click actions."
+                                                : isCustomerRole
+                                                ? "Check the live status of your service calls, estimates, and invoices."
+                                                : "Check your assigned stops, update job statuses or field notes, or look up pricebook parts."}
                                         </p>
                                     </div>
 
@@ -652,7 +663,12 @@ export const MuseChatPanel = () => {
                                                 : "grid-cols-1"
                                         }`}
                                     >
-                                        {(isOwnerOrManager ? OWNER_QUICK_COMMANDS : TECH_QUICK_COMMANDS).map((cmd) => (
+                                        {(isOwnerOrManager
+                                            ? OWNER_QUICK_COMMANDS
+                                            : isCustomerRole
+                                            ? CUSTOMER_QUICK_COMMANDS
+                                            : TECH_QUICK_COMMANDS
+                                        ).map((cmd) => (
                                             <button
                                                 key={cmd.text}
                                                 type="button"

@@ -42,6 +42,7 @@ export interface MuseProposedAction {
     workOrderIds?: number[];
     technicianId?: string;
     technicianName?: string;
+    technicianNotes?: string;
     targetDate?: string;
     newStatus?: string;
     isPriority?: boolean;
@@ -60,6 +61,12 @@ export interface MuseProposedAction {
     smsBody?: string;
     itemName?: string;
     itemType?: string;
+    categoryType?: string;
+    quantity?: number;
+    binLocation?: string;
+    serialNumber?: string;
+    brand?: string;
+    model?: string;
     frequencyMonths?: number;
 }
 

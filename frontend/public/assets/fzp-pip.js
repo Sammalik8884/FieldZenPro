@@ -51,9 +51,9 @@
     },
     {
       id: 2,
-      badge: '3 / 5  TECHNICIAN & OFFLINE MODE',
-      title: '50+ Truck Simple View (works offline)',
-      caption: 'Big, easy-to-tap cab buttons for Check-In & Safety Checklists \u2014 saves right on the phone even in 0-bar basements.',
+      badge: '3 / 5  TRUCK SIMPLE & OFFLINE MODE',
+      title: 'Truck Simple Mode (works offline)',
+      caption: 'High-contrast cab buttons for Check-In & Safety Checklists \u2014 saves right on the phone even in 0-bar basements.',
       duration: 6000
     },
     {
@@ -78,14 +78,17 @@
     var isMobile = window.innerWidth < 768;
     var host = document.createElement('div');
     host.id = 'fzp-pip-host';
+    host.setAttribute('data-nosnippet', '');
     host.setAttribute('aria-label', 'FieldZenPro End-to-End Product Workflow Tour');
+    host.style.userSelect = 'none';
+    host.style.webkitUserSelect = 'none';
     document.body.appendChild(host);
 
     var shadow = host.attachShadow({ mode: 'open' });
 
     var style = document.createElement('style');
     style.textContent = [
-      ':host { all: initial; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }',
+      ':host { all: initial; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; user-select: none; -webkit-user-select: none; }',
       '.pip-wrap { position: fixed; right: 18px; bottom: 18px; z-index: 2147483000; width: 324px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 16px; box-shadow: 0 18px 42px rgba(15,23,42,0.18), 0 4px 12px rgba(15,23,42,0.08); overflow: hidden; color: #0F172A; transition: transform 0.22s ease, opacity 0.22s ease; }',
       '.pip-wrap.hidden { display: none; }',
       '.pip-pill { position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; display: none; align-items: center; gap: 10px; background: #1E3A8A; color: #FFFFFF; border: 1px solid #1E40AF; border-radius: 999px; padding: 10px 16px; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 12px 28px rgba(30,58,138,0.28); }',
