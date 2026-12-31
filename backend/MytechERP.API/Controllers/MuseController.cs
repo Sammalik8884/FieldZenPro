@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MytechERP.API.Services;
@@ -22,6 +23,7 @@ using System.Linq;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -39,6 +41,9 @@ namespace MytechERP.API.Controllers
         private readonly ISmsService _smsService;
         private readonly IGoogleReviewService _googleReviewService;
         private readonly IQuickBooksSyncService _quickBooksService;
+        private readonly UserManager<AppUser> _userManager;
+        private readonly RoleManager<IdentityRole> _roleManager;
+        private readonly IEmailService _emailService;
 
         public MuseController(
             IMuseService muse,
@@ -47,7 +52,10 @@ namespace MytechERP.API.Controllers
             ISubscriptionService subscriptions,
             ISmsService smsService,
             IGoogleReviewService googleReviewService,
-            IQuickBooksSyncService quickBooksService)
+            IQuickBooksSyncService quickBooksService,
+            UserManager<AppUser> userManager,
+            RoleManager<IdentityRole> roleManager,
+            IEmailService emailService)
         {
             _muse = muse;
             _context = context;
@@ -56,6 +64,99 @@ namespace MytechERP.API.Controllers
             _smsService = smsService;
             _googleReviewService = googleReviewService;
             _quickBooksService = quickBooksService;
+            _userManager = userManager;
+            _roleManager = roleManager;
+            _emailService = emailService;
+        }
+
+        private async Task<TenantProfile> GetOrCreateTenantProfileAsync(int tenantId)
+        {
+            var profile = await _context.TenantProfiles.FirstOrDefaultAsync(tp => tp.TenantId == tenantId);
+            if (profile != null) return profile;
+
+            var tenant = await _context.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tenantId);
+            profile = new TenantProfile
+            {
+                TenantId = tenantId,
+                CompanyName = tenant?.CompanyName ?? (tenantId == 0 ? "FieldZenPro Master HQ" : $"Workspace #{tenantId}"),
+                CompanyEmail = tenant?.WeeklyReportEmail ?? string.Empty,
+                TradePreset = "general",
+                UiMode = "simple",
+                BrandColor = "#1E3A8A",
+                CustomizationJson = "{}",
+                UpdatedAt = DateTime.UtcNow
+            };
+            _context.TenantProfiles.Add(profile);
+            await _context.SaveChangesAsync();
+            return profile;
+        }
+
+        private async Task EnsureOptionalModulesEnabledAsync(int tenantId, IEnumerable<string>? enableKeys, IEnumerable<string>? disableKeys = null)
+        {
+            var profile = await GetOrCreateTenantProfileAsync(tenantId);
+            JsonObject root;
+            try
+            {
+                root = (!string.IsNullOrWhiteSpace(profile.CustomizationJson) && profile.CustomizationJson != "{}"
+                    ? JsonNode.Parse(profile.CustomizationJson) as JsonObject
+                    : null) ?? new JsonObject();
+            }
+            catch
+            {
+                root = new JsonObject();
+            }
+
+            var mods = root["enabledModules"] as JsonObject ?? new JsonObject();
+            string[] allKnown = { "quotes", "contracts", "inventory", "procurement", "assets", "checklists", "payroll", "chaseList", "museAi" };
+
+            bool changed = false;
+            if (enableKeys != null)
+            {
+                foreach (var raw in enableKeys)
+                {
+                    var k = (raw ?? "").Trim();
+                    if (string.IsNullOrWhiteSpace(k)) continue;
+                    if (k.Equals("all", StringComparison.OrdinalIgnoreCase))
+                    {
+                        foreach (var ak in allKnown) mods[ak] = true;
+                        changed = true;
+                        continue;
+                    }
+                    var matched = allKnown.FirstOrDefault(a => a.Equals(k, StringComparison.OrdinalIgnoreCase)) ?? k;
+                    mods[matched] = true;
+                    changed = true;
+                }
+            }
+
+            if (disableKeys != null)
+            {
+                foreach (var raw in disableKeys)
+                {
+                    var k = (raw ?? "").Trim();
+                    if (string.IsNullOrWhiteSpace(k)) continue;
+                    var matched = allKnown.FirstOrDefault(a => a.Equals(k, StringComparison.OrdinalIgnoreCase)) ?? k;
+                    mods[matched] = false;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                root["customExplicit"] = true;
+                root["enabledModules"] = mods;
+                profile.CustomizationJson = root.ToJsonString();
+                profile.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+            }
+        }
+
+        private static JsonElement ParsePayload(MuseActionDto action)
+        {
+            if (!string.IsNullOrWhiteSpace(action.PayloadJson))
+            {
+                try { return JsonSerializer.Deserialize<JsonElement>(action.PayloadJson); } catch { }
+            }
+            return default;
         }
 
         private bool IsSuperAdminCaller() =>
@@ -620,12 +721,47 @@ namespace MytechERP.API.Controllers
                 {
                     try { await _googleReviewService.TriggerOnJobCompletedAsync(wo.Id, forceManual: false); } catch { }
                 }
+                else if (st == WorkOrderStatus.NoShow && isOwner)
+                {
+                    var existingInv = await _context.Invoices.FirstOrDefaultAsync(i => !i.IsDeleted && i.WorkOrderId == wo.Id);
+                    if (existingInv == null)
+                    {
+                        var tp = await GetOrCreateTenantProfileAsync(tenantId);
+                        decimal laborFee = tp.NoShowLaborFee > 0 ? tp.NoShowLaborFee : 45m;
+                        decimal truckFee = tp.NoShowTruckFee > 0 ? tp.NoShowTruckFee : 40m;
+                        decimal sub = laborFee + truckFee;
+                        decimal tax = Math.Round(sub * (tp.TaxRate > 1m ? tp.TaxRate / 100m : tp.TaxRate), 2);
+                        int cnt = await _context.Invoices.CountAsync(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId));
+                        _context.Invoices.Add(new Invoice
+                        {
+                            TenantId = tenantId,
+                            CustomerId = wo.CustomerId,
+                            WorkOrderId = wo.Id,
+                            InvoiceNumber = $"NS-{DateTime.UtcNow:yyyyMMdd}-{(cnt + 1):D3}",
+                            IssueDate = DateTime.UtcNow,
+                            DueDate = DateTime.UtcNow.AddDays(7),
+                            SubTotal = sub,
+                            TaxAmount = tax,
+                            TotalAmount = sub + tax,
+                            AmountPaid = 0m,
+                            Status = InvoiceStatus.Issued,
+                            PublicPayToken = Guid.NewGuid().ToString("N").Substring(0, 16),
+                            UpdatedAt = DateTime.UtcNow,
+                            Items = new List<InvoiceItem>
+                            {
+                                new InvoiceItem { TenantId = tenantId, Description = "No-Show Dispatch & Labor Fee", Quantity = 1m, UnitPrice = laborFee, TotalPrice = laborFee, ItemCategory = ItemCategory.LaborOrService },
+                                new InvoiceItem { TenantId = tenantId, Description = "No-Show Service Truck Fee", Quantity = 1m, UnitPrice = truckFee, TotalPrice = truckFee, ItemCategory = ItemCategory.LaborOrService }
+                            }
+                        });
+                        await _context.SaveChangesAsync();
+                    }
+                }
 
                 await RecordExecutedActionCountAsync();
                 return Ok(new { success = true, entityId = wo.Id, navigationPath = "/work-orders", message = $"Updated WO-{wo.Id:D4} status to {st}." });
             }
 
-            // 4B. Update Work Order Notes / Description / Priority (Owner OR Assigned Technician for Notes)
+            // 4B. Update Work Order Notes / Description / Priority / Unassign / Delete (Owner OR Assigned Technician for Notes)
             if (type == "update_wo_details")
             {
                 var wo = await _context.WorkOrders.FirstOrDefaultAsync(w => w.Id == action.WorkOrderId && !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId));
@@ -634,6 +770,17 @@ namespace MytechERP.API.Controllers
                 if (!isOwner && !string.Equals(wo.TechnicianId, currentUserId, StringComparison.OrdinalIgnoreCase))
                 {
                     return StatusCode(StatusCodes.Status403Forbidden, new { error = "Technicians can only update field notes on their own assigned jobs." });
+                }
+
+                var payload = ParsePayload(action);
+                if (isOwner && GetJsonBool(payload, "deleteWorkOrder") == true)
+                {
+                    wo.IsDeleted = true;
+                    wo.Status = WorkOrderStatus.Cancelled;
+                    wo.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = wo.Id, navigationPath = "/work-orders", message = $"Deleted work order WO-{wo.Id:D4}." });
                 }
 
                 if (!string.IsNullOrWhiteSpace(action.TechnicianNotes))
@@ -645,6 +792,11 @@ namespace MytechERP.API.Controllers
 
                 if (isOwner)
                 {
+                    if (GetJsonBool(payload, "unassignTechnician") == true)
+                    {
+                        wo.TechnicianId = null;
+                        if (wo.Status == WorkOrderStatus.Assigned) wo.Status = WorkOrderStatus.Created;
+                    }
                     if (!string.IsNullOrWhiteSpace(action.Description))
                     {
                         var d = action.Description.Trim();
@@ -683,7 +835,7 @@ namespace MytechERP.API.Controllers
                 return Ok(new { success = true, entityId = cust.Id, navigationPath = "/customers", message = $"Created customer '{cust.Name}'." });
             }
 
-            // 5B. Update Existing CRM Customer
+            // 5B. Update / Activate / Deactivate / Delete Existing CRM Customer
             if (type == "update_customer")
             {
                 Customer? cust = null;
@@ -700,14 +852,34 @@ namespace MytechERP.API.Controllers
                 }
                 if (cust == null) return NotFound(new { error = "Matching customer not found in database." });
 
+                var payload = ParsePayload(action);
+                if (GetJsonBool(payload, "deleteCustomer") == true)
+                {
+                    cust.IsDeleted = true;
+                    cust.IsActive = false;
+                    cust.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = cust.Id, navigationPath = "/customers", message = $"Deleted customer '{cust.Name}'." });
+                }
+
                 if (!string.IsNullOrWhiteSpace(action.CustomerPhone)) cust.Phone = action.CustomerPhone.Trim();
                 if (!string.IsNullOrWhiteSpace(action.CustomerEmail)) cust.Email = action.CustomerEmail.Trim();
                 if (!string.IsNullOrWhiteSpace(action.CustomerAddress)) cust.Address = action.CustomerAddress.Trim();
+                var altPh = GetJsonStr(payload, "altPhone");
+                if (!string.IsNullOrWhiteSpace(altPh)) cust.AltPhone = altPh.Trim();
+                var siteNm = GetJsonStr(payload, "siteName");
+                if (!string.IsNullOrWhiteSpace(siteNm)) cust.SiteName = siteNm.Trim();
+                var isAct = GetJsonBool(payload, "isActive");
+                if (isAct.HasValue) cust.IsActive = isAct.Value;
                 if (!string.IsNullOrWhiteSpace(action.ItemName))
                 {
                     cust.Name = action.ItemName.Trim();
                     cust.CompanyName = action.ItemName.Trim();
                 }
+                var compNm = GetJsonStr(payload, "companyName");
+                if (!string.IsNullOrWhiteSpace(compNm)) cust.CompanyName = compNm.Trim();
+
                 cust.UpdatedAt = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
                 await RecordExecutedActionCountAsync();
@@ -1329,11 +1501,1418 @@ namespace MytechERP.API.Controllers
                 {
                     success = true,
                     entityId = syncLog.Id,
-                    navigationPath = "/quickbooks",
+                    navigationPath = "/invoices",
                     message = !string.IsNullOrWhiteSpace(syncLog.Summary)
                         ? syncLog.Summary
                         : $"2-Way QuickBooks Sync complete ({syncLog.CustomersPushed} customers, {syncLog.InvoicesPushed} invoices, {syncLog.PaymentsPushed + syncLog.PaymentsPulled} payments synced)."
                 });
+            }
+
+            // 15. Update Company Setup & Workspace Settings (Company Email, Name, Phone, Address, Tax, Chase List, No-Show Fees, Reviews, SMS, ACH, UI Mode, Modules)
+            if (type == "update_company_settings")
+            {
+                var profile = await GetOrCreateTenantProfileAsync(tenantId);
+                var payload = ParsePayload(action);
+                var changes = new List<string>();
+
+                var companyName = GetJsonStr(payload, "companyName");
+                if (!string.IsNullOrWhiteSpace(companyName))
+                {
+                    profile.CompanyName = companyName.Trim();
+                    if (tenantId > 0)
+                    {
+                        var tenant = await _context.Tenants.FirstOrDefaultAsync(t => t.Id == tenantId);
+                        if (tenant != null) tenant.CompanyName = companyName.Trim();
+                    }
+                    changes.Add($"Company Name -> '{profile.CompanyName}'");
+                }
+
+                var companyEmail = !string.IsNullOrWhiteSpace(action.CustomerEmail) ? action.CustomerEmail : GetJsonStr(payload, "companyEmail");
+                if (!string.IsNullOrWhiteSpace(companyEmail))
+                {
+                    profile.CompanyEmail = companyEmail.Trim();
+                    if (tenantId > 0)
+                    {
+                        var tenant = await _context.Tenants.FirstOrDefaultAsync(t => t.Id == tenantId);
+                        if (tenant != null) tenant.WeeklyReportEmail = companyEmail.Trim();
+                    }
+                    changes.Add($"Company Email -> '{profile.CompanyEmail}'");
+                }
+
+                var contactPerson = GetJsonStr(payload, "contactPerson");
+                if (!string.IsNullOrWhiteSpace(contactPerson))
+                {
+                    profile.ContactPerson = contactPerson.Trim();
+                    changes.Add($"Contact Person -> '{profile.ContactPerson}'");
+                }
+
+                var phone = !string.IsNullOrWhiteSpace(action.CustomerPhone) ? action.CustomerPhone : GetJsonStr(payload, "phone");
+                if (!string.IsNullOrWhiteSpace(phone))
+                {
+                    profile.Phone = phone.Trim();
+                    changes.Add($"Phone -> '{profile.Phone}'");
+                }
+
+                var address = !string.IsNullOrWhiteSpace(action.CustomerAddress) ? action.CustomerAddress : GetJsonStr(payload, "address");
+                if (!string.IsNullOrWhiteSpace(address))
+                {
+                    profile.Address = address.Trim();
+                    changes.Add($"Address -> '{profile.Address}'");
+                }
+
+                var city = GetJsonStr(payload, "city");
+                if (!string.IsNullOrWhiteSpace(city)) { profile.City = city.Trim(); changes.Add($"City -> '{profile.City}'"); }
+
+                var state = GetJsonStr(payload, "state");
+                if (!string.IsNullOrWhiteSpace(state)) { profile.State = state.Trim(); changes.Add($"State -> '{profile.State}'"); }
+
+                var zip = GetJsonStr(payload, "zip");
+                if (!string.IsNullOrWhiteSpace(zip)) { profile.Zip = zip.Trim(); changes.Add($"ZIP -> '{profile.Zip}'"); }
+
+                var chaseEmail = GetJsonStr(payload, "chaseListEmail");
+                if (!string.IsNullOrWhiteSpace(chaseEmail))
+                {
+                    profile.ChaseListEmail = chaseEmail.Trim();
+                    changes.Add($"Chase List Email -> '{profile.ChaseListEmail}'");
+                }
+
+                var taxRate = GetJsonDec(payload, "taxRate");
+                if (taxRate.HasValue && taxRate.Value >= 0m)
+                {
+                    decimal normalizedTax = taxRate.Value > 1m ? taxRate.Value / 100m : taxRate.Value;
+                    profile.TaxRate = normalizedTax;
+                    changes.Add($"Tax Rate -> {Math.Round(normalizedTax * 100m, 2)}%");
+                }
+
+                var laborFee = GetJsonDec(payload, "noShowLaborFee");
+                if (laborFee.HasValue && laborFee.Value >= 0m)
+                {
+                    profile.NoShowLaborFee = laborFee.Value;
+                    changes.Add($"No-Show Labor Fee -> ${laborFee.Value:N2}");
+                }
+
+                var truckFee = GetJsonDec(payload, "noShowTruckFee");
+                if (truckFee.HasValue && truckFee.Value >= 0m)
+                {
+                    profile.NoShowTruckFee = truckFee.Value;
+                    changes.Add($"No-Show Truck Fee -> ${truckFee.Value:N2}");
+                }
+
+                var sumUpUrl = GetJsonStr(payload, "sumUpPaymentUrl");
+                if (!string.IsNullOrWhiteSpace(sumUpUrl))
+                {
+                    profile.SumUpPaymentUrl = sumUpUrl.Trim();
+                    changes.Add("Payment Link URL updated");
+                }
+
+                var reviewUrl = GetJsonStr(payload, "googleReviewUrl");
+                if (!string.IsNullOrWhiteSpace(reviewUrl))
+                {
+                    profile.GoogleReviewUrl = reviewUrl.Trim();
+                    changes.Add($"Google Review Link -> '{profile.GoogleReviewUrl}'");
+                }
+
+                var autoReview = GetJsonBool(payload, "autoGoogleReviewOnComplete");
+                if (autoReview.HasValue)
+                {
+                    profile.AutoGoogleReviewOnComplete = autoReview.Value;
+                    changes.Add($"Auto Google Review -> {(autoReview.Value ? "Enabled" : "Disabled")}");
+                }
+
+                var reviewTpl = GetJsonStr(payload, "googleReviewSmsTemplate");
+                if (!string.IsNullOrWhiteSpace(reviewTpl))
+                {
+                    profile.GoogleReviewSmsTemplate = reviewTpl.Trim();
+                    changes.Add("Google Review SMS Template updated");
+                }
+
+                var smsEnabled = GetJsonBool(payload, "smsEnabled");
+                if (smsEnabled.HasValue)
+                {
+                    profile.SmsEnabled = smsEnabled.Value;
+                    changes.Add($"2-Way SMS -> {(smsEnabled.Value ? "Enabled" : "Disabled")}");
+                }
+
+                var twilioFrom = GetJsonStr(payload, "twilioFromNumber");
+                if (!string.IsNullOrWhiteSpace(twilioFrom))
+                {
+                    profile.TwilioFromNumber = twilioFrom.Trim();
+                    changes.Add($"SMS Number -> '{profile.TwilioFromNumber}'");
+                }
+
+                var achEnabled = GetJsonBool(payload, "achEnabled");
+                if (achEnabled.HasValue)
+                {
+                    profile.AchEnabled = achEnabled.Value;
+                    changes.Add($"ACH Bank Transfers -> {(achEnabled.Value ? "Enabled" : "Disabled")}");
+                }
+
+                var tradePreset = GetJsonStr(payload, "tradePreset");
+                if (!string.IsNullOrWhiteSpace(tradePreset))
+                {
+                    profile.TradePreset = tradePreset.Trim().ToLowerInvariant();
+                    changes.Add($"Trade Preset -> '{profile.TradePreset}'");
+                }
+
+                var uiMode = GetJsonStr(payload, "uiMode");
+                if (!string.IsNullOrWhiteSpace(uiMode))
+                {
+                    var normMode = uiMode.Trim().ToLowerInvariant() == "full" ? "full" : "simple";
+                    profile.UiMode = normMode;
+                    changes.Add($"UI Mode -> '{normMode}'");
+                }
+
+                var brandColor = GetJsonStr(payload, "brandColor");
+                if (!string.IsNullOrWhiteSpace(brandColor))
+                {
+                    profile.BrandColor = brandColor.Trim();
+                    changes.Add($"Brand Color -> '{profile.BrandColor}'");
+                }
+
+                profile.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+
+                var enableModsRaw = GetJsonStr(payload, "enableModules");
+                var disableModsRaw = GetJsonStr(payload, "disableModules");
+                var enableList = !string.IsNullOrWhiteSpace(enableModsRaw)
+                    ? enableModsRaw.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                    : Array.Empty<string>();
+                var disableList = !string.IsNullOrWhiteSpace(disableModsRaw)
+                    ? disableModsRaw.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                    : Array.Empty<string>();
+
+                if (enableList.Length > 0 || disableList.Length > 0)
+                {
+                    await EnsureOptionalModulesEnabledAsync(tenantId, enableList, disableList);
+                    if (enableList.Length > 0) changes.Add($"Enabled modules: {string.Join(", ", enableList)}");
+                    if (disableList.Length > 0) changes.Add($"Disabled modules: {string.Join(", ", disableList)}");
+                }
+
+                await RecordExecutedActionCountAsync();
+                return Ok(new
+                {
+                    success = true,
+                    entityId = profile.Id,
+                    refreshSettings = true,
+                    navigationPath = "/company-setup",
+                    message = changes.Count > 0
+                        ? $"Updated Company Setup ({string.Join("; ", changes)})."
+                        : "Company settings saved."
+                });
+            }
+
+            // 16. Manage Team Users & Roles (Create, Update, Activate, Deactivate, Delete)
+            if (type == "manage_team_user")
+            {
+                var payload = ParsePayload(action);
+                var op = GetJsonStr(payload, "operation").Trim().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(op)) op = "create";
+
+                var fullName = GetJsonStr(payload, "fullName").Trim();
+                var email = GetJsonStr(payload, "email").Trim();
+                var newEmail = GetJsonStr(payload, "newEmail").Trim();
+                var role = GetJsonStr(payload, "role").Trim();
+                var password = GetJsonStr(payload, "password").Trim();
+
+                string[] allRoles = { "SuperAdmin", "Admin", "Manager", "Engineer", "Technician", "Customer", "PhotoUpload" };
+                foreach (var rName in allRoles)
+                {
+                    if (!await _roleManager.RoleExistsAsync(rName))
+                        await _roleManager.CreateAsync(new IdentityRole(rName));
+                }
+
+                if (op == "create")
+                {
+                    if (string.IsNullOrWhiteSpace(email))
+                        return BadRequest(new { error = "Email is required to create a team user." });
+                    if (string.IsNullOrWhiteSpace(fullName))
+                        fullName = email.Split('@')[0];
+
+                    var existing = await _context.Users.FirstOrDefaultAsync(u => u.TenantId == tenantId && u.Email != null && u.Email.ToLower() == email.ToLower());
+                    if (existing != null)
+                        return BadRequest(new { error = $"A team user with email '{email}' already exists in your company." });
+
+                    var tempPass = !string.IsNullOrWhiteSpace(password) && password.Length >= 6
+                        ? password
+                        : $"Fzp!{Guid.NewGuid().ToString("N")[..8]}9Aa";
+
+                    var targetRole = !string.IsNullOrWhiteSpace(role) && await _roleManager.RoleExistsAsync(role) ? role : "Technician";
+                    var newUser = new AppUser
+                    {
+                        UserName = $"{email}_{tenantId}",
+                        Email = email,
+                        FullName = fullName,
+                        TenantId = tenantId,
+                        IsActive = true,
+                        EmailConfirmed = true
+                    };
+                    var createRes = await _userManager.CreateAsync(newUser, tempPass);
+                    if (!createRes.Succeeded)
+                        return BadRequest(new { error = string.Join(", ", createRes.Errors.Select(e => e.Description)) });
+
+                    await _userManager.AddToRoleAsync(newUser, targetRole);
+                    if (targetRole == "Technician")
+                        await _userManager.AddToRoleAsync(newUser, "PhotoUpload");
+
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new
+                    {
+                        success = true,
+                        navigationPath = "/users",
+                        message = string.IsNullOrWhiteSpace(password)
+                            ? $"Created {targetRole} '{fullName}' ({email}) — Temporary Password: {tempPass}"
+                            : $"Created {targetRole} '{fullName}' ({email})."
+                    });
+                }
+
+                var needle = (!string.IsNullOrWhiteSpace(email) ? email : fullName).ToLowerInvariant();
+                var targetUser = await _context.Users
+                    .Where(u => u.TenantId == tenantId)
+                    .FirstOrDefaultAsync(u =>
+                        (u.Email != null && u.Email.ToLower() == needle) ||
+                        (u.FullName != null && u.FullName.ToLower().Contains(needle)));
+
+                if (targetUser == null)
+                    return NotFound(new { error = $"Team member '{(!string.IsNullOrWhiteSpace(email) ? email : fullName)}' not found." });
+
+                if (op == "delete")
+                {
+                    var uRoles = await _userManager.GetRolesAsync(targetUser);
+                    if (uRoles.Contains(Roles.Admin))
+                    {
+                        var admins = await _userManager.GetUsersInRoleAsync(Roles.Admin);
+                        if (admins.Count(a => a.TenantId == tenantId) <= 1)
+                            return BadRequest(new { error = "Cannot delete the only Admin in your company." });
+                    }
+
+                    var assignedWos = await _context.WorkOrders.IgnoreQueryFilters().Where(w => w.TechnicianId == targetUser.Id).ToListAsync();
+                    foreach (var w in assignedWos) w.TechnicianId = null;
+                    if (assignedWos.Count > 0) await _context.SaveChangesAsync();
+
+                    var delRes = await _userManager.DeleteAsync(targetUser);
+                    if (!delRes.Succeeded)
+                        return BadRequest(new { error = string.Join(", ", delRes.Errors.Select(e => e.Description)) });
+
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, navigationPath = "/users", message = $"Removed user '{targetUser.FullName ?? targetUser.Email}'." });
+                }
+
+                if (op == "deactivate" || op == "activate")
+                {
+                    targetUser.IsActive = op == "activate";
+                    await _userManager.UpdateAsync(targetUser);
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, navigationPath = "/users", message = $"{(targetUser.IsActive ? "Activated" : "Deactivated")} '{targetUser.FullName ?? targetUser.Email}'." });
+                }
+
+                if (!string.IsNullOrWhiteSpace(fullName) && !string.Equals(fullName, email, StringComparison.OrdinalIgnoreCase))
+                    targetUser.FullName = fullName;
+                if (!string.IsNullOrWhiteSpace(newEmail))
+                {
+                    targetUser.Email = newEmail;
+                    targetUser.UserName = $"{newEmail}_{tenantId}";
+                }
+                var isAct = GetJsonBool(payload, "isActive");
+                if (isAct.HasValue) targetUser.IsActive = isAct.Value;
+
+                var updRes = await _userManager.UpdateAsync(targetUser);
+                if (!updRes.Succeeded)
+                    return BadRequest(new { error = string.Join(", ", updRes.Errors.Select(e => e.Description)) });
+
+                if (!string.IsNullOrWhiteSpace(role) && await _roleManager.RoleExistsAsync(role))
+                {
+                    var curRoles = await _userManager.GetRolesAsync(targetUser);
+                    if (!curRoles.Contains(role))
+                    {
+                        await _userManager.RemoveFromRolesAsync(targetUser, curRoles);
+                        await _userManager.AddToRoleAsync(targetUser, role);
+                        if (role == "Technician") await _userManager.AddToRoleAsync(targetUser, "PhotoUpload");
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(password) && password.Length >= 6)
+                {
+                    var resetTok = await _userManager.GeneratePasswordResetTokenAsync(targetUser);
+                    await _userManager.ResetPasswordAsync(targetUser, resetTok, password);
+                }
+
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, navigationPath = "/users", message = $"Updated team member '{targetUser.FullName ?? targetUser.Email}'." });
+            }
+
+            // 17. Manage Customer Service Sites (Create, Update, Delete)
+            if (type == "manage_site")
+            {
+                var payload = ParsePayload(action);
+                var op = GetJsonStr(payload, "operation").Trim().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(op)) op = "create";
+                var siteName = GetJsonStr(payload, "siteName").Trim();
+                var addr = !string.IsNullOrWhiteSpace(action.CustomerAddress) ? action.CustomerAddress.Trim() : GetJsonStr(payload, "address").Trim();
+                var city = GetJsonStr(payload, "city").Trim();
+
+                if (op == "create")
+                {
+                    var cust = await ResolveOrCreateCustomerAsync(action.CustomerId, action.CustomerName, action.CustomerPhone, addr, action.CustomerEmail);
+                    var cat = await _context.Categories.FirstOrDefaultAsync(c => !c.IsDeleted && c.TenantId == tenantId);
+                    if (cat == null)
+                    {
+                        cat = new Category { TenantId = tenantId, Name = "Service Sites", CategoryType = "Service" };
+                        _context.Categories.Add(cat);
+                        await _context.SaveChangesAsync();
+                    }
+
+                    var site = new Site
+                    {
+                        TenantId = tenantId,
+                        CustomerId = cust.Id,
+                        Name = string.IsNullOrWhiteSpace(siteName) ? $"{cust.Name} Site" : siteName,
+                        Address = string.IsNullOrWhiteSpace(addr) ? (cust.Address ?? "") : addr,
+                        City = city,
+                        CategoryId = cat.Id,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    _context.Sites.Add(site);
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = site.Id, navigationPath = "/customers", message = $"Created site '{site.Name}' for {cust.Name}." });
+                }
+
+                int? siteId = GetJsonInt(payload, "siteId");
+                Site? existingSite = null;
+                if (siteId.HasValue && siteId.Value > 0)
+                    existingSite = await _context.Sites.FirstOrDefaultAsync(s => s.Id == siteId.Value && !s.IsDeleted && (tenantId <= 0 || s.TenantId == tenantId));
+                if (existingSite == null && !string.IsNullOrWhiteSpace(siteName))
+                    existingSite = await _context.Sites.FirstOrDefaultAsync(s => !s.IsDeleted && (tenantId <= 0 || s.TenantId == tenantId) && s.Name.ToLower().Contains(siteName.ToLower()));
+
+                if (existingSite == null) return NotFound(new { error = "Matching customer site not found." });
+
+                if (op == "delete")
+                {
+                    existingSite.IsDeleted = true;
+                    existingSite.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = existingSite.Id, navigationPath = "/customers", message = $"Deleted site '{existingSite.Name}'." });
+                }
+
+                var newSiteName = GetJsonStr(payload, "newSiteName").Trim();
+                if (!string.IsNullOrWhiteSpace(newSiteName)) existingSite.Name = newSiteName;
+                if (!string.IsNullOrWhiteSpace(addr)) existingSite.Address = addr;
+                if (!string.IsNullOrWhiteSpace(city)) existingSite.City = city;
+                existingSite.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, entityId = existingSite.Id, navigationPath = "/customers", message = $"Updated site '{existingSite.Name}'." });
+            }
+
+            // 18. Manage Estimates / Quotes (Update, Send Link via SMS/Email, Convert to Work Order or Invoice, Delete)
+            if (type == "manage_estimate")
+            {
+                var payload = ParsePayload(action);
+                var op = GetJsonStr(payload, "operation").Trim().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(op)) op = "update";
+
+                int? qId = GetJsonInt(payload, "quoteId");
+                var qNum = GetJsonStr(payload, "quoteNumber").Trim().ToLowerInvariant();
+                var cname = (action.CustomerName ?? GetJsonStr(payload, "customerName")).Trim().ToLowerInvariant();
+
+                Quotation? quote = null;
+                if (qId.HasValue && qId.Value > 0)
+                    quote = await _context.Quotations.Include(q => q.Customer).Include(q => q.Items).FirstOrDefaultAsync(q => q.Id == qId.Value && !q.IsDeleted && (tenantId <= 0 || q.TenantId == tenantId));
+                if (quote == null && !string.IsNullOrWhiteSpace(qNum))
+                    quote = await _context.Quotations.Include(q => q.Customer).Include(q => q.Items).FirstOrDefaultAsync(q => !q.IsDeleted && (tenantId <= 0 || q.TenantId == tenantId) && q.QuoteNumber.ToLower().Contains(qNum));
+                if (quote == null && !string.IsNullOrWhiteSpace(cname))
+                    quote = await _context.Quotations.Include(q => q.Customer).Include(q => q.Items).Where(q => !q.IsDeleted && (tenantId <= 0 || q.TenantId == tenantId) && q.Customer != null && q.Customer.Name.ToLower().Contains(cname)).OrderByDescending(q => q.Id).FirstOrDefaultAsync();
+                if (quote == null)
+                    quote = await _context.Quotations.Include(q => q.Customer).Include(q => q.Items).Where(q => !q.IsDeleted && (tenantId <= 0 || q.TenantId == tenantId)).OrderByDescending(q => q.Id).FirstOrDefaultAsync();
+
+                if (quote == null) return NotFound(new { error = "Matching estimate/quote not found." });
+
+                if (string.IsNullOrWhiteSpace(quote.PublicToken))
+                {
+                    quote.PublicToken = Guid.NewGuid().ToString("N")[..16];
+                    await _context.SaveChangesAsync();
+                }
+
+                if (op == "delete")
+                {
+                    quote.IsDeleted = true;
+                    quote.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = quote.Id, navigationPath = "/quotations", message = $"Deleted estimate {quote.QuoteNumber}." });
+                }
+
+                if (op == "send_to_customer" || op == "send")
+                {
+                    var profile = await GetOrCreateTenantProfileAsync(tenantId);
+                    var estUrl = $"https://fieldzenpro.com/estimate/{quote.PublicToken}";
+                    var custPhone = !string.IsNullOrWhiteSpace(action.CustomerPhone) ? action.CustomerPhone : (quote.Customer?.Phone ?? "");
+                    var custEmail = !string.IsNullOrWhiteSpace(action.CustomerEmail) ? action.CustomerEmail : (quote.Customer?.Email ?? "");
+                    var channels = new List<string>();
+
+                    if (!string.IsNullOrWhiteSpace(custPhone))
+                    {
+                        await _smsService.SendSmsAsync(new SendSmsRequestDto
+                        {
+                            CustomerId = quote.CustomerId,
+                            ToNumber = custPhone,
+                            Body = $"Hi {quote.Customer?.Name ?? "there"}, your estimate {quote.QuoteNumber} (${quote.GrandTotal:N2}) from {profile.CompanyName} is ready to review & approve: {estUrl}",
+                            Category = "Estimate"
+                        });
+                        channels.Add($"SMS ({custPhone})");
+                    }
+                    if (!string.IsNullOrWhiteSpace(custEmail))
+                    {
+                        try
+                        {
+                            await _emailService.SendEmailAsync(
+                                custEmail,
+                                $"Estimate {quote.QuoteNumber} from {profile.CompanyName}",
+                                $"<div style='font-family:Arial,sans-serif;max-width:560px'><h2>Estimate {System.Net.WebUtility.HtmlEncode(quote.QuoteNumber)}</h2><p>Hi {System.Net.WebUtility.HtmlEncode(quote.Customer?.Name ?? "there")},</p><p>Your estimate (<strong>${quote.GrandTotal:N2}</strong>) is ready to review and approve online:</p><p><a href='{estUrl}' style='display:inline-block;padding:12px 20px;background:#1E3A8A;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold'>Review &amp; Approve Estimate</a></p></div>",
+                                true);
+                            channels.Add($"Email ({custEmail})");
+                        }
+                        catch { }
+                    }
+
+                    quote.Status = QuotationStatus.SentToCustomer;
+                    quote.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new
+                    {
+                        success = true,
+                        entityId = quote.Id,
+                        navigationPath = "/quotations",
+                        message = channels.Count > 0
+                            ? $"Sent estimate {quote.QuoteNumber} approval link via {string.Join(" & ", channels)}."
+                            : $"Marked {quote.QuoteNumber} Sent. Public link: {estUrl}"
+                    });
+                }
+
+                if (op == "convert_to_work_order")
+                {
+                    var desc = !string.IsNullOrWhiteSpace(quote.Notes) ? quote.Notes : $"Approved Estimate {quote.QuoteNumber}";
+                    if (desc.Length > 195) desc = desc[..195];
+                    var wo = new WorkOrder
+                    {
+                        TenantId = tenantId,
+                        CustomerId = quote.CustomerId,
+                        Description = desc,
+                        Status = WorkOrderStatus.Created,
+                        ScheduledDate = DateTime.UtcNow.Date.AddDays(1),
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    _context.WorkOrders.Add(wo);
+                    quote.Status = QuotationStatus.Converted;
+                    quote.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = wo.Id, navigationPath = "/work-orders", message = $"Converted {quote.QuoteNumber} into Work Order WO-{wo.Id:D4}." });
+                }
+
+                if (op == "convert_to_invoice")
+                {
+                    int invCnt = await _context.Invoices.CountAsync(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId));
+                    var invNum = $"INV-{DateTime.UtcNow:yyyy}-{(invCnt + 1):D4}";
+                    var inv = new Invoice
+                    {
+                        TenantId = tenantId,
+                        CustomerId = quote.CustomerId,
+                        InvoiceNumber = invNum,
+                        IssueDate = DateTime.UtcNow,
+                        DueDate = DateTime.UtcNow.AddDays(14),
+                        SubTotal = quote.SubTotal > 0 ? quote.SubTotal : quote.GrandTotal,
+                        TaxAmount = quote.SubTotal > 0 && quote.GrandTotal > quote.SubTotal ? (quote.GrandTotal - quote.SubTotal) : 0m,
+                        TotalAmount = quote.GrandTotal,
+                        AmountPaid = 0m,
+                        Status = InvoiceStatus.Issued,
+                        PublicPayToken = Guid.NewGuid().ToString("N")[..16],
+                        UpdatedAt = DateTime.UtcNow,
+                        Items = new List<InvoiceItem>
+                        {
+                            new InvoiceItem
+                            {
+                                TenantId = tenantId,
+                                Description = !string.IsNullOrWhiteSpace(quote.Notes) ? quote.Notes : $"Estimate {quote.QuoteNumber}",
+                                Quantity = 1m,
+                                UnitPrice = quote.GrandTotal,
+                                TotalPrice = quote.GrandTotal,
+                                ItemCategory = ItemCategory.LaborOrService
+                            }
+                        }
+                    };
+                    _context.Invoices.Add(inv);
+                    quote.Status = QuotationStatus.Converted;
+                    quote.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = inv.Id, navigationPath = "/invoices", message = $"Converted {quote.QuoteNumber} into Invoice {invNum} (${inv.TotalAmount:N2})." });
+                }
+
+                var newSt = !string.IsNullOrWhiteSpace(action.NewStatus) ? action.NewStatus : GetJsonStr(payload, "status");
+                if (!string.IsNullOrWhiteSpace(newSt) && Enum.TryParse<QuotationStatus>(newSt, true, out var parsedQSt))
+                    quote.Status = parsedQSt;
+
+                var newAmt = action.Amount ?? GetJsonDec(payload, "amount");
+                if (newAmt.HasValue && newAmt.Value > 0)
+                {
+                    quote.SubTotal = Math.Round(newAmt.Value, 2);
+                    quote.GrandTotal = Math.Round(newAmt.Value, 2);
+                }
+
+                var newDesc = !string.IsNullOrWhiteSpace(action.Description) ? action.Description : GetJsonStr(payload, "description");
+                if (!string.IsNullOrWhiteSpace(newDesc)) quote.Notes = newDesc.Trim();
+
+                var selTier = GetJsonStr(payload, "selectedTier");
+                if (!string.IsNullOrWhiteSpace(selTier)) quote.SelectedTier = selTier.Trim().ToLowerInvariant();
+
+                quote.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, entityId = quote.Id, navigationPath = "/quotations", message = $"Updated estimate {quote.QuoteNumber} (Status: {quote.Status}, Total: ${quote.GrandTotal:N2})." });
+            }
+
+            // 19. Manage Invoices, Send Payment Links, Email Overdue Chase List & Weekly Report
+            if (type == "manage_invoice")
+            {
+                var payload = ParsePayload(action);
+                var op = GetJsonStr(payload, "operation").Trim().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(op)) op = "send_pay_link_sms";
+
+                var profile = await GetOrCreateTenantProfileAsync(tenantId);
+                var targetEmail = (!string.IsNullOrWhiteSpace(action.CustomerEmail) ? action.CustomerEmail : GetJsonStr(payload, "targetEmail")).Trim();
+
+                if (op == "email_chase_list")
+                {
+                    var recipient = !string.IsNullOrWhiteSpace(targetEmail)
+                        ? targetEmail
+                        : (!string.IsNullOrWhiteSpace(profile.ChaseListEmail)
+                            ? profile.ChaseListEmail
+                            : (!string.IsNullOrWhiteSpace(profile.CompanyEmail) ? profile.CompanyEmail : GetCallerEmailLower()));
+
+                    if (string.IsNullOrWhiteSpace(recipient))
+                        return BadRequest(new { error = "No Chase List email is configured. Tell me what email to set for your Chase List." });
+
+                    var overdueInvs = await _context.Invoices.Include(i => i.Customer)
+                        .Where(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.Status != InvoiceStatus.Paid && i.Status != InvoiceStatus.Cancelled && i.DueDate < DateTime.UtcNow)
+                        .OrderBy(i => i.DueDate)
+                        .ToListAsync();
+
+                    if (overdueInvs.Count == 0)
+                        return Ok(new { success = true, navigationPath = "/chase-list", message = "Good news — you currently have 0 overdue invoices on the Chase List." });
+
+                    var html = new StringBuilder();
+                    html.AppendLine($"<h2>Overdue Invoice Chase List — {profile.CompanyName} ({DateTime.UtcNow:MMM d, yyyy})</h2>");
+                    html.AppendLine("<table border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px'>");
+                    html.AppendLine("<tr style='background:#1E3A8A;color:#fff'><th>Invoice</th><th>Customer</th><th>Phone</th><th>Balance Due</th><th>Days Overdue</th></tr>");
+                    foreach (var oi in overdueInvs)
+                    {
+                        int days = Math.Max(1, (DateTime.UtcNow.Date - oi.DueDate.Date).Days);
+                        decimal bal = Math.Max(0m, oi.TotalAmount - oi.AmountPaid);
+                        html.AppendLine($"<tr><td>{System.Net.WebUtility.HtmlEncode(oi.InvoiceNumber)}</td><td>{System.Net.WebUtility.HtmlEncode(oi.Customer?.Name ?? "Client")}</td><td>{System.Net.WebUtility.HtmlEncode(oi.Customer?.Phone ?? "")}</td><td><strong>${bal:N2}</strong></td><td>{days}d</td></tr>");
+                    }
+                    html.AppendLine("</table>");
+
+                    try
+                    {
+                        await _emailService.SendEmailAsync(recipient, $"Chase List — {overdueInvs.Count} Overdue Invoice(s) ({profile.CompanyName})", html.ToString(), true);
+                    }
+                    catch (Exception ex)
+                    {
+                        return BadRequest(new { error = $"Could not send Chase List email: {ex.Message}" });
+                    }
+
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, navigationPath = "/chase-list", message = $"Emailed Overdue Chase List ({overdueInvs.Count} invoice(s)) to {recipient}." });
+                }
+
+                if (op == "email_weekly_report")
+                {
+                    var recipient = !string.IsNullOrWhiteSpace(targetEmail)
+                        ? targetEmail
+                        : (!string.IsNullOrWhiteSpace(profile.CompanyEmail) ? profile.CompanyEmail : GetCallerEmailLower());
+
+                    if (string.IsNullOrWhiteSpace(recipient))
+                        return BadRequest(new { error = "No recipient email found. Set your company email first." });
+
+                    var weekAgo = DateTime.UtcNow.Date.AddDays(-7);
+                    int completedWeek = await _context.WorkOrders.CountAsync(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && w.Status == WorkOrderStatus.Completed && (w.CompletedDate ?? w.UpdatedAt) >= weekAgo);
+                    var weekInvs = await _context.Invoices.AsNoTracking()
+                        .Where(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.Status != InvoiceStatus.Cancelled && i.IssueDate >= weekAgo)
+                        .Select(i => new { i.TotalAmount, i.AmountPaid })
+                        .ToListAsync();
+                    decimal billedWeek = weekInvs.Sum(x => x.TotalAmount);
+                    decimal collectedWeek = weekInvs.Sum(x => x.AmountPaid);
+
+                    var body = $"<div style='font-family:Arial,sans-serif'><h2>Weekly Operations Report — {System.Net.WebUtility.HtmlEncode(profile.CompanyName)}</h2>" +
+                               $"<ul><li><strong>Completed Jobs (Last 7 Days):</strong> {completedWeek}</li>" +
+                               $"<li><strong>Invoices Billed (Last 7 Days):</strong> ${billedWeek:N2}</li>" +
+                               $"<li><strong>Payments Collected (Last 7 Days):</strong> ${collectedWeek:N2}</li></ul></div>";
+
+                    try
+                    {
+                        await _emailService.SendEmailAsync(recipient, $"Weekly Report — {profile.CompanyName} ({DateTime.UtcNow:MMM d, yyyy})", body, true);
+                    }
+                    catch (Exception ex)
+                    {
+                        return BadRequest(new { error = $"Could not send Weekly Report email: {ex.Message}" });
+                    }
+
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, navigationPath = "/weekly-report", message = $"Emailed 7-day Weekly Report ({completedWeek} completed jobs, ${billedWeek:N2} billed) to {recipient}." });
+                }
+
+                Invoice? inv = null;
+                if (action.InvoiceId.HasValue && action.InvoiceId.Value > 0)
+                    inv = await _context.Invoices.Include(i => i.Customer).FirstOrDefaultAsync(i => i.Id == action.InvoiceId.Value && !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId));
+                if (inv == null && !string.IsNullOrWhiteSpace(action.InvoiceNumber))
+                {
+                    var norm = action.InvoiceNumber.Trim().ToLowerInvariant();
+                    inv = await _context.Invoices.Include(i => i.Customer).FirstOrDefaultAsync(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.InvoiceNumber.ToLower().Contains(norm));
+                }
+                if (inv == null && !string.IsNullOrWhiteSpace(action.CustomerName))
+                {
+                    var cname = action.CustomerName.Trim().ToLowerInvariant();
+                    inv = await _context.Invoices.Include(i => i.Customer).Where(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.Customer != null && i.Customer.Name.ToLower().Contains(cname)).OrderByDescending(i => i.Id).FirstOrDefaultAsync();
+                }
+                if (inv == null)
+                    inv = await _context.Invoices.Include(i => i.Customer).Where(i => !i.IsDeleted && (tenantId <= 0 || i.TenantId == tenantId) && i.Status != InvoiceStatus.Paid).OrderByDescending(i => i.Id).FirstOrDefaultAsync();
+
+                if (inv == null) return NotFound(new { error = "Matching invoice not found." });
+
+                if (string.IsNullOrWhiteSpace(inv.PublicPayToken))
+                {
+                    inv.PublicPayToken = Guid.NewGuid().ToString("N")[..16];
+                    await _context.SaveChangesAsync();
+                }
+
+                var payUrl = $"https://fieldzenpro.com/pay/{inv.PublicPayToken}";
+
+                if (op == "delete" || op == "void")
+                {
+                    inv.IsDeleted = op == "delete";
+                    inv.Status = InvoiceStatus.Cancelled;
+                    inv.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = inv.Id, navigationPath = "/invoices", message = $"{(op == "delete" ? "Deleted" : "Voided")} invoice {inv.InvoiceNumber}." });
+                }
+
+                if (op == "send_pay_link_sms")
+                {
+                    var toPhone = !string.IsNullOrWhiteSpace(action.CustomerPhone) ? action.CustomerPhone.Trim() : (inv.Customer?.Phone ?? "(207) 555-0199");
+                    await _smsService.SendSmsAsync(new SendSmsRequestDto
+                    {
+                        CustomerId = inv.CustomerId,
+                        WorkOrderId = inv.WorkOrderId,
+                        ToNumber = toPhone,
+                        Body = $"Hi {inv.Customer?.Name ?? "there"}, your invoice {inv.InvoiceNumber} (${Math.Max(0m, inv.TotalAmount - inv.AmountPaid):N2}) from {profile.CompanyName} is ready. Pay securely by Card or ACH Bank Transfer: {payUrl}",
+                        Category = "Invoice"
+                    });
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = inv.Id, navigationPath = "/invoices", message = $"Texted Card & ACH payment link for {inv.InvoiceNumber} to {toPhone}." });
+                }
+
+                if (op == "send_invoice_email")
+                {
+                    var toEmail = !string.IsNullOrWhiteSpace(targetEmail) ? targetEmail : (inv.Customer?.Email ?? "");
+                    if (string.IsNullOrWhiteSpace(toEmail))
+                        return BadRequest(new { error = $"Customer '{inv.Customer?.Name}' has no email address on file." });
+
+                    await _emailService.SendEmailAsync(
+                        toEmail,
+                        $"Invoice {inv.InvoiceNumber} from {profile.CompanyName}",
+                        $"<div style='font-family:Arial,sans-serif;max-width:560px'><h2>Invoice {System.Net.WebUtility.HtmlEncode(inv.InvoiceNumber)}</h2><p>Amount Due: <strong>${Math.Max(0m, inv.TotalAmount - inv.AmountPaid):N2}</strong></p><p><a href='{payUrl}' style='display:inline-block;padding:12px 20px;background:#1E3A8A;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold'>Pay Online (Card or ACH)</a></p></div>",
+                        true);
+                    if (inv.Status == InvoiceStatus.Draft) inv.Status = InvoiceStatus.Issued;
+                    inv.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = inv.Id, navigationPath = "/invoices", message = $"Emailed Invoice {inv.InvoiceNumber} & payment link to {toEmail}." });
+                }
+
+                var newInvSt = !string.IsNullOrWhiteSpace(action.NewStatus) ? action.NewStatus : GetJsonStr(payload, "status");
+                if (!string.IsNullOrWhiteSpace(newInvSt) && Enum.TryParse<InvoiceStatus>(newInvSt, true, out var parsedISt))
+                    inv.Status = parsedISt;
+                var newDue = !string.IsNullOrWhiteSpace(action.TargetDate) ? action.TargetDate : GetJsonStr(payload, "dueDate");
+                if (!string.IsNullOrWhiteSpace(newDue) && DateTime.TryParse(newDue, out var parsedDue))
+                    inv.DueDate = parsedDue;
+                if (action.Amount.HasValue && action.Amount.Value > 0)
+                {
+                    inv.SubTotal = Math.Round(action.Amount.Value, 2);
+                    inv.TotalAmount = inv.SubTotal + inv.TaxAmount;
+                }
+                inv.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, entityId = inv.Id, navigationPath = "/invoices", message = $"Updated invoice {inv.InvoiceNumber} (Status: {inv.Status}, Total: ${inv.TotalAmount:N2})." });
+            }
+
+            // 20. Manage Pricebook Items & Categories (Update Price/Cost/Reorder/Name or Delete)
+            if (type == "manage_pricebook")
+            {
+                var payload = ParsePayload(action);
+                var op = GetJsonStr(payload, "operation").Trim().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(op)) op = "update_item";
+                var needle = (action.ItemName ?? GetJsonStr(payload, "itemName")).Trim();
+
+                if (op == "update_category" || op == "delete_category")
+                {
+                    var cat = await _context.Categories.FirstOrDefaultAsync(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId) && c.Name.ToLower().Contains(needle.ToLower()));
+                    if (cat == null) return NotFound(new { error = $"Category '{needle}' not found." });
+
+                    if (op == "delete_category")
+                    {
+                        cat.IsDeleted = true;
+                        cat.UpdatedAt = DateTime.UtcNow;
+                        await _context.SaveChangesAsync();
+                        await RecordExecutedActionCountAsync();
+                        return Ok(new { success = true, entityId = cat.Id, navigationPath = "/categories", message = $"Deleted category '{cat.Name}'." });
+                    }
+
+                    var newName = GetJsonStr(payload, "newName").Trim();
+                    if (!string.IsNullOrWhiteSpace(newName)) cat.Name = newName;
+                    if (!string.IsNullOrWhiteSpace(action.Description)) cat.Description = action.Description.Trim();
+                    if (!string.IsNullOrWhiteSpace(action.CategoryType)) cat.CategoryType = action.CategoryType.Trim();
+                    cat.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = cat.Id, navigationPath = "/categories", message = $"Updated category '{cat.Name}'." });
+                }
+
+                var prod = await _context.Products.FirstOrDefaultAsync(p => !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId) &&
+                    (p.Name.ToLower().Contains(needle.ToLower()) || (p.ItemCode != null && p.ItemCode.ToLower() == needle.ToLower())));
+                if (prod == null) return NotFound(new { error = $"Pricebook item '{needle}' not found." });
+
+                if (op == "delete_item")
+                {
+                    prod.IsDeleted = true;
+                    prod.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = prod.Id, navigationPath = "/products", message = $"Deleted '{prod.Name}' from Pricebook." });
+                }
+
+                var newItemName = GetJsonStr(payload, "newName").Trim();
+                if (!string.IsNullOrWhiteSpace(newItemName)) prod.Name = newItemName;
+                if (action.Amount.HasValue && action.Amount.Value >= 0m) prod.Price = Math.Round(action.Amount.Value, 2);
+                var cost = GetJsonDec(payload, "costPrice");
+                if (cost.HasValue && cost.Value >= 0m) prod.CostPrice = Math.Round(cost.Value, 2);
+                var reorder = GetJsonInt(payload, "reorderLevel");
+                if (reorder.HasValue && reorder.Value >= 0) prod.ReorderLevel = reorder.Value;
+                if (action.IsTaxable.HasValue) prod.IsTaxable = action.IsTaxable.Value;
+                if (!string.IsNullOrWhiteSpace(action.Description)) prod.Description = action.Description.Trim();
+                prod.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, entityId = prod.Id, navigationPath = "/products", message = $"Updated Pricebook item '{prod.Name}' (${prod.Price:N2})." });
+            }
+
+            // 21. Manage Warehouses / Service Vans & Stock Transfers
+            if (type == "manage_warehouse")
+            {
+                await EnsureOptionalModulesEnabledAsync(tenantId, new[] { "inventory" });
+                var payload = ParsePayload(action);
+                var op = GetJsonStr(payload, "operation").Trim().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(op)) op = "create_warehouse";
+
+                var whName = GetJsonStr(payload, "warehouseName").Trim();
+                var location = GetJsonStr(payload, "location").Trim();
+                bool isMobile = GetJsonBool(payload, "isMobile") ?? whName.Contains("van", StringComparison.OrdinalIgnoreCase) || whName.Contains("truck", StringComparison.OrdinalIgnoreCase);
+
+                if (op == "create_warehouse")
+                {
+                    if (string.IsNullOrWhiteSpace(whName)) whName = "Service Van #1";
+                    var wh = new Warehouse
+                    {
+                        TenantId = tenantId,
+                        Name = whName,
+                        Location = string.IsNullOrWhiteSpace(location) ? (isMobile ? "Mobile Fleet" : "Shop") : location,
+                        IsMobile = isMobile,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    _context.Warehouses.Add(wh);
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = wh.Id, refreshSettings = true, navigationPath = "/inventory", message = $"Created {(isMobile ? "mobile truck/van warehouse" : "warehouse")} '{wh.Name}'." });
+                }
+
+                if (op == "transfer_stock")
+                {
+                    var itemNeedle = (action.ItemName ?? GetJsonStr(payload, "itemName")).Trim().ToLowerInvariant();
+                    int qty = Math.Max(1, action.Quantity ?? GetJsonInt(payload, "quantity") ?? 1);
+                    var fromName = GetJsonStr(payload, "fromWarehouseName").Trim().ToLowerInvariant();
+                    var toName = GetJsonStr(payload, "toWarehouseName").Trim().ToLowerInvariant();
+
+                    var prod = await _context.Products.FirstOrDefaultAsync(p => !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId) && p.Name.ToLower().Contains(itemNeedle));
+                    if (prod == null) return NotFound(new { error = $"Part '{itemNeedle}' not found in Pricebook." });
+
+                    var warehouses = await _context.Warehouses.Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId)).ToListAsync();
+                    var fromWh = warehouses.FirstOrDefault(w => !string.IsNullOrWhiteSpace(fromName) && w.Name.ToLower().Contains(fromName)) ?? warehouses.FirstOrDefault();
+                    var toWh = warehouses.FirstOrDefault(w => !string.IsNullOrWhiteSpace(toName) && w.Name.ToLower().Contains(toName));
+
+                    if (fromWh == null)
+                    {
+                        fromWh = new Warehouse { TenantId = tenantId, Name = "Main Shop Warehouse", Location = "Primary Shop", IsMobile = false, UpdatedAt = DateTime.UtcNow };
+                        _context.Warehouses.Add(fromWh);
+                        await _context.SaveChangesAsync();
+                    }
+                    if (toWh == null || toWh.Id == fromWh.Id)
+                    {
+                        var newToLabel = !string.IsNullOrWhiteSpace(toName) ? GetJsonStr(payload, "toWarehouseName").Trim() : "Service Van #1";
+                        toWh = new Warehouse { TenantId = tenantId, Name = newToLabel, Location = "Mobile Fleet", IsMobile = true, UpdatedAt = DateTime.UtcNow };
+                        _context.Warehouses.Add(toWh);
+                        await _context.SaveChangesAsync();
+                    }
+
+                    var srcStock = await _context.InventoryStocks.FirstOrDefaultAsync(s => !s.IsDeleted && s.ProductId == prod.Id && s.WarehouseId == fromWh.Id);
+                    if (srcStock != null)
+                    {
+                        srcStock.QuantityOnHand = Math.Max(0, srcStock.QuantityOnHand - qty);
+                        srcStock.UpdatedAt = DateTime.UtcNow;
+                    }
+
+                    var dstStock = await _context.InventoryStocks.FirstOrDefaultAsync(s => !s.IsDeleted && s.ProductId == prod.Id && s.WarehouseId == toWh.Id);
+                    if (dstStock == null)
+                    {
+                        _context.InventoryStocks.Add(new InventoryStock
+                        {
+                            TenantId = tenantId,
+                            ProductId = prod.Id,
+                            WarehouseId = toWh.Id,
+                            QuantityOnHand = qty,
+                            BinLocation = "VAN-BIN",
+                            UpdatedAt = DateTime.UtcNow
+                        });
+                    }
+                    else
+                    {
+                        dstStock.QuantityOnHand += qty;
+                        dstStock.UpdatedAt = DateTime.UtcNow;
+                    }
+
+                    _context.stockTransfers.Add(new StockTransfer
+                    {
+                        TenantId = tenantId,
+                        TransferNumber = $"TRF-{DateTime.UtcNow:yyyyMMddHHmm}",
+                        FromWarehouseId = fromWh.Id,
+                        ToWarehouseId = toWh.Id,
+                        TransferDate = DateTime.UtcNow,
+                        Status = StockTransfer.TransferStatus.Completed,
+                        Notes = $"Transferred {qty}x {prod.Name} via Muse AI",
+                        UpdatedAt = DateTime.UtcNow
+                    });
+
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, refreshSettings = true, navigationPath = "/inventory", message = $"Transferred {qty}x '{prod.Name}' from {fromWh.Name} to {toWh.Name}." });
+                }
+
+                var existingWh = await _context.Warehouses.FirstOrDefaultAsync(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && w.Name.ToLower().Contains(whName.ToLower()));
+                if (existingWh == null) return NotFound(new { error = $"Warehouse '{whName}' not found." });
+
+                if (op == "delete_warehouse")
+                {
+                    existingWh.IsDeleted = true;
+                    existingWh.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, refreshSettings = true, navigationPath = "/inventory", message = $"Deleted warehouse '{existingWh.Name}'." });
+                }
+
+                var newWhName = GetJsonStr(payload, "newName").Trim();
+                if (!string.IsNullOrWhiteSpace(newWhName)) existingWh.Name = newWhName;
+                if (!string.IsNullOrWhiteSpace(location)) existingWh.Location = location;
+                existingWh.IsMobile = isMobile;
+                existingWh.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, entityId = existingWh.Id, refreshSettings = true, navigationPath = "/inventory", message = $"Updated warehouse '{existingWh.Name}'." });
+            }
+
+            // 22. Manage Procurement: Vendors & Purchase Orders (Create/Update/Delete Vendor, Create PO, Mark Sent, Receive PO Stock, Cancel PO)
+            if (type == "manage_procurement")
+            {
+                await EnsureOptionalModulesEnabledAsync(tenantId, new[] { "procurement", "inventory" });
+                var payload = ParsePayload(action);
+                var op = GetJsonStr(payload, "operation").Trim().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(op)) op = "create_po";
+
+                var vendorName = GetJsonStr(payload, "vendorName").Trim();
+                var vendorEmail = GetJsonStr(payload, "vendorEmail").Trim();
+                var vendorPhone = GetJsonStr(payload, "vendorPhone").Trim();
+                var vendorAddress = GetJsonStr(payload, "vendorAddress").Trim();
+                var contactPerson = GetJsonStr(payload, "contactPerson").Trim();
+
+                if (op == "create_vendor" || op == "update_vendor" || op == "delete_vendor")
+                {
+                    if (op == "create_vendor")
+                    {
+                        var v = new Vendor
+                        {
+                            TenantId = tenantId,
+                            Name = string.IsNullOrWhiteSpace(vendorName) ? "Parts Supply Vendor" : vendorName,
+                            ContactPerson = contactPerson,
+                            Email = vendorEmail,
+                            Phone = vendorPhone,
+                            Address = vendorAddress,
+                            PaymentTerms = GetJsonStr(payload, "paymentTerms").Trim() is { Length: > 0 } pt ? pt : "Net 30",
+                            UpdatedAt = DateTime.UtcNow
+                        };
+                        _context.Vendors.Add(v);
+                        await _context.SaveChangesAsync();
+                        await RecordExecutedActionCountAsync();
+                        return Ok(new { success = true, entityId = v.Id, refreshSettings = true, navigationPath = "/procurement", message = $"Added vendor '{v.Name}'." });
+                    }
+
+                    var existingV = await _context.Vendors.FirstOrDefaultAsync(v => !v.IsDeleted && (tenantId <= 0 || v.TenantId == tenantId) && v.Name.ToLower().Contains(vendorName.ToLower()));
+                    if (existingV == null) return NotFound(new { error = $"Vendor '{vendorName}' not found." });
+
+                    if (op == "delete_vendor")
+                    {
+                        existingV.IsDeleted = true;
+                        existingV.UpdatedAt = DateTime.UtcNow;
+                        await _context.SaveChangesAsync();
+                        await RecordExecutedActionCountAsync();
+                        return Ok(new { success = true, refreshSettings = true, navigationPath = "/procurement", message = $"Deleted vendor '{existingV.Name}'." });
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(contactPerson)) existingV.ContactPerson = contactPerson;
+                    if (!string.IsNullOrWhiteSpace(vendorEmail)) existingV.Email = vendorEmail;
+                    if (!string.IsNullOrWhiteSpace(vendorPhone)) existingV.Phone = vendorPhone;
+                    if (!string.IsNullOrWhiteSpace(vendorAddress)) existingV.Address = vendorAddress;
+                    existingV.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = existingV.Id, refreshSettings = true, navigationPath = "/procurement", message = $"Updated vendor '{existingV.Name}'." });
+                }
+
+                if (op == "create_po")
+                {
+                    var vName = string.IsNullOrWhiteSpace(vendorName) ? "Primary Parts Distributor" : vendorName;
+                    var vendor = await _context.Vendors.FirstOrDefaultAsync(v => !v.IsDeleted && (tenantId <= 0 || v.TenantId == tenantId) && v.Name.ToLower().Contains(vName.ToLower()));
+                    if (vendor == null)
+                    {
+                        vendor = new Vendor { TenantId = tenantId, Name = vName, Email = vendorEmail, Phone = vendorPhone, PaymentTerms = "Net 30", UpdatedAt = DateTime.UtcNow };
+                        _context.Vendors.Add(vendor);
+                        await _context.SaveChangesAsync();
+                    }
+
+                    var wh = await _context.Warehouses.FirstOrDefaultAsync(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId));
+                    if (wh == null)
+                    {
+                        wh = new Warehouse { TenantId = tenantId, Name = "Main Shop Warehouse", Location = "Primary Shop", IsMobile = false, UpdatedAt = DateTime.UtcNow };
+                        _context.Warehouses.Add(wh);
+                        await _context.SaveChangesAsync();
+                    }
+
+                    var itemName = (action.ItemName ?? GetJsonStr(payload, "itemName")).Trim();
+                    if (string.IsNullOrWhiteSpace(itemName)) itemName = "HVAC / Field Replacement Part";
+                    int qty = Math.Max(1, action.Quantity ?? GetJsonInt(payload, "quantity") ?? 5);
+                    decimal unitCost = action.Amount ?? GetJsonDec(payload, "unitCost") ?? 45m;
+
+                    var prod = await _context.Products.FirstOrDefaultAsync(p => !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId) && p.Name.ToLower().Contains(itemName.ToLower()));
+                    if (prod == null)
+                    {
+                        var cat = await _context.Categories.FirstOrDefaultAsync(c => !c.IsDeleted && c.TenantId == tenantId);
+                        if (cat == null)
+                        {
+                            cat = new Category { TenantId = tenantId, Name = "Parts & Materials", CategoryType = "Material" };
+                            _context.Categories.Add(cat);
+                            await _context.SaveChangesAsync();
+                        }
+                        prod = new Product
+                        {
+                            TenantId = tenantId,
+                            CategoryId = cat.Id,
+                            Name = itemName,
+                            Description = itemName,
+                            ItemType = "Product",
+                            CostPrice = unitCost,
+                            Price = Math.Round(unitCost * 1.45m, 2),
+                            IsTaxable = true,
+                            ItemCode = $"SKU-{DateTime.UtcNow:MMddHHmm}",
+                            UpdatedAt = DateTime.UtcNow
+                        };
+                        _context.Products.Add(prod);
+                        await _context.SaveChangesAsync();
+                    }
+
+                    int poCnt = await _context.PurchaseOrders.CountAsync(po => !po.IsDeleted && (tenantId <= 0 || po.TenantId == tenantId));
+                    var poNum = $"PO-{DateTime.UtcNow:yyyy}-{(poCnt + 1):D4}";
+                    decimal totalAmt = Math.Round(qty * unitCost, 2);
+
+                    var po = new PurchaseOrder
+                    {
+                        TenantId = tenantId,
+                        PONumber = poNum,
+                        VendorId = vendor.Id,
+                        TargetWarehouseId = wh.Id,
+                        OrderDate = DateTime.UtcNow,
+                        ExpectedDeliveryDate = DateTime.UtcNow.AddDays(5),
+                        Status = PurchaseOrder.POStatus.Draft,
+                        TotalAmount = totalAmt,
+                        UpdatedAt = DateTime.UtcNow,
+                        Items = new List<PurchaseOrderItem>
+                        {
+                            new PurchaseOrderItem
+                            {
+                                TenantId = tenantId,
+                                ProductId = prod.Id,
+                                QuantityOrdered = qty,
+                                QuantityReceived = 0,
+                                UnitCost = unitCost,
+                                UpdatedAt = DateTime.UtcNow
+                            }
+                        }
+                    };
+                    _context.PurchaseOrders.Add(po);
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = po.Id, refreshSettings = true, navigationPath = "/procurement", message = $"Created Purchase Order {poNum} with {vendor.Name} ({qty}x {prod.Name} — ${totalAmt:N2})." });
+                }
+
+                int? poId = GetJsonInt(payload, "poId");
+                var poNumNeedle = GetJsonStr(payload, "poNumber").Trim().ToLowerInvariant();
+                PurchaseOrder? targetPo = null;
+                if (poId.HasValue && poId.Value > 0)
+                    targetPo = await _context.PurchaseOrders.Include(p => p.Items).Include(p => p.Vendor).FirstOrDefaultAsync(p => p.Id == poId.Value && !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId));
+                if (targetPo == null && !string.IsNullOrWhiteSpace(poNumNeedle))
+                    targetPo = await _context.PurchaseOrders.Include(p => p.Items).Include(p => p.Vendor).FirstOrDefaultAsync(p => !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId) && p.PONumber.ToLower().Contains(poNumNeedle));
+                if (targetPo == null)
+                    targetPo = await _context.PurchaseOrders.Include(p => p.Items).Include(p => p.Vendor).Where(p => !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId)).OrderByDescending(p => p.Id).FirstOrDefaultAsync();
+
+                if (targetPo == null) return NotFound(new { error = "Matching Purchase Order not found." });
+
+                if (op == "receive_po")
+                {
+                    targetPo.Status = PurchaseOrder.POStatus.Received;
+                    targetPo.UpdatedAt = DateTime.UtcNow;
+                    foreach (var item in targetPo.Items)
+                    {
+                        int addQty = Math.Max(0, item.QuantityOrdered - item.QuantityReceived);
+                        item.QuantityReceived = item.QuantityOrdered;
+                        if (addQty > 0)
+                        {
+                            var stock = await _context.InventoryStocks.FirstOrDefaultAsync(s => !s.IsDeleted && s.ProductId == item.ProductId && s.WarehouseId == targetPo.TargetWarehouseId);
+                            if (stock == null)
+                            {
+                                _context.InventoryStocks.Add(new InventoryStock
+                                {
+                                    TenantId = tenantId,
+                                    ProductId = item.ProductId,
+                                    WarehouseId = targetPo.TargetWarehouseId,
+                                    QuantityOnHand = addQty,
+                                    BinLocation = "RECV-A1",
+                                    UpdatedAt = DateTime.UtcNow
+                                });
+                            }
+                            else
+                            {
+                                stock.QuantityOnHand += addQty;
+                                stock.UpdatedAt = DateTime.UtcNow;
+                            }
+                        }
+                    }
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = targetPo.Id, refreshSettings = true, navigationPath = "/procurement", message = $"Received {targetPo.PONumber} and added received items into warehouse inventory." });
+                }
+
+                if (op == "cancel_po" || op == "delete_po")
+                {
+                    targetPo.Status = PurchaseOrder.POStatus.Cancelled;
+                    if (op == "delete_po") targetPo.IsDeleted = true;
+                    targetPo.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = targetPo.Id, refreshSettings = true, navigationPath = "/procurement", message = $"Cancelled Purchase Order {targetPo.PONumber}." });
+                }
+
+                targetPo.Status = PurchaseOrder.POStatus.Sent;
+                targetPo.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, entityId = targetPo.Id, refreshSettings = true, navigationPath = "/procurement", message = $"Marked Purchase Order {targetPo.PONumber} as Sent to {targetPo.Vendor?.Name ?? "vendor"}." });
+            }
+
+            // 23. Manage Contracts, Equipment Assets & Trade Checklists (Update, Pause, Delete, Add Checklist Questions)
+            if (type == "manage_contracts_assets_checklists")
+            {
+                var payload = ParsePayload(action);
+                var op = GetJsonStr(payload, "operation").Trim().ToLowerInvariant();
+
+                if (op.Contains("checklist"))
+                {
+                    await EnsureOptionalModulesEnabledAsync(tenantId, new[] { "checklists" });
+                    var qText = (!string.IsNullOrWhiteSpace(action.Description) ? action.Description : GetJsonStr(payload, "questionText")).Trim();
+                    var catName = GetJsonStr(payload, "categoryName").Trim();
+
+                    if (op == "delete_checklist")
+                    {
+                        var cqDel = await _context.ChecklistQuestions.Include(q => q.Category)
+                            .FirstOrDefaultAsync(q => q.IsActive && (q.Category == null || q.Category.TenantId == tenantId) && q.Text.ToLower().Contains(qText.ToLower()));
+                        if (cqDel == null) return NotFound(new { error = "Matching checklist item not found." });
+                        cqDel.IsActive = false;
+                        await _context.SaveChangesAsync();
+                        await RecordExecutedActionCountAsync();
+                        return Ok(new { success = true, entityId = cqDel.Id, refreshSettings = true, navigationPath = "/checklists", message = $"Removed checklist item '{cqDel.Text}'." });
+                    }
+
+                    var cat = !string.IsNullOrWhiteSpace(catName)
+                        ? await _context.Categories.FirstOrDefaultAsync(c => !c.IsDeleted && c.TenantId == tenantId && c.Name.ToLower().Contains(catName.ToLower()))
+                        : null;
+                    cat ??= await _context.Categories.FirstOrDefaultAsync(c => !c.IsDeleted && c.TenantId == tenantId);
+                    if (cat == null)
+                    {
+                        cat = new Category { TenantId = tenantId, Name = string.IsNullOrWhiteSpace(catName) ? "Field Inspection" : catName, CategoryType = "Service" };
+                        _context.Categories.Add(cat);
+                        await _context.SaveChangesAsync();
+                    }
+
+                    var cq = new ChecklistQuestion
+                    {
+                        CategoryId = cat.Id,
+                        Text = string.IsNullOrWhiteSpace(qText) ? "Verify equipment safety & operational parameters" : qText,
+                        ConfigJson = "{\"required\":true,\"type\":\"pass_fail\"}",
+                        Version = "1.0",
+                        IsActive = true
+                    };
+                    _context.ChecklistQuestions.Add(cq);
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = cq.Id, refreshSettings = true, navigationPath = "/checklists", message = $"Added trade checklist question '{cq.Text}' under {cat.Name}." });
+                }
+
+                if (op.Contains("asset"))
+                {
+                    await EnsureOptionalModulesEnabledAsync(tenantId, new[] { "assets" });
+                    var needle = (action.ItemName ?? action.SerialNumber ?? GetJsonStr(payload, "assetName")).Trim().ToLowerInvariant();
+                    var asset = await _context.Assets.FirstOrDefaultAsync(a => !a.IsDeleted && (tenantId <= 0 || a.TenantId == tenantId) &&
+                        (a.Name.ToLower().Contains(needle) || a.SerialNumber.ToLower().Contains(needle)));
+                    if (asset == null) return NotFound(new { error = $"Equipment asset '{needle}' not found." });
+
+                    if (op == "delete_asset")
+                    {
+                        asset.IsDeleted = true;
+                        asset.UpdatedAt = DateTime.UtcNow;
+                        await _context.SaveChangesAsync();
+                        await RecordExecutedActionCountAsync();
+                        return Ok(new { success = true, refreshSettings = true, navigationPath = "/assets", message = $"Deleted equipment asset '{asset.Name}'." });
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(action.SerialNumber)) asset.SerialNumber = action.SerialNumber.Trim();
+                    if (!string.IsNullOrWhiteSpace(action.Brand)) asset.Brand = action.Brand.Trim();
+                    if (!string.IsNullOrWhiteSpace(action.Model)) asset.Model = action.Model.Trim();
+                    if (!string.IsNullOrWhiteSpace(action.Description)) asset.LocationDescription = action.Description.Trim();
+                    if (!string.IsNullOrWhiteSpace(action.NewStatus) && Enum.TryParse<AssetStatus>(action.NewStatus, true, out var ast))
+                        asset.Status = ast;
+                    asset.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = asset.Id, refreshSettings = true, navigationPath = "/assets", message = $"Updated equipment asset '{asset.Name}' ({asset.SerialNumber})." });
+                }
+
+                await EnsureOptionalModulesEnabledAsync(tenantId, new[] { "contracts" });
+                var cNeedle = (action.CustomerName ?? action.Description ?? GetJsonStr(payload, "contractTitle")).Trim().ToLowerInvariant();
+                var contract = await _context.Contracts.Include(c => c.Customer)
+                    .Where(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId))
+                    .FirstOrDefaultAsync(c => c.Title.ToLower().Contains(cNeedle) || (c.Customer != null && c.Customer.Name.ToLower().Contains(cNeedle)));
+                if (contract == null) return NotFound(new { error = "Matching maintenance contract not found." });
+
+                if (op == "delete_contract")
+                {
+                    contract.IsDeleted = true;
+                    contract.IsActive = false;
+                    contract.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, refreshSettings = true, navigationPath = "/contracts", message = $"Deleted contract '{contract.Title}'." });
+                }
+
+                if (action.Amount.HasValue && action.Amount.Value > 0) contract.ContractValue = Math.Round(action.Amount.Value, 2);
+                if (action.FrequencyMonths.HasValue && action.FrequencyMonths.Value > 0) contract.VisitFrequencyMonths = action.FrequencyMonths.Value;
+                var isActContract = GetJsonBool(payload, "isActive");
+                if (isActContract.HasValue) contract.IsActive = isActContract.Value;
+                if (op == "renew_contract") contract.EndDate = contract.EndDate.AddYears(1);
+                contract.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, entityId = contract.Id, refreshSettings = true, navigationPath = "/contracts", message = $"Updated contract '{contract.Title}' (${contract.ContractValue:N2}/yr, {(contract.IsActive ? "Active" : "Paused")})." });
+            }
+
+            // 24. Manage Payroll: Set Salary Profile, Add Bonus / Deduction, Generate Payslip, Approve & Pay Payslip
+            if (type == "manage_payroll")
+            {
+                await EnsureOptionalModulesEnabledAsync(tenantId, new[] { "payroll" });
+                var payload = ParsePayload(action);
+                var op = GetJsonStr(payload, "operation").Trim().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(op)) op = "set_salary";
+
+                var empName = (!string.IsNullOrWhiteSpace(action.TechnicianName) ? action.TechnicianName : GetJsonStr(payload, "employeeName")).Trim();
+                var (userId, resolvedName) = await ResolveTechnicianAsync(action.TechnicianId, empName);
+                if (string.IsNullOrWhiteSpace(userId))
+                    return NotFound(new { error = $"Team member '{empName}' not found." });
+
+                decimal amt = action.Amount ?? GetJsonDec(payload, "amount") ?? 0m;
+
+                if (op == "set_salary")
+                {
+                    var prof = await _context.EmployeeProfiles.FirstOrDefaultAsync(ep => ep.UserId == userId && (tenantId <= 0 || ep.TenantId == tenantId));
+                    if (prof == null)
+                    {
+                        prof = new EmployeePayrollProfile
+                        {
+                            TenantId = tenantId,
+                            UserId = userId,
+                            MonthlyBaseSalary = amt > 0 ? amt : 3500m,
+                            BankName = GetJsonStr(payload, "bankName").Trim(),
+                            BankAccountNumber = GetJsonStr(payload, "bankAccountNumber").Trim()
+                        };
+                        _context.EmployeeProfiles.Add(prof);
+                    }
+                    else
+                    {
+                        if (amt > 0) prof.MonthlyBaseSalary = amt;
+                        var bName = GetJsonStr(payload, "bankName").Trim();
+                        if (!string.IsNullOrWhiteSpace(bName)) prof.BankName = bName;
+                        var bAcc = GetJsonStr(payload, "bankAccountNumber").Trim();
+                        if (!string.IsNullOrWhiteSpace(bAcc)) prof.BankAccountNumber = bAcc;
+                    }
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = prof.Id, refreshSettings = true, navigationPath = "/payroll", message = $"Set monthly base salary for {resolvedName} to ${prof.MonthlyBaseSalary:N2}." });
+                }
+
+                if (op == "add_bonus" || op == "add_deduction")
+                {
+                    var entry = new PayrollEntry
+                    {
+                        TenantId = tenantId,
+                        UserId = userId,
+                        Type = op == "add_deduction" ? PayrollEntryType.Penalty : PayrollEntryType.Bonus,
+                        Amount = Math.Max(0m, amt),
+                        Description = !string.IsNullOrWhiteSpace(action.Description) ? action.Description.Trim() : (op == "add_deduction" ? "Payroll Deduction" : "Performance Bonus"),
+                        DateIncurred = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    _context.PayrollEntries.Add(entry);
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = entry.Id, refreshSettings = true, navigationPath = "/payroll", message = $"Recorded ${(entry.Amount):N2} {(op == "add_deduction" ? "deduction" : "bonus")} for {resolvedName}." });
+                }
+
+                if (op == "pay_payslip")
+                {
+                    int? psId = GetJsonInt(payload, "payslipId");
+                    Payslip? ps = psId.HasValue && psId.Value > 0
+                        ? await _context.Payslips.FirstOrDefaultAsync(p => p.Id == psId.Value && !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId))
+                        : await _context.Payslips.Where(p => !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId) && p.UserId == userId && p.Status != PayslipStatus.Paid).OrderByDescending(p => p.Id).FirstOrDefaultAsync();
+
+                    if (ps == null) return NotFound(new { error = $"No unpaid payslip found for {resolvedName}." });
+                    ps.Status = PayslipStatus.Paid;
+                    ps.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, entityId = ps.Id, refreshSettings = true, navigationPath = "/payroll", message = $"Approved and marked Payslip #{ps.Id} (${ps.NetPay:N2}) Paid for {resolvedName}." });
+                }
+
+                var empProf = await _context.EmployeeProfiles.FirstOrDefaultAsync(ep => ep.UserId == userId && (tenantId <= 0 || ep.TenantId == tenantId));
+                decimal baseSalary = empProf?.MonthlyBaseSalary ?? (amt > 0 ? amt : 3500m);
+                var periodStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+                var periodEnd = periodStart.AddMonths(1).AddDays(-1);
+
+                var openEntries = await _context.PayrollEntries
+                    .Where(e => !e.IsDeleted && (tenantId <= 0 || e.TenantId == tenantId) && e.UserId == userId && e.PayslipId == null)
+                    .ToListAsync();
+                decimal bonuses = openEntries.Where(e => e.Type == PayrollEntryType.Bonus).Sum(e => e.Amount);
+                decimal penalties = openEntries.Where(e => e.Type == PayrollEntryType.Penalty).Sum(e => e.Amount);
+                decimal net = Math.Max(0m, baseSalary + bonuses - penalties);
+
+                var payslip = new Payslip
+                {
+                    TenantId = tenantId,
+                    UserId = userId,
+                    PeriodStart = periodStart,
+                    PeriodEnd = periodEnd,
+                    BaseSalaryAmount = baseSalary,
+                    TotalBonuses = bonuses,
+                    TotalPenalties = penalties,
+                    NetPay = net,
+                    Status = PayslipStatus.Approved,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                _context.Payslips.Add(payslip);
+                await _context.SaveChangesAsync();
+                foreach (var oe in openEntries) oe.PayslipId = payslip.Id;
+                if (openEntries.Count > 0) await _context.SaveChangesAsync();
+
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, entityId = payslip.Id, refreshSettings = true, navigationPath = "/payroll", message = $"Generated Payslip #{payslip.Id} for {resolvedName} (Net Pay: ${net:N2})." });
+            }
+
+            // 25. Manage System, QuickBooks Preferences, Notifications & Support Tickets
+            if (type == "manage_system")
+            {
+                var payload = ParsePayload(action);
+                var op = GetJsonStr(payload, "operation").Trim().ToLowerInvariant();
+
+                if (op == "disconnect_quickbooks")
+                {
+                    await _quickBooksService.DisconnectAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, navigationPath = "/invoices", message = "Disconnected QuickBooks Online." });
+                }
+
+                if (op == "update_quickbooks_settings")
+                {
+                    await _quickBooksService.UpdateSettingsAsync(new UpdateQuickBooksSettingsDto
+                    {
+                        TwoWayEnabled = GetJsonBool(payload, "twoWayEnabled"),
+                        AutoSyncOnChange = GetJsonBool(payload, "autoSyncOnChange")
+                    });
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, navigationPath = "/invoices", message = "Updated QuickBooks 2-Way Sync preferences." });
+                }
+
+                if (op == "mark_notifications_read")
+                {
+                    var unread = await _context.Notifications.Where(n => n.UserId == currentUserId && !n.IsRead).ToListAsync();
+                    foreach (var n in unread) n.IsRead = true;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, navigationPath = "/dashboard", message = $"Marked {unread.Count} notification(s) as read." });
+                }
+
+                if (op == "mark_sms_read")
+                {
+                    var unreadSms = await _context.SmsMessages.Where(m => m.TenantId == tenantId && !m.IsRead).ToListAsync();
+                    foreach (var m in unreadSms) m.IsRead = true;
+                    await _context.SaveChangesAsync();
+                    await RecordExecutedActionCountAsync();
+                    return Ok(new { success = true, navigationPath = "/messages", message = $"Marked {unreadSms.Count} SMS message(s) as read." });
+                }
+
+                var profile = await GetOrCreateTenantProfileAsync(tenantId);
+                var desc = !string.IsNullOrWhiteSpace(action.Description) ? action.Description.Trim() : GetJsonStr(payload, "description").Trim();
+                var supportType = GetJsonStr(payload, "supportType").Trim();
+                if (string.IsNullOrWhiteSpace(supportType)) supportType = "Custom Workflow / Support";
+
+                try
+                {
+                    await _emailService.SendEmailAsync(
+                        "fieldzenpro@gmail.com",
+                        $"[Muse Support Ticket] {supportType} — {profile.CompanyName} (Tenant #{tenantId})",
+                        $"<p><strong>Company:</strong> {System.Net.WebUtility.HtmlEncode(profile.CompanyName)}</p><p><strong>User:</strong> {System.Net.WebUtility.HtmlEncode(GetCallerEmailLower())}</p><p><strong>Request:</strong> {System.Net.WebUtility.HtmlEncode(desc)}</p>",
+                        true);
+                }
+                catch { }
+
+                await RecordExecutedActionCountAsync();
+                return Ok(new { success = true, navigationPath = "/support", message = $"Submitted support ticket ('{supportType}') to FieldZenPro engineering." });
             }
 
             return BadRequest(new { error = $"Unsupported action type '{action.ActionType}'." });
@@ -1594,7 +3173,9 @@ namespace MytechERP.API.Controllers
                             technicianNotes = new { type = "string", description = "Field notes or diagnostic reading to save on the job" },
                             description = new { type = "string", description = "Updated job scope description (Owner only)" },
                             isPriority = new { type = "boolean", description = "Mark urgent/priority (Owner only)" },
-                            targetDate = new { type = "string", description = "Optional ISO date YYYY-MM-DD (Owner only)" }
+                            targetDate = new { type = "string", description = "Optional ISO date YYYY-MM-DD (Owner only)" },
+                            unassignTechnician = new { type = "boolean", description = "True to unassign current technician (Owner only)" },
+                            deleteWorkOrder = new { type = "boolean", description = "True to cancel & delete a duplicate/mistaken work order (Owner only)" }
                         },
                         required = new[] { "workOrderId" }
                     }
@@ -1954,6 +3535,286 @@ namespace MytechERP.API.Controllers
                     {
                         type = "object",
                         properties = new { }
+                    }
+                },
+                new
+                {
+                    name = "query_company_settings_and_subscription_db",
+                    description = "Queries the shop's live Company Setup & Workspace Settings (CompanyName, CompanyEmail, ContactPerson, Phone, Street Address, City/State/ZIP, TaxRate %, ChaseListEmail, NoShowLaborFee, NoShowTruckFee, PaymentLink, GoogleReviewUrl, AutoGoogleReviewOnComplete, GoogleReviewSmsTemplate, SmsEnabled, TwilioFromNumber, AchEnabled, TradePreset, UiMode, BrandColor, EnabledModules) plus SaaS Subscription/Trial status and Muse AI quota.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new { }
+                    }
+                },
+                new
+                {
+                    name = "query_procurement_vendors_and_pos_db",
+                    description = "Queries all supply Vendors and Purchase Orders (PO numbers, vendor contacts, target warehouse, ordered items, unit costs, total amount, and Draft/Sent/Received status).",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            search = new { type = "string", description = "Optional vendor name, PO number, or part search" },
+                            status = new { type = "string", description = "Optional PO status: Draft, Sent, Received, Cancelled, All" },
+                            limit = new { type = "integer" }
+                        }
+                    }
+                },
+                new
+                {
+                    name = "propose_update_company_settings",
+                    description = "Proposes updating ANY Company Setup & Workspace configuration field: companyName, companyEmail, contactPerson, phone, address, city, state, zip, chaseListEmail, taxRate (percentage e.g. 7.5), noShowLaborFee, noShowTruckFee, sumUpPaymentUrl, googleReviewUrl, autoGoogleReviewOnComplete, googleReviewSmsTemplate, smsEnabled, twilioFromNumber, achEnabled, tradePreset, uiMode (simple or full), brandColor, enableModules (comma-separated module names or 'all': quotes, contracts, inventory, procurement, assets, checklists, payroll, chaseList), or disableModules.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            companyName = new { type = "string" },
+                            companyEmail = new { type = "string", description = "New company email address" },
+                            contactPerson = new { type = "string" },
+                            phone = new { type = "string" },
+                            address = new { type = "string" },
+                            city = new { type = "string" },
+                            state = new { type = "string" },
+                            zip = new { type = "string" },
+                            chaseListEmail = new { type = "string" },
+                            taxRate = new { type = "number", description = "Sales tax percentage (e.g. 7.5 for 7.5%)" },
+                            noShowLaborFee = new { type = "number" },
+                            noShowTruckFee = new { type = "number" },
+                            sumUpPaymentUrl = new { type = "string" },
+                            googleReviewUrl = new { type = "string" },
+                            autoGoogleReviewOnComplete = new { type = "boolean" },
+                            googleReviewSmsTemplate = new { type = "string" },
+                            smsEnabled = new { type = "boolean" },
+                            twilioFromNumber = new { type = "string" },
+                            achEnabled = new { type = "boolean" },
+                            tradePreset = new { type = "string", description = "general, hvac, plumbing, electrical, small_engine, garage_door, appliance, pest_control, fire_protection" },
+                            uiMode = new { type = "string", description = "simple or full" },
+                            brandColor = new { type = "string" },
+                            enableModules = new { type = "string", description = "Comma-separated modules to turn ON (or 'all'): contracts, inventory, procurement, assets, checklists, payroll, quotes, chaseList" },
+                            disableModules = new { type = "string", description = "Comma-separated modules to turn OFF" }
+                        }
+                    }
+                },
+                new
+                {
+                    name = "propose_manage_team_user",
+                    description = "Proposes managing Users & Roles (/users): create a new team member (Technician, Manager, Engineer, Admin, Customer, PhotoUpload), update name/email/role/password, activate/deactivate, or delete a user.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            operation = new { type = "string", description = "create, update, activate, deactivate, or delete" },
+                            fullName = new { type = "string" },
+                            email = new { type = "string", description = "User email (required for create, or to match existing user)" },
+                            newEmail = new { type = "string", description = "Optional new email when changing an existing user's email" },
+                            role = new { type = "string", description = "Technician, Manager, Engineer, Admin, Customer, or PhotoUpload" },
+                            password = new { type = "string", description = "Optional password (auto-generated if omitted on create)" },
+                            isActive = new { type = "boolean" }
+                        },
+                        required = new[] { "operation" }
+                    }
+                },
+                new
+                {
+                    name = "propose_manage_customer_site",
+                    description = "Proposes creating, updating, or deleting a service Site/Location for a customer.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            operation = new { type = "string", description = "create, update, or delete" },
+                            customerName = new { type = "string" },
+                            customerId = new { type = "integer" },
+                            siteId = new { type = "integer" },
+                            siteName = new { type = "string" },
+                            newSiteName = new { type = "string" },
+                            address = new { type = "string" },
+                            city = new { type = "string" }
+                        },
+                        required = new[] { "operation" }
+                    }
+                },
+                new
+                {
+                    name = "propose_manage_estimate",
+                    description = "Proposes updating an existing Estimate/Quote, texting & emailing its online approval link to the customer (send_to_customer), converting it into a Work Order (convert_to_work_order) or Invoice (convert_to_invoice), or deleting it.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            operation = new { type = "string", description = "update, send_to_customer, convert_to_work_order, convert_to_invoice, or delete" },
+                            quoteId = new { type = "integer" },
+                            quoteNumber = new { type = "string" },
+                            customerName = new { type = "string" },
+                            customerPhone = new { type = "string" },
+                            customerEmail = new { type = "string" },
+                            status = new { type = "string", description = "Draft, SentToCustomer, Approved, Accepted, Rejected" },
+                            amount = new { type = "number" },
+                            description = new { type = "string" },
+                            selectedTier = new { type = "string", description = "good, better, or best" }
+                        },
+                        required = new[] { "operation" }
+                    }
+                },
+                new
+                {
+                    name = "propose_manage_invoice_and_chase_list",
+                    description = "Proposes texting a Card & ACH /pay link for an invoice (send_pay_link_sms), emailing an invoice (send_invoice_email), updating/voiding/deleting an invoice, emailing the Overdue Invoice Chase List (email_chase_list), or emailing the 7-day Weekly Report (email_weekly_report).",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            operation = new { type = "string", description = "send_pay_link_sms, send_invoice_email, update, void, delete, email_chase_list, or email_weekly_report" },
+                            invoiceId = new { type = "integer" },
+                            invoiceNumber = new { type = "string" },
+                            customerName = new { type = "string" },
+                            customerPhone = new { type = "string" },
+                            targetEmail = new { type = "string", description = "Optional target email override" },
+                            amount = new { type = "number" },
+                            dueDate = new { type = "string", description = "ISO date YYYY-MM-DD" },
+                            status = new { type = "string", description = "Draft, Issued, Overdue, Paid, Cancelled" }
+                        },
+                        required = new[] { "operation" }
+                    }
+                },
+                new
+                {
+                    name = "propose_manage_pricebook_and_categories",
+                    description = "Proposes updating or deleting an existing Pricebook Part/Service item (price, costPrice, reorderLevel, name, taxable) or updating/deleting a Pricebook Category.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            operation = new { type = "string", description = "update_item, delete_item, update_category, or delete_category" },
+                            itemName = new { type = "string", description = "Existing part, service, or category name (or SKU)" },
+                            newName = new { type = "string" },
+                            amount = new { type = "number", description = "New selling price" },
+                            costPrice = new { type = "number" },
+                            reorderLevel = new { type = "integer" },
+                            isTaxable = new { type = "boolean" },
+                            categoryType = new { type = "string", description = "Material or Service" },
+                            description = new { type = "string" }
+                        },
+                        required = new[] { "operation", "itemName" }
+                    }
+                },
+                new
+                {
+                    name = "propose_manage_warehouse_and_transfers",
+                    description = "Proposes creating/updating/deleting a shop Warehouse or Mobile Service Van/Truck, or transferring part stock between warehouses/vans (transfer_stock).",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            operation = new { type = "string", description = "create_warehouse, update_warehouse, delete_warehouse, or transfer_stock" },
+                            warehouseName = new { type = "string" },
+                            newName = new { type = "string" },
+                            location = new { type = "string" },
+                            isMobile = new { type = "boolean", description = "True for a service van/truck" },
+                            itemName = new { type = "string", description = "Part name for transfer_stock" },
+                            quantity = new { type = "integer", description = "Quantity to transfer" },
+                            fromWarehouseName = new { type = "string" },
+                            toWarehouseName = new { type = "string" }
+                        },
+                        required = new[] { "operation" }
+                    }
+                },
+                new
+                {
+                    name = "propose_manage_procurement",
+                    description = "Proposes managing Procurement (/procurement): create/update/delete a supply Vendor, create a Purchase Order (create_po), mark a PO sent (mark_po_sent), receive a PO into warehouse inventory (receive_po), or cancel a PO (cancel_po).",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            operation = new { type = "string", description = "create_vendor, update_vendor, delete_vendor, create_po, mark_po_sent, receive_po, or cancel_po" },
+                            vendorName = new { type = "string" },
+                            contactPerson = new { type = "string" },
+                            vendorEmail = new { type = "string" },
+                            vendorPhone = new { type = "string" },
+                            vendorAddress = new { type = "string" },
+                            paymentTerms = new { type = "string" },
+                            poId = new { type = "integer" },
+                            poNumber = new { type = "string" },
+                            itemName = new { type = "string", description = "Part name to order on create_po" },
+                            quantity = new { type = "integer" },
+                            unitCost = new { type = "number" }
+                        },
+                        required = new[] { "operation" }
+                    }
+                },
+                new
+                {
+                    name = "propose_manage_contracts_assets_checklists",
+                    description = "Proposes updating/renewing/pausing/deleting a Maintenance Contract, updating/deleting a customer Equipment Asset, or creating/deleting a custom Trade Checklist question (/checklists).",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            operation = new { type = "string", description = "update_contract, renew_contract, delete_contract, update_asset, delete_asset, create_checklist, or delete_checklist" },
+                            customerName = new { type = "string" },
+                            contractTitle = new { type = "string" },
+                            amount = new { type = "number" },
+                            frequencyMonths = new { type = "integer" },
+                            isActive = new { type = "boolean" },
+                            assetName = new { type = "string" },
+                            serialNumber = new { type = "string" },
+                            brand = new { type = "string" },
+                            model = new { type = "string" },
+                            status = new { type = "string" },
+                            questionText = new { type = "string", description = "Checklist inspection question text" },
+                            categoryName = new { type = "string" }
+                        },
+                        required = new[] { "operation" }
+                    }
+                },
+                new
+                {
+                    name = "propose_manage_payroll",
+                    description = "Proposes managing Team Payroll (/payroll): set an employee's monthly base salary (set_salary), add a bonus (add_bonus) or deduction (add_deduction), generate a monthly payslip (generate_payslip), or mark a payslip Paid (pay_payslip).",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            operation = new { type = "string", description = "set_salary, add_bonus, add_deduction, generate_payslip, or pay_payslip" },
+                            employeeName = new { type = "string", description = "Team member / technician name" },
+                            amount = new { type = "number", description = "Monthly base salary, bonus, or deduction amount in USD" },
+                            description = new { type = "string" },
+                            bankName = new { type = "string" },
+                            bankAccountNumber = new { type = "string" },
+                            payslipId = new { type = "integer" }
+                        },
+                        required = new[] { "operation", "employeeName" }
+                    }
+                },
+                new
+                {
+                    name = "propose_manage_system_and_support",
+                    description = "Proposes updating QuickBooks sync preferences (update_quickbooks_settings, disconnect_quickbooks), marking notifications or SMS read (mark_notifications_read, mark_sms_read), or submitting a custom workflow / engineering Support Ticket (submit_support_ticket).",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            operation = new { type = "string", description = "update_quickbooks_settings, disconnect_quickbooks, mark_notifications_read, mark_sms_read, or submit_support_ticket" },
+                            twoWayEnabled = new { type = "boolean" },
+                            autoSyncOnChange = new { type = "boolean" },
+                            supportType = new { type = "string" },
+                            description = new { type = "string", description = "Support ticket or custom workflow request details" }
+                        },
+                        required = new[] { "operation" }
                     }
                 }
             });
@@ -2565,9 +4426,23 @@ namespace MytechERP.API.Controllers
                                 (u.Email != null && u.Email.ToLower().Contains(techNeedle)));
                         }
 
-                        var users = await usersQuery
-                            .Select(u => new { u.Id, Name = u.FullName ?? u.Email ?? "Team Member", u.Email, u.IsActive })
-                            .ToListAsync();
+                        var userEntities = await usersQuery.ToListAsync();
+                        var userRolesMap = new Dictionary<string, IList<string>>();
+                        foreach (var ue in userEntities)
+                        {
+                            userRolesMap[ue.Id] = await SafeValAsync(() => _userManager.GetRolesAsync(ue), new List<string>());
+                        }
+
+                        var users = userEntities
+                            .Select(u => new
+                            {
+                                u.Id,
+                                Name = u.FullName ?? u.Email ?? "Team Member",
+                                u.Email,
+                                u.IsActive,
+                                Roles = userRolesMap.TryGetValue(u.Id, out var rList) ? rList.ToArray() : Array.Empty<string>()
+                            })
+                            .ToList();
 
                         var woStats = await _context.WorkOrders.AsNoTracking()
                             .Where(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId) && w.TechnicianId != null && w.TechnicianId != "" && w.Status != WorkOrderStatus.Cancelled)
@@ -2599,6 +4474,13 @@ namespace MytechERP.API.Controllers
                             .Select(ps => new { ps.Id, ps.UserId, ps.NetPay, Status = ps.Status.ToString(), Period = ps.PeriodStart.ToString("yyyy-MM-dd") + " to " + ps.PeriodEnd.ToString("yyyy-MM-dd") })
                             .ToListAsync(), new());
 
+                        var payrollEntries = await SafeValAsync(() => _context.PayrollEntries.AsNoTracking()
+                            .Where(pe => !pe.IsDeleted && (tenantId <= 0 || pe.TenantId == tenantId))
+                            .OrderByDescending(pe => pe.Id)
+                            .Take(15)
+                            .Select(pe => new { pe.Id, pe.UserId, Type = pe.Type.ToString(), pe.Amount, pe.Description, Date = pe.DateIncurred.ToString("yyyy-MM-dd") })
+                            .ToListAsync(), new());
+
                         var roster = users.Select(u =>
                         {
                             woMap.TryGetValue(u.Id, out var ws);
@@ -2610,6 +4492,7 @@ namespace MytechERP.API.Controllers
                                 userId = u.Id,
                                 name = u.Name,
                                 email = u.Email,
+                                roles = u.Roles,
                                 isActive = u.IsActive,
                                 completedJobsInPeriod = ws?.CompletedInWindow ?? 0,
                                 completedJobsAllTime = ws?.CompletedAllTime ?? 0,
@@ -2629,7 +4512,8 @@ namespace MytechERP.API.Controllers
                             totalTeamMembers = users.Count,
                             activeTeamMembers = users.Count(u => u.IsActive),
                             teamPerformanceRoster = roster,
-                            recentPayslips = payslips
+                            recentPayslips = payslips,
+                            recentPayrollEntries = payrollEntries
                         });
                     }
 
@@ -2794,12 +4678,143 @@ namespace MytechERP.API.Controllers
                             auditData = new { totalAuditEvents = totalAudits, recentEvents = recentAudits };
                         }
 
+                        var unreadNotifs = await SafeValAsync(() => _context.Notifications.AsNoTracking()
+                            .Where(n => n.UserId == currentUserId && !n.IsRead)
+                            .OrderByDescending(n => n.Id)
+                            .Take(10)
+                            .Select(n => new { n.Id, n.Title, n.Message, n.Type, createdAt = n.CreatedAt.ToString("yyyy-MM-dd HH:mm") })
+                            .ToListAsync(), new());
+
+                        int syncConflicts = await SafeValAsync(() => _context.SyncConflicts.AsNoTracking().CountAsync(sc => tenantId <= 0 || sc.TenantId == tenantId), 0);
+
                         return JsonSerializer.Serialize(new
                         {
                             twoWaySms = smsData,
                             googleReviews = reviewData,
                             quickBooksSync = qbData,
-                            auditTrail = auditData
+                            auditTrail = auditData,
+                            unreadNotifications = unreadNotifs,
+                            offlineSyncConflictsCount = syncConflicts
+                        });
+                    }
+
+                    case "query_company_settings_and_subscription_db":
+                    {
+                        if (!isOwner)
+                            return JsonSerializer.Serialize(new { error = "Permission denied: Only shop owners/managers can view Company Setup & Subscription settings." });
+
+                        var profile = await GetOrCreateTenantProfileAsync(tenantId);
+                        var tenant = await SafeValAsync(() => _context.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tenantId), null);
+                        var sub = await SafeValAsync(() => _subscriptions.GetByTenantIdAsync(tenantId), null);
+                        var quota = await EvaluateMuseQuotaAsync(incrementOnAllow: false);
+                        decimal taxPct = Math.Round((profile.TaxRate > 1m ? profile.TaxRate : profile.TaxRate * 100m), 2);
+
+                        return JsonSerializer.Serialize(new
+                        {
+                            companyProfile = new
+                            {
+                                tenantId,
+                                companyName = profile.CompanyName,
+                                companyEmail = profile.CompanyEmail,
+                                contactPerson = profile.ContactPerson,
+                                phone = profile.Phone,
+                                address = profile.Address,
+                                city = profile.City,
+                                state = profile.State,
+                                zip = profile.Zip,
+                                chaseListEmail = profile.ChaseListEmail,
+                                taxRatePercent = taxPct,
+                                noShowLaborFee = profile.NoShowLaborFee,
+                                noShowTruckFee = profile.NoShowTruckFee,
+                                totalNoShowChargeBeforeTax = profile.NoShowLaborFee + profile.NoShowTruckFee,
+                                sumUpPaymentUrl = profile.SumUpPaymentUrl,
+                                googleReviewUrl = profile.GoogleReviewUrl,
+                                autoGoogleReviewOnComplete = profile.AutoGoogleReviewOnComplete,
+                                googleReviewSmsTemplate = profile.GoogleReviewSmsTemplate,
+                                smsEnabled = profile.SmsEnabled,
+                                dedicatedSmsNumber = profile.TwilioFromNumber,
+                                achEnabled = profile.AchEnabled,
+                                tradePreset = profile.TradePreset,
+                                uiMode = profile.UiMode,
+                                brandColor = profile.BrandColor,
+                                customizationJson = profile.CustomizationJson
+                            },
+                            subscription = new
+                            {
+                                planTier = quota.PlanTier,
+                                isPaid = quota.IsPaid,
+                                subscriptionStatus = sub?.SubscriptionStatus.ToString() ?? (quota.IsPaid ? "Active" : "Trial"),
+                                expiresAt = (sub?.CurrentPeriodEnd ?? tenant?.SubscriptionExpiresAt)?.ToString("yyyy-MM-dd")
+                            },
+                            museAiQuota = new
+                            {
+                                monthlyLimit = quota.MonthlyLimit,
+                                usedThisMonth = quota.UsedThisMonth,
+                                remainingThisMonth = quota.RemainingThisMonth
+                            }
+                        });
+                    }
+
+                    case "query_procurement_vendors_and_pos_db":
+                    {
+                        if (!isOwner)
+                            return JsonSerializer.Serialize(new { error = "Permission denied: Only shop owners/managers can view Vendors and Purchase Orders." });
+
+                        var vBase = _context.Vendors.AsNoTracking().Where(v => !v.IsDeleted && (tenantId <= 0 || v.TenantId == tenantId));
+                        int totalVendors = await SafeValAsync(() => vBase.CountAsync(), 0);
+                        if (!string.IsNullOrWhiteSpace(searchLower))
+                            vBase = vBase.Where(v => v.Name.ToLower().Contains(searchLower) || v.Email.ToLower().Contains(searchLower) || v.Phone.ToLower().Contains(searchLower));
+
+                        var vendors = await SafeValAsync(() => vBase.OrderBy(v => v.Name).Take(limit)
+                            .Select(v => new { v.Id, v.Name, v.ContactPerson, v.Email, v.Phone, v.Address, v.PaymentTerms })
+                            .ToListAsync(), new());
+
+                        var poBase = _context.PurchaseOrders.AsNoTracking()
+                            .Include(p => p.Vendor)
+                            .Include(p => p.TargetWarehouse)
+                            .Include(p => p.Items)
+                                .ThenInclude(i => i.Product)
+                            .Where(p => !p.IsDeleted && (tenantId <= 0 || p.TenantId == tenantId));
+
+                        int totalPos = await SafeValAsync(() => poBase.CountAsync(), 0);
+                        decimal totalPoSpend = await SafeValAsync(() => poBase.Where(p => p.Status != PurchaseOrder.POStatus.Cancelled).SumAsync(p => (decimal?)p.TotalAmount), 0m) ?? 0m;
+
+                        string poStFilter = GetJsonStr(args, "status").Trim();
+                        if (!string.IsNullOrWhiteSpace(poStFilter) && !poStFilter.Equals("All", StringComparison.OrdinalIgnoreCase) &&
+                            Enum.TryParse<PurchaseOrder.POStatus>(poStFilter, true, out var parsedPoSt))
+                        {
+                            poBase = poBase.Where(p => p.Status == parsedPoSt);
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(searchLower))
+                        {
+                            poBase = poBase.Where(p => p.PONumber.ToLower().Contains(searchLower) || (p.Vendor != null && p.Vendor.Name.ToLower().Contains(searchLower)));
+                        }
+
+                        var pos = await SafeValAsync(() => poBase.OrderByDescending(p => p.Id).Take(limit)
+                            .Select(p => new
+                            {
+                                id = p.Id,
+                                poNumber = p.PONumber,
+                                vendorName = p.Vendor != null ? p.Vendor.Name : "",
+                                warehouseName = p.TargetWarehouse != null ? p.TargetWarehouse.Name : "",
+                                status = p.Status.ToString(),
+                                totalAmount = p.TotalAmount,
+                                orderDate = p.OrderDate.ToString("yyyy-MM-dd"),
+                                items = p.Items.Select(it => new
+                                {
+                                    productName = it.Product != null ? it.Product.Name : $"Part #{it.ProductId}",
+                                    it.QuantityOrdered,
+                                    it.QuantityReceived,
+                                    it.UnitCost
+                                }).ToList()
+                            }).ToListAsync(), new());
+
+                        return JsonSerializer.Serialize(new
+                        {
+                            exactTotals = new { totalVendorsCount = totalVendors, totalPurchaseOrdersCount = totalPos, totalPoSpend },
+                            vendors,
+                            purchaseOrders = pos
                         });
                     }
                 }
@@ -2879,9 +4894,25 @@ namespace MytechERP.API.Controllers
             }
 
             // ── ROLE 3: SHOP OWNER / ADMIN / MANAGER (FULL DATABASE AUTHORITY) ──
-            sb.AppendLine("Caller Role: Shop Owner / Admin (Full Read & Action Authority Across EVERY Module in FieldZenPro).");
+            sb.AppendLine("Caller Role: Shop Owner / Admin (Full Read & Write/Configuration Authority Across EVERY Single Module and Company Setting in FieldZenPro).");
+
+            var ownerProfile = await SafeValAsync(() => GetOrCreateTenantProfileAsync(tenantId), null);
+            if (ownerProfile != null)
+            {
+                decimal taxPct = Math.Round((ownerProfile.TaxRate > 1m ? ownerProfile.TaxRate : ownerProfile.TaxRate * 100m), 2);
+                sb.AppendLine("COMPANY SETUP & WORKSPACE PROFILE (LIVE SQL — Owner can update any of these via propose_update_company_settings):");
+                sb.AppendLine($"  • Company Name: {ownerProfile.CompanyName} | Company Email: {(string.IsNullOrWhiteSpace(ownerProfile.CompanyEmail) ? "(not set)" : ownerProfile.CompanyEmail)} | Phone: {(string.IsNullOrWhiteSpace(ownerProfile.Phone) ? "(not set)" : ownerProfile.Phone)}");
+                sb.AppendLine($"  • Address: {ownerProfile.Address} {ownerProfile.City} {ownerProfile.State} {ownerProfile.Zip} | Contact Person: {ownerProfile.ContactPerson}");
+                sb.AppendLine($"  • Tax Rate: {taxPct}% | Chase List Email: {(string.IsNullOrWhiteSpace(ownerProfile.ChaseListEmail) ? "(not set)" : ownerProfile.ChaseListEmail)} | No-Show Fees: Labor ${ownerProfile.NoShowLaborFee:N2} + Truck ${ownerProfile.NoShowTruckFee:N2}");
+                sb.AppendLine($"  • 2-Way SMS: {(ownerProfile.SmsEnabled ? "Enabled" : "Disabled")} | ACH Bank Pay: {(ownerProfile.AchEnabled ? "Enabled" : "Disabled")} | Auto Google Review: {(ownerProfile.AutoGoogleReviewOnComplete ? "Enabled" : "Disabled")} (Link: {(string.IsNullOrWhiteSpace(ownerProfile.GoogleReviewUrl) ? "not set" : ownerProfile.GoogleReviewUrl)}) | Trade: {ownerProfile.TradePreset} | UI Mode: {ownerProfile.UiMode}");
+            }
 
             // 1. Exact Full-Database SQL Aggregates (NEVER truncated by .Take()!)
+            int exactVendors = await SafeValAsync(() => _context.Vendors.AsNoTracking().CountAsync(v => !v.IsDeleted && (tenantId <= 0 || v.TenantId == tenantId)), 0);
+            int exactPos = await SafeValAsync(() => _context.PurchaseOrders.AsNoTracking().CountAsync(po => !po.IsDeleted && (tenantId <= 0 || po.TenantId == tenantId)), 0);
+            int exactWarehouses = await SafeValAsync(() => _context.Warehouses.AsNoTracking().CountAsync(w => !w.IsDeleted && (tenantId <= 0 || w.TenantId == tenantId)), 0);
+            int exactPayslips = await SafeValAsync(() => _context.Payslips.AsNoTracking().CountAsync(ps => !ps.IsDeleted && (tenantId <= 0 || ps.TenantId == tenantId)), 0);
+            int exactChecklists = await SafeValAsync(() => _context.ChecklistQuestions.AsNoTracking().Include(cq => cq.Category).CountAsync(cq => cq.IsActive && (cq.Category == null || tenantId <= 0 || cq.Category.TenantId == tenantId)), 0);
             int exactTotalCustomers = await SafeValAsync(() => _context.Customers.AsNoTracking().CountAsync(c => !c.IsDeleted && (tenantId <= 0 || c.TenantId == tenantId)), 0);
             int exactActiveCustomers = await SafeValAsync(() => _context.Customers.AsNoTracking().CountAsync(c => !c.IsDeleted && c.IsActive && (tenantId <= 0 || c.TenantId == tenantId)), 0);
             int exactTotalSites = await SafeValAsync(() => _context.Sites.AsNoTracking().CountAsync(s => !s.IsDeleted && (tenantId <= 0 || s.TenantId == tenantId)), 0);
@@ -2925,7 +4956,7 @@ namespace MytechERP.API.Controllers
             sb.AppendLine($"  • Exact Work Orders Breakdown: {exactTotalWos} Total Non-Cancelled ({exactOpenWos} Open/Active, {exactUnassignedWos} Unassigned, {exactTodayWos} Scheduled Today, {exactInProgressWos} In Progress, {exactWaitingPartsWos} Waiting for Parts, {exactCompletedWos} Completed)");
             sb.AppendLine($"  • Exact Invoices & Revenue Totals: {exactTotalInvoices} Total Invoices ({exactPaidInvoices} Paid, {exactUnpaidInvoices} Unpaid/Open) | Total Billed=${exactTotalBilled:N2} | Total Collected=${exactTotalPaid:N2} | Exact Total Unpaid Balance Due=${Math.Max(0m, exactUnpaidBalance):N2}");
             sb.AppendLine($"  • Exact Estimates / Quotes Totals: {exactTotalQuotes} Total ({exactTieredQuotes} 3-Tier Good/Better/Best, {Math.Max(0, exactTotalQuotes - exactTieredQuotes)} Custom) | Total Pipeline Value=${exactQuotesTotalValue:N2}");
-            sb.AppendLine($"  • Exact Pricebook & Contracts Totals: {exactCategories} Categories, {exactParts} Parts, {exactServices} Labor Services | {exactActiveContracts} Active Maintenance Contracts (${exactContractAnnualVal:N2}/yr) | {exactAssets} Registered Equipment Assets");
+            sb.AppendLine($"  • Exact Pricebook & Contracts Totals: {exactCategories} Categories, {exactParts} Parts, {exactServices} Labor Services | {exactWarehouses} Warehouses/Vans | {exactVendors} Vendors & {exactPos} Purchase Orders | {exactActiveContracts} Active Maintenance Contracts (${exactContractAnnualVal:N2}/yr) | {exactAssets} Registered Equipment Assets | {exactChecklists} Checklist Questions | {exactPayslips} Payslips");
             sb.AppendLine($"  • Active Team Roster ({techs.Count} active users): " + (techs.Count > 0 ? string.Join(" | ", techs.Take(30).Select(t => $"{t.Name} [id:{t.Id}]")) : "No active technicians"));
 
             try
@@ -3063,19 +5094,26 @@ namespace MytechERP.API.Controllers
                     var desc = GetJsonStr(args, "description");
                     var date = GetJsonStr(args, "targetDate");
                     var prio = GetJsonBool(args, "isPriority");
+                    bool delWo = GetJsonBool(args, "deleteWorkOrder") == true;
+                    bool unassign = GetJsonBool(args, "unassignTechnician") == true;
                     return new MuseActionDto
                     {
                         ActionId = id,
                         ActionType = "update_wo_details",
                         ModuleBadge = "WORK ORDER",
-                        Summary = !string.IsNullOrWhiteSpace(notes)
-                            ? $"Save field notes on WO-{woId:D4}: \"{(notes.Length > 60 ? notes.Substring(0, 57) + "..." : notes)}\""
-                            : $"Update details on WO-{woId:D4}",
+                        Summary = delWo
+                            ? $"Delete Work Order WO-{woId:D4}"
+                            : (unassign
+                                ? $"Unassign technician from WO-{woId:D4}"
+                                : (!string.IsNullOrWhiteSpace(notes)
+                                    ? $"Save field notes on WO-{woId:D4}: \"{(notes.Length > 60 ? notes.Substring(0, 57) + "..." : notes)}\""
+                                    : $"Update details on WO-{woId:D4}")),
                         WorkOrderId = woId,
                         TechnicianNotes = string.IsNullOrWhiteSpace(notes) ? null : notes,
                         Description = string.IsNullOrWhiteSpace(desc) ? null : desc,
                         TargetDate = string.IsNullOrWhiteSpace(date) ? null : date,
-                        IsPriority = prio
+                        IsPriority = prio,
+                        PayloadJson = tc.ArgumentsJson
                     };
                 }
                 case "propose_assign_or_schedule_job":
@@ -3181,7 +5219,8 @@ namespace MytechERP.API.Controllers
                         ItemName = string.IsNullOrWhiteSpace(newName) ? null : newName,
                         CustomerPhone = string.IsNullOrWhiteSpace(phone) ? null : phone,
                         CustomerEmail = string.IsNullOrWhiteSpace(email) ? null : email,
-                        CustomerAddress = string.IsNullOrWhiteSpace(addr) ? null : addr
+                        CustomerAddress = string.IsNullOrWhiteSpace(addr) ? null : addr,
+                        PayloadJson = tc.ArgumentsJson
                     };
                 }
                 case "propose_create_estimate":
@@ -3375,6 +5414,241 @@ namespace MytechERP.API.Controllers
                         Summary = "Run Live 2-Way QuickBooks Online Sync (Customers, Invoices & Payments)"
                     };
                 }
+                case "propose_update_company_settings":
+                {
+                    var parts = new List<string>();
+                    var cEmail = GetJsonStr(args, "companyEmail");
+                    var cName = GetJsonStr(args, "companyName");
+                    var cPhone = GetJsonStr(args, "phone");
+                    var cAddr = GetJsonStr(args, "address");
+                    var chase = GetJsonStr(args, "chaseListEmail");
+                    var tax = GetJsonDec(args, "taxRate");
+                    var rev = GetJsonStr(args, "googleReviewUrl");
+                    var enMods = GetJsonStr(args, "enableModules");
+                    var disMods = GetJsonStr(args, "disableModules");
+                    var uiMode = GetJsonStr(args, "uiMode");
+                    if (!string.IsNullOrWhiteSpace(cEmail)) parts.Add($"Company Email -> {cEmail}");
+                    if (!string.IsNullOrWhiteSpace(cName)) parts.Add($"Company Name -> {cName}");
+                    if (!string.IsNullOrWhiteSpace(cPhone)) parts.Add($"Phone -> {cPhone}");
+                    if (!string.IsNullOrWhiteSpace(cAddr)) parts.Add($"Address -> {cAddr}");
+                    if (!string.IsNullOrWhiteSpace(chase)) parts.Add($"Chase List Email -> {chase}");
+                    if (tax.HasValue) parts.Add($"Tax Rate -> {tax.Value}%");
+                    if (!string.IsNullOrWhiteSpace(rev)) parts.Add("Google Review Link");
+                    if (!string.IsNullOrWhiteSpace(uiMode)) parts.Add($"UI Mode -> {uiMode}");
+                    if (!string.IsNullOrWhiteSpace(enMods)) parts.Add($"Enable Modules ({enMods})");
+                    if (!string.IsNullOrWhiteSpace(disMods)) parts.Add($"Disable Modules ({disMods})");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "update_company_settings",
+                        ModuleBadge = "COMPANY SETUP",
+                        Summary = parts.Count > 0 ? $"Update Company Setup: {string.Join(", ", parts)}" : "Update Company Setup & Workspace Settings",
+                        CustomerEmail = string.IsNullOrWhiteSpace(cEmail) ? null : cEmail,
+                        CustomerPhone = string.IsNullOrWhiteSpace(cPhone) ? null : cPhone,
+                        CustomerAddress = string.IsNullOrWhiteSpace(cAddr) ? null : cAddr,
+                        PayloadJson = tc.ArgumentsJson
+                    };
+                }
+                case "propose_manage_team_user":
+                {
+                    var op = GetJsonStr(args, "operation");
+                    var fn = GetJsonStr(args, "fullName");
+                    var em = GetJsonStr(args, "email");
+                    var rl = GetJsonStr(args, "role");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "manage_team_user",
+                        ModuleBadge = "USERS & ROLES",
+                        Summary = $"{CultureInfo.InvariantCulture.TextInfo.ToTitleCase(string.IsNullOrWhiteSpace(op) ? "create" : op)} Team User '{(!string.IsNullOrWhiteSpace(fn) ? fn : em)}'" + (!string.IsNullOrWhiteSpace(rl) ? $" ({rl})" : ""),
+                        PayloadJson = tc.ArgumentsJson
+                    };
+                }
+                case "propose_manage_customer_site":
+                {
+                    var op = GetJsonStr(args, "operation");
+                    var sName = GetJsonStr(args, "siteName");
+                    var cName = GetJsonStr(args, "customerName");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "manage_site",
+                        ModuleBadge = "CUSTOMER SITES",
+                        Summary = $"{CultureInfo.InvariantCulture.TextInfo.ToTitleCase(string.IsNullOrWhiteSpace(op) ? "create" : op)} Site '{sName}' for {cName}",
+                        CustomerId = GetJsonInt(args, "customerId"),
+                        CustomerName = cName,
+                        CustomerAddress = GetJsonStr(args, "address"),
+                        PayloadJson = tc.ArgumentsJson
+                    };
+                }
+                case "propose_manage_estimate":
+                {
+                    var op = GetJsonStr(args, "operation");
+                    var qNum = GetJsonStr(args, "quoteNumber");
+                    var cName = GetJsonStr(args, "customerName");
+                    var target = !string.IsNullOrWhiteSpace(qNum) ? qNum : (!string.IsNullOrWhiteSpace(cName) ? cName : "Latest Estimate");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "manage_estimate",
+                        ModuleBadge = "ESTIMATES & QUOTES",
+                        Summary = $"Estimate ({op}): {target}",
+                        CustomerName = cName,
+                        CustomerPhone = GetJsonStr(args, "customerPhone"),
+                        CustomerEmail = GetJsonStr(args, "customerEmail"),
+                        NewStatus = GetJsonStr(args, "status"),
+                        Amount = GetJsonDec(args, "amount"),
+                        Description = GetJsonStr(args, "description"),
+                        PayloadJson = tc.ArgumentsJson
+                    };
+                }
+                case "propose_manage_invoice_and_chase_list":
+                {
+                    var op = GetJsonStr(args, "operation");
+                    var invNum = GetJsonStr(args, "invoiceNumber");
+                    var cName = GetJsonStr(args, "customerName");
+                    var summary = op switch
+                    {
+                        "email_chase_list" => "Email Overdue Invoice Chase List Now",
+                        "email_weekly_report" => "Email 7-Day Completed Jobs & Revenue Weekly Report",
+                        "send_pay_link_sms" => $"Text Card & ACH Payment Link for {(!string.IsNullOrWhiteSpace(invNum) ? invNum : cName)}",
+                        "send_invoice_email" => $"Email Invoice & Online Payment Link for {(!string.IsNullOrWhiteSpace(invNum) ? invNum : cName)}",
+                        _ => $"Invoice ({op}): {(!string.IsNullOrWhiteSpace(invNum) ? invNum : cName)}"
+                    };
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "manage_invoice",
+                        ModuleBadge = op.Contains("chase") ? "CHASE LIST" : (op.Contains("weekly") ? "WEEKLY REPORT" : "INVOICING"),
+                        Summary = summary,
+                        InvoiceId = GetJsonInt(args, "invoiceId"),
+                        InvoiceNumber = invNum,
+                        CustomerName = cName,
+                        CustomerPhone = GetJsonStr(args, "customerPhone"),
+                        CustomerEmail = GetJsonStr(args, "targetEmail"),
+                        Amount = GetJsonDec(args, "amount"),
+                        TargetDate = GetJsonStr(args, "dueDate"),
+                        NewStatus = GetJsonStr(args, "status"),
+                        PayloadJson = tc.ArgumentsJson
+                    };
+                }
+                case "propose_manage_pricebook_and_categories":
+                {
+                    var op = GetJsonStr(args, "operation");
+                    var iName = GetJsonStr(args, "itemName");
+                    var amt = GetJsonDec(args, "amount");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "manage_pricebook",
+                        ModuleBadge = "PRICEBOOK & CATALOG",
+                        Summary = $"Pricebook ({op}): '{iName}'" + (amt.HasValue ? $" (${amt.Value:N2})" : ""),
+                        ItemName = iName,
+                        Amount = amt,
+                        IsTaxable = GetJsonBool(args, "isTaxable"),
+                        CategoryType = GetJsonStr(args, "categoryType"),
+                        Description = GetJsonStr(args, "description"),
+                        PayloadJson = tc.ArgumentsJson
+                    };
+                }
+                case "propose_manage_warehouse_and_transfers":
+                {
+                    var op = GetJsonStr(args, "operation");
+                    var whName = GetJsonStr(args, "warehouseName");
+                    var itemName = GetJsonStr(args, "itemName");
+                    int? qty = GetJsonInt(args, "quantity");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "manage_warehouse",
+                        ModuleBadge = "WAREHOUSES & VANS",
+                        Summary = op == "transfer_stock"
+                            ? $"Transfer {qty ?? 1}x '{itemName}' to {GetJsonStr(args, "toWarehouseName")}"
+                            : $"Warehouse ({op}): '{whName}'",
+                        ItemName = itemName,
+                        Quantity = qty,
+                        PayloadJson = tc.ArgumentsJson
+                    };
+                }
+                case "propose_manage_procurement":
+                {
+                    var op = GetJsonStr(args, "operation");
+                    var vName = GetJsonStr(args, "vendorName");
+                    var poNum = GetJsonStr(args, "poNumber");
+                    var iName = GetJsonStr(args, "itemName");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "manage_procurement",
+                        ModuleBadge = "PROCUREMENT & POs",
+                        Summary = op == "create_po"
+                            ? $"Create Purchase Order with {(string.IsNullOrWhiteSpace(vName) ? "Vendor" : vName)} for '{iName}'"
+                            : $"Procurement ({op}): {(!string.IsNullOrWhiteSpace(poNum) ? poNum : vName)}",
+                        ItemName = iName,
+                        Quantity = GetJsonInt(args, "quantity"),
+                        Amount = GetJsonDec(args, "unitCost"),
+                        PayloadJson = tc.ArgumentsJson
+                    };
+                }
+                case "propose_manage_contracts_assets_checklists":
+                {
+                    var op = GetJsonStr(args, "operation");
+                    var qTxt = GetJsonStr(args, "questionText");
+                    var aName = GetJsonStr(args, "assetName");
+                    var cName = GetJsonStr(args, "customerName");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "manage_contracts_assets_checklists",
+                        ModuleBadge = op.Contains("checklist") ? "CHECKLISTS" : (op.Contains("asset") ? "EQUIPMENT ASSET" : "CONTRACTS / AMC"),
+                        Summary = op.Contains("checklist")
+                            ? $"Checklist ({op}): \"{qTxt}\""
+                            : $"{op.Replace('_', ' ')} ({(!string.IsNullOrWhiteSpace(aName) ? aName : cName)})",
+                        CustomerName = cName,
+                        ItemName = aName,
+                        SerialNumber = GetJsonStr(args, "serialNumber"),
+                        Brand = GetJsonStr(args, "brand"),
+                        Model = GetJsonStr(args, "model"),
+                        NewStatus = GetJsonStr(args, "status"),
+                        Amount = GetJsonDec(args, "amount"),
+                        FrequencyMonths = GetJsonInt(args, "frequencyMonths"),
+                        Description = qTxt,
+                        PayloadJson = tc.ArgumentsJson
+                    };
+                }
+                case "propose_manage_payroll":
+                {
+                    var op = GetJsonStr(args, "operation");
+                    var emp = GetJsonStr(args, "employeeName");
+                    var amt = GetJsonDec(args, "amount");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "manage_payroll",
+                        ModuleBadge = "PAYROLL",
+                        Summary = $"Payroll ({op}) for {emp}" + (amt.HasValue ? $": ${amt.Value:N2}" : ""),
+                        TechnicianName = emp,
+                        Amount = amt,
+                        Description = GetJsonStr(args, "description"),
+                        PayloadJson = tc.ArgumentsJson
+                    };
+                }
+                case "propose_manage_system_and_support":
+                {
+                    var op = GetJsonStr(args, "operation");
+                    var desc = GetJsonStr(args, "description");
+                    return new MuseActionDto
+                    {
+                        ActionId = id,
+                        ActionType = "manage_system",
+                        ModuleBadge = op.Contains("support") ? "SUPPORT" : "WORKSPACE SYSTEM",
+                        Summary = op == "submit_support_ticket"
+                            ? $"Submit Support Ticket: \"{(desc.Length > 60 ? desc[..57] + "..." : desc)}\""
+                            : $"System Action: {op.Replace('_', ' ')}",
+                        Description = desc,
+                        PayloadJson = tc.ArgumentsJson
+                    };
+                }
                 default:
                     return null;
             }
@@ -3398,19 +5672,19 @@ namespace MytechERP.API.Controllers
             {
                 var liveSqlContext = await BuildLiveShopContextAsync(tenantId, currentUserId, isOwner, isCustomer, callerEmailLower);
                 string rolePrompt = isOwner
-                    ? "The current user is the Shop Owner / Admin with FULL authority to query or command EVERY module in FieldZenPro: Jobs & Dispatch, Technician Assignment, Batch Routing, CRM Customers & Sites, Customer Equipment Assets, 3-Tier Good/Better/Best Estimates & Custom Quotes, Invoicing & Card/ACH Payments, 2-Way Customer SMS, Automated Google Review Requests, Pricebook Parts/Services & Categories, Warehouse Inventory, Team Workload & Payroll, Preventive Maintenance Contracts/AMCs, Audit Trails, and 2-Way QuickBooks Online Sync. "
+                    ? "The current user is the Shop Owner / Admin with UNRESTRICTED FULL READ AND WRITE/CONFIGURATION AUTHORITY across EVERY SINGLE MODULE and SETTING in FieldZenPro: Company Setup & Workspace Settings (changing company email, company name, contact person, phone, street address, city/state/zip, tax rate %, chase list email, no-show labor & truck fees, payment URL, Google review link/template/auto-send, 2-way SMS & ACH toggles, trade preset, UI mode simple/full, brand color, and enabling/disabling sidebar modules), Users & Team Roles (creating, updating, changing roles, activating, deactivating, or removing team users), Jobs & Dispatch Board, Technician Assignment & Unassignment, Batch Routing, CRM Customers & Service Sites, Customer Equipment Assets, Trade Checklists Builder, 3-Tier Good/Better/Best Estimates & Custom Quotes (creating, updating, sending approval links, converting to jobs or invoices), Invoicing & Card/ACH Payment Links, Overdue Invoice Chase List & 7-Day Weekly Reports, 2-Way Customer SMS, Automated Google Review Requests, Pricebook Parts/Services & Categories, Warehouses/Service Vans & Stock Transfers, Procurement Vendors & Purchase Orders, Team Workload & Payroll/Salaries/Bonuses/Payslips, Preventive Maintenance Contracts/AMCs, Offline Sync & Audit Trails, Notifications, Engineering Support Tickets, and 2-Way QuickBooks Online Sync. NEVER tell the Shop Owner that any FieldZenPro module, company setting, or workspace configuration (such as changing company email) is outside your scope — ALWAYS call the matching query_*_db or propose_* tool! "
                     : (isCustomer
                         ? "The current user is a Customer Portal user. They have read-only access STRICTLY to their own service calls, their own estimates/quotes, and their own invoices/balances. NEVER reveal total shop customer counts, other customers, technician internal notes, company-wide revenue, payroll, or QuickBooks status, and politely decline any administrative actions. "
-                        : "The current user is a Field Technician. They may ONLY view their own assigned work orders, look up pricebook parts/service rates and equipment checklists, update the status of their own assigned work orders, or add field notes to their own assigned work orders. Politely decline requests to view total shop customer counts, company-wide invoices/revenue, payroll, QuickBooks, or other technicians' jobs. ");
+                        : "The current user is a Field Technician. They may ONLY view their own assigned work orders, look up pricebook parts/service rates and equipment checklists, update the status of their own assigned work orders, or add field notes to their own assigned work orders. Politely decline requests to view total shop customer counts, company-wide invoices/revenue, payroll, QuickBooks, company setup, or other technicians' jobs. ");
 
                 var systemPrompt =
                     "You are Muse, the Live-SQL AI Operations Copilot built into FieldZenPro field service software. " +
                     rolePrompt +
                     "CRITICAL DATABASE ACCURACY & ANTI-HALLUCINATION RULES:\n" +
-                    "1. ONLY report counts, dollar amounts, names, and statuses fetched directly from the live SQL database (via the AUTHORITATIVE FULL-DATABASE SQL TOTALS section below or by calling your query_*_db tools). NEVER guess, never estimate, and NEVER count a 10-row or 15-row recent preview list as the total number of records in the database!\n" +
-                    "2. Whenever the user searches for a specific customer, job, invoice, estimate, part, technician performance ranking, contract, equipment serial, SMS, or audit log — or asks for any breakdown not fully listed in the snapshot — ALWAYS call the matching query_*_db tool first before answering.\n" +
-                    "3. Do NOT answer trivia, general world questions, or anything outside FieldZenPro and the caller's permitted shop role; politely keep every answer strictly grounded in their permitted FieldZenPro workspace data.\n" +
-                    "4. Whenever a permitted user asks to perform an action (dispatch, assign, schedule, update status/notes, create/update customer, create job/estimate/invoice/pricebook item/category/contract/asset, adjust inventory, mark invoice paid, send SMS, send Google review, or sync QuickBooks), call the matching propose_* tool function AND write a clear confirmation summary.\n" +
+                    "1. ONLY report counts, dollar amounts, names, emails, settings, and statuses fetched directly from the live SQL database (via the snapshot below or by calling your query_*_db tools). NEVER guess, never estimate, and NEVER count a 10-row or 15-row recent preview list as the total number of records in the database!\n" +
+                    "2. Whenever the user asks about company setup/email/settings, procurement/vendors/POs, specific customers, sites, jobs, invoices, chase list, weekly reports, estimates, pricebook parts, warehouses, team users/roles/payroll, contracts, equipment serials, checklists, SMS, QuickBooks, or audit logs — ALWAYS call the matching query_*_db tool first if full details are needed.\n" +
+                    "3. Do NOT answer non-business trivia or general world questions unrelated to operating the shop in FieldZenPro; HOWEVER, for the Shop Owner, EVERY module, record, user, and Company Setup field inside FieldZenPro IS 100% within your scope and authority.\n" +
+                    "4. Whenever a permitted user asks to perform an action across ANY module (including changing company email, company name, phone, tax rate, chase list email, Google review link, enabling modules, managing team users/roles, dispatching/creating/updating/deleting jobs, customers, sites, estimates, invoices, sending payment/estimate links, emailing chase list or weekly report, SMS, Google reviews, pricebook, categories, warehouses/transfers, vendors/POs, contracts, assets, checklists, payroll/salaries/payslips, QuickBooks, or support tickets), ALWAYS call the matching propose_* tool function AND write a clear confirmation summary.\n" +
                     "5. STRICT PLAIN-TEXT FORMATTING RULES: NEVER use markdown heading hashes (#, ##, ###), NEVER use asterisks (* or **), NEVER use horizontal dividers (---), NEVER wrap words or IDs in backticks (`), NEVER use emojis, and NEVER echo raw developer flags or tool names.\n" +
                     "Instead, write crisp plain business English: put short section titles on their own line ending with a colon (for example, Customer Database Summary:), and start bullet lines with a clean dot (• Label: Value).\n\n" +
                     liveSqlContext +
@@ -3503,6 +5777,13 @@ namespace MytechERP.API.Controllers
                 int myToday = await SafeValAsync(() => techWos.CountAsync(w => w.ScheduledDate.HasValue && w.ScheduledDate.Value.Date == today && w.Status != WorkOrderStatus.Completed), 0);
                 int myDone = await SafeValAsync(() => techWos.CountAsync(w => w.Status == WorkOrderStatus.Completed || w.Status == WorkOrderStatus.Approved), 0);
                 return $"Your Assigned Route Summary:\n• Active Assigned Jobs: {myOpen}\n• Stops Scheduled Today: {myToday}\n• Completed Jobs: {myDone}";
+            }
+
+            if (lower.Contains("company email") || lower.Contains("company setup") || lower.Contains("company setting") || lower.Contains("tax rate"))
+            {
+                var tp = await GetOrCreateTenantProfileAsync(tenantId);
+                decimal taxPct = Math.Round((tp.TaxRate > 1m ? tp.TaxRate : tp.TaxRate * 100m), 2);
+                return $"Company Setup Summary:\n• Company Name: {tp.CompanyName}\n• Company Email: {(string.IsNullOrWhiteSpace(tp.CompanyEmail) ? "(not set)" : tp.CompanyEmail)}\n• Phone: {(string.IsNullOrWhiteSpace(tp.Phone) ? "(not set)" : tp.Phone)}\n• Tax Rate: {taxPct}%\n• Chase List Email: {(string.IsNullOrWhiteSpace(tp.ChaseListEmail) ? "(not set)" : tp.ChaseListEmail)}";
             }
 
             if (lower.Contains("customer") || lower.Contains("client"))
@@ -3612,6 +5893,69 @@ namespace MytechERP.API.Controllers
             }
 
             if (!isOwner) return;
+
+            var emailMatch = Regex.Match(text, @"\b([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})\b");
+            if (emailMatch.Success &&
+                (lower.Contains("company email") || lower.Contains("business email") || lower.Contains("workspace email") || lower.Contains("our email") || lower.Contains("shop email") || lower.Contains("chase list email")) &&
+                (lower.Contains("change") || lower.Contains("set") || lower.Contains("update") || lower.Contains("make")))
+            {
+                var extractedEmail = emailMatch.Groups[1].Value.Trim();
+                bool isChase = lower.Contains("chase list");
+                var payloadObj = isChase
+                    ? JsonSerializer.Serialize(new { chaseListEmail = extractedEmail })
+                    : JsonSerializer.Serialize(new { companyEmail = extractedEmail });
+                actions.Add(new MuseActionDto
+                {
+                    ActionId = Guid.NewGuid().ToString("N"),
+                    ActionType = "update_company_settings",
+                    ModuleBadge = "COMPANY SETUP",
+                    Summary = isChase ? $"Update Chase List Email -> {extractedEmail}" : $"Update Company Email -> {extractedEmail}",
+                    CustomerEmail = isChase ? null : extractedEmail,
+                    PayloadJson = payloadObj
+                });
+                return;
+            }
+
+            if ((lower.Contains("enable all modules") || lower.Contains("turn on all modules") || lower.Contains("unlock all modules") || lower.Contains("show all modules")))
+            {
+                actions.Add(new MuseActionDto
+                {
+                    ActionId = Guid.NewGuid().ToString("N"),
+                    ActionType = "update_company_settings",
+                    ModuleBadge = "COMPANY SETUP",
+                    Summary = "Enable All FieldZenPro Modules in Workspace Sidebar",
+                    PayloadJson = JsonSerializer.Serialize(new { enableModules = "all" })
+                });
+                return;
+            }
+
+            if (lower.Contains("chase list") && (lower.Contains("email") || lower.Contains("send")))
+            {
+                actions.Add(new MuseActionDto
+                {
+                    ActionId = Guid.NewGuid().ToString("N"),
+                    ActionType = "manage_invoice",
+                    ModuleBadge = "CHASE LIST",
+                    Summary = "Email Overdue Invoice Chase List Now",
+                    CustomerEmail = emailMatch.Success ? emailMatch.Groups[1].Value.Trim() : null,
+                    PayloadJson = JsonSerializer.Serialize(new { operation = "email_chase_list", targetEmail = emailMatch.Success ? emailMatch.Groups[1].Value.Trim() : "" })
+                });
+                return;
+            }
+
+            if (lower.Contains("weekly report") && (lower.Contains("email") || lower.Contains("send")))
+            {
+                actions.Add(new MuseActionDto
+                {
+                    ActionId = Guid.NewGuid().ToString("N"),
+                    ActionType = "manage_invoice",
+                    ModuleBadge = "WEEKLY REPORT",
+                    Summary = "Email 7-Day Completed Jobs & Revenue Weekly Report",
+                    CustomerEmail = emailMatch.Success ? emailMatch.Groups[1].Value.Trim() : null,
+                    PayloadJson = JsonSerializer.Serialize(new { operation = "email_weekly_report", targetEmail = emailMatch.Success ? emailMatch.Groups[1].Value.Trim() : "" })
+                });
+                return;
+            }
 
             if (lower.Contains("quickbooks") && (lower.Contains("sync") || lower.Contains("run") || lower.Contains("push") || lower.Contains("pull")))
             {
@@ -3793,6 +6137,7 @@ namespace MytechERP.API.Controllers
         public string? Brand { get; set; }
         public string? Model { get; set; }
         public int? FrequencyMonths { get; set; }
+        public string? PayloadJson { get; set; }
     }
 
     public class MuseCommandResponse

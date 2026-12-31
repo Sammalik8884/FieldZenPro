@@ -1,13 +1,25 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Building2, Save, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { companySettingsService, CompanySettingsDto } from "../services/companyService";
-import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
+import { useTenantCustomization, EnabledModulesMap } from "../contexts/TenantCustomizationContext";
 import { toast } from "react-hot-toast";
 
+const MODULE_TOGGLE_LIST: { key: keyof EnabledModulesMap; label: string; desc: string }[] = [
+    { key: "quotes", label: "Estimates & Good/Better/Best Quotes", desc: "3-tier & custom quotes with 1-tap customer approval" },
+    { key: "chaseList", label: "Overdue Invoice Chase List", desc: "1-click overdue balance tracker & phone email digest" },
+    { key: "contracts", label: "Preventive Maintenance Contracts", desc: "Recurring annual/quarterly service agreements" },
+    { key: "assets", label: "Customer Equipment & Serials", desc: "Track site units, brands, models & serial history" },
+    { key: "inventory", label: "Warehouse & Truck Inventory", desc: "Main shop & service van parts stock levels" },
+    { key: "procurement", label: "Vendors & Purchase Orders", desc: "Order parts from suppliers & receive stock" },
+    { key: "checklists", label: "Trade Inspection Checklists", desc: "Custom field safety & diagnostic checklists" },
+    { key: "payroll", label: "Team Payroll & Payslips", desc: "Technician base salaries, bonuses & payslips" },
+];
+
 export const CompanySetupPage = () => {
-    const { refreshCustomization } = useTenantCustomization();
+    const { refreshCustomization, enabledModules } = useTenantCustomization();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [moduleFlags, setModuleFlags] = useState<EnabledModulesMap>(enabledModules);
     const [form, setForm] = useState<Partial<CompanySettingsDto>>({
         companyName: "",
         address: "",
@@ -31,7 +43,7 @@ export const CompanySetupPage = () => {
         achEnabled: true,
     });
 
-    useEffect(() => {
+    const loadSettings = useCallback(() => {
         companySettingsService.get()
             .then(data => {
                 // Normalize taxRate: if stored as decimal (< 1), convert to percentage for display
@@ -39,10 +51,29 @@ export const CompanySetupPage = () => {
                     data.taxRate = data.taxRate * 100;
                 }
                 setForm(data);
+                if (data.customizationJson && data.customizationJson !== "{}") {
+                    try {
+                        const parsed = JSON.parse(data.customizationJson);
+                        if (parsed.enabledModules) {
+                            setModuleFlags((prev) => ({ ...prev, ...parsed.enabledModules }));
+                        }
+                    } catch { }
+                }
             })
             .catch(() => toast.error("Failed to load company settings."))
             .finally(() => setLoading(false));
     }, []);
+
+    useEffect(() => {
+        loadSettings();
+        const onRefresh = () => loadSettings();
+        window.addEventListener("fzp-data-refresh", onRefresh);
+        return () => window.removeEventListener("fzp-data-refresh", onRefresh);
+    }, [loadSettings]);
+
+    useEffect(() => {
+        setModuleFlags(enabledModules);
+    }, [enabledModules]);
 
     const handleChange = (field: keyof CompanySettingsDto, value: string | number | boolean) => {
         setForm(prev => ({ ...prev, [field]: value }));
@@ -51,9 +82,17 @@ export const CompanySetupPage = () => {
     const handleSave = async () => {
         setSaving(true);
         try {
+            let parsedCustom: Record<string, any> = {};
+            if (form.customizationJson && form.customizationJson !== "{}") {
+                try { parsedCustom = JSON.parse(form.customizationJson); } catch { parsedCustom = {}; }
+            }
+            parsedCustom.customExplicit = true;
+            parsedCustom.enabledModules = { ...(parsedCustom.enabledModules || {}), ...moduleFlags, museAi: true };
+            const updatedCustomizationJson = JSON.stringify(parsedCustom);
+
             // Always send taxRate as a percentage value (e.g. 5.5, not 0.055)
             // The backend will divide by 100 when calculating tax amounts
-            await companySettingsService.update(form);
+            await companySettingsService.update({ ...form, customizationJson: updatedCustomizationJson });
             await refreshCustomization();
             toast.success("Company settings saved.");
         } catch {
@@ -267,6 +306,55 @@ export const CompanySetupPage = () => {
                         onChange={v => handleChange("twilioFromNumber", v)}
                         placeholder="+1 (512) 555-0199"
                     />
+                </div>
+            </Section>
+
+            {/* Workspace Modules Visibility (Shop Owner Self-Serve Control) */}
+            <Section title="Workspace Modules (Show or Hide in Sidebar)">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-muted-foreground">
+                        Keep daily dispatch clean or turn on any advanced module for your shop in one click (or ask Muse AI).
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() =>
+                            setModuleFlags({
+                                quotes: true,
+                                chaseList: true,
+                                contracts: true,
+                                assets: true,
+                                inventory: true,
+                                procurement: true,
+                                checklists: true,
+                                payroll: true,
+                                museAi: true,
+                            })
+                        }
+                        className="text-xs font-bold text-primary hover:underline"
+                    >
+                        Enable All Modules
+                    </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {MODULE_TOGGLE_LIST.map((mod) => (
+                        <label
+                            key={mod.key}
+                            className="flex items-center justify-between p-3 rounded-xl border border-border bg-background cursor-pointer hover:border-primary/40 transition-colors"
+                        >
+                            <div className="pr-2">
+                                <span className="text-sm font-bold text-foreground block">{mod.label}</span>
+                                <span className="text-xs text-muted-foreground">{mod.desc}</span>
+                            </div>
+                            <input
+                                type="checkbox"
+                                checked={Boolean(moduleFlags[mod.key])}
+                                onChange={(e) =>
+                                    setModuleFlags((prev) => ({ ...prev, [mod.key]: e.target.checked }))
+                                }
+                                className="h-4 w-4 accent-primary shrink-0"
+                            />
+                        </label>
+                    ))}
                 </div>
             </Section>
 

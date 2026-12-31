@@ -68,6 +68,7 @@ export interface MuseProposedAction {
     brand?: string;
     model?: string;
     frequencyMonths?: number;
+    payloadJson?: string;
 }
 
 export interface MuseChatFullResponse {
@@ -105,12 +106,13 @@ export const museService = {
 
     executeAction: async (
         action: MuseProposedAction
-    ): Promise<{ success: boolean; message: string; entityId?: number; navigationPath?: string }> => {
+    ): Promise<{ success: boolean; message: string; entityId?: number; navigationPath?: string; refreshSettings?: boolean }> => {
         const res = await apiClient.post<{
             success: boolean;
             message: string;
             entityId?: number;
             navigationPath?: string;
+            refreshSettings?: boolean;
         }>("/muse/execute-action", action);
         return res.data;
     },

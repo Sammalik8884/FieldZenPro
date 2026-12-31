@@ -22,6 +22,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { museService, MuseProposedAction, MuseStatusResponse } from "../services/museService";
 import { useAuth } from "../auth/AuthContext";
+import { useTenantCustomization } from "../contexts/TenantCustomizationContext";
 import { toast } from "react-hot-toast";
 
 interface Message {
@@ -152,7 +153,8 @@ const OWNER_QUICK_COMMANDS = [
     { tag: "Dispatch", text: "Dispatch unassigned jobs to our first available technician today" },
     { tag: "3-Tier Quote", text: "Create a 3-tier Good/Better/Best estimate for $480 HVAC repair" },
     { tag: "Invoicing", text: "Show unpaid invoices and total balance due across all customers" },
-    { tag: "Team Workload", text: "Which technician completed the most jobs in the last 6 months?" },
+    { tag: "Company Setup", text: "Show our current company email, tax rate, and enabled workspace modules" },
+    { tag: "Team & Payroll", text: "Which technician completed the most jobs in the last 6 months?" },
     { tag: "QuickBooks", text: "Run 2-way QuickBooks Online sync now" },
 ];
 
@@ -171,6 +173,7 @@ const CUSTOMER_QUICK_COMMANDS = [
 export const MuseChatPanel = () => {
     const navigate = useNavigate();
     const { isGuestSandbox, setSaveModalOpen, hasRole } = useAuth();
+    const { refreshCustomization } = useTenantCustomization();
     const isOwnerOrManager = hasRole(["Admin", "Manager", "SuperAdmin"]);
     const isCustomerRole = !isOwnerOrManager && hasRole(["Customers", "Customer"]);
 
@@ -350,6 +353,9 @@ export const MuseChatPanel = () => {
                         : m
                 )
             );
+            if (res.refreshSettings || action.actionType === "update_company_settings") {
+                await refreshCustomization();
+            }
             window.dispatchEvent(new CustomEvent("fzp-data-refresh"));
         } catch (err: any) {
             toast.error(err.response?.data?.error || "Could not execute action.");

@@ -44,10 +44,18 @@ namespace MytechERP.API.Filters
 
         public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
-            var tenantId = _currentUserService.TenantId;
-            if (tenantId == null)
+            var user = context.HttpContext.User;
+            if (user.IsInRole(MytechERP.domain.Roles.Roles.SuperAdmin) ||
+                user.HasClaim(c => c.Type == "ImpersonatedBySuperAdmin" && c.Value == "true"))
             {
-                // Let the auth middleware handle unauthenticated requests.
+                await next();
+                return;
+            }
+
+            var tenantId = _currentUserService.TenantId;
+            if (tenantId == null || tenantId.Value <= 0)
+            {
+                // SuperAdmin master workspace (TenantId 0) or unauthenticated middleware pass-through.
                 await next();
                 return;
             }

@@ -120,6 +120,15 @@ namespace MyTechERP.Infrastructure.Services
         /// </summary>
         public async Task<PlanFeature> GetPlanFeaturesAsync(int tenantId)
         {
+            const PlanFeature AllFeatures =
+                PlanFeature.HrPayroll |
+                PlanFeature.ChecklistFormBuilder |
+                PlanFeature.AuditLogs |
+                PlanFeature.AdvancedAnalytics |
+                PlanFeature.OfflineSync;
+
+            if (tenantId <= 0) return AllFeatures;
+
             var subscription = await _db.TenantSubscriptions
                 .AsNoTracking()
                 .Include(s => s.Plan)
@@ -127,7 +136,15 @@ namespace MyTechERP.Infrastructure.Services
 
             if (subscription != null && subscription.SubscriptionStatus == SubscriptionStatus.Active && subscription.Plan != null)
             {
-                return subscription.Plan.PlanFeatures;
+                if (subscription.Plan.PlanFeatures != PlanFeature.None)
+                    return subscription.Plan.PlanFeatures;
+                return AllFeatures;
+            }
+
+            var tenant = await _db.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tenantId);
+            if (tenant != null && tenant.IsActive && DateTime.UtcNow <= tenant.SubscriptionExpiresAt)
+            {
+                return AllFeatures;
             }
 
             // No active paid subscription. Check if they are on an active trial.
@@ -135,11 +152,7 @@ namespace MyTechERP.Infrastructure.Services
             if (isTrialActive)
             {
                 // Trial users get ALL features to evaluate the system
-                return PlanFeature.HrPayroll | 
-                       PlanFeature.ChecklistFormBuilder | 
-                       PlanFeature.AuditLogs | 
-                       PlanFeature.AdvancedAnalytics |
-                       PlanFeature.OfflineSync;
+                return AllFeatures;
             }
 
             return PlanFeature.None;

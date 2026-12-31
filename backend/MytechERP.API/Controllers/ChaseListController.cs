@@ -34,20 +34,25 @@ namespace MytechERP.API.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IEmailService _emailService;
+        private readonly ICurrentUserService _currentUser;
 
-        public ChaseListController(ApplicationDbContext context, IEmailService emailService)
+        public ChaseListController(ApplicationDbContext context, IEmailService emailService, ICurrentUserService currentUser)
         {
             _context = context;
             _emailService = emailService;
+            _currentUser = currentUser;
         }
 
         /// <summary>GET all overdue / unpaid invoices, sorted by days overdue descending.</summary>
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.SuperAdmin)]
         [HttpGet]
         public async Task<IActionResult> GetChaseList()
         {
             var today = DateTime.UtcNow.Date;
-            var settings = await _context.CompanySettings.FirstOrDefaultAsync();
+            var tenantId = _currentUser.TenantId ?? 0;
+            var profile = await _context.TenantProfiles.AsNoTracking().FirstOrDefaultAsync(tp => tp.TenantId == tenantId);
+            var settings = await _context.CompanySettings.AsNoTracking().FirstOrDefaultAsync();
+            var payBaseUrl = !string.IsNullOrWhiteSpace(profile?.SumUpPaymentUrl) ? profile.SumUpPaymentUrl : settings?.SumUpPaymentUrl;
 
             var invoices = await _context.Invoices
                 .Include(i => i.Customer)
@@ -61,7 +66,7 @@ namespace MytechERP.API.Controllers
             {
                 var daysOverdue = (today - inv.DueDate.Date).Days;
                 var balance = inv.TotalAmount - inv.AmountPaid;
-                var payLink = BuildSumUpLink(settings?.SumUpPaymentUrl, inv.InvoiceNumber, balance);
+                var payLink = BuildSumUpLink(payBaseUrl, inv.InvoiceNumber, balance);
 
                 return new ChaseListItemDto
                 {
@@ -88,13 +93,21 @@ namespace MytechERP.API.Controllers
         /// Email the chase list to Mark's phone (ChaseListEmail in CompanySettings).
         /// Does NOT contact customers — only emails the list to Mark so he can text them himself.
         /// </summary>
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.SuperAdmin)]
         [HttpPost("email")]
         public async Task<IActionResult> EmailChaseList()
         {
-            var settings = await _context.CompanySettings.FirstOrDefaultAsync();
-            if (settings == null || string.IsNullOrWhiteSpace(settings.ChaseListEmail))
-                return BadRequest(new { Error = "Chase List email address is not configured. Set it in Company Setup." });
+            var tenantId = _currentUser.TenantId ?? 0;
+            var profile = await _context.TenantProfiles.AsNoTracking().FirstOrDefaultAsync(tp => tp.TenantId == tenantId);
+            var settings = await _context.CompanySettings.AsNoTracking().FirstOrDefaultAsync();
+            var chaseEmail = !string.IsNullOrWhiteSpace(profile?.ChaseListEmail)
+                ? profile.ChaseListEmail
+                : (!string.IsNullOrWhiteSpace(profile?.CompanyEmail) ? profile.CompanyEmail : settings?.ChaseListEmail);
+            var companyName = !string.IsNullOrWhiteSpace(profile?.CompanyName) ? profile.CompanyName : (settings?.CompanyName ?? "FieldZenPro");
+            var payBaseUrl = !string.IsNullOrWhiteSpace(profile?.SumUpPaymentUrl) ? profile.SumUpPaymentUrl : settings?.SumUpPaymentUrl;
+
+            if (string.IsNullOrWhiteSpace(chaseEmail))
+                return BadRequest(new { Error = "Chase List email address is not configured. Set it in Company Setup or via Muse AI." });
 
             var today = DateTime.UtcNow.Date;
             var invoices = await _context.Invoices
@@ -119,7 +132,7 @@ namespace MytechERP.API.Controllers
             {
                 var daysOverdue = (today - inv.DueDate.Date).Days;
                 var balance = inv.TotalAmount - inv.AmountPaid;
-                var payLink = BuildSumUpLink(settings.SumUpPaymentUrl, inv.InvoiceNumber, balance);
+                var payLink = BuildSumUpLink(payBaseUrl, inv.InvoiceNumber, balance);
                 var customerName = inv.Customer?.CompanyName ?? inv.Customer?.Name ?? "Unknown";
                 var phone = inv.Customer?.Phone ?? "(no phone)";
                 var rowColor = daysOverdue > 60 ? "#ffe1e1" : daysOverdue > 30 ? "#fff3cd" : "white";
@@ -137,16 +150,16 @@ namespace MytechERP.API.Controllers
             }
 
             sb.AppendLine("</table>");
-            sb.AppendLine($"<p style='color:gray;font-size:12px;'>Sent from FieldZenPro — {settings.CompanyName}</p>");
+            sb.AppendLine($"<p style='color:gray;font-size:12px;'>Sent from FieldZenPro — {System.Net.WebUtility.HtmlEncode(companyName)}</p>");
 
             await _emailService.SendEmailAsync(
-                settings.ChaseListEmail,
+                chaseEmail,
                 $"Chase List — {today:MMM d yyyy} — {invoices.Count} unpaid invoice(s)",
                 sb.ToString(),
                 isHtml: true
             );
 
-            return Ok(new { Message = $"Chase list emailed to {settings.ChaseListEmail}." });
+            return Ok(new { Message = $"Chase list emailed to {chaseEmail}." });
         }
 
         private static string? BuildSumUpLink(string? baseUrl, string invoiceNumber, decimal amount)
