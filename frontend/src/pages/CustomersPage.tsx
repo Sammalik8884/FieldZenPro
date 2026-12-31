@@ -235,126 +235,149 @@ export const CustomersPage = () => {
      </div>
     ) : (
      <>
-      {/* Mobile Card List */}
-      <div className="block md:hidden divide-y divide-border/30">
+      {/* Mobile & Tablet Card List (< 1024px) — Stacked Details + Clean Action Row (Zero Overlap) */}
+      <div className="block lg:hidden divide-y divide-border/40">
        {filteredCustomers.map((customer) => (
         <div key={customer.id} className="p-4 hover:bg-muted/30 transition-colors">
-         <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-           <div className="flex items-center gap-2"><div className="flex items-center gap-2"><p className="font-semibold text-foreground truncate">{customer.name}</p>{customer.isActive === false && <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/20 shrink-0">Inactive</span>}</div>{customer.isActive === false && <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/20 shrink-0">Inactive</span>}</div>
-           {customer.email && (
-            <div className="flex items-center gap-1.5 mt-1">
-             <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-             <p className="text-sm text-muted-foreground truncate">{customer.email}</p>
-            </div>
-           )}
-           {customer.phone && (
-            <div className="flex items-center gap-1.5 mt-0.5">
-             <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-             <a href={`tel:${customer.phone}`} className="text-sm text-primary" onClick={e => e.stopPropagation()}>
-              {customer.phone}
-             </a>
-            </div>
-           )}
-           {customer.address && (
-            <div className="flex items-center gap-1.5 mt-0.5">
-             <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-             <p className="text-xs text-muted-foreground truncate">{customer.address}</p>
-            </div>
+         <div className="w-full min-w-0">
+          <div className="flex items-start justify-between gap-2">
+           <p className="font-bold text-base text-foreground break-words leading-snug min-w-0 flex-1">
+            {customer.name}
+           </p>
+           {customer.isActive === false && (
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/20 shrink-0">
+             Inactive
+            </span>
            )}
           </div>
-            <div className="flex gap-2 shrink-0">
-             <button
-              onClick={() => setSmsTarget(customer)}
-              title="2-Way SMS"
-              className="p-2.5 border border-blue-500/30 text-primary hover:bg-blue-50 rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-             >
-              <MessageSquare className="h-4 w-4" />
-             </button>
-             <button
-              onClick={() => handleOpenModal(customer)}
-              className="p-2.5 border border-primary/30 text-primary hover:bg-primary/10 rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-             >
-              <Edit className="h-4 w-4" />
-             </button>
-             <button
-              onClick={() => navigate(`/customers/${customer.id}`)}
-              className="p-2.5 border border-secondary/30 text-secondary-foreground hover:bg-secondary/10 rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-             >
-              <Users className="h-4 w-4" />
-             </button>
-             <button
-               onClick={() => handleToggleActive(customer)}
-               className={`p-2.5 border rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center ${customer.isActive === false ? 'border-green-500/30 text-green-600 bg-green-500/10' : 'border-orange-500/30 text-orange-600 bg-orange-500/10'}` }
-               title={customer.isActive === false ? 'Activate' : 'Deactivate'}
-              >
-               {customer.isActive === false ? <UserCheck className="h-4 w-4" /> : <UserX className="h-4 w-4" />}
-              </button>
-              <button
-              onClick={() => handleDelete(customer.id)}
-              className="p-2.5 border border-destructive/30 text-destructive hover:bg-destructive/10 rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-             >
-              <Trash2 className="h-4 w-4" />
-             </button>
-            </div>
+          {customer.email && (
+           <div className="flex items-center gap-1.5 mt-1.5 min-w-0">
+            <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <p className="text-sm text-muted-foreground break-all min-w-0">{customer.email}</p>
+           </div>
+          )}
+          {customer.phone && (
+           <div className="flex items-center gap-1.5 mt-1 min-w-0">
+            <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <a href={`tel:${customer.phone}`} className="text-sm font-medium text-primary break-words" onClick={e => e.stopPropagation()}>
+             {customer.phone}
+            </a>
+           </div>
+          )}
+          {customer.address && (
+           <div className="flex items-start gap-1.5 mt-1 min-w-0">
+            <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0 mt-0.5" />
+            <p className="text-xs text-muted-foreground break-words min-w-0">{customer.address}</p>
+           </div>
+          )}
+         </div>
+
+         <div className="mt-3 pt-3 border-t border-border/40 flex flex-wrap items-center gap-2">
+          <button
+           type="button"
+           onClick={() => setSmsTarget(customer)}
+           title="2-Way SMS"
+           className="px-3 py-2 border border-blue-500/30 bg-blue-50/60 text-primary hover:bg-blue-100/70 rounded-xl transition-colors min-h-[40px] inline-flex items-center gap-1.5 text-xs font-bold shrink-0"
+          >
+           <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+           <span>Text</span>
+          </button>
+          <button
+           type="button"
+           onClick={() => handleOpenModal(customer)}
+           className="px-3 py-2 border border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 rounded-xl transition-colors min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold shrink-0"
+          >
+           <Edit className="h-3.5 w-3.5 shrink-0" />
+           <span>Edit</span>
+          </button>
+          <button
+           type="button"
+           onClick={() => navigate(`/customers/${customer.id}`)}
+           className="px-3 py-2 border border-border bg-secondary/40 text-secondary-foreground hover:bg-secondary rounded-xl transition-colors min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold shrink-0"
+          >
+           <Users className="h-3.5 w-3.5 shrink-0" />
+           <span>Profile</span>
+          </button>
+          <button
+           type="button"
+           onClick={() => handleToggleActive(customer)}
+           className={`px-3 py-2 border rounded-xl transition-colors min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 ${customer.isActive === false ? 'border-green-500/30 text-green-700 bg-green-500/10 hover:bg-green-500/20' : 'border-orange-500/30 text-orange-700 bg-orange-500/10 hover:bg-orange-500/20'}`}
+           title={customer.isActive === false ? 'Activate' : 'Deactivate'}
+          >
+           {customer.isActive === false ? <UserCheck className="h-3.5 w-3.5 shrink-0" /> : <UserX className="h-3.5 w-3.5 shrink-0" />}
+           <span>{customer.isActive === false ? 'Activate' : 'Deactivate'}</span>
+          </button>
+          <button
+           type="button"
+           onClick={() => handleDelete(customer.id)}
+           className="px-3 py-2 border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20 rounded-xl transition-colors min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold shrink-0"
+          >
+           <Trash2 className="h-3.5 w-3.5 shrink-0" />
+           <span>Delete</span>
+          </button>
          </div>
         </div>
        ))}
       </div>
 
-      {/* Desktop Table */}
-      <div className="hidden md:block overflow-x-auto">
-       <table className="w-full text-sm text-left">
+      {/* Desktop Table (>= 1024px) */}
+      <div className="hidden lg:block overflow-x-auto">
+       <table className="w-full min-w-[860px] text-sm text-left">
         <thead className="text-xs text-muted-foreground uppercase bg-muted border-b border-border">
          <tr>
-          <th className="px-6 py-4 font-medium">Name</th>
-          <th className="px-6 py-4 font-medium">Email</th>
-          <th className="px-6 py-4 font-medium">Phone</th>
-          <th className="px-6 py-4 font-medium text-right">Actions</th>
+          <th className="px-6 py-4 font-medium min-w-[190px]">Name</th>
+          <th className="px-6 py-4 font-medium min-w-[210px]">Email</th>
+          <th className="px-6 py-4 font-medium whitespace-nowrap">Phone</th>
+          <th className="px-6 py-4 font-medium text-right whitespace-nowrap">Actions</th>
          </tr>
         </thead>
         <tbody className="divide-y divide-border/30">
          {filteredCustomers.map((customer) => (
           <tr key={customer.id} className="hover:bg-muted transition-colors group">
-           <td className="px-6 py-4 font-medium text-foreground"><div className="flex items-center gap-2">{customer.name}{customer.isActive === false && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/20">Inactive</span>}</div></td>
-           <td className="px-6 py-4 text-muted-foreground">{customer.email}</td>
-           <td className="px-6 py-4 text-muted-foreground">{customer.phone || "-"}</td>
-           <td className="px-6 py-4 text-right">
-            <div className="flex justify-end space-x-2">
+           <td className="px-6 py-4 font-medium text-foreground min-w-[190px]"><div className="flex items-center gap-2 flex-wrap"><span className="break-words">{customer.name}</span>{customer.isActive === false && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/20 shrink-0">Inactive</span>}</div></td>
+           <td className="px-6 py-4 text-muted-foreground break-all">{customer.email}</td>
+           <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">{customer.phone || "-"}</td>
+           <td className="px-6 py-4 text-right whitespace-nowrap">
+            <div className="flex justify-end items-center gap-2 whitespace-nowrap">
              <button
+              type="button"
               onClick={() => setSmsTarget(customer)}
-              className="p-2 border border-blue-500/30 text-primary hover:bg-blue-50 rounded-lg transition-colors flex items-center space-x-1 font-bold bg-blue-50/50"
+              className="p-2 border border-blue-500/30 text-primary hover:bg-blue-50 rounded-lg transition-colors inline-flex items-center gap-1 font-bold bg-blue-50/50 shrink-0 whitespace-nowrap"
              >
-              <MessageSquare className="h-4 w-4" />
+              <MessageSquare className="h-4 w-4 shrink-0" />
               <span className="text-xs">Text</span>
              </button>
              <button
+              type="button"
               onClick={() => handleOpenModal(customer)}
-              className="p-2 border border-primary/30 text-primary hover:bg-primary/20 hover:text-primary rounded-lg transition-colors flex items-center space-x-1 font-medium bg-primary/10"
+              className="p-2 border border-primary/30 text-primary hover:bg-primary/20 hover:text-primary rounded-lg transition-colors inline-flex items-center gap-1 font-medium bg-primary/10 shrink-0 whitespace-nowrap"
              >
-              <Edit className="h-4 w-4" />
+              <Edit className="h-4 w-4 shrink-0" />
               <span className="text-xs">Edit</span>
              </button>
              <button
+              type="button"
               onClick={() => navigate(`/customers/${customer.id}`)}
-              className="p-2 border border-secondary/30 text-secondary-foreground hover:bg-secondary/20 hover:text-foreground rounded-lg transition-colors flex items-center space-x-1 font-medium bg-secondary/10"
+              className="p-2 border border-secondary/30 text-secondary-foreground hover:bg-secondary/20 hover:text-foreground rounded-lg transition-colors inline-flex items-center gap-1 font-medium bg-secondary/10 shrink-0 whitespace-nowrap"
              >
-              <Users className="h-4 w-4" />
+              <Users className="h-4 w-4 shrink-0" />
               <span className="text-xs">Profile</span>
              </button>
-                          <button
+             <button
+              type="button"
               onClick={() => handleToggleActive(customer)}
-              className={`p-2 border rounded-lg transition-colors flex items-center space-x-1 font-medium ${customer.isActive === false ? 'border-green-500/30 text-green-600 hover:bg-green-500/20 bg-green-500/10' : 'border-orange-500/30 text-orange-600 hover:bg-orange-500/20 bg-orange-500/10'}` }
+              className={`p-2 border rounded-lg transition-colors inline-flex items-center gap-1 font-medium shrink-0 whitespace-nowrap ${customer.isActive === false ? 'border-green-500/30 text-green-600 hover:bg-green-500/20 bg-green-500/10' : 'border-orange-500/30 text-orange-600 hover:bg-orange-500/20 bg-orange-500/10'}` }
               title={customer.isActive === false ? 'Activate Customer' : 'Deactivate Customer'}
              >
-              {customer.isActive === false ? <UserCheck className="h-4 w-4" /> : <UserX className="h-4 w-4" />}
+              {customer.isActive === false ? <UserCheck className="h-4 w-4 shrink-0" /> : <UserX className="h-4 w-4 shrink-0" />}
               <span className="text-xs">{customer.isActive === false ? 'Activate' : 'Deactivate'}</span>
              </button>
              <button
+              type="button"
               onClick={() => handleDelete(customer.id)}
-              className="p-2 border border-destructive/30 text-destructive hover:bg-destructive/20 hover:text-destructive rounded-lg transition-colors flex items-center space-x-1 font-medium bg-destructive/10"
+              className="p-2 border border-destructive/30 text-destructive hover:bg-destructive/20 hover:text-destructive rounded-lg transition-colors inline-flex items-center gap-1 font-medium bg-destructive/10 shrink-0 whitespace-nowrap"
              >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-4 w-4 shrink-0" />
               <span className="text-xs">Delete</span>
              </button>
             </div>
