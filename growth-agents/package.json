@@ -4,6 +4,7 @@
   "private": true,
   "description": "FieldZenPro 3-Agent Outbound Growth Engine: US SMB Lead Finder, Competitor Pain Scout, and Magic-Link Email Sequencer + Reply Alerter",
   "scripts": {
+    "prepare-waves": "node src/prepare-instantly-waves.js",
     "agent1": "node src/agent1-lead-finder.js",
     "validate-emails": "node src/emailValidator.js",
     "agent2": "node src/agent2-social-pain-scout.js",

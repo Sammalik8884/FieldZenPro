@@ -54,8 +54,12 @@ export const InvoicesReportScreen: React.FC = () => {
     invoices,
     customers,
     companyName,
+    companyEmail,
+    taxRate,
     isGuest,
+    isTechOnly,
     enabledModules,
+    saveShopSettingsAndModules,
     markInvoicePaid,
     createCustomInvoice,
     sendCustomerSms,
@@ -67,6 +71,16 @@ export const InvoicesReportScreen: React.FC = () => {
     pullQuickBooksPaymentMobile,
   } = useMobileApp();
   const [sub, setSub] = useState<SubTab>("invoices");
+  const [shopNameDraft, setShopNameDraft] = useState(companyName);
+  const [shopEmailDraft, setShopEmailDraft] = useState(companyEmail);
+  const [shopTaxDraft, setShopTaxDraft] = useState(String(taxRate || 0));
+  const [savingShopSetup, setSavingShopSetup] = useState(false);
+
+  useEffect(() => {
+    setShopNameDraft(companyName);
+    setShopEmailDraft(companyEmail);
+    setShopTaxDraft(String(taxRate || 0));
+  }, [companyName, companyEmail, taxRate]);
 
   // New invoice form
   const [showForm, setShowForm] = useState(false);
@@ -611,10 +625,107 @@ export const InvoicesReportScreen: React.FC = () => {
 
       {sub === "plans" && (
         <>
+          {!isTechOnly && (
+            <View style={styles.card}>
+              <Text style={styles.qbKicker}>OWNER SHOP SETTINGS &amp; WORKSPACE MODULES</Text>
+              <Text style={styles.formTitle}>Company Setup &amp; All Modules</Text>
+              <Text style={styles.meta}>
+                Update your shop email, default tax rate, or enable optional workspace modules anytime — or ask Muse AI to change them for you.
+              </Text>
+
+              <Text style={styles.lbl}>Company Name</Text>
+              <TextInput
+                style={styles.input}
+                value={shopNameDraft}
+                onChangeText={setShopNameDraft}
+                placeholder="Your shop name"
+                placeholderTextColor={COLORS.inkMuted}
+              />
+
+              <Text style={styles.lbl}>Company Billing &amp; Reply-To Email</Text>
+              <TextInput
+                style={styles.input}
+                value={shopEmailDraft}
+                onChangeText={setShopEmailDraft}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                placeholder="dispatch@yourshop.com"
+                placeholderTextColor={COLORS.inkMuted}
+              />
+
+              <Text style={styles.lbl}>Default Tax Rate (%)</Text>
+              <TextInput
+                style={styles.input}
+                value={shopTaxDraft}
+                onChangeText={setShopTaxDraft}
+                keyboardType="decimal-pad"
+                placeholder="0"
+                placeholderTextColor={COLORS.inkMuted}
+              />
+
+              <Text style={styles.lbl}>Enabled Workspace Modules (Tap to Toggle)</Text>
+              <View style={styles.chipRow}>
+                {(
+                  [
+                    { key: "quotes", label: "3-Tier Quotes" },
+                    { key: "chaseList", label: "Chase List" },
+                    { key: "museAi", label: "Muse AI" },
+                    { key: "inventory", label: "Inventory" },
+                    { key: "procurement", label: "Procurement POs" },
+                    { key: "contracts", label: "Contracts" },
+                    { key: "assets", label: "Equipment Assets" },
+                    { key: "checklists", label: "Checklists" },
+                    { key: "payroll", label: "Crew Payroll" },
+                  ] as const
+                ).map((mod) => {
+                  const on = !!enabledModules[mod.key];
+                  return (
+                    <TouchableOpacity
+                      key={mod.key}
+                      style={[styles.chip, on && styles.chipActive]}
+                      onPress={() =>
+                        saveShopSettingsAndModules({
+                          enabledModules: { [mod.key]: !on },
+                        }).catch(() => {})
+                      }
+                    >
+                      <Text style={[styles.chipTxt, on && { color: "#FFFFFF" }]}>
+                        {on ? "\u2713 " : "+ "}
+                        {mod.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <TouchableOpacity
+                style={[styles.primary, savingShopSetup && { opacity: 0.6 }]}
+                disabled={savingShopSetup}
+                onPress={async () => {
+                  setSavingShopSetup(true);
+                  try {
+                    await saveShopSettingsAndModules({
+                      companyName: shopNameDraft,
+                      companyEmail: shopEmailDraft,
+                      taxRate: parseFloat(shopTaxDraft) || 0,
+                    });
+                    Alert.alert("Shop Settings Saved", "Company profile, email, tax rate, and modules synced.");
+                  } catch (e: any) {
+                    Alert.alert("Saved Locally", e?.message || "Settings updated on this device.");
+                  } finally {
+                    setSavingShopSetup(false);
+                  }
+                }}
+              >
+                <Text style={styles.primaryTxt}>{savingShopSetup ? "Saving..." : "Save Shop Settings"}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
           <View style={styles.card}>
             <Text style={styles.qbKicker}>TRANSPARENT MONTH-TO-MONTH PLANS</Text>
-            <Text style={styles.formTitle}>FieldZenPro Power Plans</Text>
-            <Text style={styles.meta}>No setup fees, no long-term lock-in, and zero per-estimate charges.</Text>
+            <Text style={styles.formTitle}>FieldZenPro Team Plans</Text>
+            <Text style={styles.meta}>No setup fees, no annual lock-in, and zero per-technician surprises.</Text>
           </View>
           {FZP_MOBILE_PLANS.map((p) => (
             <View key={p.id} style={[styles.card, p.popular && { borderColor: COLORS.navy, borderWidth: 2 }]}>

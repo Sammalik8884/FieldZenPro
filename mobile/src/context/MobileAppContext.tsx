@@ -89,10 +89,18 @@ interface MobileContextValue {
   isAuthenticated: boolean;
   isGuest: boolean;
   companyName: string;
+  companyEmail: string;
+  taxRate: number;
   userEmail: string;
   userRoles: string[];
   isTechOnly: boolean;
   enabledModules: EnabledModulesConfig;
+  saveShopSettingsAndModules: (input: {
+    companyName?: string;
+    companyEmail?: string;
+    taxRate?: number;
+    enabledModules?: Partial<EnabledModulesConfig>;
+  }) => Promise<void>;
   magicProfile: MobileMagicProfile | null;
   jobs: MobileWorkOrder[];
   customers: MobileCustomer[];
@@ -179,6 +187,8 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isGuest, setIsGuest] = useState(false);
   const [companyName, setCompanyName] = useState("FieldZenPro");
+  const [companyEmail, setCompanyEmail] = useState("");
+  const [taxRate, setTaxRate] = useState(0);
   const [userEmail, setUserEmail] = useState("");
   const [userRoles, setUserRoles] = useState<string[]>(GUEST_ROLES);
   const [enabledModules, setEnabledModules] = useState<EnabledModulesConfig>(DEFAULT_MOBILE_MODULES);
@@ -300,6 +310,9 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (settings) {
         setCompanySettingsCache(settings);
         if (settings.companyName) setCompanyName(sanitizeBrandCompanyName(settings.companyName, "FieldZenPro"));
+        if (typeof settings.companyEmail === "string") setCompanyEmail(settings.companyEmail);
+        else if (typeof settings.email === "string") setCompanyEmail(settings.email);
+        if (typeof settings.taxRate === "number") setTaxRate(settings.taxRate);
         if (typeof settings.googleReviewUrl === "string" && settings.googleReviewUrl.trim()) {
           setGoogleReviewUrl(settings.googleReviewUrl.trim());
         }
@@ -663,6 +676,57 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         googleReviewUrl: cleanUrl,
         autoGoogleReviewOnComplete: autoOnComplete,
       });
+    }
+  };
+
+  const saveShopSettingsAndModules = async (input: {
+    companyName?: string;
+    companyEmail?: string;
+    taxRate?: number;
+    enabledModules?: Partial<EnabledModulesConfig>;
+  }) => {
+    trackMobileFeature("mobile_save_shop_settings", "Updated Shop Settings & Workspace Modules");
+    const nextName = input.companyName?.trim()
+      ? sanitizeBrandCompanyName(input.companyName.trim(), companyName)
+      : companyName;
+    const nextEmail = input.companyEmail !== undefined ? input.companyEmail.trim() : companyEmail;
+    const nextTax = input.taxRate !== undefined && Number.isFinite(input.taxRate) ? Math.max(0, input.taxRate) : taxRate;
+    const nextModules: EnabledModulesConfig = {
+      ...enabledModules,
+      ...(input.enabledModules || {}),
+    };
+
+    setCompanyName(nextName);
+    setCompanyEmail(nextEmail);
+    setTaxRate(nextTax);
+    setEnabledModules(nextModules);
+    recordGuestMutation();
+
+    if (!isGuest) {
+      let existingCustom: any = {};
+      if (companySettingsCache?.customizationJson && companySettingsCache.customizationJson !== "{}") {
+        try {
+          existingCustom = JSON.parse(companySettingsCache.customizationJson);
+        } catch {
+          existingCustom = {};
+        }
+      }
+      const nextCustomizationJson = JSON.stringify({
+        ...existingCustom,
+        enabledModules: nextModules,
+      });
+      const payload = {
+        ...(companySettingsCache || {}),
+        companyName: nextName,
+        companyEmail: nextEmail,
+        email: nextEmail,
+        taxRate: nextTax,
+        googleReviewUrl,
+        autoGoogleReviewOnComplete,
+        customizationJson: nextCustomizationJson,
+      };
+      await mobileApi.request("/CompanySettings", "PUT", payload);
+      setCompanySettingsCache(payload);
     }
   };
 
@@ -1545,10 +1609,13 @@ export const MobileAppProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isAuthenticated,
         isGuest,
         companyName,
+        companyEmail,
+        taxRate,
         userEmail,
         userRoles,
         isTechOnly,
         enabledModules,
+        saveShopSettingsAndModules,
         magicProfile,
         jobs,
         customers,

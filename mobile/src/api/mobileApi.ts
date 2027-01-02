@@ -166,31 +166,81 @@ export interface MobileSubscriptionPlan {
   highlights: string[];
 }
 
+export interface MobileMuseProposedAction {
+  actionId: string;
+  actionType: string;
+  moduleBadge?: string;
+  summary: string;
+  workOrderId?: number;
+  workOrderIds?: number[];
+  technicianId?: string;
+  technicianName?: string;
+  technicianNotes?: string;
+  targetDate?: string;
+  newStatus?: string;
+  isPriority?: boolean;
+  customerId?: number;
+  customerName?: string;
+  customerPhone?: string;
+  customerAddress?: string;
+  customerEmail?: string;
+  description?: string;
+  amount?: number;
+  isTiered?: boolean;
+  isTaxable?: boolean;
+  invoiceId?: number;
+  invoiceNumber?: string;
+  paymentMethod?: string;
+  smsBody?: string;
+  itemName?: string;
+  itemType?: string;
+  categoryType?: string;
+  quantity?: number;
+  binLocation?: string;
+  serialNumber?: string;
+  brand?: string;
+  model?: string;
+  frequencyMonths?: number;
+  payloadJson?: string;
+}
+
+export interface MobileMuseChatResponse {
+  response: string;
+  proposedActions?: MobileMuseProposedAction[];
+  success: boolean;
+  planTier?: string;
+  isPaid?: boolean;
+  monthlyLimit?: number;
+  usedThisMonth?: number;
+  remainingThisMonth?: number;
+}
+
 export const FZP_MOBILE_PLANS: MobileSubscriptionPlan[] = [
   {
     id: 1,
     name: "Starter",
     monthlyPrice: 49.99,
-    usersLabel: "Up to 5 active users · Month-to-month · $0 setup",
+    usersLabel: "Up to 5 team users · Month-to-month · Guided setup included",
     highlights: [
-      "1-Screen Operations Cockpit & Drag-and-Drop GPS Dispatch",
-      "50+ Veteran-Friendly Truck Simple Mode (iOS, Android & Web)",
-      "Digital Work Orders, Custom Estimates & Field PDF Invoicing",
-      "Card & US Bank (ACH) Pay Links + 1-Click QuickBooks CSV/.IIF Export",
+      "1-Screen Job View & Drag-and-Drop Weekly Dispatch Board",
+      "High-contrast Truck Simple Mode for veteran crews",
+      "Works Offline in Basements & Dead Zones (0 Cell Bars)",
+      "Custom Estimates, Field Invoicing & Photo Proof",
+      "Card & Bank (ACH) Pay Links + QuickBooks CSV/.IIF Export",
     ],
   },
   {
     id: 2,
     name: "Pro Operations",
     monthlyPrice: 149.99,
-    usersLabel: "Up to 25 active users · Most Popular · $0 setup",
+    usersLabel: "Up to 25 team users · Most Popular · 1-on-1 setup included",
     popular: true,
     highlights: [
       "Everything in Starter for up to 25 team users",
-      "Live Automatic 2-Way QuickBooks Online Sync (Customers, Invoices & Payments)",
-      "Good / Better / Best 3-Option Quotes + Custom Quotes & E-Sign Links",
-      "2-Way Customer SMS Inbox & Auto Post-Job Google Review SMS",
-      "0-Signal Offline Basement Mode, Muse AI Dispatch, Checklists, Inventory & Payroll",
+      "Live Automatic 2-Way QuickBooks Online Sync",
+      "Good / Better / Best 3-Tier Quotes & 1-Tap E-Sign Links",
+      "2-Way Customer SMS Inbox & Auto Google Review Requests",
+      "All-Module Muse AI Copilot, Checklists, Procurement & Stock",
     ],
   },
   {
@@ -200,9 +250,9 @@ export const FZP_MOBILE_PLANS: MobileSubscriptionPlan[] = [
     usersLabel: "Unlimited users & technicians · Custom shop workflow",
     highlights: [
       "Everything in Pro Operations for unlimited users & crews",
-      "Isolated per-company custom equipment fields & branded PDF layouts",
-      "Preventive Maintenance Contracts (AMCs), SLA Timers & Full Audit Trail",
-      "White-glove CSV migration from ServiceTitan, Jobber, Housecall Pro, or FieldEdge",
+      "Dedicated custom equipment fields, stages & PDF layouts",
+      "Maintenance Contracts, Response-Time Tracking & Activity Log",
+      "White-glove CSV migration & direct engineering customization",
     ],
   },
 ];
@@ -1594,5 +1644,24 @@ export const mobileApi = {
 
   async getProducts() {
     return this.request<any[]>("/Product");
+  },
+
+  // ───────── All-Module Muse AI Copilot ─────────
+  async getMuseStatus() {
+    return this.request<any>("/muse/status", "GET");
+  },
+
+  async museChat(message: string, context?: string) {
+    return this.request<MobileMuseChatResponse>("/muse/chat", "POST", { message, context });
+  },
+
+  async executeMuseAction(action: MobileMuseProposedAction) {
+    return this.request<{
+      success: boolean;
+      message: string;
+      entityId?: number;
+      navigationPath?: string;
+      refreshSettings?: boolean;
+    }>("/muse/execute-action", "POST", action);
   },
 };
